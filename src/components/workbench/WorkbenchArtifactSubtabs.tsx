@@ -94,3 +94,4 @@ export const WorkbenchArtifactSubtabs: React.FC<WorkbenchArtifactSubtabsProps> =
     </div>
   );
 };
+

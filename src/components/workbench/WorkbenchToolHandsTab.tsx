@@ -62,3 +62,4 @@ export const WorkbenchToolHandsTab: React.FC<WorkbenchToolHandsTabProps> = ({
     </div>
   );
 };
+

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, ChevronDown, ChevronUp, Activity, Terminal, Brain, Copy, Check, Pin, Maximize2 } from 'lucide-react';
+import { Bot, ChevronDown, ChevronUp, Activity, Terminal, Brain, Copy, Check, Pin, Maximize2, Sparkles, Clock } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { cn } from '../../lib/utils';
@@ -11,6 +11,7 @@ import { HQWalkthroughPanel } from './HQWalkthroughPanel';
 import { MarkdownMessage } from '../ai/MarkdownMessage';
 import { ExecutionTraceCard } from './ExecutionTraceCard';
 import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
+import { ReceiptChecklistCard, CrossAgentCollaborationCard } from './ReceiptChecklistCard';
 
 export const MissionView = React.memo(({ mission, onTaskClick }: {
     mission: Mission,
@@ -343,27 +344,75 @@ export const MissionView = React.memo(({ mission, onTaskClick }: {
                                         </div>
 
                                         {msg.role === 'user' ? (
-                                            <div className="w-full rounded-xl bg-blue-500/5 dark:bg-blue-500/[0.04] border border-blue-500/20 dark:border-blue-500/20 p-4 text-sm leading-relaxed text-slate-900 dark:text-slate-100 font-medium whitespace-pre-wrap">
-                                                {msg.content}
-                                            </div>
-                                        ) : (
-                                            <div className="w-full text-sm leading-relaxed text-slate-800 dark:text-slate-200 pl-1">
-                                                {internalMonologue && (
-                                                    <details className="mb-3 text-xs bg-slate-50 dark:bg-white/[0.03] p-3 rounded-xl border border-slate-200/50 dark:border-white/5">
-                                                        <summary className="cursor-pointer select-none font-mono text-[10px] font-bold text-slate-500 hover:text-blue-500 transition-colors flex items-center gap-1.5">
-                                                            <Brain className="h-3 w-3 text-blue-500 inline" />
-                                                            <span>Reasoning Process ({internalMonologue.split(/\s+/).length} words)</span>
-                                                        </summary>
-                                                        <div className="mt-2.5 p-3 rounded-lg bg-slate-900 text-slate-300 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
-                                                            {internalMonologue}
-                                                        </div>
-                                                    </details>
-                                                )}
-                                                <div className="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300">
-                                                    <MarkdownMessage content={cleanContent || msg.content} />
+                                            <div className="flex justify-end w-full mb-2">
+                                                <div className="max-w-[80%] rounded-2xl bg-neutral-900 dark:bg-neutral-800 text-white px-5 py-3 text-sm leading-relaxed shadow-sm font-medium whitespace-pre-wrap flex items-end gap-2.5">
+                                                    <span className="flex-1">{msg.content}</span>
+                                                    <span className="text-xs opacity-75 select-none" title="Dispatched">🔥</span>
                                                 </div>
                                             </div>
-                                        )}
+                                        ) : (() => {
+                                            const rawMsg = cleanContent || msg.content || '';
+                                            const allLines = rawMsg.split('\n');
+                                            const checklistLines = allLines.filter((l: string) => /^\s*[✓\u2713]/.test(l));
+                                            const nonChecklistContent = checklistLines.length > 0 
+                                                ? allLines.filter((l: string) => !/^\s*[✓\u2713]/.test(l)).join('\n').trim()
+                                                : rawMsg;
+
+                                            // Cross-agent messages detection
+                                            const crossMatch = rawMsg.match(/Messages? from ([^\n]+)/i);
+                                            const crossAgents = crossMatch ? crossMatch[1].split(/,| and /i).map((s: string) => s.trim()).filter(Boolean) : [];
+
+                                            return (
+                                                <div className="w-full text-sm leading-relaxed text-slate-800 dark:text-slate-200 pl-1">
+                                                    {internalMonologue && (
+                                                        <details className="mb-3 text-xs bg-slate-50 dark:bg-white/[0.03] p-3 rounded-xl border border-slate-200/50 dark:border-white/5">
+                                                            <summary className="cursor-pointer select-none font-mono text-[10px] font-bold text-slate-500 hover:text-blue-500 transition-colors flex items-center gap-1.5">
+                                                                <Brain className="h-3 w-3 text-blue-500 inline" />
+                                                                <span>Reasoning Process ({internalMonologue.split(/\s+/).length} words)</span>
+                                                            </summary>
+                                                            <div className="mt-2.5 p-3 rounded-lg bg-slate-900 text-slate-300 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
+                                                                {internalMonologue}
+                                                            </div>
+                                                        </details>
+                                                    )}
+
+                                                    {checklistLines.length > 0 && (
+                                                        <ReceiptChecklistCard lines={checklistLines} />
+                                                    )}
+
+                                                    {crossAgents.length > 0 && (
+                                                        <CrossAgentCollaborationCard 
+                                                            sourceAgents={crossAgents}
+                                                            content={msg.metadata?.handoffNotes || "Parallel workstream synchronization completed. Artifacts integrated."}
+                                                        />
+                                                    )}
+
+                                                    {nonChecklistContent && (
+                                                        <div className="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300">
+                                                            <MarkdownMessage content={nonChecklistContent} />
+                                                        </div>
+                                                    )}
+
+                                                    {/* In-Line Sovereign Learning & Routine Badges Centered */}
+                                                    {(msg.metadata?.memoryUpdated || /memory updated|rule logged|saved to sop|logged to vault/i.test(msg.content)) && (
+                                                        <div className="flex justify-center my-3 select-none">
+                                                            <span className="px-3.5 py-1 rounded-full text-[10px] font-bold tracking-wider uppercase bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-400 flex items-center gap-2 shadow-2xs">
+                                                                <Sparkles className="h-3 w-3 text-blue-500" />
+                                                                Memory updated
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                    {msg.metadata?.routineCreated && (
+                                                        <div className="flex justify-center my-3 select-none">
+                                                            <span className="px-4 py-1.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300 flex items-center gap-2 shadow-2xs">
+                                                                <Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                                                                Created routine: {msg.metadata.routineCreated}
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 </div>
                              )

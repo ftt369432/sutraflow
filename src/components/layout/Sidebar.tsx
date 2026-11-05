@@ -52,6 +52,18 @@ const sidebarSections: SidebarSection[] = [
     title: 'Sovereign Agent Hub',
     items: [
       {
+        title: 'Agent HQ',
+        icon: Command,
+        href: '/hq',
+        color: 'text-indigo-600 dark:text-indigo-400 font-bold',
+      },
+      {
+        title: 'The Org & Approvals',
+        icon: Users,
+        href: '/ops-hq',
+        color: 'text-emerald-500 font-medium',
+      },
+      {
         title: 'Universal Workbench',
         icon: Waves,
         href: '/workbench',

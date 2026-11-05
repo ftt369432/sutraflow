@@ -38,6 +38,20 @@ export function useActiveContext() {
     activeContextSensor.setActiveCase(caseMeta);
   }, []);
 
+  const setActiveContext = useCallback((ctx: any) => {
+    if (!ctx) return;
+    if (ctx.type) {
+      activeContextSensor.setActiveRoute(ctx.type);
+    }
+    if (ctx.id || ctx.name) {
+      activeContextSensor.setActiveCase({
+        caseNumber: ctx.id || '',
+        applicantName: ctx.name || '',
+        jurisdiction: 'WCAB'
+      });
+    }
+  }, []);
+
   const getSystemPromptSnippet = useCallback(() => {
     return activeContextSensor.toSystemPromptSnippet();
   }, []);
@@ -56,6 +70,7 @@ export function useActiveContext() {
     setActivePersona,
     setActiveModel,
     setActiveCase,
+    setActiveContext,
     getSystemPromptSnippet
   };
 }

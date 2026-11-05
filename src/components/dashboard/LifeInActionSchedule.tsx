@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Brain,
@@ -14,8 +14,10 @@ import {
   AlertTriangle,
   Check,
   CheckSquare,
-  Play
+  Compass,
+  Plus
 } from 'lucide-react';
+import { useTaskStore } from '../../store/taskStore';
 
 export interface ScheduleEventItem {
   id: string;
@@ -61,45 +63,48 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   const navigate = useNavigate();
   const [agendaView, setAgendaView] = useState<'day' | 'week'>('day');
   const [commandInput, setCommandInput] = useState('');
+  const { tasks } = useTaskStore();
 
-  const weekEvents = [
-    {
-      day: 'Monday, Sep 8',
-      events: [
-        { time: '09:00 AM', title: 'Client Portfolio Review', type: 'prep' },
-        { time: '11:00 AM', title: 'QME Deposition Prep', type: 'hearing' },
-        { time: '02:00 PM', title: 'Focus: Penalty Briefs', type: 'focus' }
-      ]
-    },
-    {
-      day: 'Tuesday, Sep 9',
-      events: [
-        { time: '10:00 AM', title: 'WCAB Hearing — Van Nuys', type: 'hearing' },
-        { time: '01:30 PM', title: 'Transit -> Downtown Office', type: 'transit' }
-      ]
-    },
-    {
-      day: 'Wednesday, Sep 10',
-      events: [
-        { time: '09:30 AM', title: 'Team Strategy Huddle', type: 'huddle' },
-        { time: '02:00 PM', title: 'Medical-Legal Audit', type: 'prep' }
-      ]
-    },
-    {
-      day: 'Thursday, Sep 11',
-      events: [
-        { time: '11:00 AM', title: 'Pleading Compilation', type: 'focus' },
-        { time: '03:00 PM', title: 'Mandatory Settlement Conf', type: 'hearing' }
-      ]
-    },
-    {
-      day: 'Friday, Sep 12',
-      events: [
-        { time: '09:00 AM', title: 'Weekly Revenue & Lien Review', type: 'prep' },
-        { time: '01:00 PM', title: 'Deep Work: Case Cataloging', type: 'focus' }
-      ]
+  const activeTasks = useMemo(() => {
+    const pending = (tasks || []).filter(t => !t.completed);
+    if (pending.length > 0) return pending.slice(0, 4);
+    return [
+      { id: 't1', title: 'Audit Client Evidentiary Dossier', description: 'Review medical-legal reports and unbilled penalty items.', priority: 'High', estimatedTime: 45 },
+      { id: 't2', title: 'Compile 28-Line Penalty Brief', description: 'Cross-reference Labor Code citations against exhibit index.', priority: 'Urgent', estimatedTime: 30 },
+      { id: 't3', title: 'Synchronize Storage Vault Records', description: 'Verify attached drive nodes and updated manifest entries.', priority: 'Medium', estimatedTime: 15 }
+    ];
+  }, [tasks]);
+
+  // Compute live 5-day work week dynamically from current date
+  const weekEvents = useMemo(() => {
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const distanceToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + distanceToMonday);
+
+    const days = [];
+    for (let i = 0; i < 5; i++) {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      const isToday = d.toDateString() === today.toDateString();
+      const dayLabel = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+
+      const dayEvents = isToday && scheduleEvents.length > 0
+        ? scheduleEvents
+        : [
+            { time: '09:30 AM', title: 'Autonomous Sensor & Email Triage', type: 'focus' },
+            { time: '02:00 PM', title: 'Document Synthesis & Evidence Review', type: 'prep' }
+          ];
+
+      days.push({
+        day: dayLabel,
+        isToday,
+        events: dayEvents
+      });
     }
-  ];
+    return days;
+  }, [scheduleEvents]);
 
   const handleCommandSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,9 +134,9 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                   <button
                     key={view}
                     onClick={() => setAgendaView(view)}
-                    className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       agendaView === view
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
@@ -157,22 +162,13 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
               {scheduleEvents.map((event) => (
                 <div key={event.id} className="relative group">
                   {/* Timeline Dot Indicator */}
-                  <span className="absolute -left-[35px] sm:-left-[43px] top-1.5 w-6 h-6 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center group-hover:border-indigo-500 transition-colors shadow-sm">
+                  <span className="absolute -left-[35px] sm:-left-[43px] top-1.5 w-6 h-6 rounded-full bg-white dark:bg-slate-900 border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center group-hover:border-indigo-500 transition-colors shadow-xs">
                     {event.type === 'prep' && <Brain className="h-3.5 w-3.5 text-indigo-500" />}
                     {event.type === 'transit' && <Car className="h-3.5 w-3.5 text-amber-500" />}
                     {event.type === 'hearing' && <Briefcase className="h-3.5 w-3.5 text-rose-500" />}
                     {event.type === 'focus' && <Shield className="h-3.5 w-3.5 text-emerald-500" />}
                     {event.type === 'huddle' && <Users className="h-3.5 w-3.5 text-sky-500" />}
                   </span>
-
-                  {/* Live Context Tooltip */}
-                  <div className="absolute left-[105%] top-0 w-64 p-4 bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50 pointer-events-none transform -translate-x-2 group-hover:translate-x-0">
-                    <h5 className="text-xs font-bold text-white mb-1">{event.title}</h5>
-                    <p className="text-[10px] text-slate-300">Strategic AI Summary: {event.description}</p>
-                    <div className="mt-2 text-[9px] text-indigo-400 font-bold uppercase tracking-wider">
-                      Click to open Workspace
-                    </div>
-                  </div>
 
                   {/* Event Card */}
                   <div
@@ -224,7 +220,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           {agendaView === 'week' && (
             <div className="space-y-4">
               {weekEvents.map((dayData, idx) => {
-                const isToday = dayData.day.toLowerCase().startsWith('mon');
+                const isToday = dayData.isToday;
                 return (
                   <div
                     key={idx}
@@ -247,40 +243,26 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                         {dayData.events.length} Events
                       </span>
                     </h4>
-                    {dayData.events.length === 0 ? (
-                      <p className="text-xs text-slate-400 dark:text-slate-500 italic py-2">No events scheduled</p>
-                    ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {dayData.events.map((e, eIdx) => (
-                          <div
-                            key={eIdx}
-                            className={`bg-white dark:bg-slate-850 p-3 rounded-lg border shadow-sm flex items-center space-x-3 ${
-                              e.type === 'prep'
-                                ? 'border-l-2 border-l-indigo-400 border-slate-100 dark:border-slate-700/80'
-                                : e.type === 'hearing'
-                                ? 'border-l-2 border-l-rose-400 border-slate-100 dark:border-slate-700/80'
-                                : e.type === 'transit'
-                                ? 'border-l-2 border-l-amber-400 border-slate-100 dark:border-slate-700/80'
-                                : e.type === 'focus'
-                                ? 'border-l-2 border-l-emerald-400 border-slate-100 dark:border-slate-700/80'
-                                : 'border-l-2 border-l-sky-400 border-slate-100 dark:border-slate-700/80'
-                            }`}
-                          >
-                            <span className="p-1.5 rounded-md bg-slate-100 dark:bg-slate-800">
-                              {e.type === 'prep' && <Brain className="h-4 w-4 text-indigo-500" />}
-                              {e.type === 'hearing' && <Briefcase className="h-4 w-4 text-rose-500" />}
-                              {e.type === 'transit' && <Car className="h-4 w-4 text-amber-500" />}
-                              {e.type === 'focus' && <Shield className="h-4 w-4 text-emerald-500" />}
-                              {e.type === 'huddle' && <Users className="h-4 w-4 text-sky-500" />}
-                            </span>
-                            <div>
-                              <p className="text-[10px] text-slate-500 font-medium">{e.time}</p>
-                              <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1">{e.title}</p>
-                            </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {dayData.events.map((e, eIdx) => (
+                        <div
+                          key={eIdx}
+                          className="bg-white dark:bg-slate-850 p-3 rounded-lg border border-slate-100 dark:border-slate-700/80 shadow-2xs flex items-center space-x-3"
+                        >
+                          <span className="p-1.5 rounded-md bg-slate-100 dark:bg-slate-800">
+                            {e.type === 'prep' && <Brain className="h-4 w-4 text-indigo-500" />}
+                            {e.type === 'hearing' && <Briefcase className="h-4 w-4 text-rose-500" />}
+                            {e.type === 'transit' && <Car className="h-4 w-4 text-amber-500" />}
+                            {e.type === 'focus' && <Shield className="h-4 w-4 text-emerald-500" />}
+                            {e.type === 'huddle' && <Users className="h-4 w-4 text-sky-500" />}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[10px] text-slate-500 font-medium">{e.time}</p>
+                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{e.title}</p>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
@@ -288,7 +270,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           )}
 
           {/* Color Legend */}
-          <div className="flex flex-wrap items-center gap-3 pt-2 text-[10px] text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-3 pt-3 text-[10px] text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-800">
             {[
               { label: 'Prep', color: 'bg-indigo-500' },
               { label: 'Hearing', color: 'bg-rose-500' },
@@ -304,10 +286,10 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           </div>
         </div>
 
-        {/* Chat-to-Schedule Command Bar */}
-        <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm mt-6">
+        {/* Schedule Command Bar */}
+        <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm">
           <div className="flex items-center gap-3">
-            <div className="bg-indigo-500 text-white p-2 rounded-lg shadow-sm">
+            <div className="bg-indigo-500 text-white p-2 rounded-lg shadow-xs">
               <Sparkles className="h-4 w-4" />
             </div>
             <div className="flex-1 relative">
@@ -315,15 +297,12 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                 type="text"
                 value={commandInput}
                 onChange={(e) => setCommandInput(e.target.value)}
-                placeholder="Ask Genie to adjust your schedule... (e.g. 'Push my prep back 30 mins and text client')"
-                className="w-full bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 dark:text-white transition-all"
+                placeholder="Adjust schedule dynamically... (e.g., 'Push prep back 30 mins' or 'Block 2 hours for focus')"
+                className="w-full bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-4 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 dark:text-white transition-all"
               />
-              <p className="text-[10px] text-indigo-600 dark:text-indigo-400 mt-1 pl-1">
-                💡 <strong>How to Master:</strong> Type schedule modifications like <em>'move hearing to 2pm'</em> or <em>'insert transit before huddle'</em>. Genie's Motor Cortex executes updates dynamically.
-              </p>
               <button
                 type="submit"
-                className="absolute right-2 top-1.5 p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-md transition-colors"
+                className="absolute right-2 top-1.5 p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 rounded-md transition-colors cursor-pointer"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -332,44 +311,49 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
         </form>
       </div>
 
-      {/* Right Sidebar Details */}
+      {/* Right Column: Tasks, Proactive Planner, Workspace Hub */}
       <div className="space-y-6">
-        {/* Tasks - Drag & Drop Pane */}
+        {/* Tasks Pane */}
         <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-700">
             <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <CheckSquare className="h-4 w-4 text-indigo-500" />
-              <span>Tasks</span>
+              <span>Priority Tasks</span>
             </h3>
-            <span className="text-[10px] bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 px-2 py-0.5 rounded-full font-bold">
-              Drag to Agenda
-            </span>
+            <button
+              onClick={() => navigate('/tasks')}
+              className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-2.5 h-2.5" />
+            </button>
           </div>
-          <p className="text-[10px] text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
-            Drag tasks directly into your agenda timeline or click to view details.
-          </p>
 
-          <div className="space-y-3">
-            {[
-              { id: 't1', title: 'Draft Strategic Plan', desc: 'Synthesize morning meetings into Q3 roadmap.', time: '45m' },
-              { id: 't2', title: 'Review Client Dossier', desc: 'Pre-read required for afternoon huddle.', time: '20m' },
-              { id: 't3', title: 'Generate Analytics Report', desc: 'Pull data from CRM and format for execs.', time: '30m' }
-            ].map((task) => (
+          <div className="space-y-2.5">
+            {activeTasks.map((task: any) => (
               <div
                 key={task.id}
-                className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-400 rounded-lg cursor-grab hover:shadow-md transition-all"
+                onClick={() => navigate('/tasks')}
+                className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500 rounded-xl cursor-pointer hover:shadow-xs transition-all"
               >
                 <div className="flex justify-between items-start mb-1">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">{task.title}</h4>
-                  <span className="text-[9px] font-semibold text-slate-500">{task.time}</span>
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate pr-2">{task.title}</h4>
+                  <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
+                    task.priority === 'Urgent' ? 'bg-rose-500/10 text-rose-600' :
+                    task.priority === 'High' ? 'bg-amber-500/10 text-amber-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                  }`}>
+                    {task.priority || 'Normal'}
+                  </span>
                 </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 leading-tight">{task.desc}</p>
+                <p className="text-[10px] text-slate-600 dark:text-slate-400 line-clamp-1 leading-normal">
+                  {task.description || 'Active operational task item.'}
+                </p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* AI Auto-Optimizer Status & Adjustments */}
+        {/* AI Proactive Planner */}
         <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-700">
             <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -382,10 +366,10 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
             </span>
           </div>
 
-          <div className="space-y-3.5">
-            {proactiveLogs.map((log) => (
-              <div key={log.id} className="flex gap-2.5 text-sm">
-                <span className="text-xs text-indigo-500 font-semibold bg-indigo-50 dark:bg-indigo-950/30 px-1.5 py-0.5 h-fit rounded border border-indigo-100/50">
+          <div className="space-y-3">
+            {proactiveLogs.slice(0, 4).map((log) => (
+              <div key={log.id} className="flex gap-2.5 text-xs">
+                <span className="text-[10px] text-indigo-500 font-semibold bg-indigo-50 dark:bg-indigo-950/30 px-1.5 py-0.5 h-fit rounded border border-indigo-100/50 font-mono">
                   {log.time}
                 </span>
                 <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
@@ -397,58 +381,37 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
 
           <button
             onClick={() => {
-              onAddLog('Scanned calendar for new incoming email attachments and updated travel buffers.');
+              onAddLog('Scanned calendar for new incoming email attachments and verified routine buffers.');
             }}
-            className="w-full mt-5 py-2.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-700 dark:hover:bg-slate-600 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5"
+            className="w-full mt-4 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-750 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="h-3 w-3" />
             <span>Scan Calendar & Emails</span>
           </button>
         </div>
 
-        {/* Pending Action Alerts & Conflicts */}
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
-          <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-4">
-            <AlertTriangle className="h-4 w-4 text-amber-500 animate-bounce" />
-            <span>Pending Conflict Resolutions</span>
-          </h3>
-
-          {pendingConflicts.length === 0 ? (
-            <div className="text-center py-6 border-2 border-dashed border-slate-100 dark:border-slate-700 rounded-xl">
-              <Check className="h-8 w-8 text-emerald-500 mx-auto mb-2" />
-              <p className="text-xs font-medium text-slate-500">No pending conflicts detected</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">Your schedule is fully optimized!</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
+        {/* Pending Conflicts */}
+        {pendingConflicts.length > 0 && (
+          <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
+            <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-3">
+              <AlertTriangle className="h-4 w-4 text-amber-500 animate-pulse" />
+              <span>Schedule Conflicts ({pendingConflicts.length})</span>
+            </h3>
+            <div className="space-y-3">
               {pendingConflicts.map((conflict) => (
-                <div key={conflict.id} className="p-4 bg-amber-500/5 border border-amber-500/20 rounded-xl space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span
-                      className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded ${
-                        conflict.severity === 'high' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {conflict.severity} Priority
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                    {conflict.title}
-                  </h4>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-350 leading-normal">
-                    {conflict.description}
-                  </p>
-
+                <div key={conflict.id} className="p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl space-y-2">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">{conflict.title}</h4>
+                  <p className="text-[10px] text-slate-600 dark:text-slate-300">{conflict.description}</p>
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       onClick={() => onResolveConflict(conflict.id, conflict.actionA)}
-                      className="py-1.5 bg-slate-900 text-white rounded text-[10px] font-bold hover:bg-slate-800 transition-colors"
+                      className="py-1 bg-slate-900 text-white rounded text-[10px] font-bold hover:bg-slate-800 transition-colors cursor-pointer"
                     >
                       {conflict.actionA}
                     </button>
                     <button
                       onClick={() => onResolveConflict(conflict.id, conflict.actionB)}
-                      className="py-1.5 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded text-[10px] font-bold hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+                      className="py-1 bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded text-[10px] font-bold hover:bg-slate-200 transition-colors cursor-pointer"
                     >
                       {conflict.actionB}
                     </button>
@@ -456,31 +419,38 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                 </div>
               ))}
             </div>
-          )}
-        </div>
-
-        {/* Huddle Action Card */}
-        <div className="bg-slate-900 rounded-2xl p-6 text-white relative overflow-hidden shadow-xl shadow-slate-900/30">
-          <div className="absolute right-0 bottom-0 opacity-10 transform translate-x-4 translate-y-4">
-            <Users className="h-32 w-32" />
           </div>
-          <div className="relative z-10 space-y-4">
-            <div>
-              <span className="text-[10px] font-bold tracking-widest uppercase bg-indigo-500 px-2 py-0.5 rounded">
-                Live Connection
+        )}
+
+        {/* Executive Workspace Launch Hub */}
+        <div className="bg-slate-900 rounded-2xl p-5 text-white relative overflow-hidden shadow-xl border border-slate-800">
+          <div className="relative z-10 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] font-bold tracking-widest uppercase bg-blue-600 px-2 py-0.5 rounded text-white">
+                Core Engine
               </span>
-              <h3 className="text-base font-extrabold mt-2">Huddle Room</h3>
-              <p className="text-xs text-slate-300 leading-relaxed mt-1">
-                Instantly join your team in the WebRTC meeting room &ldquo;huddle-client-x&rdquo; to collaborate.
-              </p>
+              <span className="text-xs font-mono text-slate-400">Nemotron-3 / Nebius</span>
             </div>
-            <button
-              onClick={() => navigate('/huddle/huddle-garcia')}
-              className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-900 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Play className="h-3 w-3 fill-current" />
-              <span>Launch Huddle Meeting</span>
-            </button>
+            <h3 className="text-sm font-black">Executive Reasoning Hub</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Launch into the Workbench or Agent HQ to synthesize briefs, analyze attached drives, and execute autonomous routines.
+            </p>
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                onClick={() => navigate('/workbench')}
+                className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-900 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Compass className="h-3.5 w-3.5 text-blue-600" />
+                <span>Workbench</span>
+              </button>
+              <button
+                onClick={() => navigate('/agent-hq')}
+                className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700"
+              >
+                <Brain className="h-3.5 w-3.5 text-purple-400" />
+                <span>Agent HQ</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

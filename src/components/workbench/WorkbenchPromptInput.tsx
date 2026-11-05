@@ -1,22 +1,26 @@
-import React from 'react';
-import { Paperclip, Mic, MicOff, Send, X, FileText, HardDrive, Upload, Sparkles, Pin } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Paperclip, Mic, MicOff, Send, X, FileText, HardDrive, Upload, Sparkles, Pin, FolderPlus } from 'lucide-react';
 import { Button } from '../ui/Button';
+import { useAttachedDriveStore } from '../../store/attachedDriveStore';
+import { toast } from 'sonner';
 
 interface WorkbenchPromptInputProps {
   chatInput: string;
   setChatInput: (val: string) => void;
-  onSubmit: () => void;
+  onSubmit?: () => void;
+  onSend?: () => void;
   isProcessing: boolean;
   // Voice Dictation
-  isListening: boolean;
-  toggleListening: () => void;
+  isListening?: boolean;
+  toggleListening?: () => void;
+  onToggleMic?: () => void;
   // File Attachment
   attachedFileName: string;
   onClearAttachment: () => void;
-  showAttachMenu: boolean;
-  setShowAttachMenu: (show: boolean | ((prev: boolean) => boolean)) => void;
-  onTriggerFileUpload: () => void;
-  onOpenGenieDrive: () => void;
+  showAttachMenu?: boolean;
+  setShowAttachMenu?: (show: boolean | ((prev: boolean) => boolean)) => void;
+  onTriggerFileUpload?: () => void;
+  onOpenGenieDrive?: () => void;
   onLoadDemoCase?: () => void;
   pinnedFiles?: Array<{ id: string; name: string; size?: number }>;
   onUnpinFile?: (id: string) => void;
@@ -27,9 +31,11 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
   chatInput,
   setChatInput,
   onSubmit,
+  onSend,
   isProcessing,
-  isListening,
+  isListening = false,
   toggleListening,
+  onToggleMic,
   attachedFileName,
   onClearAttachment,
   showAttachMenu,
@@ -41,13 +47,54 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
   onUnpinFile,
   onClearAllPinned
 }) => {
+  const [internalMenuOpen, setInternalMenuOpen] = useState(false);
+  const isMenuOpen = showAttachMenu !== undefined ? showAttachMenu : internalMenuOpen;
+  const setMenuOpen = setShowAttachMenu || setInternalMenuOpen;
+
+  const folderPickerRef = useRef<HTMLInputElement>(null);
+  const { attachDriveFromFolderPath, attachDriveFromHandle, attachDriveFromFiles } = useAttachedDriveStore();
+
+  const handleSend = onSubmit || onSend || (() => {});
+  const handleVoice = toggleListening || onToggleMic || (() => {});
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (chatInput.trim() || attachedFileName || (pinnedFiles && pinnedFiles.length > 0)) {
-        onSubmit();
+        handleSend();
       }
     }
+  };
+
+  const handleAttachFolder = async () => {
+    setMenuOpen(false);
+    const electronBridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
+    if (electronBridge?.dialog?.openFolder) {
+      try {
+        const res = await electronBridge.dialog.openFolder();
+        if (res?.success && res.paths && res.paths.length > 0) {
+          const drive = await attachDriveFromFolderPath(res.paths[0]);
+          if (drive) toast.success(`Attached ${drive.name}!`);
+        }
+        return;
+      } catch (err) {
+        console.warn('Electron openFolder fallback:', err);
+      }
+    }
+    if ('showDirectoryPicker' in window) {
+      try {
+        const dirHandle = await (window as any).showDirectoryPicker({ mode: 'read' });
+        if (dirHandle) {
+          const drive = await attachDriveFromHandle(dirHandle);
+          if (drive) toast.success(`Attached ${drive.name}!`);
+          return;
+        }
+      } catch (err: any) {
+        if (err.name !== 'AbortError') console.warn('DirectoryPicker failed:', err);
+        return;
+      }
+    }
+    folderPickerRef.current?.click();
   };
 
   // Filter out system files like desktop.ini
@@ -64,6 +111,25 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
 
   return (
     <div className="shrink-0 z-20 p-2 px-3 border-t border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
+      <input
+        type="file"
+        ref={folderPickerRef}
+        // @ts-ignore
+        webkitdirectory=""
+        directory=""
+        multiple
+        onChange={(e) => {
+          const files = e.target.files;
+          if (!files || files.length === 0) return;
+          const first = (files[0] as any).webkitRelativePath || files[0].name;
+          const folderName = first.split('/')[0] || 'Attached Folder';
+          attachDriveFromFiles(folderName, files, 'local');
+          toast.success(`Attached ${folderName}!`);
+          if (e.target) e.target.value = '';
+        }}
+        className="hidden"
+      />
+
       {/* Attached & Pinned Files Bar (Compact, Single-Line, Never Overflows Screen) */}
       {(attachedFileName || cleanPinnedFiles.length > 0) && (
         <div className="mb-2 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs">
@@ -123,7 +189,7 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
         </div>
       )}
 
-      {/* Input Box Container (Streamlined & Compact Top-Down) */}
+      {/* Input Box Container */}
       <div className="relative flex flex-col rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xs focus-within:border-slate-400 dark:focus-within:border-slate-500 focus-within:ring-1 focus-within:ring-slate-400/40 transition">
         <textarea
           value={chatInput}
@@ -142,42 +208,54 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setShowAttachMenu((prev) => !prev)}
+                onClick={() => setMenuOpen((prev: boolean) => !prev)}
                 className="p-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition cursor-pointer"
-                title="Attach Document or Record"
+                title="Attach Document, Drive, or Record"
               >
                 <Paperclip className="w-3.5 h-3.5" />
               </button>
 
-              {showAttachMenu && (
-                <div className="absolute left-0 bottom-full mb-2 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+              {isMenuOpen && (
+                <div className="absolute left-0 bottom-full mb-2 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+                  {onTriggerFileUpload && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onTriggerFileUpload();
+                      }}
+                      className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5 text-blue-500" />
+                      <span>Upload from Computer...</span>
+                    </button>
+                  )}
+                  {onOpenGenieDrive && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onOpenGenieDrive();
+                      }}
+                      className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                    >
+                      <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Open Drives & Vaults...</span>
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => {
-                      setShowAttachMenu(false);
-                      onTriggerFileUpload();
-                    }}
+                    onClick={handleAttachFolder}
                     className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                   >
-                    <Upload className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-                    <span>Upload from Computer...</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAttachMenu(false);
-                      onOpenGenieDrive();
-                    }}
-                    className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                  >
-                    <HardDrive className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
-                    <span>Pick from SutraDrive...</span>
+                    <FolderPlus className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Attach Drive / Folder...</span>
                   </button>
                   {onLoadDemoCase && (
                     <button
                       type="button"
                       onClick={() => {
-                        setShowAttachMenu(false);
+                        setMenuOpen(false);
                         onLoadDemoCase();
                       }}
                       className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition cursor-pointer font-medium border-t border-slate-100 dark:border-slate-800"
@@ -193,44 +271,28 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
             {/* Voice Dictation */}
             <button
               type="button"
-              onClick={toggleListening}
+              onClick={handleVoice}
               className={`p-1 rounded-md transition cursor-pointer ${
                 isListening
                   ? 'bg-rose-500 text-white animate-pulse'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700'
               }`}
-              title={isListening ? 'Stop Voice Recording' : 'Start Voice Dictation'}
+              title={isListening ? 'Stop Voice Input' : 'Voice Dictation'}
             >
               {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
             </button>
-
-            {/* Quick Demo Case Pill */}
-            {onLoadDemoCase && !attachedFileName && (
-              <button
-                type="button"
-                onClick={onLoadDemoCase}
-                className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 border border-violet-500/20 transition flex items-center gap-1 cursor-pointer"
-                title="Load Synthetic De-Identified Demo Case (Zero-PHI)"
-              >
-                <Sparkles className="w-3 h-3 text-violet-500" />
-                <span className="hidden sm:inline">Demo Case</span>
-              </button>
-            )}
           </div>
 
-          {/* Right Action: Send Button (Exact Sutra OS Shimmery Silver Button) */}
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-slate-400 hidden sm:inline">Ctrl + Enter</span>
-            <button
-              type="button"
-              disabled={isProcessing || (!chatInput.trim() && !attachedFileName)}
-              onClick={onSubmit}
-              className="h-7 px-3.5 rounded-lg font-semibold text-xs flex items-center gap-1.5 sutra-silver-create shimmer-button-energy disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <span>{isProcessing ? 'Thinking...' : 'Send'}</span>
-              <Send className="w-3 h-3" />
-            </button>
-          </div>
+          {/* Right Action: Send */}
+          <Button
+            size="sm"
+            onClick={handleSend}
+            disabled={isProcessing || (!chatInput.trim() && !attachedFileName && (!pinnedFiles || pinnedFiles.length === 0))}
+            className="h-7 px-3 text-xs sutra-silver-create shimmer-button-energy font-semibold flex items-center gap-1.5 shadow-2xs hover:brightness-105 active:scale-95 transition"
+          >
+            <span>Execute</span>
+            <Send className="w-3 h-3" />
+          </Button>
         </div>
       </div>
     </div>

@@ -126,9 +126,20 @@ export const useKnowledgeBaseStore = create<KBState>()(
           console.log('[KBStore] Starting document load...');
 
           // Check authentication first
-          const { data: { user }, error: authError } = await supabase.auth.getUser();
-          if (authError) throw new Error(`Authentication error: ${authError.message}`);
-          if (!user) throw new Error('User not authenticated');
+          // Check authentication first (graceful offline/local fallback)
+          let user = null;
+          try {
+            const { data, error: authError } = await supabase.auth.getUser();
+            if (!authError && data?.user) {
+              user = data.user;
+            }
+          } catch (_) {}
+
+          if (!user) {
+            console.log('[KBStore] Running in sovereign local/offline mode without live Supabase auth.');
+            set({ loading: false, connectionStatus: 'disconnected' });
+            return;
+          }
 
           console.log(`[KBStore] Authenticated user: ${user.id}`);
 
@@ -185,9 +196,20 @@ export const useKnowledgeBaseStore = create<KBState>()(
           console.log('[KBStore] Starting Supabase sync...');
 
           // Verify authentication
-          const { data: { user }, error: authError } = await supabase.auth.getUser();
-          if (authError) throw authError;
-          if (!user) throw new Error('User not authenticated');
+          // Check authentication first (graceful offline/local fallback)
+          let user = null;
+          try {
+            const { data, error: authError } = await supabase.auth.getUser();
+            if (!authError && data?.user) {
+              user = data.user;
+            }
+          } catch (_) {}
+
+          if (!user) {
+            console.log('[KBStore] Running in sovereign local/offline mode without live Supabase auth.');
+            set({ loading: false, connectionStatus: 'disconnected' });
+            return;
+          }
 
           // Load documents with error handling
           let documents: KBDocument[] = [];

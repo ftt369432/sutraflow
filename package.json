@@ -158,7 +158,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "electron:build-main": "node scripts/build-main.cjs",
+    "electron:dev": "node scripts/build-main.cjs && node scripts/electron-dev.cjs",
+    "electron:start": "npm run build && node scripts/build-main.cjs && node scripts/electron-dev.cjs"
   },
   "eslintConfig": {
     "extends": [

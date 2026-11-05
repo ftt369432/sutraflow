@@ -42,8 +42,9 @@ import {
   WorkstreamTask
 } from '../../services/agents/employeeTypes';
 import { hierarchicalOrchestrator } from '../../services/agents/HierarchicalOrchestrator';
+import { nebiusTokenFactory } from '../../services/ai/NebiusTokenFactoryService';
 
-export const BusinessOperationsHQ: React.FC<{ className?: string }> = ({ className }) => {
+export const BusinessOperationsHQ: React.FC<{ className?: string; initialTab?: 'mission_control' | 'the_org' | 'approvals' }> = ({ className, initialTab }) => {
   const {
     employees,
     activeBriefing,
@@ -60,12 +61,19 @@ export const BusinessOperationsHQ: React.FC<{ className?: string }> = ({ classNa
     rejectApprovalItem
   } = useAIEmployeeStore();
 
-  const [activeTab, setActiveTab] = useState<'mission_control' | 'the_org' | 'approvals'>('mission_control');
+  const [activeTab, setActiveTab] = useState<'mission_control' | 'the_org' | 'approvals'>(initialTab || 'mission_control');
+
+  useEffect(() => {
+    if (initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [initialTab]);
   const [editingEmployee, setEditingEmployee] = useState<AIEmployee | null>(null);
   const [macroInput, setMacroInput] = useState('');
   const [selectedArea, setSelectedArea] = useState<string>('auto');
   const [selectedTask, setSelectedTask] = useState<WorkstreamTask | null>(null);
   const [vaultNotice, setVaultNotice] = useState<string | null>(null);
+  const [isDecomposing, setIsDecomposing] = useState(false);
 
   // SOP Spec Preview & Generation state
   const [sopModal, setSopModal] = useState<{
@@ -138,41 +146,76 @@ export const BusinessOperationsHQ: React.FC<{ className?: string }> = ({ classNa
     }
   };
 
-  // Run Chief of Staff Goal Decomposition
-  const handleDecomposeGoal = (customGoal?: string) => {
+  // Run Chief of Staff Goal Decomposition with Live NVIDIA Nemotron AI
+  const handleDecomposeGoal = async (customGoal?: string) => {
     const goal = customGoal || macroInput;
-    if (!goal.trim()) return;
+    if (!goal.trim() || isDecomposing) return;
+    setIsDecomposing(true);
 
-    const briefing = hierarchicalOrchestrator.decomposeMacroGoal(goal, employees);
+    try {
+      const briefing = hierarchicalOrchestrator.decomposeMacroGoal(goal, employees);
+      const gatekeeper = employees.find((e) => e.role === 'verifier') || employees[1];
+      const gatekeeperName = gatekeeper ? gatekeeper.name : 'Rule Enforcer';
 
-    const gatekeeper = employees.find((e) => e.role === 'verifier') || employees[1];
-    const gatekeeperName = gatekeeper ? gatekeeper.name : 'Rule Enforcer';
+      const apiKey = await nebiusTokenFactory.resolveApiKey();
 
-    briefing.workstreams = briefing.workstreams.map((task) => {
-      let draft = '';
-      if (task.department === 'revenue') {
-        draft = `### Executive Outbound Communications Plan\n\nTarget Persona: Third-Party Administrator (TPA) Claims Directors & Risk Managers.\nObjective: Formal Meet-and-Confer regarding expedited audit of delinquent medical-legal billings under LC § 4622.\n\nChannel: Direct Executive Email & Professional Communications.\nStatus: Staged for 1-click human approval before external dispatch.\nZero placeholders detected.`;
-      } else if (task.department === 'legal') {
-        draft = `# Formal Notice of Representation & Claim Assertion\n\nCOMES NOW, Applicant, by and through counsel of record, Law Offices of Arnulfo F. Gutierrez.\n\nControlling Authority: California Labor Code §§ 4062.3, 4600; 8 CCR § 10635.\nAll dates and claim references verified against undisputed facts. Zero placeholders.`;
-      } else if (task.department === 'finance') {
-        draft = `### Statutory Billing & Interest Ledger Audit\n\n- Medical-Legal Principal Due: $4,250.00\n- Date of Service / EOR 60-Day Clock: Expired on Day 61.\n- Mandatory 10% Statutory Penalty under LC § 4622(a)(1): $425.00\n- Accrued 7% Annual Statutory Interest: Fully computed via deterministic math.\nTotal Claim Demand: $4,675.00.`;
-      } else {
-        draft = `### Operational Execution Roadmap\n\nObjective: ${goal}\n1. Workstream decomposed and assigned.\n2. Verified against Sovereign Fabric Vault.\n3. Ready for executive execution.`;
-      }
+      // Concurrently draft using assigned NVIDIA models if Nebius key is present
+      const processedTasks = await Promise.all(briefing.workstreams.map(async (task) => {
+        const assignedEmp = employees.find((e) => e.id === task.assignedEmployeeId) || employees[0];
+        let draft = '';
 
-      const audit = hierarchicalOrchestrator.verifyDeliverable(draft, task.department, gatekeeperName);
-      return {
-        ...task,
-        status: audit.pass ? 'verified' : 'rejected',
-        draftContent: draft,
-        auditReport: audit
-      };
-    });
+        if (apiKey && !apiKey.includes('PLACEHOLDER')) {
+          try {
+            const prompt = `You are ${assignedEmp.name}, ${assignedEmp.title} in the SutraFlow sovereign multi-agent practice.
+Directives: ${assignedEmp.systemDirectives}
+SOVEREIGN MANDATE: ZERO placeholders. Do NOT write [Insert Date], [Amount], or [Client Name]. Directly state concrete, legally sound facts.
 
-    briefing.allWorkstreamsCertified = briefing.workstreams.every((t) => t.status === 'verified');
-    setActiveBriefing(briefing);
-    setSelectedTask(briefing.workstreams[0] || null);
-    setVaultNotice(null);
+Executive Goal: ${goal}
+Workstream Task: ${task.title}
+Task Scope: ${task.description}
+
+Produce the complete, professional deliverable draft:`;
+
+            draft = await nebiusTokenFactory.generateText(prompt, {
+              model: assignedEmp.modelId || 'nvidia/Nemotron-3-Ultra-550b-a55b',
+              temperature: 0.2,
+              maxTokens: 1024
+            });
+          } catch (aiErr) {
+            console.warn(`Nebius generation fallback for task ${task.id}:`, aiErr);
+          }
+        }
+
+        // Deterministic fallback if offline or API error
+        if (!draft) {
+          if (task.department === 'revenue') {
+            draft = `### Executive Outbound Communications Plan\n\nTarget Persona: Third-Party Administrator (TPA) Claims Directors & Risk Managers.\nObjective: Formal Meet-and-Confer regarding expedited audit of delinquent medical-legal billings under LC § 4622.\n\nChannel: Direct Executive Email & Professional Communications.\nStatus: Staged for 1-click human approval before external dispatch.\nZero placeholders detected.`;
+          } else if (task.department === 'legal') {
+            draft = `# Formal Notice of Representation & Claim Assertion\n\nCOMES NOW, Applicant, by and through counsel of record, Law Offices of Arnulfo F. Gutierrez.\n\nControlling Authority: California Labor Code §§ 4062.3, 4600; 8 CCR § 10635.\nAll dates and claim references verified against undisputed facts. Zero placeholders.`;
+          } else if (task.department === 'finance') {
+            draft = `### Statutory Billing & Interest Ledger Audit\n\n- Medical-Legal Principal Due: $4,250.00\n- Date of Service / EOR 60-Day Clock: Expired on Day 61.\n- Mandatory 10% Statutory Penalty under LC § 4622(a)(1): $425.00\n- Accrued 7% Annual Statutory Interest: Fully computed via deterministic math.\nTotal Claim Demand: $4,675.00.`;
+          } else {
+            draft = `### Operational Execution Roadmap\n\nObjective: ${goal}\n1. Workstream decomposed and assigned to ${assignedEmp.name} (${assignedEmp.modelName || assignedEmp.modelId || 'NVIDIA Nemotron'}).\n2. Verified against Sovereign Fabric Vault.\n3. Ready for executive execution.`;
+          }
+        }
+
+        const audit = hierarchicalOrchestrator.verifyDeliverable(draft, task.department, gatekeeperName);
+        return {
+          ...task,
+          status: audit.pass ? ('verified' as const) : ('rejected' as const),
+          draftContent: draft,
+          auditReport: audit
+        };
+      }));
+
+      briefing.workstreams = processedTasks;
+      briefing.allWorkstreamsCertified = briefing.workstreams.every((t) => t.status === 'verified');
+      setActiveBriefing(briefing);
+      setSelectedTask(briefing.workstreams[0] || null);
+      setVaultNotice(null);
+    } finally {
+      setIsDecomposing(false);
+    }
   };
 
   // Stage task into Human Approval Queue
@@ -472,10 +515,16 @@ ${emp.requiresApprovalFor.length > 0
               {/* Delegate Button */}
               <button
                 onClick={() => handleDecomposeGoal()}
-                className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md shrink-0"
+                disabled={isDecomposing}
+                className={cn(
+                  "px-6 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-md shrink-0",
+                  isDecomposing
+                    ? "bg-orange-800 text-orange-200 cursor-not-allowed animate-pulse"
+                    : "bg-orange-600 hover:bg-orange-500 text-white"
+                )}
               >
-                <Zap className="h-4 w-4" />
-                Delegate
+                <Zap className={cn("h-4 w-4", isDecomposing && "animate-spin")} />
+                {isDecomposing ? "Deploying with NVIDIA..." : "Delegate"}
               </button>
             </div>
 
@@ -744,9 +793,13 @@ ${emp.requiresApprovalFor.length > 0
                     )}
                   </div>
 
-                  <div className="pt-2.5 mt-2 border-t border-gray-100 dark:border-slate-850 flex items-center justify-between text-[10px] text-gray-400 dark:text-slate-500">
-                    <span>Tier: {emp.modelTier}</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">{emp.metrics.passRate}% pass</span>
+                  <div className="pt-2.5 mt-2 border-t border-gray-100 dark:border-slate-850 flex flex-col gap-1 text-[10px] text-gray-400 dark:text-slate-500">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-cyan-600 dark:text-cyan-400 truncate max-w-[170px]" title={emp.modelId || 'nvidia/Nemotron-3-Ultra-550b-a55b'}>
+                        {emp.modelName || emp.modelId || 'NVIDIA Nemotron'}
+                      </span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-bold">{emp.metrics.passRate}% pass</span>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -802,6 +855,9 @@ ${emp.requiresApprovalFor.length > 0
                     <div>
                       <h5 className="font-bold text-gray-900 dark:text-white text-xs">{emp.name}</h5>
                       <p className="text-[10px] text-gray-500 dark:text-slate-400">{emp.title}</p>
+                      <span className="text-[9px] font-mono text-cyan-600 dark:text-cyan-400 block truncate max-w-[150px]">
+                        {emp.modelName || emp.modelId || 'NVIDIA Nemotron'}
+                      </span>
                       {emp.markdownSpecPath && (
                         <button
                           type="button"
@@ -838,6 +894,9 @@ ${emp.requiresApprovalFor.length > 0
                     <div>
                       <h5 className="font-bold text-gray-900 dark:text-white text-xs">{emp.name}</h5>
                       <p className="text-[10px] text-gray-500 dark:text-slate-400">{emp.title}</p>
+                      <span className="text-[9px] font-mono text-cyan-600 dark:text-cyan-400 block truncate max-w-[150px]">
+                        {emp.modelName || emp.modelId || 'NVIDIA Nemotron'}
+                      </span>
                       {emp.markdownSpecPath && (
                         <button
                           type="button"
@@ -874,6 +933,9 @@ ${emp.requiresApprovalFor.length > 0
                     <div>
                       <h5 className="font-bold text-gray-900 dark:text-white text-xs">{emp.name}</h5>
                       <p className="text-[10px] text-gray-500 dark:text-slate-400">{emp.title}</p>
+                      <span className="text-[9px] font-mono text-cyan-600 dark:text-cyan-400 block truncate max-w-[150px]">
+                        {emp.modelName || emp.modelId || 'NVIDIA Nemotron'}
+                      </span>
                       {emp.markdownSpecPath && (
                         <button
                           type="button"
@@ -1050,6 +1112,27 @@ ${emp.requiresApprovalFor.length > 0
                     <option value="deterministic_math">Deterministic Math (Python Engine)</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-gray-700 dark:text-slate-300 font-semibold mb-1">Assigned NVIDIA NIM Model Protocol</label>
+                <select
+                  value={editingEmployee.modelId || 'nvidia/Nemotron-3-Ultra-550b-a55b'}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    let name = 'NVIDIA Nemotron 3 Ultra 550B';
+                    if (id === 'nvidia/Nemotron-3_5-Lightning') name = 'NVIDIA Nemotron 3.5 Lightning (Fast QA)';
+                    if (id === 'nvidia/nemotron-3-super-120b-a12b') name = 'NVIDIA Nemotron 3 Super 120B';
+                    if (id === 'nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B') name = 'NVIDIA Nemotron 3 Nano 30B';
+                    setEditingEmployee({ ...editingEmployee, modelId: id, modelName: name });
+                  }}
+                  className="w-full px-3 py-2 rounded-lg bg-gray-50 dark:bg-slate-950 border border-gray-300 dark:border-slate-800 text-cyan-600 dark:text-cyan-400 font-mono text-xs focus:outline-none focus:border-emerald-500"
+                >
+                  <option value="nvidia/Nemotron-3-Ultra-550b-a55b">nvidia/Nemotron-3-Ultra-550b-a55b (Flagship 550B — Deep Legal & Briefs)</option>
+                  <option value="nvidia/Nemotron-3_5-Lightning">nvidia/Nemotron-3_5-Lightning (Sub-second Lightning — Binary QA & Triage)</option>
+                  <option value="nvidia/nemotron-3-super-120b-a12b">nvidia/nemotron-3-super-120b-a12b (Balanced 120B — Precision Analysis)</option>
+                  <option value="nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B">nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B (Fast 30B — Zero-PHI Scrubbing)</option>
+                </select>
               </div>
 
               <div>

@@ -106,3 +106,4 @@ export const WorkbenchSynthesisTab: React.FC<WorkbenchSynthesisTabProps> = ({
     </div>
   );
 };
+

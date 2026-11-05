@@ -19,6 +19,8 @@ export interface AIEmployee {
   department: DepartmentType;
   avatarIcon: string; // Lucide icon identifier
   modelTier: ModelTier;
+  modelId?: string; // NVIDIA NIM Model ID (e.g., 'nvidia/Nemotron-3-Ultra-550b-a55b')
+  modelName?: string; // Display name of assigned model
   reportsTo?: string; // ID of supervising employee (default: 'chief-of-staff')
   status: 'active' | 'idle' | 'working' | 'auditing';
   allowedTools: string[];
@@ -27,6 +29,8 @@ export interface AIEmployee {
   markdownSpecPath?: string; // Local or AI Drive path to linked SOP markdown spec (e.g., "i:/.genieflowai.brain/SOP/LEGAL_COUNSEL_SOP.md")
   learnedPlaybookPath?: string; // Local path to persistent learned rules markdown
   isCustom?: boolean;
+  recentActivityStatus?: string; // 1-line real-time status (e.g., "Done.", "3 drafts parked", "Audited 9 receipts")
+  lastActiveTimestamp?: string; // Display timestamp (e.g., "9:55 AM", "Yesterday")
   metrics: {
     tasksCompleted: number;
     passRate: number; // 0 - 100%

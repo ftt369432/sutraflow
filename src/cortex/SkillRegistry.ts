@@ -1,5 +1,6 @@
 import { skillBridge } from './SkillBridge';
 import yaml from 'js-yaml';
+import { NVIDIA_AGENTIC_SKILLS, NVIDIA_AGENT_BLUEPRINTS, type NvidiaSkill, type NvidiaAgentBlueprint } from './nvidia/nvidiaEcosystemRegistry';
 
 export interface SkillMetadata {
     name: string;
@@ -27,16 +28,24 @@ export class SkillRegistry {
 
     private readonly LOAD_PATHS = [
         '.agents/skills',
+        'H:/.GENIEFLOW_MASTER/.agents/skills',
+        'H:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
         'G:/.GENIEFLOW_MASTER/.agents/skills',
         'G:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
+        'I:/.genieflowai.brain/.agents/skills',
+        'E:/.genieflowai.brain/.agents/skills',
         'skills_library',
         '../genieflow-moltbot/.agents/skills'
     ];
 
     private readonly WORKFLOW_PATHS = [
         '.agents/workflows',
+        'H:/.GENIEFLOW_MASTER/.agents/workflows',
+        'H:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
         'G:/.GENIEFLOW_MASTER/.agents/workflows',
-        'G:/My Drive/.GENIEFLOW_MASTER/.agents/workflows'
+        'G:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
+        'I:/.genieflowai.brain/.agents/workflows',
+        'E:/.genieflowai.brain/.agents/workflows'
     ];
 
     public static getInstance(): SkillRegistry {
@@ -244,7 +253,15 @@ export class SkillRegistry {
         return context;
     }
 
-    public async saveCustomSkill(slug: string, markdownContent: string): Promise<boolean> {
+    public getNvidiaSkills(): NvidiaSkill[] {
+        return NVIDIA_AGENTIC_SKILLS;
+    }
+
+    public getNvidiaBlueprints(): NvidiaAgentBlueprint[] {
+        return NVIDIA_AGENT_BLUEPRINTS;
+    }
+
+        public async saveCustomSkill(slug: string, markdownContent: string): Promise<boolean> {
         try {
             const path = `skills_library/${slug}/SKILL.md`;
             const result = await skillBridge.nodeInvoke('main', 'fs.write_file', {

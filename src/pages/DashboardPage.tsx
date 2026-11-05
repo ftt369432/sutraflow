@@ -1,33 +1,23 @@
 /**
- * Dashboard Page - Modular Sovereign Command Center
- * Clean orchestrator strictly compliant with the 500-line modularity protocol.
+ * Dashboard Page - Executive Command Center
+ * Life In Action Schedule elevated as the primary operational surface.
+ * Strictly compliant with the 500-line modularity protocol.
  */
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Activity,
-  Bot,
-  Brain,
-  Palette,
-  FileText,
-  MessageSquare,
-  Zap,
-  TrendingUp,
-  Users,
   Calendar,
-  Server,
-  FolderOpen,
-  Database,
-  Sparkles,
-  Cpu
+  HardDrive,
+  Brain,
+  Zap,
+  Compass,
+  CheckSquare,
+  Mail
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { useGemini } from '../hooks/useGemini';
-import { DashboardHero } from '../components/dashboard/DashboardHero';
-import { NebiusEngineStatus } from '../components/dashboard/NebiusEngineStatus';
-import { QuickActionsGrid, QuickActionItem } from '../components/dashboard/QuickActionsGrid';
-import { PerformanceMetrics, DashboardMetricItem } from '../components/dashboard/PerformanceMetrics';
-import { RecentActivityWidget } from '../components/dashboard/RecentActivityWidget';
+import { useCalendarStore } from '../store/calendarStore';
+import { useAttachedDriveStore } from '../store/attachedDriveStore';
 import {
   LifeInActionSchedule,
   ScheduleEventItem,
@@ -35,36 +25,45 @@ import {
   ProactiveLogItem
 } from '../components/dashboard/LifeInActionSchedule';
 
-import { useCalendarStore } from '../store/calendarStore';
-
 const LOGS_STORAGE_KEY = 'genieflow_proactive_logs';
 const CONFLICTS_STORAGE_KEY = 'genieflow_pending_conflicts';
 
 export function DashboardPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
-  const { isConfigured, status } = useGemini();
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [activeDashboard, setActiveDashboard] = useState<'standard' | 'schedule'>('standard');
   const { events: calendarEvents } = useCalendarStore();
+  const drives = useAttachedDriveStore((s) => s.drives);
+  const attachedCount = drives.filter(d => d.type !== 'generated').length;
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentTime(new Date()), 60000);
+    const timer = setInterval(() => setCurrentTime(new Date()), 30000);
     return () => clearInterval(timer);
   }, []);
 
-  const getGreeting = () => {
-    const hour = currentTime.getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
-  };
+  // Read business profile or fallback to personal account profile
+  const meta = user?.user_metadata || {};
+  const companyName = meta.company || meta.business_name || meta.practice_name || meta.organization;
+  const personalName = meta.full_name || meta.name || user?.email?.split('@')[0] || 'Executive User';
+  const displayName = companyName || personalName;
+  const displaySubtitle = companyName && personalName !== companyName
+    ? `${personalName} • Business Profile`
+    : (user?.email || 'Active Practice Environment');
+
+  const formattedDate = currentTime.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric'
+  });
+  const formattedTime = currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
   // Dynamically map real calendar events to the LifeInAction schedule timeline
   const scheduleEvents: ScheduleEventItem[] = calendarEvents.map((evt) => {
     const start = new Date(evt.start);
     const end = new Date(evt.end);
     const timeStr = `${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    
+
     let type = evt.eventType || 'focus';
     let color = 'border-l-4 border-indigo-500 bg-indigo-500/5 text-indigo-700 dark:text-indigo-400';
     if (type === 'hearing' || evt.title.toLowerCase().includes('court') || evt.title.toLowerCase().includes('hearing')) {
@@ -100,7 +99,7 @@ export function DashboardPage() {
       {
         id: 'log-init',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text: 'Genie Motor Cortex initialized. Monitoring agenda, travel buffers, and calendar syncing.'
+        text: 'Cortex initialized. Monitoring active agenda, task priorities, and background routines.'
       }
     ];
   });
@@ -137,152 +136,121 @@ export function DashboardPage() {
       {
         id: Date.now().toString(),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text: `Resolved conflict: Applied "${resolution}" update.`
+        text: `Resolved conflict: ${resolution}`
       },
       ...prev
     ]);
   };
 
-  const handleAddLog = (text: string) => {
+  const handleAddLog = (logText: string) => {
     setProactiveLogs((prev) => [
       {
         id: Date.now().toString(),
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        text
+        text: logText
       },
       ...prev
     ]);
   };
 
-  const quickActions: QuickActionItem[] = [
-    {
-      id: 'sutraflow-studios',
-      title: 'SutraFlow Studios',
-      description: '28-Line Pleading Appliance, Multi-Domain Forge & Forensic Auditor',
-      icon: <Sparkles className="h-6 w-6 text-emerald-400" />,
-      route: '/workbench',
-      color: 'text-emerald-500',
-      gradient: 'from-slate-800 via-slate-900 to-emerald-950 border border-emerald-500/30'
-    },
-    {
-      id: 'sutradrive-vault',
-      title: 'SutraDrive (Vault)',
-      description: 'Zero-PHI Evidence, Medical Exhibits & PDF Chronology Storage',
-      icon: <FolderOpen className="h-6 w-6 text-teal-400" />,
-      route: '/drive',
-      color: 'text-teal-500',
-      gradient: 'from-slate-800 via-slate-900 to-teal-950 border border-teal-500/30'
-    },
-    {
-      id: 'sutraknowledge-base',
-      title: 'SutraKnowledge',
-      description: 'WCAB En Banc Precedents, Grounding Briefs & Strategic Playbooks',
-      icon: <Database className="h-6 w-6 text-cyan-400" />,
-      route: '/knowledge',
-      color: 'text-cyan-500',
-      gradient: 'from-slate-800 via-slate-900 to-cyan-950 border border-cyan-500/30'
-    },
-    {
-      id: 'rtx4090-local-cluster',
-      title: 'Local RTX 4090 GPU',
-      description: '24GB VRAM Private Serving, Unsloth QLoRA & Air-Gap Inference',
-      icon: <Cpu className="h-6 w-6 text-emerald-400" />,
-      route: 'http://192.168.1.115:8080',
-      color: 'text-emerald-500',
-      gradient: 'from-slate-900 via-slate-950 to-emerald-950 border border-emerald-500/40'
-    }
-  ];
-
-  const metrics: DashboardMetricItem[] = [
-    {
-      label: 'AI Conversations',
-      value: '47',
-      change: '+12%',
-      trend: 'up',
-      icon: <MessageSquare className="h-5 w-5 text-emerald-500" />
-    },
-    {
-      label: 'Tasks Completed',
-      value: '23',
-      change: '+8%',
-      trend: 'up',
-      icon: <Zap className="h-5 w-5 text-teal-500" />
-    },
-    {
-      label: 'Knowledge Items',
-      value: '156',
-      change: '+15%',
-      trend: 'up',
-      icon: <FileText className="h-5 w-5 text-cyan-500" />
-    },
-    {
-      label: 'Productivity Score',
-      value: '94%',
-      change: '+5%',
-      trend: 'up',
-      icon: <TrendingUp className="h-5 w-5 text-emerald-500" />
-    }
-  ];
-
-  const userName = user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'there';
-
   return (
     <div className="min-h-screen bg-transparent">
-      <div className="container mx-auto px-4 py-8 max-w-7xl">
-        {/* Dashboard Switcher Bar */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 border-b border-slate-200/80 dark:border-slate-800 pb-5">
+      <div className="container mx-auto px-4 py-6 max-w-7xl">
+        {/* Executive Header Bar */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
           <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-              <Activity className="h-6 w-6 text-emerald-500 dark:text-emerald-400 animate-pulse" />
-              <span>Command Center</span>
-            </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Configure, monitor, and execute your agent operations.
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                {displayName}
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live Command Active
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+              <span>{displaySubtitle}</span>
+              <span>•</span>
+              <span className="font-medium text-slate-700 dark:text-slate-300">{formattedDate}</span>
+              <span>•</span>
+              <span className="font-mono">{formattedTime}</span>
             </p>
           </div>
-          <div className="flex bg-slate-200/60 dark:bg-slate-900/90 p-1.5 rounded-xl border border-slate-300/80 dark:border-slate-800 shadow-sm backdrop-blur-md">
-            <button
-              onClick={() => setActiveDashboard('standard')}
-              className={`px-5 py-2 rounded-lg text-xs uppercase tracking-wider font-bold transition-all duration-300 flex items-center space-x-2 relative overflow-hidden ${
-                activeDashboard === 'standard'
-                  ? 'bg-gradient-to-r from-slate-800 via-slate-800 to-slate-900 text-emerald-400 shadow-md border border-emerald-500/30 ring-1 ring-emerald-500/20'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-emerald-300'
-              }`}
-            >
-              <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-              <span>Standard Overview</span>
-            </button>
-            <button
-              onClick={() => setActiveDashboard('schedule')}
-              className={`px-5 py-2 rounded-lg text-xs uppercase tracking-wider font-bold transition-all duration-300 flex items-center space-x-2 relative overflow-hidden ${
-                activeDashboard === 'schedule'
-                  ? 'bg-gradient-to-r from-slate-800 via-slate-800 to-slate-900 text-emerald-400 shadow-md border border-emerald-500/30 ring-1 ring-emerald-500/20'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-emerald-300'
-              }`}
-            >
-              <Calendar className="h-3.5 w-3.5 text-emerald-500" />
-              <span>Life In Action Schedule</span>
-            </button>
+
+          {/* Telemetry & Quick Stat Pills */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-2xs text-xs flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 text-blue-500" />
+              <span className="font-bold text-slate-800 dark:text-slate-200">{scheduleEvents.length}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Events Today</span>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-2xs text-xs flex items-center gap-2">
+              <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="font-bold text-slate-800 dark:text-slate-200">{attachedCount}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Drives Attached</span>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-2xs text-xs flex items-center gap-2">
+              <Brain className="w-3.5 h-3.5 text-purple-500" />
+              <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">Cortex Heartbeat</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            </div>
           </div>
         </div>
 
-        {activeDashboard === 'standard' ? (
-          <>
-            <DashboardHero greeting={getGreeting()} userName={userName} isConfigured={isConfigured} />
-            <NebiusEngineStatus />
-            <QuickActionsGrid actions={quickActions} />
-            <PerformanceMetrics metrics={metrics} />
-            <RecentActivityWidget isConfigured={isConfigured} status={status} />
-          </>
-        ) : (
-          <LifeInActionSchedule
-            scheduleEvents={scheduleEvents}
-            pendingConflicts={pendingConflicts}
-            proactiveLogs={proactiveLogs}
-            onResolveConflict={handleResolveConflict}
-            onAddLog={handleAddLog}
-          />
-        )}
+        {/* Quick Launch Action Strip */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar">
+          <button
+            onClick={() => navigate('/agent-hq')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-2 shadow-2xs hover:brightness-105 transition cursor-pointer shrink-0"
+          >
+            <Zap className="w-3.5 h-3.5 text-blue-500" />
+            <span>Agent HQ</span>
+          </button>
+          <button
+            onClick={() => navigate('/workbench')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
+          >
+            <Compass className="w-3.5 h-3.5 text-purple-500" />
+            <span>Workbench</span>
+          </button>
+          <button
+            onClick={() => navigate('/calendar')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
+          >
+            <Calendar className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Full Calendar</span>
+          </button>
+          <button
+            onClick={() => navigate('/tasks')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
+          >
+            <CheckSquare className="w-3.5 h-3.5 text-amber-500" />
+            <span>Tasks</span>
+          </button>
+          <button
+            onClick={() => navigate('/email')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
+          >
+            <Mail className="w-3.5 h-3.5 text-indigo-500" />
+            <span>Email</span>
+          </button>
+          <button
+            onClick={() => navigate('/drive')}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
+          >
+            <HardDrive className="w-3.5 h-3.5 text-teal-500" />
+            <span>Drives & Vaults</span>
+          </button>
+        </div>
+
+        {/* Core Life in Action Surface */}
+        <LifeInActionSchedule
+          scheduleEvents={scheduleEvents}
+          pendingConflicts={pendingConflicts}
+          proactiveLogs={proactiveLogs}
+          onResolveConflict={handleResolveConflict}
+          onAddLog={handleAddLog}
+        />
       </div>
     </div>
   );

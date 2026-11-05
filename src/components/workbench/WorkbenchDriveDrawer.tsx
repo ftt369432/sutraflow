@@ -1,26 +1,87 @@
-import React from 'react';
-import { HardDrive, X, Upload, FolderOpen, FileText } from 'lucide-react';
+import React, { useRef } from 'react';
+import { HardDrive, X, Upload, FolderPlus } from 'lucide-react';
 import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
+import { useAttachedDriveStore } from '../../store/attachedDriveStore';
+import { toast } from 'sonner';
 
 interface WorkbenchDriveDrawerProps {
-  isOpen: boolean;
+  isOpen?: boolean;
+  showDrivePanel?: boolean;
   onClose: () => void;
-  onSelectDriveFile: (file: any) => void;
+  onSelectDriveFile?: (file: any) => void;
+  onSelectFile?: (file: any) => void;
   onPinDriveFile?: (file: any) => void;
-  onTriggerFileUpload: () => void;
+  onTriggerFileUpload?: () => void;
 }
 
 export const WorkbenchDriveDrawer: React.FC<WorkbenchDriveDrawerProps> = ({
   isOpen,
+  showDrivePanel,
   onClose,
   onSelectDriveFile,
+  onSelectFile,
   onPinDriveFile,
   onTriggerFileUpload
 }) => {
-  if (!isOpen) return null;
+  const isDrawerOpen = isOpen !== undefined ? isOpen : (showDrivePanel !== undefined ? showDrivePanel : false);
+  const handleSelect = onSelectDriveFile || onSelectFile;
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
+  const { attachDriveFromFolderPath, attachDriveFromHandle, attachDriveFromFiles } = useAttachedDriveStore();
+
+  const handleAttachFolder = async () => {
+    const electronBridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
+    if (electronBridge?.dialog?.openFolder) {
+      try {
+        const res = await electronBridge.dialog.openFolder();
+        if (res?.success && res.paths && res.paths.length > 0) {
+          const drive = await attachDriveFromFolderPath(res.paths[0]);
+          if (drive) toast.success(`Attached ${drive.name}!`);
+        }
+        return;
+      } catch (err) {
+        console.warn('Electron openFolder fallback:', err);
+      }
+    }
+    if ('showDirectoryPicker' in window) {
+      try {
+        const dirHandle = await (window as any).showDirectoryPicker({ mode: 'read' });
+        if (dirHandle) {
+          const drive = await attachDriveFromHandle(dirHandle);
+          if (drive) toast.success(`Attached ${drive.name}!`);
+          return;
+        }
+      } catch (err: any) {
+        if (err.name !== 'AbortError') console.warn('DirectoryPicker failed:', err);
+        return;
+      }
+    }
+    folderInputRef.current?.click();
+  };
+
+  if (!isDrawerOpen) return null;
 
   return (
     <div className="w-80 shrink-0 flex flex-col min-h-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-10 animate-in slide-in-from-left duration-200">
+      <input
+        type="file"
+        ref={folderInputRef}
+        // @ts-ignore
+        webkitdirectory=""
+        directory=""
+        multiple
+        onChange={(e) => {
+          const files = e.target.files;
+          if (!files || files.length === 0) return;
+          const first = (files[0] as any).webkitRelativePath || files[0].name;
+          const folderName = first.split('/')[0] || 'Attached Folder';
+          attachDriveFromFiles(folderName, files, 'local');
+          toast.success(`Attached ${folderName}!`);
+          if (e.target) e.target.value = '';
+        }}
+        className="hidden"
+      />
+
       {/* Header */}
       <div className="shrink-0 flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
         <div className="flex items-center gap-2">
@@ -32,12 +93,21 @@ export const WorkbenchDriveDrawer: React.FC<WorkbenchDriveDrawerProps> = ({
         </div>
         <div className="flex items-center gap-1">
           <button
-            onClick={onTriggerFileUpload}
-            className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
-            title="Upload Local File"
+            onClick={handleAttachFolder}
+            className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+            title="Attach External Drive / Folder"
           >
-            <Upload className="w-3.5 h-3.5" />
+            <FolderPlus className="w-3.5 h-3.5" />
           </button>
+          {onTriggerFileUpload && (
+            <button
+              onClick={onTriggerFileUpload}
+              className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+              title="Upload Local File"
+            >
+              <Upload className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             onClick={onClose}
             className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition cursor-pointer"
@@ -51,8 +121,8 @@ export const WorkbenchDriveDrawer: React.FC<WorkbenchDriveDrawerProps> = ({
       {/* Drive Tree Body */}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col p-1.5">
         <GenieDriveTree
-          onSelect={onSelectDriveFile}
-          onFileSelect={onSelectDriveFile}
+          onSelect={handleSelect}
+          onFileSelect={handleSelect}
           onPin={onPinDriveFile}
           className="h-full bg-transparent border-0 shadow-none text-xs"
         />

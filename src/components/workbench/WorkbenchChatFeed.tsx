@@ -23,6 +23,8 @@ import {
 } from 'lucide-react';
 import { StudioMessage, ThoughtTraceStep, ArtifactBadge } from './types';
 import { MarkdownMessage } from '../ai/MarkdownMessage';
+import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
+import { WorkbenchIntroPanel } from './WorkbenchIntroPanel';
 
 /**
  * Safely extracts or parses work product artifact badges from a message.
@@ -96,6 +98,9 @@ interface WorkbenchChatFeedProps {
   progressStep?: string;
   liveThoughtSteps?: ThoughtTraceStep[];
   onSelectSuggestion?: (prompt: string) => void;
+  activeDomainType?: DomainType;
+  activeProfile?: DomainProfile;
+  onLoadDemoCase?: () => void;
 }
 
 export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
@@ -106,8 +111,12 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
   isProcessing,
   progressStep,
   liveThoughtSteps = [],
-  onSelectSuggestion
+  onSelectSuggestion,
+  activeDomainType,
+  activeProfile,
+  onLoadDemoCase
 }) => {
+  const isFreshSession = messages.length === 0 || messages.every((m) => m.role !== 'user');
   // Individual step expansion map (for behind-the-scenes deep inspection)
   const [expandedStepIds, setExpandedStepIds] = useState<Record<string, boolean>>({});
   const [internalExpandedThoughtIds, setInternalExpandedThoughtIds] = useState<Record<string, boolean>>({});
@@ -280,7 +289,16 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
       ref={activeChatScrollRef as any}
       className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4 text-sm leading-relaxed"
     >
-      {messages.map((msg) => {
+      {isFreshSession && activeProfile && (
+        <WorkbenchIntroPanel
+          activeDomainType={activeDomainType || 'legal'}
+          activeProfile={activeProfile}
+          onSelectWorkflow={(prompt) => onSelectSuggestion?.(prompt)}
+          onLoadDemoCase={onLoadDemoCase}
+        />
+      )}
+
+      {!isFreshSession && messages.map((msg) => {
         const isUser = msg.role === 'user';
         // Open and free by default (like HQ chevrons) unless user explicitly collapses it
         const currentThoughtMap = expandedThoughtIds || internalExpandedThoughtIds;

@@ -24,6 +24,7 @@ import {
 import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
 import { LayoutMode } from './types';
 import { useAttachedDriveStore } from '../../store/attachedDriveStore';
+import { useAIEmployeeStore } from '../../store/aiEmployeeStore';
 
 interface WorkbenchHeaderProps {
   activeProfile: DomainProfile;
@@ -101,6 +102,8 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   const attachedRoots = drives.filter(d => d.type !== 'generated');
   const hasGdrive = drives.some(d => d.name.toLowerCase().includes('google') || d.name.includes('G:'));
   const hasTravel = drives.some(d => d.name.toLowerCase().includes('travel') || d.name.includes('E:'));
+  const { employees, selectedEmployeeId, setSelectedEmployeeId } = useAIEmployeeStore();
+  const activeEmployee = employees.find(e => e.id === selectedEmployeeId) || employees[0];
 
   return (
     <div className="shrink-0 flex items-center justify-between px-3.5 py-1.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20">
@@ -196,6 +199,23 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
               </div>
             </div>
           )}
+        </div>
+
+        {/* Active AI Employee Selector */}
+        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <Briefcase className="w-3.5 h-3.5 text-blue-500" />
+          <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Agent:</span>
+          <select
+            value={activeEmployee?.id}
+            onChange={(e) => setSelectedEmployeeId(e.target.value)}
+            className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+          >
+            {employees.map(emp => (
+              <option key={emp.id} value={emp.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                {emp.name} ({emp.title})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
