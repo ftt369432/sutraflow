@@ -70,7 +70,7 @@ export const AcademyPage: React.FC = () => {
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <span className="text-xs font-bold uppercase tracking-widest text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/20">
-                  GenieFlow Sovereign Academy
+                  SutraFlow Sovereign Academy
                 </span>
                 <span className="hidden sm:inline-flex items-center gap-1 text-xs text-emerald-400 font-medium bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
                   <ShieldCheck className="w-3.5 h-3.5" /> California WCAB Grounded
@@ -96,7 +96,7 @@ export const AcademyPage: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center gap-3">
                 <Award className="w-5 h-5 text-amber-400 shrink-0" />
                 <div className="text-xs">
-                  <div className="font-semibold text-white">GenieFlow Certified Operator</div>
+                  <div className="font-semibold text-white">SutraFlow Certified Operator</div>
                   <div className="text-slate-400">{completedLessonIds.length} of 5 Lessons Completed</div>
                 </div>
               </div>

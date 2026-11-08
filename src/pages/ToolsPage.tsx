@@ -86,7 +86,7 @@ export const ToolsPage = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Productivity & AI Tools</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Powered directly by the GenieFlow AI engine for agent optimization and visual asset generation.
+          Powered directly by the SutraFlow AI engine for agent optimization and visual asset generation.
         </p>
       </div>
       

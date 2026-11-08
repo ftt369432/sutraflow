@@ -71,11 +71,11 @@ const sampleDocuments: SampleDocument[] = [
   },
   {
     id: '2',
-    title: 'Software Development Contract - GenieFlow Integration',
-    content: 'This contract establishes the terms and conditions for the development of advanced AI integration features for the GenieFlow platform. The scope includes natural language processing, automated workflow management, and intelligent task prioritization systems.',
+    title: 'Software Development Contract - SutraFlow Integration',
+    content: 'This contract establishes the terms and conditions for the development of advanced AI integration features for the SutraFlow platform. The scope includes natural language processing, automated workflow management, and intelligent task prioritization systems.',
     type: 'docx',
     keywords: ['contract', 'software development', 'AI integration', 'workflow', 'automation'],
-    summary: 'Development contract for AI features in GenieFlow platform',
+    summary: 'Development contract for AI features in SutraFlow platform',
     created_at: '2024-01-20T14:30:00Z',
     complexity_score: 0.6,
     language: 'en'

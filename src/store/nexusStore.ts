@@ -319,7 +319,7 @@ export const useNexusStore = create<NexusState>()(
       }
     }),
     {
-      name: 'genieflow-nexus-store',
+      name: 'sutraflow-nexus-store',
       storage: zustandSafeStorage as any,
     }
   )

@@ -117,7 +117,7 @@ export const createCalendarEventFromAnalysisCapability: Capability = {
             priority: TaskPriority.MEDIUM,
             status: TaskStatus.TODO,
             estimatedDuration: 30,
-            tags: ['email-action', 'calendar-related', 'genieflow-task'],
+            tags: ['email-action', 'calendar-related', 'sutraflow-task'],
             created: new Date(),
             lastModified: new Date(),
             metadata: {

@@ -35,7 +35,7 @@ export class SkillRegistry {
         'I:/.genieflowai.brain/.agents/skills',
         'E:/.genieflowai.brain/.agents/skills',
         'skills_library',
-        '../genieflow-moltbot/.agents/skills'
+        '../sutraflow-moltbot/.agents/skills'
     ];
 
     private readonly WORKFLOW_PATHS = [

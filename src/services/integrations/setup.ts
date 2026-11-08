@@ -1,8 +1,8 @@
 /**
- * 🚀 GenieFlow AI Integration Setup
+ * 🚀 SutraFlow AI Integration Setup
  * 
  * Easy setup and initialization for Snowflake + Notion integration hub.
- * Non-disruptive add-on to existing GenieFlow AI system.
+ * Non-disruptive add-on to existing SutraFlow AI system.
  */
 
 import { integrationHub, type IntegrationHubConfig } from '../integrations';
@@ -31,7 +31,7 @@ export const DEMO_INTEGRATION_CONFIG: IntegrationHubConfig = {
  */
 export async function setupIntegrationHub(userConfig?: Partial<IntegrationHubConfig>) {
   try {
-    console.log('🚀 Setting up GenieFlow AI Integration Hub...');
+    console.log('🚀 Setting up SutraFlow AI Integration Hub...');
     
     // Merge user config with demo config
     const config: IntegrationHubConfig = {

@@ -1,5 +1,5 @@
 /**
- * 🚀 GenieFlow Teams — Premium Collaboration Interface v3.5
+ * 🚀 SutraFlow Teams — Premium Collaboration Interface v3.5
  * 
  * Re-architected: Decomposed into domain-specific components
  * Location: src/pages/teams/

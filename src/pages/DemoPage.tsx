@@ -58,7 +58,7 @@ export default function DemoPage() {
             </div>
             <div>
               <h1 className="text-xl font-bold bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-                GenieFlow Interactive Sandbox
+                SutraFlow Interactive Sandbox
               </h1>
               <p className="text-xs text-slate-400">
                 Experience enterprise autonomous agency and multi-canvas workflows
@@ -141,7 +141,7 @@ export default function DemoPage() {
                   Universal Multi-Canvas Orchestrator
                 </CardTitle>
                 <CardDescription className="text-slate-400">
-                  Switch between Legal, Medical, Finance, and Engineering profiles. GenieFlow dynamically
+                  Switch between Legal, Medical, Finance, and Engineering profiles. SutraFlow dynamically
                   structures sub-canvases, tools, and vector context accordingly.
                 </CardDescription>
               </CardHeader>

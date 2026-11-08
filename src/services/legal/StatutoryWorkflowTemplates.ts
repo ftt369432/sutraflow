@@ -4,7 +4,7 @@
  * California Workers' Compensation Statutory Pleadings & Workflow Generators.
  * Formatted to conform with official California WCAB 28-line legal pleading standards,
  * grounded in conformed California WCAB EAMS practice templates and
- * active client matter records from genieflow-legal-cloud.
+ * active client matter records from sutraflow-legal-cloud.
  */
 
 import { CaseState, CaseStateHarvester } from './CaseStateHarvester';

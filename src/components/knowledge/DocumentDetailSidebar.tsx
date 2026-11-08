@@ -423,7 +423,7 @@ ${status !== 'processed' ? `
               <Button
                 onClick={() => {
                   const prompt = `Please review, analyze, and cite document: "${document.title}".\nContent excerpt:\n${(document.content || '').slice(0, 3000)}\n\nTask: Extract all key medical-legal facts, prepare a cross-examination outline or 28-line legal pleading incorporating these authorities under California Workers' Compensation law.`;
-                  window.dispatchEvent(new CustomEvent('genieflow:set-prompt', { detail: { prompt } }));
+                  window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
                   navigate('/workbench');
                 }}
                 className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs h-9 gap-1.5 shadow-xs"

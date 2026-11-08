@@ -33,7 +33,7 @@ export class PDFSkill {
                     outputPath,
                     options: {
                         title: 'Autonomous Legal Document',
-                        author: 'GenieFlow Sovereign AI',
+                        author: 'SutraFlow Sovereign AI',
                         margins: { top: 72, left: 72, bottom: 72, right: 72 }
                     }
                 }

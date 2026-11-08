@@ -128,7 +128,7 @@ export const MarkdownMessage = React.memo(function MarkdownMessage({ content, is
                     onClick={(e) => {
                       e.stopPropagation();
                       window.dispatchEvent(
-                        new CustomEvent('genieflow:wikilink-clicked', { detail: targetName })
+                        new CustomEvent('sutraflow:wikilink-clicked', { detail: targetName })
                       );
                     }}
                     className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 hover:bg-purple-500/25 hover:border-purple-400 font-semibold text-xs transition cursor-pointer select-none"
@@ -184,7 +184,7 @@ export const MarkdownMessage = React.memo(function MarkdownMessage({ content, is
                       onClick={(e) => {
                         e.stopPropagation();
                         window.dispatchEvent(
-                          new CustomEvent('genieflow:open-artifact', {
+                          new CustomEvent('sutraflow:open-artifact', {
                             detail: {
                               path: text,
                               title: text.split(/[\\/]/).pop() || text

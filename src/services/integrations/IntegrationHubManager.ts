@@ -1,7 +1,7 @@
 /**
  * 🔗 Integration Hub Manager
  * 
- * Central management for all GenieFlow AI integrations including Snowflake and Notion.
+ * Central management for all SutraFlow AI integrations including Snowflake and Notion.
  * Extends existing N8N integration infrastructure with new services.
  */
 
@@ -65,7 +65,7 @@ export class IntegrationHubManager {
     hubStatus: HubStatus;
   }> {
     try {
-      console.log('🚀 Initializing GenieFlow Integration Hub...');
+      console.log('🚀 Initializing SutraFlow Integration Hub...');
 
       const results = {
         successful: [] as string[],

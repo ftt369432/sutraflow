@@ -137,7 +137,7 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
 
   const handleOpenArtifact = (art: ArtifactBadge) => {
     window.dispatchEvent(
-      new CustomEvent('genieflow:open-artifact', {
+      new CustomEvent('sutraflow:open-artifact', {
         detail: {
           path: art.path,
           title: art.name,

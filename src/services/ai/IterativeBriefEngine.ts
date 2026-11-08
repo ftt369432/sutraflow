@@ -98,7 +98,7 @@ async function resolveLocalModel(root: string): Promise<string> {
   if (!res.ok) throw new Error(`Ollama /api/tags returned ${res.status}`);
   const names: string[] = ((await res.json()).models || []).map((m: any) => m.name);
   if (pinned && names.includes(pinned)) return pinned;
-  const prefer = ['genieflow-expert:14b', 'qwen2.5:14b', 'qwen3.8:27b', 'deepseek-r1:14b', 'deepseek-r1:32b'];
+  const prefer = ['sutraflow-expert:14b', 'qwen2.5:14b', 'qwen3.8:27b', 'deepseek-r1:14b', 'deepseek-r1:32b'];
   const hit = prefer.find((p) => names.includes(p));
   if (hit) return hit;
   const usable = names.find((n) => !/embed|llava|vision/i.test(n));

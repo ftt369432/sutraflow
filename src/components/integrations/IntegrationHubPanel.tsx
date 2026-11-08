@@ -108,7 +108,7 @@ export const IntegrationHubPanel: React.FC<IntegrationHubPanelProps> = ({
       switch (integrationId) {
         case 'notion':
           if (action === 'create-page') {
-            await integrationInstance.createPage('Quick Test Page', 'This is a test page created from GenieFlow AI!');
+            await integrationInstance.createPage('Quick Test Page', 'This is a test page created from SutraFlow AI!');
             alert('✅ Test page created in Notion!');
           }
           break;

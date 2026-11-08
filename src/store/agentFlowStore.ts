@@ -32,7 +32,7 @@ export const useAgentFlowStore = create<AgentFlowState>()(
             setWorkflowMode: (mode) => set({ workflowMode: mode }),
         }),
         {
-            name: 'genieflow-agent-flow-storage',
+            name: 'sutraflow-agent-flow-storage',
         }
     )
 );

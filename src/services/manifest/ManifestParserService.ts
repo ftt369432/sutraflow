@@ -115,7 +115,7 @@ export class ManifestParserService {
     }
 
     return {
-      title: 'GenieFlow Master Manifest',
+      title: 'SutraFlow Master Manifest',
       cardinalRules,
       files
     };

@@ -6,7 +6,7 @@
  * - Context-aware based on document types and case details
  * - Clean, testable implementation
  * 
- * @author GenieFlow AI
+ * @author SutraFlow AI
  * @version 2.0.0
  */
 

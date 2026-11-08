@@ -341,7 +341,7 @@ const DemoGallery: React.FC<{
       }
     } else {
       // Fallback to clipboard
-      const shareText = `🚀 Just created a professional document in ${recording.duration} seconds using AI voice commands! Check out GenieFlow AI`;
+      const shareText = `🚀 Just created a professional document in ${recording.duration} seconds using AI voice commands! Check out SutraFlow AI`;
       await navigator.clipboard.writeText(shareText);
       alert('Share text copied to clipboard!');
     }
@@ -522,7 +522,7 @@ export const DemoVideoSystem: React.FC = () => {
 
   const shareToSocial = async (recording: DemoRecording) => {
     const script = VIRAL_DEMO_SCRIPTS.find(s => s.id === recording.script_id);
-    const shareText = `🚀 Just created a professional ${script?.profession} document in ${recording.duration} seconds using AI voice commands!\n\n💡 No typing, no templates, just speak naturally\n⚡ ${script?.title}\n🎯 Score: ${(recording.performance_metrics.overall_score * 5).toFixed(1)}/5.0\n\n#AI #Productivity #VoiceFirst #LegalTech #MedTech #Automation\n\nTry GenieFlow AI: [link]`;
+    const shareText = `🚀 Just created a professional ${script?.profession} document in ${recording.duration} seconds using AI voice commands!\n\n💡 No typing, no templates, just speak naturally\n⚡ ${script?.title}\n🎯 Score: ${(recording.performance_metrics.overall_score * 5).toFixed(1)}/5.0\n\n#AI #Productivity #VoiceFirst #LegalTech #MedTech #Automation\n\nTry SutraFlow AI: [link]`;
     
     try {
       await navigator.clipboard.writeText(shareText);
@@ -540,7 +540,7 @@ export const DemoVideoSystem: React.FC = () => {
           Demo Video Creator
         </h1>
         <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-          Create viral "Voice to Document in 30 Seconds" videos to showcase GenieFlow AI capabilities
+          Create viral "Voice to Document in 30 Seconds" videos to showcase SutraFlow AI capabilities
         </p>
       </div>
 

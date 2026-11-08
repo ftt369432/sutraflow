@@ -260,9 +260,9 @@ export class MockEmailAuthService {
         user: {
           id: 'mock-' + Date.now(),
           email,
-          fullName: email === 'demo@genieflow.ai' ? 'Demo User' : 'Test User',
-          firstName: email === 'demo@genieflow.ai' ? 'Demo' : 'Test',
-          lastName: email === 'demo@genieflow.ai' ? 'User' : 'User',
+          fullName: email === 'demo@sutraflow.ai' ? 'Demo User' : 'Test User',
+          firstName: email === 'demo@sutraflow.ai' ? 'Demo' : 'Test',
+          lastName: email === 'demo@sutraflow.ai' ? 'User' : 'User',
           role: 'user',
           plan: 'free'
         }

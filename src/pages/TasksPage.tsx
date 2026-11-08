@@ -387,7 +387,7 @@ export default function TasksPage() {
                           size="sm"
                           onClick={() => {
                             const prompt = `Please execute autonomous casework and legal document preparation for task: "${task.title}".\nDetails: ${task.description || 'N/A'}\nCase Number: ${task.metadata?.caseNumber || 'N/A'}\nClient: ${task.metadata?.clientName || 'N/A'}\nDue Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}\nTask Status: ${task.status || 'todo'}\n\nDeliverable requirements: Generate formal California 28-line legal document (pleading, DOR, objection, or petition) and calculate all relevant statutory timelines under the California Labor Code.`;
-                            window.dispatchEvent(new CustomEvent('genieflow:set-prompt', { detail: { prompt } }));
+                            window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
                             navigate('/workbench');
                           }}
                           className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8 gap-1.5 font-semibold shadow-xs"

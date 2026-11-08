@@ -37,7 +37,7 @@ export function SubscriptionPage() {
             Choose Your Plan
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Select the perfect plan to unlock the full potential of GenieFlow AI and streamline your workflow
+            Select the perfect plan to unlock the full potential of SutraFlow AI and streamline your workflow
           </p>
         </header>
 

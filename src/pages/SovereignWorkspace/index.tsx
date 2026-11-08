@@ -2,7 +2,7 @@ import { sovereignWorkspace } from '../../services/sovereign/sovereignWorkspace'
 /**
  * 👑 SovereignWorkspace
  * 
- * Modular layout container for the GenieFlow Sovereign Workspace.
+ * Modular layout container for the SutraFlow Sovereign Workspace.
  * Implements a flexible grid layout holding:
  * - Collapsible navigation sidebar
  * - Chat stream panel (WorkspaceChatPanel)
@@ -266,7 +266,7 @@ export function SovereignWorkspace() {
     const handleCanvasCreated = (e: any) => {
       const doc = e.detail;
       if (!doc || !doc.id) return;
-      console.log('🎨 SovereignWorkspace: Received genieflow:create-canvas event:', doc.title);
+      console.log('🎨 SovereignWorkspace: Received sutraflow:create-canvas event:', doc.title);
       const newDoc: ViewerDocument = {
         id: doc.id,
         title: doc.title || 'Generated Legal Document',
@@ -294,11 +294,11 @@ export function SovereignWorkspace() {
       );
     };
 
-    window.addEventListener('genieflow:create-canvas', handleCanvasCreated as EventListener);
-    window.addEventListener('genieflow:file-modified', handleFileModified as EventListener);
+    window.addEventListener('sutraflow:create-canvas', handleCanvasCreated as EventListener);
+    window.addEventListener('sutraflow:file-modified', handleFileModified as EventListener);
     return () => {
-      window.removeEventListener('genieflow:create-canvas', handleCanvasCreated as EventListener);
-      window.removeEventListener('genieflow:file-modified', handleFileModified as EventListener);
+      window.removeEventListener('sutraflow:create-canvas', handleCanvasCreated as EventListener);
+      window.removeEventListener('sutraflow:file-modified', handleFileModified as EventListener);
     };
   }, [state]);
 

@@ -65,7 +65,7 @@ export class UniversalAgent extends BaseAgent {
             const instruction = params?.instruction || type;
             const contextStr = JSON.stringify(params || {});
             const systemPrompt = WorkProductShield.wrapPrompt(
-                `You are the GenieFlow Universal Agent. You are a world-class expert in coding, writing, and logical reasoning.`,
+                `You are the SutraFlow Universal Agent. You are a world-class expert in coding, writing, and logical reasoning.`,
                 'universal'
             );
 

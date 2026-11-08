@@ -257,8 +257,8 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
       });
     };
 
-    window.addEventListener('genieflow:canvas-document-created', handleCanvasCreated);
-    return () => window.removeEventListener('genieflow:canvas-document-created', handleCanvasCreated);
+    window.addEventListener('sutraflow:canvas-document-created', handleCanvasCreated);
+    return () => window.removeEventListener('sutraflow:canvas-document-created', handleCanvasCreated);
   }, [extractArtifactTitle, savedDiskPath]);
 
   // Sync incoming model output into active artifact

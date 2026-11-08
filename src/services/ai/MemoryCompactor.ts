@@ -61,7 +61,7 @@ export class MemoryCompactor {
 
     try {
       const aiService = AIServiceFactory.getInstance();
-      const prompt = `You are the GenieFlow Memory Compactor (Open Brain Engine).
+      const prompt = `You are the SutraFlow Memory Compactor (Open Brain Engine).
 Analyze the following conversation transcript and extract all essential facts, user preferences, legal/domain decisions, and action items into a clean, concise Markdown memory note.
 
 TRANSCRIPT TO COMPACT:

@@ -1,7 +1,7 @@
 /**
  * 🎒 GpackService
  * ================
- * The engine behind GenieFlow's stackable MCP skill system.
+ * The engine behind SutraFlow's stackable MCP skill system.
  * 
  * Like Claude Desktop's MCP tool loading — users stack multiple .gpack skills
  * on top of each other. Each pack registers its tools into the SkillBridge,

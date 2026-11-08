@@ -1,7 +1,7 @@
 /**
  * 🔗 Notion Integration Service
  * 
- * Notion workspace integration for GenieFlow AI Integration Hub.
+ * Notion workspace integration for SutraFlow AI Integration Hub.
  * Provides page creation, database operations, and collaborative features.
  */
 

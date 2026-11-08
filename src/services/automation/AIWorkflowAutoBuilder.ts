@@ -457,7 +457,7 @@ export class AIWorkflowAutoBuilder {
     if (!patternConfig) return null;
 
     return {
-      name: `GenieFlow ${pattern.replace('_', ' ')} Workflow`,
+      name: `SutraFlow ${pattern.replace('_', ' ')} Workflow`,
       nodes: patternConfig.n8nNodes.map((nodeType, index) => ({
         id: `node_${index}`,
         type: nodeType,

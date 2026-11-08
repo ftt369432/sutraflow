@@ -11,14 +11,14 @@ interface SEOProps {
 }
 
 export const SEO: React.FC<SEOProps> = ({
-  title = "GenieFlow AI | Autonomous Software For The AI Era",
-  description = "GenieFlow AI is a Universal Agentic OS that orchestrates specialized AI assistants for legal, medical, and corporate high-productivity workflows.",
-  keywords = ["AI Assistant", "Autonomous Agent", "Productivity", "Workflow Automation", "Legal AI", "GenieFlow"],
+  title = "SutraFlow AI | Autonomous Software For The AI Era",
+  description = "SutraFlow AI is a Universal Agentic OS that orchestrates specialized AI assistants for legal, medical, and corporate high-productivity workflows.",
+  keywords = ["AI Assistant", "Autonomous Agent", "Productivity", "Workflow Automation", "Legal AI", "SutraFlow"],
   image = "./images/og-image.png",
-  url = "https://genieflowai.com",
+  url = "https://sutraflow.ai",
   type = "website"
 }) => {
-  const siteName = "GenieFlow AI";
+  const siteName = "SutraFlow AI";
   const fullTitle = title.includes(siteName) ? title : `${title} | ${siteName}`;
 
   return (
@@ -72,7 +72,7 @@ export const SEO: React.FC<SEOProps> = ({
         {JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Service",
-          "name": "GenieFlow Agentic AI Orchestration",
+          "name": "SutraFlow Agentic AI Orchestration",
           "provider": {
             "@type": "Organization",
             "name": siteName,

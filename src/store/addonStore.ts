@@ -85,7 +85,7 @@ export const useAddonStore = create<AddonState>()(
       toggleTeams: () => set((state) => ({ teamsEnabled: !state.teamsEnabled })),
     }),
     {
-      name: 'genieflow-addons-storage',
+      name: 'sutraflow-addons-storage',
     }
   )
 );

@@ -517,7 +517,7 @@ export const KnowledgeGraphVisualization: React.FC<KnowledgeGraphVisualizationPr
   const handleInjectPrompt = () => {
     if (!selectedNode) return;
     const wikilink = `[[${selectedNode.name}]]`;
-    window.dispatchEvent(new CustomEvent('genieflow:inject-prompt', { detail: wikilink }));
+    window.dispatchEvent(new CustomEvent('sutraflow:inject-prompt', { detail: wikilink }));
     setInjectedNotification(true);
     setTimeout(() => setInjectedNotification(false), 2000);
   };
@@ -525,7 +525,7 @@ export const KnowledgeGraphVisualization: React.FC<KnowledgeGraphVisualizationPr
   const handleAttachEvidence = () => {
     if (!selectedNode) return;
     const summary = `### Vault Authority: [[${selectedNode.name}]]\n**Citation**: ${selectedNode.citation || 'N/A'}\n**Analysis**: ${selectedNode.description}\n\n`;
-    window.dispatchEvent(new CustomEvent('genieflow:attach-evidence', { detail: summary }));
+    window.dispatchEvent(new CustomEvent('sutraflow:attach-evidence', { detail: summary }));
   };
 
   return (

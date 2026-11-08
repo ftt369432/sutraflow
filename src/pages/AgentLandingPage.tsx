@@ -222,7 +222,7 @@ export function AgentLandingPage() {
   return (
     <div className="min-h-screen bg-[#050510] text-white overflow-hidden relative">
       <SEO 
-        title={`${config.name} | GenieFlow AI`}
+        title={`${config.name} | SutraFlow AI`}
         description={config.hero.description}
       />
       

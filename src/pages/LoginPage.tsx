@@ -121,7 +121,7 @@ const LoginPageContent = () => {
     setIsLoading(true);
     try {
       // Use a default test email for force login
-      const testEmail = 'test@genieflow.ai';
+      const testEmail = 'test@sutraflow.ai';
 
       // Set mock user in Supabase context
       setMockUser({
@@ -164,14 +164,14 @@ const LoginPageContent = () => {
       if (isLogin) {
         // Check for Demo Accounts
         const emailLower = email.toLowerCase().trim();
-        if ((emailLower === 'demo@genieflowai.com' && password === 'demo123') || 
-            (emailLower === 'rocket3t@genieflow.ai' && password === 'rocket123')) {
+        if ((emailLower === 'demo@sutraflow.ai' && password === 'demo123') || 
+            (emailLower === 'rocket3t@sutraflow.ai' && password === 'rocket123')) {
           console.log(`🔌 Activating Demo Mode for ${emailLower}`);
           try {
             localStorage.setItem('GENIEFLOW_DEMO_MODE', 'true');
-            const userName = emailLower === 'rocket3t@genieflow.ai' ? 'Rocket3t' : 'Demo User';
+            const userName = emailLower === 'rocket3t@sutraflow.ai' ? 'Rocket3t' : 'Demo User';
             
-            if (emailLower === 'rocket3t@genieflow.ai') {
+            if (emailLower === 'rocket3t@sutraflow.ai') {
               localStorage.setItem('GENIEFLOW_USER_NAME', 'Rocket3t');
             }
             
@@ -180,7 +180,7 @@ const LoginPageContent = () => {
 
             // Set mock user in Supabase context to persist session
             setMockUser({
-              id: emailLower === 'rocket3t@genieflow.ai' ? 'rocket3t-id' : 'demo-user-id',
+              id: emailLower === 'rocket3t@sutraflow.ai' ? 'rocket3t-id' : 'demo-user-id',
               email: emailLower,
               fullName: userName
             });
@@ -289,7 +289,7 @@ const LoginPageContent = () => {
                 email: result.user.email || email,
                 fullName: `${firstName} ${lastName}`.trim() || email.split('@')[0]
               });
-              notify.success('Account created', 'Welcome to GenieFlow!');
+              notify.success('Account created', 'Welcome to SutraFlow!');
               navigate('/dashboard', { replace: true });
             } else {
               setMockUser({
@@ -465,7 +465,7 @@ const LoginPageContent = () => {
                 <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-2xl shadow-blue-500/30 border border-blue-400/40 mr-5 bg-slate-950 shrink-0">
                   <img 
                     src="./logos/sutra-logo.svg" 
-                    alt="Sutra OS" 
+                    alt="SutraFlow" 
                     className="w-full h-full object-cover" 
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = './logos/nous-sphere-logo.png';

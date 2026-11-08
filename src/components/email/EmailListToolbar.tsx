@@ -60,7 +60,7 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   const handleSendToWorkbench = () => {
     const selectedList = messages.filter((m) => selectedEmails.includes(m.id));
     const prompt = `Please review and extract legal exhibits, hearing notices, and action items from the following selected email(s):\n\n${selectedList.map((m, i) => `[Email ${i + 1}] Subject: ${m.subject}\nFrom: ${typeof m.from === 'string' ? m.from : (m.from?.name || m.from?.email || 'Unknown')}\nDate: ${m.date}\nSnippet: ${m.snippet || m.body || ''}`).join('\n\n')}\n\nTask: Extract all industrial injury dates, ADJ numbers, doctor reports, UR denials, or hearing notices. Compile a verified chronologically indexed legal memo and prepare any necessary objections or petitions under California Workers' Compensation law.`;
-    window.dispatchEvent(new CustomEvent('genieflow:set-prompt', { detail: { prompt } }));
+    window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
     navigate('/workbench');
   };
 

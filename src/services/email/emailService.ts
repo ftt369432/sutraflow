@@ -676,7 +676,7 @@ export class EmailService {
         threadId: `thread_hearing_${Date.now()}`,
         subject: 'Notice of Hearing - Case ADJ1234567 - Smith vs. TechCorp',
         from: 'eams-notifications@dir.ca.gov',
-        to: 'attorney@genieflow.ai',
+        to: 'attorney@sutraflow.ai',
         date: new Date(Date.now() - 1000 * 60 * 30).toISOString(), // 30 mins ago
         body: `
           <html>
@@ -718,7 +718,7 @@ export class EmailService {
         threadId: `thread_settlement_${Date.now()}`,
         subject: 'Settlement Offer - Garcia Case',
         from: 'opposing.counsel@biglawfirm.com',
-        to: 'attorney@genieflow.ai',
+        to: 'attorney@sutraflow.ai',
         date: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), // 4 hours ago
         body: `
           Dear Counsel,
@@ -746,7 +746,7 @@ export class EmailService {
         threadId: `thread_qme_${Date.now()}`,
         subject: 'QME Report Served - Dr. Expert - ADJ4567890',
         from: 'reports@medlegalservices.com',
-        to: 'attorney@genieflow.ai',
+        to: 'attorney@sutraflow.ai',
         date: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(), // 1 day ago
         body: `
           Attached please find the PQME Report from Dr. Expert dated ${new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toLocaleDateString()}.
@@ -775,7 +775,7 @@ export class EmailService {
         threadId: `thread_client_${Date.now()}`,
         subject: 'Update on my treatment',
         from: 'maria.rodriguez@email.com',
-        to: 'attorney@genieflow.ai',
+        to: 'attorney@sutraflow.ai',
         date: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), // 2 days ago
         body: `
           Hi,
@@ -893,7 +893,7 @@ export class EmailService {
         {
           id: 'mock-gmail-1',
           provider: 'gmail',
-          email: 'demo@genieflowai.com', // Updated to match demo user
+          email: 'demo@sutraflow.ai', // Updated to match demo user
           name: 'Demo User',
           connected: true,
           lastSynced: new Date(),

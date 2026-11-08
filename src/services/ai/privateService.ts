@@ -403,7 +403,7 @@ ${docContent ? `\n---\n\n### Updated Document Content\n\n${docContent}\n\n*(Docu
    - Ongoing settlement negotiations or outstanding deposition/QME scheduling.
    - Readiness to file a Declaration of Readiness to Proceed (DOR) to set the matter for Status Conference or Priority Conference.`;
         } else if (/model|modesl|learn|training|llm|provider|ollama|gpu|4090/i.test(queryLower)) {
-          answerTitle = 'GenieFlow AI Model Architecture & Continuous Learning';
+          answerTitle = 'SutraFlow AI Model Architecture & Continuous Learning';
           answerBody = `Here is how our AI model and continuous learning system operates:
 
 ### 1. Active Multi-Model Options

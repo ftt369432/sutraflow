@@ -1,7 +1,7 @@
 /**
  * 🎤 Voice Interface Component
  * 
- * Advanced voice control for GenieFlow with multi-stage workflow execution
+ * Advanced voice control for SutraFlow with multi-stage workflow execution
  */
 
 import React, { useState, useEffect, useCallback } from 'react';

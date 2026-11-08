@@ -3,7 +3,7 @@
  * 
  * ELITE ENGINEERING: Single entry point for all canvas services
  * 
- * @author GenieFlow AI
+ * @author SutraFlow AI
  * @version 2.0.0
  */
 

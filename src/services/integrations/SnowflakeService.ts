@@ -1,7 +1,7 @@
 /**
  * 🔗 Snowflake Integration Service
  * 
- * Snowflake data warehouse integration for GenieFlow AI Integration Hub.
+ * Snowflake data warehouse integration for SutraFlow AI Integration Hub.
  * Provides voice-to-SQL, cost optimization, and collaborative analytics.
  */
 

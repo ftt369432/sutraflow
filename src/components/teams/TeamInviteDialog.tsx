@@ -9,7 +9,7 @@
  * - Production-ready error handling
  * 
  * @version 2.0.0
- * @author GenieFlow AI Team
+ * @author SutraFlow AI Team
  */
 
 import React, { useState } from 'react';
@@ -210,7 +210,7 @@ export function TeamInviteDialog({
       
       // Show success state
       setShowSuccess(true);
-      setInviteLink(`https://genieflow.ai/teams/invite/abc123`); // Mock invite link
+      setInviteLink(`https://sutraflow.ai/teams/invite/abc123`); // Mock invite link
       
       // Reset form after delay
       setTimeout(() => {
@@ -393,7 +393,7 @@ export function TeamInviteDialog({
                   id="message"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder={`Hi! I'd like to invite you to join our ${teamName} team on GenieFlow. Looking forward to collaborating with you!`}
+                  placeholder={`Hi! I'd like to invite you to join our ${teamName} team on SutraFlow. Looking forward to collaborating with you!`}
                   className="bg-white/60 dark:bg-slate-800/60 backdrop-blur-sm border-slate-200 dark:border-slate-700 focus:border-primary-500 dark:focus:border-primary-400 min-h-[100px]"
                   disabled={loading}
                 />

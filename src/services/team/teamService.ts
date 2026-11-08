@@ -317,9 +317,9 @@ export class TeamService {
               page_id: pageId,
               user_profile: {
                 id: 'system',
-                full_name: 'GenieFlow Bot',
+                full_name: 'SutraFlow Bot',
                 avatar_url: null,
-                display_name: 'GenieFlow Bot'
+                display_name: 'SutraFlow Bot'
               }
             },
             {
@@ -331,9 +331,9 @@ export class TeamService {
               page_id: pageId,
               user_profile: {
                 id: 'system',
-                full_name: 'GenieFlow Bot',
+                full_name: 'SutraFlow Bot',
                 avatar_url: null,
-                display_name: 'GenieFlow Bot'
+                display_name: 'SutraFlow Bot'
               }
             }
           ];

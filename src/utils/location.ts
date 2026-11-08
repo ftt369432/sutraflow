@@ -642,7 +642,7 @@ async function getSwarmCoordinationContext(context: EnhancedLocationContext): Pr
       swarmId,
       orchestratorAssistant: {
         id: 'main-assistant',
-        name: 'GenieFlow Orchestrator',
+        name: 'SutraFlow Orchestrator',
         specialty: 'Task Coordination'
       },
       activeAssistants: generateSpecializedAssistants(taskContext.currentTask),
@@ -792,11 +792,11 @@ export function getDefaultVoiceTrigger(assistantId?: string, assistantType?: str
     return {
       ...commonProps,
       primaryTrigger: 'hey genie',
-      alternativeTriggers: ['ok genie', 'hey assistant', 'genie flow'],
+      alternativeTriggers: ['ok genie', 'hey assistant', 'SutraFlow'],
       customResponseToTrigger: 'I\'m listening',
       assistantId: finalAssistantId,
       assistantType: finalAssistantType,
-      assistantName: 'GenieFlow Assistant',
+      assistantName: 'SutraFlow Assistant',
       icon: 'assistant',
       triggerColor: '#4285F4',
       activationSound: 'chime'

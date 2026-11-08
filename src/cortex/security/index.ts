@@ -1,12 +1,12 @@
 /**
- * 🛡️ @genieflow/sentinel
+ * 🛡️ @sutraflow/sentinel
  * 
  * The Sovereign Security Layer for AI Agents.
  * 
  * Three commands. Total protection.
  * 
  * ```typescript
- * import { sentinel } from '@genieflow/sentinel';
+ * import { sentinel } from '@sutraflow/sentinel';
  * 
  * // 1. Scan user input for prompt injection
  * const scan = sentinel.scan(userInput);

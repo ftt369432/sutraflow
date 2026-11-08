@@ -178,7 +178,7 @@ export function HomePage() {
               <Link to="/masterclass" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 transition-colors uppercase tracking-widest flex items-center gap-1">Masterclass</Link>
               <Link to="/solutions#air-gap" className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition-colors uppercase tracking-widest">Air-Gap Vault</Link>
               <Link to="/pricing" className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white transition-colors uppercase tracking-widest">Pricing</Link>
-              <a href="/release/GenieFlow Agentic OS Setup 0.1.0.exe" download="GenieFlow Agentic OS Setup 0.1.0.exe" className="text-xs font-bold text-blue-500 hover:text-blue-400 transition-colors uppercase tracking-widest flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Desktop</a>
+              <a href="/release/SutraFlow Agentic OS Setup 0.1.0.exe" download="SutraFlow Agentic OS Setup 0.1.0.exe" className="text-xs font-bold text-blue-500 hover:text-blue-400 transition-colors uppercase tracking-widest flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Desktop</a>
             </div>
 
             <div className="flex items-center gap-4">
@@ -262,7 +262,7 @@ export function HomePage() {
                       <ArrowRight className="ml-3 h-6 w-6" />
                     </Button>
                   </Link>
-                  <a href="/release/GenieFlow Agentic OS Setup 0.1.0.exe" download="GenieFlow Agentic OS Setup 0.1.0.exe">
+                  <a href="/release/SutraFlow Agentic OS Setup 0.1.0.exe" download="SutraFlow Agentic OS Setup 0.1.0.exe">
                     <Button size="lg" variant="outline" className="h-16 px-10 text-xl border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-900 dark:text-white rounded-2xl backdrop-blur-sm hover:scale-105 active:scale-95 transition-all">
                       Download Desktop
                       <Download className="ml-3 h-6 w-6 text-blue-500" />
@@ -281,7 +281,7 @@ export function HomePage() {
                 <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-gray-200 dark:border-gray-800">
                   <img 
                     src="./images/dashboard-preview.svg" 
-                    alt="GenieFlow AI Dashboard" 
+                    alt="SutraFlow AI Dashboard" 
                     className="w-full"
                     onError={(e) => {
                       e.currentTarget.onerror = null;

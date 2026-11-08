@@ -78,7 +78,7 @@ export function autoSeedDemoData() {
         {
           id: 'event-204',
           title: 'LiveXP Hackathon Final Demo Review',
-          description: 'Demonstration of GenieFlow AI Sovereign Autonomous Platform capabilities.',
+          description: 'Demonstration of SutraFlow AI Sovereign Autonomous Platform capabilities.',
           start: new Date(Date.now() + 8 * 3600 * 1000).toISOString(),
           end: new Date(Date.now() + 9 * 3600 * 1000).toISOString(),
           category: 'Review',

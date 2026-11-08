@@ -2,7 +2,7 @@
  * Agent Plugin Architecture - Foundation for Easy Agent Integration
  * 
  * This framework provides a standardized way to integrate new agents
- * into the GenieFlow AI system with minimal boilerplate code.
+ * into the SutraFlow AI system with minimal boilerplate code.
  */
 
 // Base interfaces for all agents

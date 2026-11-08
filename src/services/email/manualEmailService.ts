@@ -7,7 +7,7 @@ const demoEmails: Email[] = [
     id: uuidv4(),
     threadId: uuidv4(),
     subject: 'Welcome to GenieflowAI',
-    from: 'support@genieflow.ai',
+    from: 'support@sutraflow.ai',
     to: ['user@example.com'],
     body: 'Thank you for trying GenieflowAI. Get started by exploring our features...',
     date: new Date().toISOString(),

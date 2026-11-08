@@ -1,5 +1,5 @@
 /**
- * 🔗 GenieFlow AI Integration Hub
+ * 🔗 SutraFlow AI Integration Hub
  * 
  * Central export for all integration services including Snowflake and Notion.
  * Extends existing N8N infrastructure with powerful new data and productivity integrations.

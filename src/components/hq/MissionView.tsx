@@ -55,7 +55,7 @@ export const MissionView = React.memo(({ mission, onTaskClick }: {
         });
 
         // Broadcast to create canvas & register in Viewport tabs
-        window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+        window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
             detail: {
                 id: docId,
                 title: title.replace(/\.md$/, ''),
@@ -81,7 +81,7 @@ export const MissionView = React.memo(({ mission, onTaskClick }: {
         const cleanTitle = title.replace(/\.md$/, '');
         const docId = `msg_${msg.id}`;
 
-        window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+        window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
             detail: {
                 id: docId,
                 title: cleanTitle,
@@ -284,7 +284,7 @@ export const MissionView = React.memo(({ mission, onTaskClick }: {
                                                         ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20" 
                                                         : "bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10"
                                                 )}>
-                                                    {msg.role === 'user' ? 'COMMANDER' : (msg.agentName || 'GenieFlow Sovereign AI')}
+                                                    {msg.role === 'user' ? 'COMMANDER' : (msg.agentName || 'SutraFlow Sovereign AI')}
                                                 </span>
                                                 {msg.timestamp && (
                                                     <span className="text-[9px] text-slate-400 dark:text-slate-500 font-mono">

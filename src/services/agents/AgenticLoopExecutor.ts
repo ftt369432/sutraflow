@@ -198,7 +198,7 @@ export class AgenticLoopExecutor {
       ? `\nPrevious attempt failed with: ${previousResult.reflections.slice(-2).join('; ')}\nImprove on these issues.`
       : '';
 
-    const plannerPrompt = `You are the GenieFlow Agentic Planner. Your job is to analyze a user request and produce a precise JSON execution plan.
+    const plannerPrompt = `You are the SutraFlow Agentic Planner. Your job is to analyze a user request and produce a precise JSON execution plan.
 
 User Request: "${userRequest}"
 Context: ${JSON.stringify(context || {})}
@@ -414,7 +414,7 @@ Respond ONLY with a valid JSON object (no markdown, no explanation, just JSON):
       : (actions.output.content || JSON.stringify(actions.output));
 
     // LLM self-assessment
-    const reflectPrompt = `You are a critical quality reviewer for GenieFlow AI. Assess whether this task was completed successfully.
+    const reflectPrompt = `You are a critical quality reviewer for SutraFlow AI. Assess whether this task was completed successfully.
 
 Original User Request: "${userRequest}"
 

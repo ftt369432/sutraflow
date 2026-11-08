@@ -1440,7 +1440,7 @@ I hereby certify that a true and correct copy of the foregoing Petition for Cost
 
 ---
 
-*This petition was generated using GenieFlow AI specialized legal agents on ${currentDate}.*
+*This petition was generated using SutraFlow AI specialized legal agents on ${currentDate}.*
 *Please review all content and customize with case-specific details before filing.*`;
   }
 
@@ -1480,7 +1480,7 @@ ${taskData.input.contentElements?.map((element: string, idx: number) => `### ${i
 
 ---
 
-*This document was generated using GenieFlow AI specialized agents on ${currentDate}.*
+*This document was generated using SutraFlow AI specialized agents on ${currentDate}.*
 *Please review and customize as needed for your specific use case.*`;
   }
 

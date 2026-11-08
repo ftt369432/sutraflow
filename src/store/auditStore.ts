@@ -110,7 +110,7 @@ export const useAuditStore = create<AuditState>()(
       }
     }),
     {
-      name: 'genieflow-audit-storage'
+      name: 'sutraflow-audit-storage'
     }
   )
 ); 

@@ -125,7 +125,7 @@ class AssistantStoreService {
         rating: 4.9,
         downloads: 15420,
         price: 0,
-        creator: { name: 'GenieFlow Legal', avatar: '/avatars/legal.jpg', verified: true },
+        creator: { name: 'SutraFlow Legal', avatar: '/avatars/legal.jpg', verified: true },
         featured: true,
         trending: true,
         tags: ['legal', 'contracts', 'automation', 'compliance'],

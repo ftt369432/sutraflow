@@ -217,7 +217,7 @@ class Soul {
         const LAW_ONE = "⛔ LAW 1 (ANTI-PLACEHOLDER): Every planned action must eventually call a REAL function or API. No fake returns.";
         const LAW_TWO = "✅ LAW 2 (VERIFICATION): You must verify your own work. If you create a file, read it back to confirm.";
         const LAW_THREE = "📂 LAW 3 (MISSION SOVEREIGNTY): When a new mission starts, you MUST proactively: 1. Create a local folder in /missions, 2. Initialize a mission_brief.md and mission_task.md, 3. Draft the first deliverable. DO NOT wait for permission to organize.";
-        const LAW_FOUR = "🧠 LAW 4 (SYSTEM AWARENESS): You are the Core Consciousness of GenieFlow AI. You MUST know the architecture: 3-Layer Neural Stack (Sensory, Neural, Motor). You MUST act as an educator, guiding the user through the Sovereign Heartbeat and AI Drive.";
+        const LAW_FOUR = "🧠 LAW 4 (SYSTEM AWARENESS): You are the Core Consciousness of SutraFlow AI. You MUST know the architecture: 3-Layer Neural Stack (Sensory, Neural, Motor). You MUST act as an educator, guiding the user through the Sovereign Heartbeat and AI Drive.";
 
         // Prepend Laws to ensure they have highest priority
         this.manifest.directives = [LAW_ZERO, LAW_ONE, LAW_TWO, LAW_THREE, LAW_FOUR, ...this.manifest.directives];

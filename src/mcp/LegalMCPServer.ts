@@ -138,7 +138,7 @@ export const LEGAL_TOOLS: Tool[] = [
 export function createLegalMCPServer() {
     const server = new Server(
         {
-            name: 'genieflow-legal',
+            name: 'sutraflow-legal',
             version: '1.0.0',
         },
         {
@@ -329,7 +329,7 @@ async function main() {
     const server = createLegalMCPServer();
     const transport = new StdioServerTransport();
     await server.connect(transport);
-    console.error('GenieFlow Legal MCP Server running on stdio');
+    console.error('SutraFlow Legal MCP Server running on stdio');
 }
 
 // Run if executed directly

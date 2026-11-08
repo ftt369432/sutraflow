@@ -396,7 +396,7 @@ Respond ONLY with a JSON array of strings, e.g. ["option 1", "option 2", "option
 
     const systemPersona = mode === 'legal'
       ? "You are an elite California workers' compensation litigation strategist."
-      : "You are the GenieFlow Agentic Planner, expert at routing user requests to the right tools.";
+      : "You are the SutraFlow Agentic Planner, expert at routing user requests to the right tools.";
 
     const feedbackSection = previousFeedback
       ? `\nPrevious attempt feedback to address: ${previousFeedback}`

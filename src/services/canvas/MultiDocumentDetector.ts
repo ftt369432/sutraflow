@@ -9,7 +9,7 @@
  * KEY FIX: Previous system only checked user request. Now we also
  * check AI response for document boundaries (Canvas 1, Canvas 2, etc.)
  * 
- * @author GenieFlow AI
+ * @author SutraFlow AI
  * @version 2.0.0
  */
 

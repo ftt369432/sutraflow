@@ -1122,7 +1122,7 @@ export class CalendarService {
     if (meetingDetails.location && (meetingDetails.location.toLowerCase().includes('video:') || meetingDetails.location.toLowerCase().includes('meet.google.com'))) {
         eventInput.conferenceData = {
             createRequest: {
-                requestId: `genieflow-${Date.now()}`, // Unique ID for the request
+                requestId: `sutraflow-${Date.now()}`, // Unique ID for the request
                 conferenceSolutionKey: { type: "hangoutsMeet" } 
             }
         };

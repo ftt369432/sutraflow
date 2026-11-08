@@ -37,7 +37,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
             const activeCanvasId = localStorage.getItem('genieflow_active_canvas') || undefined;
             const canvasViewMode = localStorage.getItem('genieflow_canvas_view_mode') || 'canvas';
             
-            const savedBrowserUrl = localStorage.getItem('genieflow_browser_url') || 'https://www.google.com/search?q=GenieFlow+AI';
+            const savedBrowserUrl = localStorage.getItem('genieflow_browser_url') || 'https://www.google.com/search?q=SutraFlow+AI';
             const savedBrowserComp = localStorage.getItem('genieflow_browser_compatibility') !== 'false';
 
             return { 
@@ -52,7 +52,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 currentCanvases: [],
                 activeCanvasId: undefined,
                 canvasViewMode: 'canvas',
-                browserUrl: 'https://www.google.com/search?q=GenieFlow+AI',
+                browserUrl: 'https://www.google.com/search?q=SutraFlow+AI',
                 browserCompatibilityMode: true
             };
         }
@@ -118,7 +118,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[10px] text-blue-400 font-bold uppercase tracking-widest leading-none">
-                            GenieFlow Second Screen
+                            SutraFlow Second Screen
                         </span>
                         <span className="text-xs font-semibold text-slate-200 mt-1">
                             {getPanelTitle()}
@@ -380,7 +380,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                         
                         <iframe 
                             src={(() => {
-                                const url = panelState.browserUrl || 'https://www.google.com/search?q=GenieFlow+AI';
+                                const url = panelState.browserUrl || 'https://www.google.com/search?q=SutraFlow+AI';
                                 const useProxy = panelState.browserCompatibilityMode !== false;
                                 return useProxy
                                     ? `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`

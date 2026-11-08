@@ -490,7 +490,7 @@ Respectfully submitted,
 [Your Firm]
 
 ---
-*Template created by GenieFlow AI - Customize for your specific case*`,
+*Template created by SutraFlow AI - Customize for your specific case*`,
             type: 'legal-motion'
           },
           {

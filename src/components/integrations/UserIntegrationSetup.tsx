@@ -25,7 +25,7 @@ const AVAILABLE_INTEGRATIONS = [
     setupInstructions: [
       'Go to https://www.notion.so/my-integrations',
       'Click "Create new integration"',
-      'Name it "GenieFlow AI" and select your workspace',
+      'Name it "SutraFlow AI" and select your workspace',
       'Copy the "Internal Integration Token"',
       'Share pages with your integration in Notion'
     ]
@@ -41,7 +41,7 @@ const AVAILABLE_INTEGRATIONS = [
     setupInstructions: [
       'Go to https://api.slack.com/apps',
       'Click "Create New App" → "From scratch"',
-      'Name it "GenieFlow AI" and select your workspace',
+      'Name it "SutraFlow AI" and select your workspace',
       'Go to "OAuth & Permissions" → Add scopes: chat:write, channels:read',
       'Install app to workspace and copy "Bot User OAuth Token"'
     ]
@@ -168,7 +168,7 @@ export const UserIntegrationSetup: React.FC<IntegrationSetupProps> = ({
     <div className="w-full max-w-6xl mx-auto">
       <div className="mb-6">
         <h2 className="text-2xl font-bold mb-2">🔗 Integration Management</h2>
-        <p className="text-gray-600">Connect your favorite tools and services to GenieFlow AI</p>
+        <p className="text-gray-600">Connect your favorite tools and services to SutraFlow AI</p>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>

@@ -83,7 +83,7 @@ export const BioChatPanel: React.FC<BioChatPanelProps> = ({
   }, [isOpen]);
 
   const buildSystemPrompt = async (): Promise<string> => {
-    let context = `You are GenieBio AI, an advanced bio-engineering research assistant integrated into the GenieFlow platform. You specialize in genetics, molecular biology, CRISPR therapeutics, protein structure analysis, and drug repurposing.\n\n`;
+    let context = `You are GenieBio AI, an advanced bio-engineering research assistant integrated into the SutraFlow platform. You specialize in genetics, molecular biology, CRISPR therapeutics, protein structure analysis, and drug repurposing.\n\n`;
 
     if (geneData) {
       context += `## Currently Loaded Gene Data\n`;

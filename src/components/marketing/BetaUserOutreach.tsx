@@ -99,7 +99,7 @@ const EMAIL_TEMPLATES = {
     subject: "🚀 Beta Access: AI Voice-to-Document for Legal Professionals",
     template: `Hi {{first_name}},
 
-I hope this email finds you well. I'm reaching out because you're exactly the type of legal professional we built GenieFlow AI for.
+I hope this email finds you well. I'm reaching out because you're exactly the type of legal professional we built SutraFlow AI for.
 
 **What if you could create a demand letter in 30 seconds using just your voice?**
 
@@ -115,7 +115,7 @@ We've developed an AI system that transforms voice commands into professional le
 - You're likely spending 2-3 hours on documents that could take 30 seconds
 
 **Exclusive Beta Invitation:**
-We're inviting just 50 legal professionals to test GenieFlow AI before our public launch. 
+We're inviting just 50 legal professionals to test SutraFlow AI before our public launch. 
 
 **What you get:**
 - Free 30-day access (normally $97/month)
@@ -130,7 +130,7 @@ Available Tuesday-Thursday 2-4 PM PST for a quick screen share.
 
 Best regards,
 Sarah Chen
-Founder, GenieFlow AI
+Founder, SutraFlow AI
 sarah@genieflowai.com
 (555) 123-4567
 
@@ -144,7 +144,7 @@ As a {{specialty}} physician with {{years_experience}} years of experience, you 
 
 **What if you could complete an IME report in 45 seconds using just your voice?**
 
-GenieFlow AI transforms voice commands into professional medical documentation:
+SutraFlow AI transforms voice commands into professional medical documentation:
 
 ✅ "Create IME report for rotator cuff tear, recommend surgery" → Complete evaluation
 ✅ "Generate disability assessment for chronic pain patient" → Detailed report
@@ -171,7 +171,7 @@ Available for brief calls Tuesday-Thursday afternoons.
 
 Best regards,
 Dr. Michael Kim, MD
-Medical Advisor, GenieFlow AI
+Medical Advisor, SutraFlow AI
 michael@genieflowai.com
 (555) 123-4567
 
@@ -701,7 +701,7 @@ export const BetaUserOutreach: React.FC = () => {
           Beta User Outreach System
         </h1>
         <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-          Target 100 legal and medical professionals for exclusive GenieFlow AI beta access
+          Target 100 legal and medical professionals for exclusive SutraFlow AI beta access
         </p>
       </div>
 

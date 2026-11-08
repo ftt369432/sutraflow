@@ -7,7 +7,7 @@
  * - Type Safety: Strict TypeScript
  * - Observable: Rich logging for debugging
  * 
- * @author GenieFlow AI
+ * @author SutraFlow AI
  * @version 2.0.0
  */
 

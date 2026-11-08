@@ -1,7 +1,7 @@
 /**
  * 🔗 N8N Workflow Service - External Automation Bridge
  * 
- * Integrates n8n workflow automation as an external service within GenieFlow AI system.
+ * Integrates n8n workflow automation as an external service within SutraFlow AI system.
  * Follows URENO principles by enhancing existing capabilities without replacing them.
  */
 
@@ -317,7 +317,7 @@ export class N8nWorkflowService {
 }
 
 /**
- * N8N Agent - Integrates n8n workflows as an agent within GenieFlow system
+ * N8N Agent - Integrates n8n workflows as an agent within SutraFlow system
  */
 export class N8nWorkflowAgent extends BaseAgent {
   private n8nService: N8nWorkflowService;
@@ -479,7 +479,7 @@ export class N8nWorkflowAgent extends BaseAgent {
       nodes,
       connections,
       active: true,
-      tags: ['genieflow-auto-created'],
+      tags: ['sutraflow-auto-created'],
       settings: {
         saveExecutions: true,
         saveExecutionsOnError: true,

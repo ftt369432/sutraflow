@@ -71,12 +71,12 @@ export class DemoDataService {
         {
           id: 'event-201',
           title: 'XPRIZE Submission Final Countdown',
-          description: 'Final submission deadline review for GenieFlow AI Sovereign Autonomous Platform.',
+          description: 'Final submission deadline review for SutraFlow AI Sovereign Autonomous Platform.',
           start: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
           end: new Date(Date.now() + 3 * 3600 * 1000).toISOString(),
           category: 'Deadline',
           color: '#ef4444',
-          location: 'GenieFlow Sovereign HQ',
+          location: 'SutraFlow Sovereign HQ',
           attendees: ['hackathon-judge@xprize.org', 'devpost-review@google.com']
         },
         {

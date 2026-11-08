@@ -1,7 +1,7 @@
 import { sovereignWorkspace } from './sovereign/sovereignWorkspace';
 import { sovereignFs } from './fs/sovereignFsBridge';
 /**
- * 🏛️ GenieFlow Sovereign Mission Persistence Service
+ * 🏛️ SutraFlow Sovereign Mission Persistence Service
  * 
  * Implements Google Antigravity-grade folder hierarchy and session transcripts:
  * 
@@ -106,7 +106,7 @@ export class MissionPersistenceService {
                 role: step.role,
                 type: step.role === 'user' ? 'USER_INPUT' : (step.role === 'system' ? 'SYSTEM_EVENT' : 'PLANNER_RESPONSE'),
                 content: step.content,
-                agentName: step.agentName || (step.role === 'user' ? 'Practitioner' : 'GenieFlow Sovereign AI'),
+                agentName: step.agentName || (step.role === 'user' ? 'Practitioner' : 'SutraFlow Sovereign AI'),
                 tool_calls: step.tool_calls,
                 metadata: step.metadata
             };

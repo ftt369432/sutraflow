@@ -1,7 +1,7 @@
 /**
  * AgentRunner.ts
  *
- * Sovereign Agent Runner for SutraFlow / GenieFlow.
+ * Sovereign Agent Runner for SutraFlow / SutraFlow.
  * Industry-agnostic by default: executes across law, medicine, architecture, real estate, accounting, etc.
  *
  * Full pipeline:

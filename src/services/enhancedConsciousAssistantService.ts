@@ -10,7 +10,7 @@ export class ManualKnowledgeBaseService {
     // Navigation Help
     {
       title: "System Navigation",
-      content: `The GenieFlow AI system has several main sections:
+      content: `The SutraFlow AI system has several main sections:
 
 **📧 Email Management** - Process, organize, and automate email workflows
 **🤖 AI Assistant** - Chat with AI, get help, and manage conversations  
@@ -137,7 +137,7 @@ export class ManualKnowledgeBaseService {
     // General Help
     {
       title: "Getting Started Guide",
-      content: `**Welcome to GenieFlow AI! Here's how to get started:**
+      content: `**Welcome to SutraFlow AI! Here's how to get started:**
 
 **Step 1: Set Up Your Profile**
 - Complete your user preferences
@@ -175,7 +175,7 @@ export class ManualKnowledgeBaseService {
     // 🧠 CORE ARCHITECTURE (Persistent Memory)
     {
       title: "Sovereign Brain Architecture",
-      content: `**GenieFlow AI follows a 3-layer neural stack:**
+      content: `**SutraFlow AI follows a 3-layer neural stack:**
 
 1. **Sensory Layer**: Email, Calendar, and SkillBridge (External Tools).
 2. **Neural Layer**: Soul (Persona), Heartbeat (Autonomy), and Cognitive Reflector (Validation).
@@ -403,7 +403,7 @@ export class EnhancedConsciousAssistantService {
       const { AIServiceFactory } = await import('./ai/aiServiceFactory');
       const aiService = AIServiceFactory.getInstance();
 
-      const systemPrompt = `You are a helpful, friendly assistant integrated into the GenieFlow AI system. 
+      const systemPrompt = `You are a helpful, friendly assistant integrated into the SutraFlow AI system. 
       You can help with general questions, provide guidance, and have natural conversations. 
       Be concise but helpful, and maintain a warm, professional tone.`;
 

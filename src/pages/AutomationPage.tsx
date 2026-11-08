@@ -246,7 +246,7 @@ function AutomationPage() {
         },
         rating: 4.8,
         reviewCount: 127,
-        creator: { name: 'GenieFlow', verified: true }
+        creator: { name: 'SutraFlow', verified: true }
       },
       {
         id: 'customer-onboarding',
@@ -264,7 +264,7 @@ function AutomationPage() {
         },
         rating: 4.9,
         reviewCount: 89,
-        creator: { name: 'GenieFlow', verified: true }
+        creator: { name: 'SutraFlow', verified: true }
       },
       {
         id: 'invoice-processing',

@@ -147,7 +147,7 @@ export const RealTimeCollaboration: React.FC<RealTimeCollaborationProps> = ({
       {
         id: 'ai-assistant',
         name: 'GenieAI Assistant',
-        email: 'ai@genieflow.ai',
+        email: 'ai@sutraflow.ai',
         status: 'online',
         currentAction: 'Analyzing workspace for optimization opportunities',
         joinedAt: new Date(),

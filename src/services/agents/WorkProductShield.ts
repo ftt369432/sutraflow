@@ -77,7 +77,7 @@ export class WorkProductShield {
     public static wrapPrompt(prompt: string, domain: string = 'general'): string {
         const strictInstructions = `
 CRITICAL SOVEREIGN DIRECTIVE (THINK-ACT-REFLECT):
-You are operating within the GenieFlow Sovereign Architecture. 
+You are operating within the SutraFlow Sovereign Architecture. 
 
 1. THINK: You MUST output all your forensic reasoning, strategy, and internal monologue inside <think>...</think> XML tags. Our UI will parse this to show the user your logic loop. DO NOT skip this. 
 2. ACT: After your <think> block, provide the FINAL WORK PRODUCT.

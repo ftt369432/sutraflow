@@ -688,7 +688,7 @@ export function useChatOrchestrator({
         missionPersistence.recordStep(convId, {
           role: 'assistant',
           content: response,
-          agentName: selectedAssistant?.name || 'GenieFlow AI'
+          agentName: selectedAssistant?.name || 'SutraFlow AI'
         }).catch(() => {});
 
         // 📝 LIVE DOCUMENT SYNC: If user requested an edit/draft, sync to canvas viewer

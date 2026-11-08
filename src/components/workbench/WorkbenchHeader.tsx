@@ -271,7 +271,7 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                 : activeEngine === 'sovereign' || activeEngine === 'gemini'
                 ? 'Gemini 2.0 Flash'
                 : activeEngine === 'cloud'
-                ? 'GenieFlow Cloud'
+                ? 'SutraFlow Cloud'
                 : 'Sovereign Neural Core'}
             </span>
             <ChevronDown className="w-3 h-3 text-slate-500" />

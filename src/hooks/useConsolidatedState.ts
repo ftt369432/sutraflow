@@ -103,7 +103,7 @@ export function useConsolidatedState() {
     isReorganizeMode: false,
     autoCloseSidebar: false,
     layoutMode: 'proportional',
-    browserUrl: 'https://www.google.com/search?q=GenieFlow+AI',
+    browserUrl: 'https://www.google.com/search?q=SutraFlow+AI',
     browserCompatibilityMode: true,
     browserReaderMode: false,
     showTaskOrchestration: false,

@@ -102,7 +102,7 @@ export function RightToolbar({ className }: RightToolbarProps) {
     const autoSubmit = Boolean(e?.shiftKey);
     setTimeout(() => {
       window.dispatchEvent(
-        new CustomEvent('genieflow:set-prompt', {
+        new CustomEvent('sutraflow:set-prompt', {
           detail: { prompt: promptText, autoSubmit }
         })
       );

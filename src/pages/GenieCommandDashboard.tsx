@@ -233,7 +233,7 @@ const GenieCommandDashboard: React.FC = () => {
                             <Globe className="h-8 w-8 text-indigo-400/50 mx-auto mb-4" />
                             <div className="space-y-2">
                                 <h4 className="text-xs font-bold uppercase tracking-widest text-indigo-200">System Uplink</h4>
-                                <p className="text-[10px] text-slate-400">GENIE COMMAND is the tactical visualization layer of GenieFlow AI. All actions are verified via the Cognitive Reflector.</p>
+                                <p className="text-[10px] text-slate-400">GENIE COMMAND is the tactical visualization layer of SutraFlow AI. All actions are verified via the Cognitive Reflector.</p>
                             </div>
                         </CardContent>
                     </Card>

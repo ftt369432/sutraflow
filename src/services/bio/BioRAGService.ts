@@ -18,7 +18,7 @@ export class BioRAGService {
   static async queryLiteratureVectorDB(geneSymbol: string, topic: string, folderIds?: string[]): Promise<BioLiteratureRecord[]> {
     console.log(`[BioRAG] Querying vector space for: ${geneSymbol} + ${topic}`, folderIds);
     
-    // Connect directly to GenieFlow's centralized Knowledge Base (Genie Drive)
+    // Connect directly to SutraFlow's centralized Knowledge Base (Genie Drive)
     const store = useKnowledgeBaseStore.getState();
     let allDocs = store.documents || [];
     
@@ -36,7 +36,7 @@ export class BioRAGService {
         title: doc.title || 'Untitled Document',
         authors: ['[Extracted from Genie Drive]'],
         abstract: doc.content.substring(0, 200) + '...',
-        journal: 'GenieFlow Knowledge Base',
+        journal: 'SutraFlow Knowledge Base',
         year: new Date(doc.lastUpdated).getFullYear() || new Date().getFullYear(),
         relevanceScore: 0.99 - (idx * 0.05)
       }));

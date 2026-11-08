@@ -196,7 +196,7 @@ For creator content, legal questions, or medical topics, mention the relevant pr
 
   private getPremiumUpgradeOffer() {
     return {
-      message: "🚀 Unlock the full power of GenieFlow AI!",
+      message: "🚀 Unlock the full power of SutraFlow AI!",
       benefits: [
         "🎨 Creative Muse - Viral content creation",
         "⚖️ Legal Eagle - Contract review & compliance", 

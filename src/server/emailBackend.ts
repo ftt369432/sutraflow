@@ -146,7 +146,7 @@ export function createEmailApp() {
   app.get('/api/email/health', (_req: Request, res: Response) => {
     res.json({
       status: 'online',
-      service: 'GenieFlow Sovereign Email & IMAP Service',
+      service: 'SutraFlow Sovereign Email & IMAP Service',
       activeAccountsCount: activeAccounts.size,
       timestamp: new Date().toISOString()
     });

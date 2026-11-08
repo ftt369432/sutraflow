@@ -923,7 +923,7 @@ export class AgenticToolRegistry {
 
       // 🔄 DISPATCH EVENT TO UI: Let the frontend handle the state update
       // This bridges the gap between the detached Agent system and the React UI
-      const event = new CustomEvent('genieflow:create-canvas', {
+      const event = new CustomEvent('sutraflow:create-canvas', {
         detail: {
           id: canvasId,
           title: finalTitle,
@@ -936,7 +936,7 @@ export class AgenticToolRegistry {
 
       if (typeof window !== 'undefined') {
         window.dispatchEvent(event);
-        console.log('📡 Dispatched genieflow:create-canvas event:', canvasId);
+        console.log('📡 Dispatched sutraflow:create-canvas event:', canvasId);
 
         try {
           const rawV2 = localStorage.getItem('genieflow_canvas_state_v2');
@@ -1380,7 +1380,7 @@ export class AgenticToolRegistry {
   private async openPanel(params: { panel: string }): Promise<ToolResult> {
     try {
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('genieflow:open-panel', {
+        window.dispatchEvent(new CustomEvent('sutraflow:open-panel', {
           detail: { panel: params.panel }
         }));
         return {
@@ -1450,12 +1450,12 @@ export class AgenticToolRegistry {
 
       if (typeof window !== 'undefined') {
         // First open the browser panel
-        window.dispatchEvent(new CustomEvent('genieflow:open-panel', {
+        window.dispatchEvent(new CustomEvent('sutraflow:open-panel', {
           detail: { panel: 'browser' }
         }));
 
         // Then navigate to the URL
-        window.dispatchEvent(new CustomEvent('genieflow:navigate-browser', {
+        window.dispatchEvent(new CustomEvent('sutraflow:navigate-browser', {
           detail: { url, compatibilityMode: useCompat }
         }));
 
@@ -1700,10 +1700,10 @@ export class AgenticToolRegistry {
       
       // 🔄 DISPATCH EVENT TO UI: Live Refresh
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('genieflow:update-canvas', {
+        window.dispatchEvent(new CustomEvent('sutraflow:update-canvas', {
           detail: { canvasId: params.canvasId }
         }));
-        console.log('📡 Dispatched genieflow:update-canvas event:', params.canvasId);
+        console.log('📡 Dispatched sutraflow:update-canvas event:', params.canvasId);
       }
 
       return {

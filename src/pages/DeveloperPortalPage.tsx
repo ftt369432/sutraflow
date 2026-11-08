@@ -51,15 +51,15 @@ export default function DeveloperPortalPage() {
     setTimeout(() => setCopied(null), 2000);
   };
 
-  const installCmd = "npm install @genieflow/cortex-sdk";
-  const integrationCode = `import { AgentCortex } from '@genieflow/cortex-sdk';
+  const installCmd = "npm install @sutraflow/cortex-sdk";
+  const integrationCode = `import { AgentCortex } from '@sutraflow/cortex-sdk';
 
 function App() {
   return (
     <div className="my-host-system">
       {/* 🧠 Mount the Sovereign Brain */}
       <AgentCortex 
-        bridgeUrl="https://api.genieflow.ai"
+        bridgeUrl="https://api.sutraflow.ai"
         token={process.env.GENIEFLOW_TOKEN}
         context={{ caseId: '12345' }}
       />
@@ -91,7 +91,7 @@ function App() {
     setAuditLogs([]);
     
     const steps = [
-      { text: "[INFO] Initializing GenieFlow system diagnostics...", delay: 0 },
+      { text: "[INFO] Initializing SutraFlow system diagnostics...", delay: 0 },
       { text: "[OK] Verified auth configuration keys", delay: 600 },
       { text: "[OK] Connected to Supabase RPC gateway (24ms latency)", delay: 1200 },
       { text: "[OK] Database RPC 'test_cors' returned success", delay: 1800 },
@@ -286,7 +286,7 @@ function App() {
                   <Layers className="h-8 w-8 text-indigo-500 dark:text-indigo-400" />
                   Sovereign Integration <span className="text-indigo-500">Visualization</span>
                 </h2>
-                <p className="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">See how the GenieFlow "Brain" mounts into the Elite Law "Body" as a persistent, case-aware Sidecar.</p>
+                <p className="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">See how the SutraFlow "Brain" mounts into the Elite Law "Body" as a persistent, case-aware Sidecar.</p>
               </div>
 
               <div className="p-4 rounded-[3rem] bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 backdrop-blur-3xl shadow-xl dark:shadow-2xl relative overflow-hidden group">
@@ -622,7 +622,7 @@ function App() {
         <div className="my-20">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-black mb-4 text-slate-800 dark:text-white">The Sovereign Bridge</h2>
-            <p className="text-slate-650 dark:text-slate-400 max-w-2xl mx-auto italic">GenieFlow acts as the **Headless Brain**, controlling host systems via the Data Highway.</p>
+            <p className="text-slate-650 dark:text-slate-400 max-w-2xl mx-auto italic">SutraFlow acts as the **Headless Brain**, controlling host systems via the Data Highway.</p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
@@ -658,7 +658,7 @@ function App() {
            <div className="p-10 rounded-[3rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl dark:shadow-2xl relative group overflow-hidden hover:border-slate-350 dark:hover:border-slate-700 transition-all">
               <div className="relative z-10">
                 <h2 className="text-3xl font-black mb-3 text-slate-800 dark:text-white tracking-tighter">Integration Spec</h2>
-                <p className="text-slate-500 dark:text-slate-400 mb-10 text-sm font-medium leading-relaxed">Technical blueprints for syncing Elite Law documents with the GenieFlow Brain.</p>
+                <p className="text-slate-500 dark:text-slate-400 mb-10 text-sm font-medium leading-relaxed">Technical blueprints for syncing Elite Law documents with the SutraFlow Brain.</p>
                 <Button variant="outline" className="border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-white rounded-2xl px-8 h-12 gap-3 font-black text-xs uppercase tracking-widest">
                   View Spec <ExternalLink className="h-4 w-4" />
                 </Button>
@@ -676,11 +676,11 @@ function App() {
                <Cpu className="h-5 w-5 text-white" />
              </div>
              <div>
-               <p className="font-black tracking-[0.3em] text-[10px] uppercase text-slate-800 dark:text-white">GenieFlow Forge</p>
+               <p className="font-black tracking-[0.3em] text-[10px] uppercase text-slate-800 dark:text-white">SutraFlow Forge</p>
                <p className="text-[9px] text-slate-500 font-bold uppercase mt-1">Agentic OS Foundation</p>
              </div>
           </div>
-          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">© 2026 Sutra OS. All Rights Reserved.</p>
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">© 2026 SutraFlow. All Rights Reserved.</p>
         </footer>
       </div>
     </div>

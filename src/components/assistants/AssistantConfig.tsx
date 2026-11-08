@@ -192,7 +192,7 @@ export function AssistantConfig({ assistant, onSave }: AssistantConfigProps) {
         
         <TabsContent value="general">
           <div className="space-y-6 py-4">
-            {/* --- GenieFlow Custom: Assistant Avatar Upload/Display --- */}
+            {/* --- SutraFlow Custom: Assistant Avatar Upload/Display --- */}
             <div className="flex items-center gap-4 mb-4 border border-blue-100 rounded-lg p-4 bg-blue-50/40">
               <div className="relative">
                 <img
@@ -261,7 +261,7 @@ export function AssistantConfig({ assistant, onSave }: AssistantConfigProps) {
                 </div>
               </div>
             </div>
-            {/* --- End GenieFlow Custom --- */}
+            {/* --- End SutraFlow Custom --- */}
             <div className="space-y-2">
               <Label htmlFor="name">Assistant Name</Label>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g., Marketing Guru" />

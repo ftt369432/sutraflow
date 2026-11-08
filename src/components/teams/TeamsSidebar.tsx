@@ -9,7 +9,7 @@
  * - Production-ready with comprehensive error handling
  * 
  * @version 2.0.0
- * @author GenieFlow AI Team
+ * @author SutraFlow AI Team
  */
 
 import React, { useState } from 'react';

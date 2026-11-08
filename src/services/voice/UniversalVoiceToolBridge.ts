@@ -6,7 +6,7 @@
  * returns a structured { tool, params } dispatch object.
  *
  * Result: Every tool in ToolRegistry becomes voice-accessible without writing
- * new regex patterns. Just speak naturally, and GenieFlow routes it.
+ * new regex patterns. Just speak naturally, and SutraFlow routes it.
  *
  * Flow:
  *   Mic → Web Speech API transcript
@@ -135,7 +135,7 @@ export class UniversalVoiceToolBridge {
       `- ${t.name}: ${t.description}\n  Example params: ${t.exampleParams}`
     ).join('\n');
 
-    const classifierPrompt = `You are the GenieFlow Voice Command Classifier. Your job is to convert a natural language voice transcript into a structured tool dispatch command.
+    const classifierPrompt = `You are the SutraFlow Voice Command Classifier. Your job is to convert a natural language voice transcript into a structured tool dispatch command.
 
 Voice Transcript: "${transcript}"
 Current App Context: ${JSON.stringify(contextHints || {})}

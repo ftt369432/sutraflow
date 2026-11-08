@@ -299,7 +299,7 @@ const UnifiedCanvasSystem: React.FC<UnifiedCanvasSystemProps> = ({
     const handleCanvasCreated = (e: any) => {
       const doc = e.detail;
       if (!doc || !doc.id) return;
-      console.log('🎨 UnifiedCanvasSystem: Received genieflow:create-canvas event:', doc.title);
+      console.log('🎨 UnifiedCanvasSystem: Received sutraflow:create-canvas event:', doc.title);
       setCanvases(prev => {
         const filtered = prev.filter(c => c.id !== doc.id);
         const newCanvas: Canvas = {
@@ -316,9 +316,9 @@ const UnifiedCanvasSystem: React.FC<UnifiedCanvasSystemProps> = ({
       setActiveCanvasId(doc.id);
     };
 
-    window.addEventListener('genieflow:create-canvas', handleCanvasCreated as EventListener);
+    window.addEventListener('sutraflow:create-canvas', handleCanvasCreated as EventListener);
     return () => {
-      window.removeEventListener('genieflow:create-canvas', handleCanvasCreated as EventListener);
+      window.removeEventListener('sutraflow:create-canvas', handleCanvasCreated as EventListener);
     };
   }, []);
 
@@ -1311,7 +1311,7 @@ const UnifiedCanvasSystem: React.FC<UnifiedCanvasSystemProps> = ({
 
   // Get template content based on type with assistant integration
   function getTemplateContent(type: string): string {
-    const assistantName = selectedAssistant?.name || 'GenieFlow AI Assistant';
+    const assistantName = selectedAssistant?.name || 'SutraFlow AI Assistant';
     const date = new Date().toLocaleDateString();
     const neuralInfo = neuralSettings?.preset ? ` (Neural AI: ${neuralSettings.preset} mode)` : '';
 
@@ -1349,7 +1349,7 @@ const UnifiedCanvasSystem: React.FC<UnifiedCanvasSystemProps> = ({
 [Begin your business document content here...]
 
 ---
-*Document created with GenieFlow AI*`;
+*Document created with SutraFlow AI*`;
 
       case 'creative':
         return `# Research Report

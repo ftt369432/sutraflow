@@ -369,7 +369,7 @@ export class EventHistoryService {
     eventDetails: any,
     history: EventHistoryEntry[],
     followUps: EventFollowUp[],
-    appBaseUrl: string = 'https://app.genieflow.ai'
+    appBaseUrl: string = 'https://app.sutraflow.ai'
   ): string {
     let description = '';
 
@@ -431,7 +431,7 @@ export class EventHistoryService {
     }
 
     // Add app-specific metadata
-    description += `\n📱 Managed by GenieFlow AI - Industry: ${this.template.name}\n`;
+    description += `\n📱 Managed by SutraFlow AI - Industry: ${this.template.name}\n`;
     description += `🔗 Event Details: ${appBaseUrl}/events/${eventDetails.id}\n`;
 
     return description.trim();

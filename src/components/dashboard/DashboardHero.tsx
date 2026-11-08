@@ -88,7 +88,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
               <div className="w-28 h-28 rounded-full overflow-hidden shadow-2xl shadow-emerald-500/20 border-2 border-emerald-400/40 bg-slate-950/90 p-1 flex items-center justify-center ring-4 ring-emerald-500/20 group hover:ring-emerald-400/40 transition-all duration-300">
                 <img 
                   src="./logos/sutra-logo.svg" 
-                  alt="Sutra OS" 
+                  alt="SutraFlow" 
                   className="w-full h-full object-cover rounded-full" 
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = './logos/nous-sphere-logo.png';

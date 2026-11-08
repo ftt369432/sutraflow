@@ -1,7 +1,7 @@
 /**
  * Sovereign Agent Orchestrator
  * ============================================================================
- * Full-Parity Autonomous ReAct Cognitive Loop Engine for GenieFlow AI
+ * Full-Parity Autonomous ReAct Cognitive Loop Engine for SutraFlow AI
  * 
  * Drives multi-turn reasoning, tool execution, self-correction, and final
  * deliverable synthesis using:
@@ -530,7 +530,7 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
         // 1. Broadcast each distinct file written by the agent
         for (let fIdx = 0; fIdx < writtenFiles.length; fIdx++) {
           const f = writtenFiles[fIdx];
-          window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+          window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
             detail: {
               id: `canvas_${Date.now()}_${fIdx}`,
               title: f.title || f.path.split(/[\\/]/).pop() || `Deliverable ${fIdx + 1}`,
@@ -548,7 +548,7 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
           const unwrapped = unwrapModelDeliverable(finalContent);
           const cleanFinal = (unwrapped.content || finalContent).trim();
           const title = unwrapped.suggestedFileName || 'Master Synthesis & Strategy';
-          window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+          window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
             detail: {
               id: `deliverable_${Date.now()}`,
               title,
@@ -564,7 +564,7 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
 
     // 🧠 Phase 3: Autonomous Post-Mission Reflection & Memory Ingestion
     try {
-      const entityMatches = finalContent.match(/(?:ADJ\d+|[A-Z][a-z]+ v\. [A-Z][a-z]+|Labor Code § \d+|8 CCR § \d+|penalty of \$[\d,]+|\b(?:AGNETICS|GenieFlow|SutraFlow|Spectrum|Medland|[A-Z][A-Z0-9_\-]{2,}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b)/g);
+      const entityMatches = finalContent.match(/(?:ADJ\d+|[A-Z][a-z]+ v\. [A-Z][a-z]+|Labor Code § \d+|8 CCR § \d+|penalty of \$[\d,]+|\b(?:AGNETICS|SutraFlow|SutraFlow|Spectrum|Medland|[A-Z][A-Z0-9_\-]{2,}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b)/g);
       if (entityMatches && entityMatches.length > 0) {
         const blacklist = new Set([
           'This', 'That', 'With', 'From', 'Have', 'When', 'What', 'Your', 'Their', 'These', 'Those',

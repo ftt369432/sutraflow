@@ -162,7 +162,7 @@ export function Settings() {
                       <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                         {isAutonomous
                           ? 'Agent is active — thinking in the background, managing missions.'
-                          : 'Reactive mode — GenieFlow only responds when you send a message.'}
+                          : 'Reactive mode — SutraFlow only responds when you send a message.'}
                       </p>
                     </div>
                     <ToggleSwitch

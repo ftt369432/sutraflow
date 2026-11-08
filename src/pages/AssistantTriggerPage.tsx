@@ -6,7 +6,7 @@ const AssistantTriggerPage: React.FC = () => {
     <div className="bg-gray-50 min-h-screen">
       <div className="container mx-auto py-8">
         <header className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-800">GenieFlow AI</h1>
+          <h1 className="text-3xl font-bold text-gray-800">SutraFlow AI</h1>
           <p className="text-gray-600">Assistant-Specific Trigger Words</p>
         </header>
         
@@ -14,7 +14,7 @@ const AssistantTriggerPage: React.FC = () => {
         
         <footer className="mt-16 text-center text-sm text-gray-500">
           <p>Each AI assistant can have its own unique trigger words</p>
-          <p>© {new Date().getFullYear()} GenieFlow AI</p>
+          <p>© {new Date().getFullYear()} SutraFlow AI</p>
         </footer>
       </div>
     </div>

@@ -152,7 +152,7 @@ export const MEDICAL_TOOLS: Tool[] = [
 export function createMedicalMCPServer() {
     const server = new Server(
         {
-            name: 'genieflow-medical',
+            name: 'sutraflow-medical',
             version: '1.0.0',
         },
         {
@@ -367,7 +367,7 @@ async function main() {
     const server = createMedicalMCPServer();
     const transport = new StdioServerTransport();
     await server.connect(transport);
-    console.error('GenieFlow Medical MCP Server running on stdio');
+    console.error('SutraFlow Medical MCP Server running on stdio');
 }
 
 // Run if executed directly

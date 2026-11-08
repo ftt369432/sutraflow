@@ -200,7 +200,7 @@ export function AgentObserverInbox() {
           <Brain className="h-10 w-10 text-slate-600 mx-auto mb-3" />
           <h3 className="text-sm font-semibold text-slate-400">Clear Inbox</h3>
           <p className="text-[11px] text-slate-500 mt-1 max-w-xs mx-auto">
-            GenieFlow background observer hasn't detected new email tasks or schedule requests yet.
+            SutraFlow background observer hasn't detected new email tasks or schedule requests yet.
           </p>
         </div>
       ) : (

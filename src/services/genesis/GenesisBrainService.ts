@@ -51,7 +51,7 @@ export class GenesisBrainService {
   public async expandMinimalToFullBrain(minimalInput: string): Promise<GenesisOutput> {
     const ai = AIServiceFactory.getInstance();
     
-    const expansionPrompt = `You are the Lead Autonomous Systems Architect of GenieFlow OS.
+    const expansionPrompt = `You are the Lead Autonomous Systems Architect of SutraFlow OS.
 A user gave this minimal brief: "${minimalInput.trim()}".
 
 Autonomously infer:

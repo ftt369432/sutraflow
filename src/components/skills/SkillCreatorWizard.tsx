@@ -343,7 +343,7 @@ Modify these instructions to fine-tune agent behavior.
           </div>
           <div>
             <h1 className="text-xl font-bold text-white tracking-wide">AI Skill Creator Wizard</h1>
-            <p className="text-slate-400 text-xs mt-0.5">Author custom capabilities in natural language for the GenieFlow cortex</p>
+            <p className="text-slate-400 text-xs mt-0.5">Author custom capabilities in natural language for the SutraFlow cortex</p>
           </div>
         </div>
         <button 

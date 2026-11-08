@@ -43,7 +43,7 @@ export const EMAIL_PRESETS: Record<string, EmailProviderPreset> = {
     steps: [
       'Ensure 2-Step Verification is turned ON in your Google Account Security settings.',
       'Open the Google App Passwords generator (click link below).',
-      'Enter "Sutra OS" (or "SutraFlow") under App name and click Create.',
+      'Enter "SutraFlow" (or "SutraFlow") under App name and click Create.',
       'Copy the 16-character code (yellow box) and paste it into the Password field above.'
     ]
   },
@@ -87,7 +87,7 @@ export const EMAIL_PRESETS: Record<string, EmailProviderPreset> = {
     steps: [
       'Sign in to Yahoo Account Security settings.',
       'Scroll down to "Generate app password" or "Manage app passwords".',
-      'Select "Other App", type "Sutra OS", and click Generate.',
+      'Select "Other App", type "SutraFlow", and click Generate.',
       'Copy the 16-character password and paste it into the Password field above.'
     ]
   },
@@ -109,7 +109,7 @@ export const EMAIL_PRESETS: Record<string, EmailProviderPreset> = {
     steps: [
       'Sign in to appleid.apple.com with your Apple ID.',
       'In the "Sign-In and Security" section, select "App-Specific Passwords".',
-      'Click "Generate an App-Specific Password", label it "Sutra OS", and click Create.',
+      'Click "Generate an App-Specific Password", label it "SutraFlow", and click Create.',
       'Copy the generated password and paste it into the Password field above.'
     ]
   },

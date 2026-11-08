@@ -1,5 +1,5 @@
 /**
- * 🔗 N8N Integration Bridge - Connects n8n to GenieFlow's Master Agent Registry
+ * 🔗 N8N Integration Bridge - Connects n8n to SutraFlow's Master Agent Registry
  * 
  * This service integrates n8n workflows seamlessly into your existing agent ecosystem.
  * Follows URENO principles by enhancing without disrupting current functionality.
@@ -44,7 +44,7 @@ export class N8nIntegrationService {
   private isInitialized: boolean = false;
   private config: N8nIntegrationConfig;
 
-  // Built-in GenieFlow workflow templates - Comprehensive Production-Ready Collection
+  // Built-in SutraFlow workflow templates - Comprehensive Production-Ready Collection
   private workflowTemplates: GenieFlowWorkflowTemplate[] = [
     // === DATA PROCESSING & AI WORKFLOWS ===
     {
@@ -255,7 +255,7 @@ export class N8nIntegrationService {
       n8nBaseUrl: 'http://localhost:5678',
       autoStart: true,
       enableWorkflowSync: true,
-      workflowCategories: ['genieflow', 'automation', 'ai'],
+      workflowCategories: ['sutraflow', 'automation', 'ai'],
       ...config
     };
 
@@ -320,7 +320,7 @@ export class N8nIntegrationService {
   }
 
   /**
-   * Sync GenieFlow workflow templates to n8n
+   * Sync SutraFlow workflow templates to n8n
    */
   private async syncWorkflowTemplates(): Promise<void> {
     console.log('🔄 Syncing workflow templates to N8N...');
@@ -339,7 +339,7 @@ export class N8nIntegrationService {
             nodes: template.n8nTemplate.nodes,
             connections: template.n8nTemplate.connections,
             active: false, // Templates start inactive
-            tags: [...template.tags, 'genieflow-template'],
+            tags: [...template.tags, 'sutraflow-template'],
             settings: {
               saveExecutions: true,
               saveExecutionsOnError: true,
@@ -359,7 +359,7 @@ export class N8nIntegrationService {
   }
 
   /**
-   * Execute GenieFlow workflow through n8n
+   * Execute SutraFlow workflow through n8n
    */
   async executeGenieFlowWorkflow(templateId: string, input: any): Promise<any> {
     const template = this.workflowTemplates.find(t => t.id === templateId);
@@ -449,7 +449,7 @@ export class N8nIntegrationService {
         },
         {
           id: 'webhook',
-          name: 'GenieFlow API',
+          name: 'SutraFlow API',
           type: 'n8n-nodes-base.httpRequest',
           position: [450, 300],
           parameters: { 
@@ -508,7 +508,7 @@ export class N8nIntegrationService {
           name: 'Webhook Trigger',
           type: 'n8n-nodes-base.webhook',
           position: [250, 300],
-          parameters: { path: 'genieflow-api-hub' }
+          parameters: { path: 'sutraflow-api-hub' }
         },
         {
           id: 'router',
@@ -664,7 +664,7 @@ export class N8nIntegrationService {
           position: [440, 400],
           parameters: {
             operation: 'send',
-            subject: 'Welcome to GenieFlow - Your Journey Begins!',
+            subject: 'Welcome to SutraFlow - Your Journey Begins!',
             message: '{{$node["create_onboarding_plan"].json.welcome_email}}'
           }
         },

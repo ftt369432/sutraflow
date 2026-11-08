@@ -27,7 +27,7 @@ export interface Theme {
 
 export type SkinId = 
   | 'nous-onyx' 
-  | 'classic-genieflow' 
+  | 'classic-sutraflow' 
   | 'steel-metallic' 
   | 'matrix-cyber' 
   | 'executive-gold';
@@ -53,10 +53,10 @@ export const SKINS: SkinDefinition[] = [
     lightBadge: 'Crystalline Slate',
   },
   {
-    id: 'classic-genieflow',
+    id: 'classic-sutraflow',
     name: 'Classic Sutra',
     tagline: 'Original Chi-Shimmer blue-steel & raised glass bubbles',
-    cssClass: 'theme-classic-genieflow',
+    cssClass: 'theme-classic-sutraflow',
     accentColor: '#2563eb',
     darkBadge: 'Dark Blue-Steel Gleam',
     lightBadge: 'Soft Chi-Shimmer Light',

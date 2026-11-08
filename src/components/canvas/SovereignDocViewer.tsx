@@ -627,7 +627,7 @@ const SovereignDocViewer: React.FC<SovereignDocViewerProps> = ({
               className="h-6 w-6"
               onClick={() => {
                 window.dispatchEvent(
-                  new CustomEvent('genieflow:export-docx', {
+                  new CustomEvent('sutraflow:export-docx', {
                     detail: {
                       documentId: activeDoc?.id,
                       title: activeDoc?.title,
@@ -827,7 +827,7 @@ const SovereignDocViewer: React.FC<SovereignDocViewerProps> = ({
             <button
               onClick={() => {
                 window.dispatchEvent(
-                  new CustomEvent('genieflow:export-docx', {
+                  new CustomEvent('sutraflow:export-docx', {
                     detail: { documentId: activeDoc?.id, title: activeDoc?.title, content: activeDoc?.content },
                   })
                 );
@@ -839,7 +839,7 @@ const SovereignDocViewer: React.FC<SovereignDocViewerProps> = ({
             <button
               onClick={() => {
                 window.dispatchEvent(
-                  new CustomEvent('genieflow:save-to-drive', {
+                  new CustomEvent('sutraflow:save-to-drive', {
                     detail: { documentId: activeDoc?.id, title: activeDoc?.title, content: activeDoc?.content },
                   })
                 );

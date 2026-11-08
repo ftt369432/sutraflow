@@ -13,10 +13,10 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({ isOpen, onClos
 
   const steps = [
     {
-      title: "Welcome to GenieFlow AI Sovereign Platform",
+      title: "Welcome to SutraFlow AI Sovereign Platform",
       badge: "Overview",
       icon: <Sparkles className="w-6 h-6 text-yellow-400" />,
-      content: "GenieFlow AI is a sovereign autonomous workspace that unifies chat, multi-canvas document synthesis, auto-tasking, and background agent swarms into a single privacy-first environment.",
+      content: "SutraFlow AI is a sovereign autonomous workspace that unifies chat, multi-canvas document synthesis, auto-tasking, and background agent swarms into a single privacy-first environment.",
       highlights: [
         "Local-First & Hybrid AI Routing (Google Gemini + Ollama)",
         "Multi-Canvas Side-by-Side Surgical Document Editing",
@@ -38,7 +38,7 @@ export const GuidedTourModal: React.FC<GuidedTourModalProps> = ({ isOpen, onClos
       title: "2. Multi-Canvas Document Synthesis & Wikilinks",
       badge: "Canvas",
       icon: <FileText className="w-6 h-6 text-purple-400" />,
-      content: "Move beyond single chat windows. GenieFlow AI generates structured documents in side-by-side canvases while constructing an Open Brain Wikilink knowledge graph.",
+      content: "Move beyond single chat windows. SutraFlow AI generates structured documents in side-by-side canvases while constructing an Open Brain Wikilink knowledge graph.",
       highlights: [
         "Surgical line-by-line document patching",
         "Wikilink [[Concept]] auto-indexing",

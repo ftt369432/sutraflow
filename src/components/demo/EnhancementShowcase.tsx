@@ -123,7 +123,7 @@ export const EnhancementShowcase: React.FC = () => {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            ✨ GenieFlow AI - Enhanced Email & Calendar System
+            ✨ SutraFlow AI - Enhanced Email & Calendar System
           </h1>
           <p className="text-gray-600">
             Experience Google-like functionality with Notion-style views and improved follow-up management

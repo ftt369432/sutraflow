@@ -1,5 +1,5 @@
 /**
- * GenieFlow Academy & Live Coaching Service
+ * SutraFlow Academy & Live Coaching Service
  * Manages video curriculum, live masterclass scheduling, and demo practice case packets.
  */
 
@@ -64,7 +64,7 @@ export class AcademyService {
       {
         id: 'mod-1',
         number: 1,
-        title: 'GenieFlow Sovereign OS Foundations',
+        title: 'SutraFlow Sovereign OS Foundations',
         tagline: 'Zero-PHI GPU Inference, Multi-Panel Workspace & Google Drive Sync',
         description: 'Master the desktop environment, local RTX 4090 Ollama setup, and file linking.',
         icon: 'Cpu',
@@ -250,7 +250,7 @@ export class AcademyService {
       {
         id: 'live-sun-02',
         title: 'Sunday Open Office Hours: Setting Up Local RTX 4090 & Custom Gpacks',
-        instructor: 'GenieFlow Systems Architect',
+        instructor: 'SutraFlow Systems Architect',
         role: 'AI Infrastructure Specialist',
         date: 'Sunday, Upcoming Weekend',
         timePST: '1:00 PM - 2:30 PM PST',

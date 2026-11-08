@@ -73,7 +73,7 @@ export const VoiceDictationWidget: React.FC<VoiceDictationWidgetProps> = ({
   const handleExecute = () => {
     if (!transcript.trim()) return;
     setIsProcessing(true);
-    setStatusMessage('Routing intent to GenieFlow background engine...');
+    setStatusMessage('Routing intent to SutraFlow background engine...');
     
     setTimeout(() => {
       if (onExecuteIntent) {

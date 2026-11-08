@@ -19,7 +19,7 @@ export class WorkspaceUnpackerService {
 
     const bridge = (window as any).electronBridge;
     if (!bridge) {
-      const errMsg = '❌ Error: Electron filesystem bridge is not available. Please run in GenieFlow App context.';
+      const errMsg = '❌ Error: Electron filesystem bridge is not available. Please run in SutraFlow App context.';
       logs.push(errMsg);
       return { success: false, log: logs };
     }

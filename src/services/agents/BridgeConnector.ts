@@ -4,7 +4,7 @@ import { AgentType } from '../../types/agent';
 /**
  * 🔌 BridgeConnector
  * Acts as the "Central API Hub" entry point.
- * Transforms external platform events (Slack, Webhooks) into Genie Flow intents.
+ * Transforms external platform events (Slack, Webhooks) into SutraFlow intents.
  */
 export class BridgeConnector {
     private orchestrator: AIAgentOrchestrator;

@@ -1,5 +1,5 @@
 /**
- * GenieFlow AI — Agency License & Automated Royalty Management Service
+ * SutraFlow AI — Agency License & Automated Royalty Management Service
  * 
  * Manages reseller agency licenses, provisions client API keys, tracks per-seat usage,
  * and calculates monthly royalty distributions to the platform founder.

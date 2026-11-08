@@ -591,7 +591,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         const query = encodeURIComponent(args.query || '');
         const court = encodeURIComponent(args.court || 'cal,calctapp');
         const url = `https://www.courtlistener.com/api/rest/v4/search/?q=${query}&court=${court}&type=o&order_by=score+desc`;
-        const res = await fetch(url, { headers: { 'User-Agent': 'GenieFlow-UI/1.0' } });
+        const res = await fetch(url, { headers: { 'User-Agent': 'SutraFlow-UI/1.0' } });
         if (res.status === 429) {
           return `⚠️ CourtListener is temporarily rate-limited (HTTP 429). Do NOT retry CourtListener. Proceed using verified local authorities: use 'lookup_med_legal_case' or 'lookup_california_labor_code' to cite controlling WCAB en banc authorities.`;
         }
@@ -724,7 +724,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       // Broadcast live canvas creation event so right-hand UnifiedCanvas mounts the document immediately
       if (typeof window !== 'undefined' && fileContent && fileContent.trim().length > 0) {
         const title = filePath.split(/[/\\]/).pop() || 'Untitled Document';
-        window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+        window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
           detail: {
             id: 'canvas_' + Date.now(),
             title,
@@ -734,7 +734,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             mimeType: filePath.endsWith('.md') ? 'text/markdown' : 'text/plain'
           }
         }));
-        window.dispatchEvent(new CustomEvent('genieflow:file-written', {
+        window.dispatchEvent(new CustomEvent('sutraflow:file-written', {
           detail: { path: filePath, length: fileContent?.length || 0 }
         }));
       }
@@ -846,7 +846,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('genieflow:file-modified', {
+        window.dispatchEvent(new CustomEvent('sutraflow:file-modified', {
           detail: { path: args.path, content: updated }
         }));
       }
@@ -882,7 +882,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       const runRes = await executeSovereignTool('run_command', { command: cmd });
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('genieflow:file-written', {
+        window.dispatchEvent(new CustomEvent('sutraflow:file-written', {
           detail: { path: outputPath, type: 'docx' }
         }));
       }
@@ -1150,7 +1150,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
 
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('genieflow:file-modified', {
+        window.dispatchEvent(new CustomEvent('sutraflow:file-modified', {
           detail: { path: args.path, content: updated }
         }));
       }

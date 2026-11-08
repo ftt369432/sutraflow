@@ -116,7 +116,7 @@ export class IntelligentCalendarOptimizer {
         description: `Delegate "${delegatableEvent.title}" to a team associate (Sovereign Teams integration).`,
         targetEventId: delegatableEvent.id,
         suggestedEventUpdates: {
-          attendees: [...(delegatableEvent.attendees || []), 'associate@genieflow.com'],
+          attendees: [...(delegatableEvent.attendees || []), 'associate@sutraflow.com'],
           description: `${delegatableEvent.description || ''}\n\n⚠️ DELEGATION TASK CREATED: Assigned to Team Associate.`
         }
       });

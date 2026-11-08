@@ -1,7 +1,7 @@
 /**
  * 🔗 Base Integration Service
  * 
- * Abstract base class for all GenieFlow AI integrations.
+ * Abstract base class for all SutraFlow AI integrations.
  * Provides common interface and functionality for integration services.
  */
 

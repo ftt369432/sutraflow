@@ -56,7 +56,7 @@ export const AdminPage: React.FC = () => {
         if (currentUser) {
           setProfiles([{
             id: currentUser.id,
-            email: currentUser.email || 'operator@genieflow.ai',
+            email: currentUser.email || 'operator@sutraflow.ai',
             full_name: currentUser.user_metadata?.full_name || 'System Operator',
             role: currentUser.user_metadata?.role || 'admin',
             subscription_tier: currentUser.user_metadata?.subscription_tier || 'enterprise',
@@ -366,7 +366,7 @@ export const AdminPage: React.FC = () => {
                 <Cpu className="w-6 h-6 text-indigo-400" />
                 <div>
                   <h3 className="text-base font-semibold text-white">AI Engine Orchestration</h3>
-                  <p className="text-xs text-slate-400">Current compute backends configured for GenieFlow</p>
+                  <p className="text-xs text-slate-400">Current compute backends configured for SutraFlow</p>
                 </div>
               </div>
 

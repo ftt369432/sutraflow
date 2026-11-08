@@ -391,8 +391,8 @@ export function SettingsMenu({ isOpen, onClose }: SettingsMenuProps) {
                             </p>
                             <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                               {isAutonomous
-                                ? 'GenieFlow thinks and acts in the background'
-                                : 'GenieFlow only responds when you talk to it'}
+                                ? 'SutraFlow thinks and acts in the background'
+                                : 'SutraFlow only responds when you talk to it'}
                             </p>
                           </div>
                           <button

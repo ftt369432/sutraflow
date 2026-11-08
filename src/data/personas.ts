@@ -1,5 +1,5 @@
 /**
- * 🎭 GenieFlow Personas
+ * 🎭 SutraFlow Personas
  * 
  * Imported from .genieflowos MCP server.
  * These persona definitions control the AI assistant's communication style.

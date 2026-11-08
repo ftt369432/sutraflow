@@ -169,7 +169,7 @@ export const MobileInterface: React.FC<MobileInterfaceProps> = ({
         {messages.length === 0 ? (
           <div className="text-center text-muted-foreground mt-8">
             <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-lg font-medium mb-2">Welcome to GenieFlow Mobile</p>
+            <p className="text-lg font-medium mb-2">Welcome to SutraFlow Mobile</p>
             <p className="text-sm">Start a conversation with your AI assistant</p>
             
             {/* Quick Actions */}

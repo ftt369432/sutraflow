@@ -170,7 +170,7 @@ export default function SolutionsPage() {
   return (
     <div className="min-h-screen w-full bg-white dark:bg-[#050510] text-gray-900 dark:text-slate-100 transition-colors">
       <SEO 
-        title="Sutra OS Solutions | Universal Super Brain, SaaS & In-House Integration" 
+        title="SutraFlow Solutions | Universal Super Brain, SaaS & In-House Integration" 
         description="Autonomous intelligence for non-programmers. SaaS platform, custom on-site air-gapped hardware builds, in-house system integrations, and our California Workers' Comp flagship."
       />
 
@@ -243,7 +243,7 @@ export default function SolutionsPage() {
             </h1>
 
             <p className="text-lg md:text-xl text-gray-600 dark:text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
-              Sutra OS gives professionals, law firms, clinics, and enterprises sovereign autonomy. 
+              SutraFlow gives professionals, law firms, clinics, and enterprises sovereign autonomy. 
               Subscribe to our turnkey SaaS platform, deploy custom <strong>on-site air-gapped hardware</strong> built for your team, or let us integrate automated multi-agent workflows directly into your existing in-house systems.
             </p>
 
@@ -871,7 +871,7 @@ export default function SolutionsPage() {
       <footer className="py-8 bg-gray-100 dark:bg-black/60 border-t border-gray-200 dark:border-white/5 text-center text-xs text-gray-500 dark:text-slate-400">
         <div className="container mx-auto px-4 max-w-7xl flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
-            © {new Date().getFullYear()} Sutra OS / SutraFlow. All rights reserved. Sovereign Intelligence & Enterprise Protocols.
+            © {new Date().getFullYear()} SutraFlow / SutraFlow. All rights reserved. Sovereign Intelligence & Enterprise Protocols.
           </div>
           <div className="flex items-center gap-6">
             <Link to="/solutions" className="hover:text-gray-900 dark:hover:text-white transition-colors">Universal Brain</Link>

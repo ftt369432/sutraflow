@@ -1,7 +1,7 @@
 /**
  * ⚖️ LegalLinter
  * 
- * The deterministic "Legal Compiler" for GenieFlow AI.
+ * The deterministic "Legal Compiler" for SutraFlow AI.
  * Validates California Labor Code citations, 8 CCR regulations,
  * WCAB En Banc precedents, and mandatory pleading structural elements.
  */

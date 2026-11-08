@@ -1,7 +1,7 @@
 /**
  * 🔗 Notion Integration Configuration
  * 
- * Configure your live Notion integration with GenieFlow AI.
+ * Configure your live Notion integration with SutraFlow AI.
  * Replace the placeholder values with your actual Notion credentials.
  */
 
@@ -109,10 +109,10 @@ async function testNotionFeatures(notionService: any) {
     // Test 3: Create a test page (optional)
     if (confirm('Create a test page in Notion to verify integration?')) {
       const testPage = await notionService.createPage({
-        title: 'GenieFlow AI Test Page',
+        title: 'SutraFlow AI Test Page',
         content: [
           { type: 'heading_1', content: 'Integration Test' },
-          { type: 'paragraph', content: 'This page was created by GenieFlow AI!' },
+          { type: 'paragraph', content: 'This page was created by SutraFlow AI!' },
           { type: 'paragraph', content: `Created on: ${new Date().toISOString()}` }
         ]
       });

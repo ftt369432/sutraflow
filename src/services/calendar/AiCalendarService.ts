@@ -309,7 +309,7 @@ export class AiCalendarService {
     if (meetingDetails.location && (meetingDetails.location.toLowerCase().includes('video:') || meetingDetails.location.toLowerCase().includes('meet.google.com'))) {
       eventInput.conferenceData = {
         createRequest: {
-          requestId: `genieflow-${Date.now()}`,
+          requestId: `sutraflow-${Date.now()}`,
           conferenceSolutionKey: { type: "hangoutsMeet" }
         }
       };
@@ -495,7 +495,7 @@ Email Reference: ${emailMessageId}` : '');
     if (meetingDetails.location && (meetingDetails.location.toLowerCase().includes('video:') || meetingDetails.location.toLowerCase().includes('meet.google.com'))) {
       eventPatch.conferenceData = {
         createRequest: {
-          requestId: `genieflow-video-${Date.now()}`, // Unique ID for the conference request
+          requestId: `sutraflow-video-${Date.now()}`, // Unique ID for the conference request
           conferenceSolutionKey: { type: "hangoutsMeet" },
           // status: { statusCode: "success" } // Not typically needed for createRequest by client
         }
@@ -524,7 +524,7 @@ Email Reference: ${emailMessageId}` : '');
     };
     if (emailMessageId) privateProps.emailMessageId = emailMessageId; // Update if new email triggered
     if (emailThreadId) privateProps.emailThreadId = emailThreadId;   // Update if new email triggered
-    // Update other genieflow properties from new meetingDetails, only if they are new
+    // Update other sutraflow properties from new meetingDetails, only if they are new
     if (meetingDetails.caseNumber && meetingDetails.caseNumber !== privateProps.genieflowCaseNumber) privateProps.genieflowCaseNumber = meetingDetails.caseNumber;
     if (meetingDetails.eventType && meetingDetails.eventType !== privateProps.genieflowEventType) privateProps.genieflowEventType = meetingDetails.eventType;
     if (meetingDetails.personInvolved && meetingDetails.personInvolved !== privateProps.genieflowPersonInvolved) privateProps.genieflowPersonInvolved = meetingDetails.personInvolved;

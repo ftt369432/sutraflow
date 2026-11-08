@@ -72,7 +72,7 @@ export const AUTH_ERROR_CODES = {
 const MOCK_USERS = [
   {
     id: '1',
-    email: 'demo@genieflowai.com',
+    email: 'demo@sutraflow.ai',
     password: 'demo123', // In a real app, passwords would be hashed
     firstName: 'Demo',
     lastName: 'User',
@@ -85,7 +85,7 @@ const MOCK_USERS = [
     firstName: 'Enterprise',
     lastName: 'User',
     avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
-    company: 'GenieFlow Inc.',
+    company: 'SutraFlow Inc.',
     jobTitle: 'CEO'
   }
 ];
@@ -184,7 +184,7 @@ const createMockUser = (email: string, fullName: string): User => {
 export const loginUser = async ({ email, password }: LoginCredentials): Promise<AuthResponse> => {
   // Check for explicit demo account activation
   // This allows using the demo account even in production/live environments
-  if (email.toLowerCase() === 'demo@genieflowai.com' && password === 'demo123') {
+  if (email.toLowerCase() === 'demo@sutraflow.ai' && password === 'demo123') {
     console.log('🔌 Activating Demo Mode for demo user');
     try {
       localStorage.setItem('GENIEFLOW_DEMO_MODE', 'true');

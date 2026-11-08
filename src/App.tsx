@@ -189,10 +189,10 @@ const SubscriptionTierSync = () => {
 
     if (user) {
       // Determine tier based on email or metadata
-      // User 'tinaco01@gmail.com', 'apexcg25@gmail.com' or 'fr@genieflow.ai' gets Pro Creator (PREMIUM) for testing
+      // User 'tinaco01@gmail.com', 'apexcg25@gmail.com' or 'fr@sutraflow.ai' gets Pro Creator (PREMIUM) for testing
       const isPro = user.email === 'tinaco01@gmail.com' || 
                     user.email === 'apexcg25@gmail.com' ||
-                    user.email === 'fr@genieflow.ai' || 
+                    user.email === 'fr@sutraflow.ai' || 
                     user.user_metadata?.subscription_tier === 'premium';
       
       const newTier = isPro ? PremiumTier.PREMIUM : PremiumTier.FREE;

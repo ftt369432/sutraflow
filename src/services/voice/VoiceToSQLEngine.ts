@@ -4,7 +4,7 @@
  * Revolutionary natural language to Snowflake SQL translation engine
  * with AI optimization, cost analysis, and voice-driven data exploration.
  * 
- * Core contest differentiator for GenieFlow AI platform.
+ * Core contest differentiator for SutraFlow AI platform.
  */
 
 import { AIService } from '../AIService';

@@ -1,5 +1,5 @@
 /**
- * 🌟 GenieFlow AI - Complete System Integration
+ * 🌟 SutraFlow AI - Complete System Integration
  * 
  * THE ULTIMATE BUSINESS AUTOMATION PLATFORM
  * 
@@ -540,7 +540,7 @@ export const GenieFlowMasterInterface: React.FC<{supabase: SupabaseClient}> = ({
   useEffect(() => {
     const initializeMasterSystem = async () => {
       try {
-        console.log('🚀 Initializing GenieFlow Master System...');
+        console.log('🚀 Initializing SutraFlow Master System...');
         const system = new GenieFlowMasterSystem(supabase);
         setMasterSystem(system);
         
@@ -568,7 +568,7 @@ export const GenieFlowMasterInterface: React.FC<{supabase: SupabaseClient}> = ({
       <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
         <div className="text-center">
           <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-white mx-auto mb-4"></div>
-          <h2 className="text-2xl font-bold text-white mb-2">🚀 GenieFlow AI</h2>
+          <h2 className="text-2xl font-bold text-white mb-2">🚀 SutraFlow AI</h2>
           <p className="text-gray-300">Initializing the future of business automation...</p>
         </div>
       </div>
@@ -579,7 +579,7 @@ export const GenieFlowMasterInterface: React.FC<{supabase: SupabaseClient}> = ({
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 text-white">
       <div className="container mx-auto px-4 py-8">
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2">🌟 GenieFlow AI Platform</h1>
+          <h1 className="text-4xl font-bold mb-2">🌟 SutraFlow AI Platform</h1>
           <p className="text-xl text-gray-300">Complete Business Automation & Team Collaboration</p>
           {dashboard && (
             <div className="mt-4 inline-flex items-center bg-green-500/20 rounded-full px-4 py-2">

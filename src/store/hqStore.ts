@@ -209,7 +209,7 @@ export const useHQStore = create<HQState>()(
             },
         }),
         {
-            name: 'genieflow-hq-storage',
+            name: 'sutraflow-hq-storage',
             version: 1,
             migrate: (persistedState: any, version: number) => {
                 if (version === 0) {

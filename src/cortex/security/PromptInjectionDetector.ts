@@ -4,7 +4,7 @@
  * Real-time scanner that detects prompt injection attacks, jailbreaks,
  * and social engineering attempts BEFORE they reach any AI model.
  * 
- * This is the core engine of @genieflow/sentinel (OSS).
+ * This is the core engine of @sutraflow/sentinel (OSS).
  * 
  * Threat categories:
  *  - Direct injection ("ignore previous instructions")

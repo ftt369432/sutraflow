@@ -1,7 +1,7 @@
 /**
  * 🛰️ ActiveContextSensor
  * 
- * Sovereign Ambient Telemetry & Working Context Sensor for GenieFlow AI.
+ * Sovereign Ambient Telemetry & Working Context Sensor for SutraFlow AI.
  * Bridges the gap between the practitioner's active screen/document and the
  * autonomous AI agents (AgenticLoop, SovereignExecutor, useChatOrchestrator).
  */

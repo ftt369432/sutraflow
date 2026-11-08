@@ -140,7 +140,7 @@ export class SkillBridge {
                         version: '1.0.0',
                         platform: 'browser',
                         mode: 'webchat', // 🔑 Important for skipping device-identity
-                        displayName: 'GenieFlow HQ'
+                        displayName: 'SutraFlow HQ'
                     },
                     role: 'operator',
                     auth: {

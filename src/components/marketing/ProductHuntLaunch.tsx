@@ -255,7 +255,7 @@ const LAUNCH_STRATEGY: LaunchStrategy = {
     }
   ],
   messaging: {
-    headline: '🚀 GenieFlow AI: Voice Commands → Professional Documents in 30 Seconds',
+    headline: '🚀 SutraFlow AI: Voice Commands → Professional Documents in 30 Seconds',
     tagline: 'The first voice-first AI marketplace for legal and medical professionals',
     value_props: [
       'Generate $5K demand letters with voice commands',
@@ -830,7 +830,7 @@ export const ProductHuntLaunch: React.FC = () => {
   };
 
   const handleContactHunter = (hunter: HunterContact) => {
-    const message = `Hi ${hunter.name}! 👋\n\nWe're launching GenieFlow AI on Product Hunt this Wednesday - the first voice-first AI marketplace for legal and medical professionals.\n\n🚀 Key highlights:\n• Voice commands → Professional documents in 30 seconds\n• Creator marketplace with verified experts\n• Already tested by 50+ beta users\n\nWould you be interested in hunting us? I'd love to send you early access!\n\nBest,\nSarah`;
+    const message = `Hi ${hunter.name}! 👋\n\nWe're launching SutraFlow AI on Product Hunt this Wednesday - the first voice-first AI marketplace for legal and medical professionals.\n\n🚀 Key highlights:\n• Voice commands → Professional documents in 30 seconds\n• Creator marketplace with verified experts\n• Already tested by 50+ beta users\n\nWould you be interested in hunting us? I'd love to send you early access!\n\nBest,\nSarah`;
     
     if (hunter.email) {
       alert(`Email drafted to ${hunter.name}:\n\n${message}`);

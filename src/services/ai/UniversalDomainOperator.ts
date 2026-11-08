@@ -311,7 +311,7 @@ export async function executeUniversalWorkflow(
   const activeProvider = localStorage.getItem('genieflow_ai_provider') || 'sovereign';
   const localGpuUrl = localStorage.getItem('genieflow_local_gpu_url') || 'http://localhost:11434/v1';
   const nebiusApiKey = localStorage.getItem('genieflow_api_key');
-  const customModel = localStorage.getItem('genieflow_local_model') || 'genieflow-expert:14b';
+  const customModel = localStorage.getItem('genieflow_local_model') || 'sutraflow-expert:14b';
 
   const isSurgicalRevision = Boolean(params.priorDraft && params.priorDraft.length > 200);
 

@@ -200,7 +200,7 @@ export function AssistantChat({ assistant, onBack, onEdit }: AssistantChatProps)
                 message.role === 'user' ? 'justify-end' : 'justify-start'
               }`}
             >
-              {/* --- GenieFlow Custom: User/Assistant Avatar --- */}
+              {/* --- SutraFlow Custom: User/Assistant Avatar --- */}
               {message.role === 'assistant' ? (
                 <img
                   src={assistant.avatar || './images/default-avatar.svg'}
@@ -225,7 +225,7 @@ export function AssistantChat({ assistant, onBack, onEdit }: AssistantChatProps)
                   </div>
                 )
               )}
-              {/* --- End GenieFlow Custom --- */}
+              {/* --- End SutraFlow Custom --- */}
               <div
                 className={`glassy-bubble ${message.role} max-w-[80%] rounded-2xl p-4 shadow-xl backdrop-blur-md border`}
               >

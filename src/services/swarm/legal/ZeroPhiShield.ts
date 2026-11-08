@@ -1,7 +1,7 @@
 /**
  * 🛡️ ZeroPhiShield
  * 
- * Strict Zero-PHI Egress Shield for GenieFlow AI Swarms.
+ * Strict Zero-PHI Egress Shield for SutraFlow AI Swarms.
  * De-identifies claimant and defendant personal data prior to external LLM dispatch
  * by converting sensitive identifiers into reversible cryptographic tokens.
  * 

@@ -8,7 +8,7 @@ export class MockTeamService {
   private static teams: Team[] = [
     {
       id: 'mock-team-1',
-      name: 'GenieFlow Development',
+      name: 'SutraFlow Development',
       description: 'Main development team workspace',
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -16,7 +16,7 @@ export class MockTeamService {
         {
           id: 'mock-user-1',
           name: 'Alex Developer',
-          email: 'alex@genieflow.ai',
+          email: 'alex@sutraflow.ai',
           role: 'admin',
           status: 'online',
           user_id: 'mock-user-1',
@@ -27,7 +27,7 @@ export class MockTeamService {
         {
           id: 'mock-user-2', 
           name: 'Sarah Designer',
-          email: 'sarah@genieflow.ai',
+          email: 'sarah@sutraflow.ai',
           role: 'member',
           status: 'away',
           user_id: 'mock-user-2',
@@ -75,7 +75,7 @@ export class MockTeamService {
         {
           id: 'mock-user-3',
           name: 'Mike Marketing',
-          email: 'mike@genieflow.ai', 
+          email: 'mike@sutraflow.ai', 
           role: 'admin',
           status: 'offline',
           user_id: 'mock-user-3',
@@ -107,7 +107,7 @@ export class MockTeamService {
     'mock-page-1': [
       {
         id: 'msg-1',
-        content: 'Welcome to the GenieFlow team! 🎉',
+        content: 'Welcome to the SutraFlow team! 🎉',
         created_at: new Date(Date.now() - 3600000).toISOString(),
         updated_at: new Date(Date.now() - 3600000).toISOString(),
         user_id: 'mock-user-1',
@@ -288,7 +288,7 @@ export class MockTeamService {
     const newMember: TeamMember = {
       id: 'mock-member-' + Date.now(),
       name: memberData.name || 'New Member',
-      email: memberData.email || 'member@genieflow.ai',
+      email: memberData.email || 'member@sutraflow.ai',
       role: memberData.role || 'member',
       status: memberData.status || 'offline',
       user_id: memberData.user_id || 'mock-user-' + Date.now(),
