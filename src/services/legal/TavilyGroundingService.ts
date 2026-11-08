@@ -35,6 +35,9 @@ export interface DomainGroundingConfig {
   suggestedQueries: Array<{ label: string; query: string }>;
 }
 
+/** Tavily is parked (contest feature). Set VITE_ENABLE_TAVILY=true in .env to bring it back. */
+export const TAVILY_ENABLED = import.meta.env?.VITE_ENABLE_TAVILY === 'true';
+
 export const DOMAIN_GROUNDING_CONFIGS: Record<string, DomainGroundingConfig> = {
   legal: {
     tabLabel: 'Precedent Grounding',
@@ -280,6 +283,7 @@ export class TavilyGroundingService {
   }
 
   public getApiKey(): string {
+    if (!TAVILY_ENABLED) return '';
     if (this.cachedApiKey) return this.cachedApiKey;
 
     const fromStorage = typeof localStorage !== 'undefined'
@@ -294,6 +298,7 @@ export class TavilyGroundingService {
   }
 
   public async resolveApiKey(): Promise<string> {
+    if (!TAVILY_ENABLED) return '';
     if (this.cachedApiKey) return this.cachedApiKey;
     if (typeof window !== 'undefined' && (window as any).electronBridge?.system?.getSecret) {
       try {
@@ -334,6 +339,7 @@ export class TavilyGroundingService {
 
   /** True when the dev-server proxy (or a client-side key) can reach Tavily. */
   public async isConfigured(): Promise<boolean> {
+    if (!TAVILY_ENABLED) return false;
     try {
       const r = await fetch(this.getProxyUrl('/api/tavily/status'));
       if ((r.headers.get('content-type') || '').includes('application/json')) {

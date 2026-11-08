@@ -42,7 +42,7 @@ import {
   WorkstreamTask
 } from '../../services/agents/employeeTypes';
 import { hierarchicalOrchestrator } from '../../services/agents/HierarchicalOrchestrator';
-import { nebiusTokenFactory } from '../../services/ai/NebiusTokenFactoryService';
+import { nvidiaBuild } from '../../services/ai/NvidiaBuildService';
 
 export const BusinessOperationsHQ: React.FC<{ className?: string; initialTab?: 'mission_control' | 'the_org' | 'approvals' }> = ({ className, initialTab }) => {
   const {
@@ -157,7 +157,7 @@ export const BusinessOperationsHQ: React.FC<{ className?: string; initialTab?: '
       const gatekeeper = employees.find((e) => e.role === 'verifier') || employees[1];
       const gatekeeperName = gatekeeper ? gatekeeper.name : 'Rule Enforcer';
 
-      const apiKey = await nebiusTokenFactory.resolveApiKey();
+      const apiKey = await nvidiaBuild.resolveApiKey();
 
       // Concurrently draft using assigned NVIDIA models if Nebius key is present
       const processedTasks = await Promise.all(briefing.workstreams.map(async (task) => {
@@ -176,7 +176,7 @@ Task Scope: ${task.description}
 
 Produce the complete, professional deliverable draft:`;
 
-            draft = await nebiusTokenFactory.generateText(prompt, {
+            draft = await nvidiaBuild.generateText(prompt, {
               model: assignedEmp.modelId || 'nvidia/Nemotron-3-Ultra-550b-a55b',
               temperature: 0.2,
               maxTokens: 1024

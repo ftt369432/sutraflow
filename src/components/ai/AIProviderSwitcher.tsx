@@ -99,11 +99,11 @@ export const AIProviderSwitcher: React.FC = () => {
     toast.success(`Configuration saved! ${currentProvider.toUpperCase()} active.`);
   };
 
-  const applyPreset = (name: 'nebius' | 'amd' | 'ollama') => {
-    if (name === 'nebius') {
-      setCustomGpuUrl('https://api.studio.nebius.ai/v1');
-      setCustomModel('nvidia/Nemotron-3-Ultra-550b-a55b');
-      toast.info('Applied Nebius Token Factory (NVIDIA Nemotron 3 Ultra) preset.');
+  const applyPreset = (name: 'nvidia' | 'amd' | 'ollama') => {
+    if (name === 'nvidia') {
+      setCustomGpuUrl('https://integrate.api.nvidia.com/v1');
+      setCustomModel('nvidia/nemotron-3-super-120b-a12b');
+      toast.info('Applied NVIDIA Build preset.');
     } else if (name === 'amd') {
       setCustomGpuUrl('http://127.0.0.1:8000/v1');
       setCustomModel('Qwen/Qwen2.5-32B-Instruct');
@@ -122,14 +122,14 @@ export const AIProviderSwitcher: React.FC = () => {
       case 'private': return <Sparkles className="w-4 h-4 text-purple-500" />;
       case 'hybrid': return <Sparkles className="w-4 h-4 text-indigo-500" />;
       case 'claude': return <Sparkles className="w-4 h-4 text-orange-500" />;
-      case 'nebius': return <Sparkles className="w-4 h-4 text-purple-400" />;
+      case 'nvidia': return <Sparkles className="w-4 h-4 text-purple-400" />;
       default: return <Sparkles className="w-4 h-4 text-purple-500" />;
     }
   };
 
   const getProviderLabel = (provider: AIProvider) => {
     switch (provider) {
-      case 'nebius': return 'Nebius Token Factory (Nemotron 3 Ultra)';
+      case 'nvidia': return 'NVIDIA Build (choose model)';
       case 'groq': return 'Groq (Cloud Fast)';
       case 'gemini': return 'Gemini (Cloud)';
       case 'private': return 'Private / Local RTX 4090';
@@ -150,7 +150,7 @@ export const AIProviderSwitcher: React.FC = () => {
           <button
             onClick={() => setShowKeyInput(!showKeyInput)}
             className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 cursor-pointer"
-            title={currentProvider === 'private' ? "Configure Nebius, AMD, or Local GPU endpoint" : "Configure API Key"}
+            title={currentProvider === 'private' ? "Configure NVIDIA, AMD, or Local GPU endpoint" : "Configure API Key"}
           >
             {currentProvider === 'private' ? <Settings2 className="w-3.5 h-3.5 text-purple-400" /> : <Key className="w-3.5 h-3.5" />}
           </button>
@@ -165,10 +165,10 @@ export const AIProviderSwitcher: React.FC = () => {
           </div>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="nebius">
+          <SelectItem value="nvidia">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-purple-400" />
-              <span>Nebius Token Factory (NVIDIA Nemotron 3 Ultra)</span>
+              <span>NVIDIA Build (choose model)</span>
             </div>
           </SelectItem>
           <SelectItem value="private">
@@ -210,7 +210,7 @@ export const AIProviderSwitcher: React.FC = () => {
             <>
               <div className="flex items-center justify-between text-[11px] font-semibold text-foreground">
                 <span className="flex items-center gap-1">
-                  <Server className="w-3 h-3 text-purple-400" /> Custom GPU / Nebius / AMD
+                  <Server className="w-3 h-3 text-purple-400" /> Custom GPU / NVIDIA / AMD
                 </span>
                 {customGpuUrl && <span className="text-emerald-500 text-[10px] flex items-center gap-1"><Check className="w-3 h-3" /> Configured</span>}
               </div>
@@ -219,10 +219,10 @@ export const AIProviderSwitcher: React.FC = () => {
               <div className="flex items-center gap-1 flex-wrap pt-0.5">
                 <button
                   type="button"
-                  onClick={() => applyPreset('nebius')}
+                  onClick={() => applyPreset('nvidia')}
                   className="px-2 py-0.5 rounded text-[10px] bg-indigo-500/10 hover:bg-indigo-500/25 text-indigo-400 border border-indigo-500/30 cursor-pointer font-medium"
                 >
-                  Nebius Studio
+                  NVIDIA Build
                 </button>
                 <button
                   type="button"
@@ -244,7 +244,7 @@ export const AIProviderSwitcher: React.FC = () => {
                 <label className="text-[10px] text-muted-foreground block mb-0.5">Endpoint URL (OpenAI Compatible):</label>
                 <Input
                   type="text"
-                  placeholder="https://api.studio.nebius.ai/v1 or http://127.0.0.1:11434/v1"
+                  placeholder="https://integrate.api.nvidia.com/v1 or http://127.0.0.1:11434/v1"
                   value={customGpuUrl}
                   onChange={(e) => setCustomGpuUrl(e.target.value)}
                   className="h-7 text-xs bg-white dark:bg-slate-800"
@@ -252,10 +252,10 @@ export const AIProviderSwitcher: React.FC = () => {
               </div>
 
               <div>
-                <label className="text-[10px] text-muted-foreground block mb-0.5">API Key (Nebius Bearer Token or leave blank):</label>
+                <label className="text-[10px] text-muted-foreground block mb-0.5">API Key (NVIDIA Bearer Token or leave blank):</label>
                 <Input
                   type="password"
-                  placeholder="Paste Nebius API key..."
+                  placeholder="Paste NVIDIA API key..."
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   className="h-7 text-xs bg-white dark:bg-slate-800"
@@ -302,10 +302,10 @@ export const AIProviderSwitcher: React.FC = () => {
 
       {currentProvider === 'private' && (
         <div className="flex items-center justify-between text-xs text-muted-foreground mt-1 px-1">
-          <span>{customGpuUrl && customGpuUrl.includes('nebius') ? '☁️ Nebius AI Cloud' : customGpuUrl && customGpuUrl.includes('8000') ? '⚡ AMD ROCm / vLLM' : '🔒 Local Private GPU'}</span>
+          <span>{customGpuUrl && customGpuUrl.includes('nvidia') ? '☁️ NVIDIA Build Cloud' : customGpuUrl && customGpuUrl.includes('8000') ? '⚡ AMD ROCm / vLLM' : '🔒 Local Private GPU'}</span>
           <span className={`text-[10px] font-bold flex items-center gap-1 ${localGpuOnline || (customGpuUrl && customGpuUrl.length > 5) ? 'text-emerald-500' : 'text-amber-500'}`}>
             {localGpuOnline || (customGpuUrl && customGpuUrl.length > 5) ? <Check className="w-3 h-3" /> : <AlertCircle className="w-3 h-3" />}
-            {customGpuUrl && customGpuUrl.includes('nebius') ? 'Nebius Active' : localGpuOnline ? 'RTX 4090 Online' : 'Ready'}
+            {customGpuUrl && customGpuUrl.includes('nvidia') ? 'NVIDIA Active' : localGpuOnline ? 'RTX 4090 Online' : 'Ready'}
           </span>
         </div>
       )}

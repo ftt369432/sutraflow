@@ -1,0 +1,48 @@
+{
+  "appId": "ai.genieflow.agentOS",
+  "productName": "GenieFlow Agentic OS",
+  "npmRebuild": false,
+  "directories": {
+    "output": "release"
+  },
+  "files": [
+    "package.json",
+    "build/**/*",
+    "dist-electron/**/*",
+    "public/**/*",
+    "!node_modules/**/*"
+  ],
+  "linux": {
+    "target": ["deb", "AppImage"],
+    "category": "Utility",
+    "icon": "build/legal-eagle-icon.png"
+  },
+  "mac": {
+    "target": ["dmg"],
+    "category": "public.app-category.productivity"
+  },
+  "win": {
+    "icon": "build/legal-eagle-icon.ico",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "zip",
+        "arch": ["x64"]
+      },
+      {
+        "target": "dir",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": "always",
+    "createStartMenuShortcut": true,
+    "shortcutName": "GenieFlow AI"
+  }
+}

@@ -36,7 +36,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAddonStore } from '../store/addonStore';
 import { missionPersistence } from '../services/MissionPersistenceService';
 import { sovereignAgentOrchestrator, AgentStepProgress } from '../services/ai/SovereignAgentOrchestrator';
-import { nebiusTokenFactory } from '../services/ai/NebiusTokenFactoryService';
+import { nvidiaBuild } from '../services/ai/NvidiaBuildService';
 import type { TraceStep } from '../components/hq/ExecutionTraceCard';
 import { BRAND_CONFIG } from '../config/brand';
 import { sovereignFs } from '../services/fs/sovereignFsBridge';
@@ -515,7 +515,7 @@ When asked to create Python scripts, HTML dashboards, calculations, or legal tem
 ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
 
             let response: string;
-            const hasNebiusKey = !!nebiusTokenFactory.getApiKey();
+            const hasNebiusKey = !!nvidiaBuild.getApiKey();
             const mid = missionIdToUse as string;
 
             if (hasNebiusKey) {

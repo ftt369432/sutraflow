@@ -119,7 +119,7 @@ const sidebarSections: SidebarSection[] = [
     ],
   },
   {
-    title: 'Nebius & Sovereign Engine',
+    title: 'NVIDIA & Sovereign Engine',
     items: [
       {
         title: 'MCP',

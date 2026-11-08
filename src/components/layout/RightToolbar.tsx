@@ -120,7 +120,7 @@ export function RightToolbar({ className }: RightToolbarProps) {
     const baseHammers: QuickAction[] = [
       {
         id: 'conscious-assistant',
-        title: 'Nebius Ultra 550B',
+        title: 'NVIDIA Brain',
         icon: (
           <div className="relative">
             <Brain className="w-4 h-4 text-emerald-400 animate-pulse" />

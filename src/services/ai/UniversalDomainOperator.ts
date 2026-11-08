@@ -12,7 +12,7 @@ export { universalPlaybookService, UniversalPlaybookService } from '../playbook/
 export { universalSwarmEngine, UniversalSwarmEngine } from '../swarm/UniversalSwarmEngine';
 export * from '../swarm/types';
 import { legalSwarmCoordinator } from '../swarm/legal';
-import { nebiusTokenFactory } from './NebiusTokenFactoryService';
+import { nvidiaBuild } from './NvidiaBuildService';
 import { sovereignAgentOrchestrator } from './SovereignAgentOrchestrator';
 
 export type DomainType = 'legal' | 'medical' | 'accounting' | 'business_ops' | 'biotech' | 'architecture' | 'real_estate' | 'coding' | 'custom';
@@ -360,11 +360,11 @@ ${evidenceText}
 Draft the complete, professional, court/board-grade deliverable now based strictly on the record above. Do not include conversational greetings.`;
 
   // 1. Try Nebius Token Factory (NVIDIA Nemotron 3 Ultra) if configured or active
-  const hasNebiusKey = Boolean(nebiusApiKey || nebiusTokenFactory.getApiKey());
-  if (activeProvider === 'nebius' || (activeProvider === 'private' && localGpuUrl.includes('nebius')) || (activeProvider === 'sovereign' && hasNebiusKey)) {
+  const hasNebiusKey = Boolean(nebiusApiKey || nvidiaBuild.getApiKey());
+  if (activeProvider === 'nvidia' || (activeProvider === 'private' && localGpuUrl.includes('nvidia')) || (activeProvider === 'sovereign' && hasNebiusKey)) {
     try {
-      onProgress?.('Routing to Nebius Token Factory (NVIDIA Nemotron 3 Ultra)...');
-      const response = await nebiusTokenFactory.generateText(fullPrompt, {
+      onProgress?.('Routing to NVIDIA Build...');
+      const response = await nvidiaBuild.generateText(fullPrompt, {
         model: 'ultra',
         system: systemPromptText,
         temperature: 0.15,
@@ -372,7 +372,7 @@ Draft the complete, professional, court/board-grade deliverable now based strict
         onProgress: (status) => onProgress?.(status)
       });
       if (response && response.trim().length > 10) {
-        onProgress?.('Nebius Token Factory Inference complete.');
+        onProgress?.('NVIDIA Build inference complete.');
         return response;
       }
     } catch (nebiusErr) {

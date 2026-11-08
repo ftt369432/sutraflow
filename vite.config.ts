@@ -480,6 +480,21 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0', // Allow external connections
       hmr: { overlay: false },
       proxy: {
+        // NVIDIA Build (NIM) gateway: browsers are blocked by CORS, so route through Vite and inject the key server-side when the client didn't send one
+        '/api/nvidia': {
+          target: 'https://integrate.api.nvidia.com',
+          changeOrigin: true,
+          secure: true,
+          rewrite: (p) => p.replace(/^\/api\/nvidia/, '/v1'),
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => {
+              const serverKey = env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY || '';
+              if (serverKey && !proxyReq.getHeader('authorization')) {
+                proxyReq.setHeader('Authorization', `Bearer ${serverKey}`);
+              }
+            });
+          }
+        },
         '/api/ollama': {
           target: 'http://127.0.0.1:11434',
           changeOrigin: true,

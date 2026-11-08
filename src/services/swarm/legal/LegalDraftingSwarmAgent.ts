@@ -15,7 +15,7 @@ import { AgentType } from '../../agents/types';
 import { LegalResearchFindings } from './LegalResearchSwarmAgent';
 import { WorkProductShield } from '../../agents/WorkProductShield';
 import { AIServiceFactory } from '../../ai/aiServiceFactory';
-import { nebiusTokenFactory } from '../../ai/NebiusTokenFactoryService';
+import { nvidiaBuild } from '../../ai/NvidiaBuildService';
 import { zeroPhiShield, PhiTokenVault } from './ZeroPhiShield';
 
 export type LegalPersonaType = 'applicant_attorney' | 'lien_claimant';
@@ -124,10 +124,10 @@ export class LegalDraftingSwarmAgent extends BaseAgent {
     // Attempt AI-assisted generation with strict guardrails
     let synthesizedDocument = '';
     try {
-      if (nebiusTokenFactory.getApiKey()) {
+      if (nvidiaBuild.getApiKey()) {
         onThought?.('Synthesizing 28-line legal brief on Nebius Token Factory (NVIDIA Nemotron-3-Ultra 550B)...');
         const prompt = this.buildDraftingPrompt(maskedOptions);
-        const aiOutput = await nebiusTokenFactory.generateText(prompt, {
+        const aiOutput = await nvidiaBuild.generateText(prompt, {
           model: 'ultra',
           temperature: 0.15,
           maxTokens: 8192

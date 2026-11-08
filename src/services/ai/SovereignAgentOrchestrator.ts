@@ -5,14 +5,14 @@
  * 
  * Drives multi-turn reasoning, tool execution, self-correction, and final
  * deliverable synthesis using:
- * - NVIDIA Nemotron-3-Ultra-550b-a55b via Nebius AI Studio
+ * - NVIDIA Nemotron-3-Ultra-550b-a55b via NVIDIA Build
  * - In-Browser & In-Electron Sovereign Tool Dispatcher (23 Tools)
  * - Real-Time Step-by-Step UI Progress Streaming
  * ============================================================================
  */
 
 import { SOVEREIGN_TOOL_DEFINITIONS, executeSovereignTool } from '../mcp/McpToolRegistry';
-import { nebiusTokenFactory } from './NebiusTokenFactoryService';
+import { nvidiaBuild } from './NvidiaBuildService';
 import { getEnv } from '../../config/env';
 import { unwrapModelDeliverable, sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
 
@@ -159,14 +159,14 @@ export class SovereignAgentOrchestrator {
     options: SovereignAgentOptions = {}
   ): Promise<string> {
     const requestedMaxTurns = options.maxTurns || 50;
-    const model = options.model || 'nvidia/Nemotron-3-Ultra-550b-a55b';
+    const model = options.model || nvidiaBuild.getSelectedModel();
     const temperature = options.temperature ?? 0.15;
     const onProgress = options.onProgress;
 
-    const apiKey = nebiusTokenFactory.getApiKey();
+    const apiKey = nvidiaBuild.getApiKey();
     
     if (!apiKey) {
-      console.warn('Nebius API Key missing, attempting fallback or prompt generation.');
+      console.warn('NVIDIA API key missing, attempting fallback or prompt generation.');
     }
 
     const systemPrompt = `You are the Sovereign Multi-Industry Autonomous Legal & Engineering Cortex. You think, act, and verify like a senior engineer and legal research clerk working in a terminal: you decide which tool fits the job, use it, read the result, and adapt.
@@ -259,18 +259,15 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
           max_tokens: 8192
         };
 
-        const res = await fetch('https://api.studio.nebius.ai/v1/chat/completions', {
+        const res = await fetch(nvidiaBuild.getChatUrl(), {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
+          headers: nvidiaBuild.authHeaders(apiKey),
           body: JSON.stringify(payload)
         });
 
         if (!res.ok) {
           const errText = await res.text();
-          throw new Error(`Nebius API error (${res.status}): ${errText}`);
+          throw new Error(`NVIDIA Build API error (${res.status}): ${errText}`);
         }
 
         const data = await res.json();
@@ -493,12 +490,9 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
             content: 'Synthesize and draft the COMPLETE, court-ready 28-line legal pleading / work product now based on all verified findings. You MUST output the entire document with complete caption, body, authorities, and prayer. Do NOT call any more tools or return placeholders.'
           }
         ];
-        const synthRes = await fetch('https://api.studio.nebius.ai/v1/chat/completions', {
+        const synthRes = await fetch(nvidiaBuild.getChatUrl(), {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
+          headers: nvidiaBuild.authHeaders(apiKey),
           body: JSON.stringify({
             model,
             messages: finalPromptMessages,

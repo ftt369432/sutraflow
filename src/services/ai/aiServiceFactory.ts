@@ -6,9 +6,9 @@ import { privateService } from './privateService';
 import HybridAIService from './hybridService';
 import { getEnv } from '../../config/env';
 import { TokenTracker, estimateTokens } from './TokenTracker';
-import { nebiusTokenFactory } from './NebiusTokenFactoryService';
+import { nvidiaBuild } from './NvidiaBuildService';
 
-export type AIProvider = 'groq' | 'gemini' | 'google' | 'private' | 'hybrid' | 'claude' | 'nebius';
+export type AIProvider = 'groq' | 'gemini' | 'google' | 'private' | 'hybrid' | 'claude' | 'nvidia';
 
 // Simple interface for AI services
 export interface SimpleAIService {
@@ -78,16 +78,17 @@ export class AIServiceFactory {
     console.log('🎯 AIServiceFactory: Fallback to mock:', this.fallbackToMock);
 
     // Normalize aliases
+    if ((requestedProvider as string) === 'nebius') requestedProvider = 'nvidia';
     if ((requestedProvider as string) === 'local') requestedProvider = 'private';
     if ((requestedProvider as string) === 'sovereign') requestedProvider = 'gemini';
     if ((requestedProvider as string) === 'google') requestedProvider = 'gemini';
 
     // Validate provider
-    if (!requestedProvider || !['groq', 'gemini', 'private', 'hybrid', 'claude', 'nebius'].includes(requestedProvider)) {
+    if (!requestedProvider || !['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(requestedProvider)) {
       console.warn(`⚠️ Invalid provider "${requestedProvider}" from env/storage, defaulting to ${env.aiProvider === 'google' ? 'gemini' : env.aiProvider}`);
       requestedProvider = (env.aiProvider === 'google' ? 'gemini' : env.aiProvider) as AIProvider;
 
-      if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nebius'].includes(requestedProvider)) {
+      if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(requestedProvider)) {
         requestedProvider = 'groq';
       }
 
@@ -130,12 +131,12 @@ export class AIServiceFactory {
               // continue to next fallback
             }
           }
-          if (env.nebiusApiKey && !env.nebiusApiKey.includes('PLACEHOLDER')) {
+          if (nvidiaBuild.getApiKey()) {
             try {
-              const result = await (nebiusTokenFactory as any).generateText(prompt, options);
-              TokenTracker.record({ provider: 'nebius', model: 'nvidia/Nemotron-3-Ultra-550b-a55b', promptText: prompt, responseText: result, source: `${source}.gemini_skip_fallback`, category: category as any, success: true, latencyMs: Date.now() - callStart });
+              const result = await (nvidiaBuild as any).generateText(prompt, options);
+              TokenTracker.record({ provider: 'nvidia', model: nvidiaBuild.getSelectedModel(), promptText: prompt, responseText: result, source: `${source}.gemini_skip_fallback`, category: category as any, success: true, latencyMs: Date.now() - callStart });
               return result;
-            } catch (nebiusErr) {
+            } catch (nvidiaErr) {
               // continue to private fallback
             }
           }
@@ -218,14 +219,14 @@ export class AIServiceFactory {
               }
             }
 
-            // 2. Try Nebius Token Factory (NVIDIA Nemotron) if configured
-            const hasNebius = !!env.nebiusApiKey && !env.nebiusApiKey.includes('PLACEHOLDER');
-            if (hasNebius) {
+            // 2. Try NVIDIA Build if configured
+            const hasNvidia = !!nvidiaBuild.getApiKey();
+            if (hasNvidia) {
               try {
-                console.warn('🔄 AIServiceFactory: Falling back to Nebius Token Factory (Nemotron)...');
-                return await (nebiusTokenFactory as any).generateText(prompt, options);
-              } catch (nebiusErr) {
-                console.warn('❌ AIServiceFactory: Nebius fallback failed:', nebiusErr);
+                console.warn('🔄 AIServiceFactory: Falling back to NVIDIA Build...');
+                return await (nvidiaBuild as any).generateText(prompt, options);
+              } catch (nvidiaErr) {
+                console.warn('❌ AIServiceFactory: NVIDIA fallback failed:', nvidiaErr);
               }
             }
 
@@ -300,10 +301,10 @@ export class AIServiceFactory {
       return this.createErrorHandlingWrapper(privateService, 'LocalGPUUtilityService');
     }
 
-    // If user has explicitly selected Nebius, respect it for utility tasks
-    if (this.currentProvider === 'nebius' && env.nebiusApiKey && !env.nebiusApiKey.includes('PLACEHOLDER')) {
-      console.log('⛽ AIServiceFactory: Routing utility task to Nebius Token Factory');
-      return this.createErrorHandlingWrapper(nebiusTokenFactory as any, 'NebiusUtilityService');
+    // If user has explicitly selected NVIDIA Build, respect it for utility tasks
+    if (this.currentProvider === 'nvidia' && nvidiaBuild.getApiKey()) {
+      console.log('⛽ AIServiceFactory: Routing utility task to NVIDIA Build');
+      return this.createErrorHandlingWrapper(nvidiaBuild as any, 'NvidiaUtilityService');
     }
 
     const isGeminiExhausted = !!(this._exhaustedProviders['gemini'] && (Date.now() - this._exhaustedProviders['gemini'] < this.QUOTA_COOLDOWN));
@@ -333,12 +334,13 @@ export class AIServiceFactory {
     console.trace('🔍 AIServiceFactory: Stack trace for provider switch:');
 
     // Normalize aliases
+    if ((provider as string) === 'nebius') provider = 'nvidia';
     if ((provider as string) === 'local') provider = 'private';
     if ((provider as string) === 'sovereign') provider = 'gemini';
     if (provider === 'google') {
       provider = 'gemini';
     }
-    if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nebius'].includes(provider)) {
+    if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(provider)) {
       console.warn(`⚠️  Invalid provider: ${provider}, forcing to groq`);
       provider = 'groq';
     }
@@ -392,10 +394,10 @@ export class AIServiceFactory {
         console.log('✅ Now using Claude AI (Anthropic)');
         break;
 
-      case 'nebius':
-        this.instance = nebiusTokenFactory as any;
-        this.currentProvider = 'nebius';
-        console.log('✅ Now using Nebius Token Factory (NVIDIA Nemotron)');
+      case 'nvidia':
+        this.instance = nvidiaBuild as any;
+        this.currentProvider = 'nvidia';
+        console.log('✅ Now using NVIDIA Build');
         break;
 
       default:
@@ -441,7 +443,7 @@ export class AIServiceFactory {
       case 'groq': return groqService;
       case 'gemini': return geminiService;
       case 'private': return privateService;
-      case 'nebius': return nebiusTokenFactory as any;
+      case 'nvidia': return nvidiaBuild as any;
       case 'claude':
         return {
           generateText: async (p, o) => {

@@ -6,7 +6,6 @@ import {
   FileCode,
   Printer,
   FileText,
-  Search,
   ArrowRight,
   Trash2
 } from 'lucide-react';
@@ -15,9 +14,7 @@ import { Tool } from '../../services/agents/ToolRegistry';
 import { AnalystAuditReport } from '../../services/ai/ForensicAnalystLinter';
 import { exportMarkdownToDocx } from '../../utils/docxExportUtil';
 import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
-import { DOMAIN_GROUNDING_CONFIGS } from '../../services/legal/TavilyGroundingService';
 import { WorkbenchToolHandsTab } from './WorkbenchToolHandsTab';
-import { WorkbenchTavilyTab } from './WorkbenchTavilyTab';
 import { WorkbenchSynthesisTab } from './WorkbenchSynthesisTab';
 import { WorkbenchArtifactSubtabs, ArtifactItem } from './WorkbenchArtifactSubtabs';
 
@@ -87,7 +84,6 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
   initialActiveArtifactId,
   onArtifactsChange
 }) => {
-  const groundingConfig = DOMAIN_GROUNDING_CONFIGS[activeDomainType || 'legal'] || DOMAIN_GROUNDING_CONFIGS.custom;
 
   // Smart Title Extraction for Distinct Artifacts
   const extractArtifactTitle = useCallback((content: string, defaultName: string = 'Deliverable'): string => {
@@ -436,20 +432,6 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
           >
             Tool Hands ({registeredTools.length})
           </button>
-          <button
-            onClick={() => setActiveRightTab('tavily')}
-            className={`px-3 py-1 rounded-md text-xs transition cursor-pointer flex items-center gap-1.5 ${
-              activeRightTab === 'tavily'
-                ? 'sutra-steel-active font-semibold'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 font-medium'
-            }`}
-          >
-            <Search className="w-3 h-3 text-amber-500" />
-            <span>{groundingConfig.tabLabel}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-medium">
-              Live
-            </span>
-          </button>
         </div>
 
         {/* Right Action Icons (for Deliverable) */}
@@ -617,14 +599,7 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
           />
         )}
 
-        {/* Tab 5: Dynamic Authority & Tavily Live Grounding */}
-        {activeRightTab === 'tavily' && (
-          <WorkbenchTavilyTab
-            activeDomainType={activeDomainType}
-            notepadText={notepadText}
-            onNotepadChange={onNotepadChange}
-          />
-        )}
+
       </div>
     </div>
   );

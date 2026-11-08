@@ -67,3 +67,8 @@ coverage/
 # Local generated documents and vaults
 AI_GENERATED_DOCS/
 .genieflowai.brain/
+
+# Case & Client Data Protection (Zero-PHI)
+CLIENTS/
+CLIENTS
+AI_GENERATED_DOCS/missions/

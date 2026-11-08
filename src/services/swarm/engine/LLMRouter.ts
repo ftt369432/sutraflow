@@ -10,7 +10,7 @@
  */
 
 import { zeroPhiShield, PhiTokenVault } from '../legal/ZeroPhiShield';
-import { nebiusTokenFactory } from '../../ai/NebiusTokenFactoryService';
+import { nvidiaBuild } from '../../ai/NvidiaBuildService';
 import { AIServiceFactory } from '../../ai/aiServiceFactory';
 import { EngineLabel, nowMs, TraceFn } from './types';
 
@@ -118,12 +118,12 @@ export class LLMRouter {
     const scrubbedSystem = req.system ? this.scrubWithVault(req.system, sharedVault) : undefined;
 
     // Check Nebius availability
-    const nebiusKey = nebiusTokenFactory.getApiKey();
+    const nebiusKey = nvidiaBuild.getApiKey();
     if (nebiusKey) {
       const model = req.tier === 'reasoning' ? 'ultra' : 'nano';
       const engineLabel: EngineLabel = req.tier === 'reasoning' ? 'nebius-ultra' : 'nebius-nano';
       try {
-        const cloudText = await nebiusTokenFactory.generateText(scrubbedPrompt, {
+        const cloudText = await nvidiaBuild.generateText(scrubbedPrompt, {
           model,
           system: scrubbedSystem,
           temperature: req.temperature ?? 0.2,

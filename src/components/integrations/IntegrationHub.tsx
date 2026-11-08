@@ -3,7 +3,7 @@
  * 
  * Provides unified, real-time diagnostic testing, credential management,
  * and air-gapped sovereign control for Notion, Google Drive, Google Workspace,
- * Nebius NVIDIA AI, CourtListener, RTX 4090, and California Legal Cortex.
+ * NVIDIA Build, CourtListener, RTX 4090, and California Legal Cortex.
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -182,27 +182,27 @@ const CONNECTOR_REGISTRY: ConnectorDefinition[] = [
     }
   },
   {
-    id: 'nebius',
-    name: 'Nebius Token Factory (NVIDIA)',
+    id: 'nvidia',
+    name: 'NVIDIA Build (Nemotron, DeepSeek, Kimi and more)',
     category: 'ai',
     categoryLabel: 'AI Inference',
-    description: 'NVIDIA Nemotron 3 Ultra 70B & Nano high-throughput cloud inference tokens for deep ReAct tool loops.',
+    description: 'NVIDIA-hosted models selectable from the workbench engine menu for drafting and deep ReAct tool loops.',
     icon: <Zap className="w-6 h-6 text-emerald-500" />,
     brandColor: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900',
     requiresNetwork: true,
     defaultStatus: 'connected',
     configFields: [
       {
-        key: 'nebius_api_key',
-        label: 'Nebius Studio API Key',
+        key: 'nvidia_api_key',
+        label: 'NVIDIA API Key',
         type: 'password',
-        placeholder: 'api-key-...',
-        helperText: 'Managed automatically by NebiusTokenFactory or custom override.'
+        placeholder: 'nvapi-...',
+        helperText: 'Configured in .env (VITE_NVIDIA_API_KEY) or paste an override here.'
       }
     ],
     quickLink: {
-      label: 'Nebius AI Studio',
-      href: 'https://studio.nebius.ai/'
+      label: 'NVIDIA Build catalog',
+      href: 'https://build.nvidia.com/models'
     }
   },
   {
@@ -268,26 +268,6 @@ const CONNECTOR_REGISTRY: ConnectorDefinition[] = [
       label: 'CourtListener Free Law Project',
       href: 'https://www.courtlistener.com/api/'
     }
-  },
-  {
-    id: 'tavily',
-    name: 'Tavily Search & Grounding',
-    category: 'productivity',
-    categoryLabel: 'Productivity & Notes',
-    description: 'High-precision research search engine for real-time web grounding and official statutory cross-referencing.',
-    icon: <Globe className="w-6 h-6 text-violet-500" />,
-    brandColor: 'bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 border-violet-200 dark:border-violet-900',
-    requiresNetwork: true,
-    defaultStatus: 'connected',
-    configFields: [
-      {
-        key: 'tavily_key',
-        label: 'Tavily API Key',
-        type: 'password',
-        placeholder: 'tvly-...',
-        helperText: 'Configured in .env.local or custom token override.'
-      }
-    ]
   },
   {
     id: 'anthropic-byok',
@@ -501,8 +481,8 @@ export const IntegrationHub: React.FC = () => {
       case 'notion':
         result = await connectorDiagnostics.testNotion(networkSyncEnabled, configValues['notion_token']);
         break;
-      case 'nebius':
-        result = await connectorDiagnostics.testNebius(networkSyncEnabled, configValues['nebius_api_key']);
+      case 'nvidia':
+        result = await connectorDiagnostics.testNvidia(networkSyncEnabled, configValues['nvidia_api_key']);
         break;
       case 'courtlistener':
         result = await connectorDiagnostics.testCourtListener(networkSyncEnabled);
@@ -512,9 +492,6 @@ export const IntegrationHub: React.FC = () => {
         break;
       case 'labor-code-cortex':
         result = await connectorDiagnostics.testLegalCortex();
-        break;
-      case 'tavily':
-        result = await connectorDiagnostics.testTavily(networkSyncEnabled);
         break;
       default:
         result = {
@@ -580,8 +557,8 @@ export const IntegrationHub: React.FC = () => {
       initialValues['gdrive_path'] = localStorage.getItem('genieflow_gdrive_path') || 'G:\\My Drive';
     } else if (connector.id === 'google-workspace') {
       initialValues['gemini_api_key'] = localStorage.getItem('genieflow_gemini_key') || '';
-    } else if (connector.id === 'nebius') {
-      initialValues['nebius_api_key'] = localStorage.getItem('genieflow_nebius_key') || '';
+    } else if (connector.id === 'nvidia') {
+      initialValues['nvidia_api_key'] = localStorage.getItem('sutraflow_nvidia_key') || '';
     } else if (connector.id === 'sutra-mcp-vault') {
       initialValues['mcp_port'] = localStorage.getItem('genieflow_mcp_port') || '8000';
       initialValues['remote_tunnel_url'] = 'https://sutraflow.us/mcp';
@@ -620,9 +597,9 @@ export const IntegrationHub: React.FC = () => {
     } else if (cid === 'google-workspace') {
       const k = configValues['gemini_api_key']?.trim();
       if (k) localStorage.setItem('genieflow_gemini_key', k);
-    } else if (cid === 'nebius') {
-      const k = configValues['nebius_api_key']?.trim();
-      if (k) localStorage.setItem('genieflow_nebius_key', k);
+    } else if (cid === 'nvidia') {
+      const k = configValues['nvidia_api_key']?.trim();
+      if (k) localStorage.setItem('sutraflow_nvidia_key', k);
     } else if (cid === 'sutra-mcp-vault') {
       const port = configValues['mcp_port']?.trim() || '8000';
       localStorage.setItem('genieflow_mcp_port', port);
@@ -663,8 +640,8 @@ export const IntegrationHub: React.FC = () => {
         res = await connectorDiagnostics.testGoogleWorkspace(true, configValues['gemini_api_key']);
       } else if (cid === 'google-drive') {
         res = await connectorDiagnostics.testGoogleDrive(configValues['gdrive_path']);
-      } else if (cid === 'nebius') {
-        res = await connectorDiagnostics.testNebius(true, configValues['nebius_api_key']);
+      } else if (cid === 'nvidia') {
+        res = await connectorDiagnostics.testNvidia(true, configValues['nvidia_api_key']);
       } else if (cid === 'sutra-mcp-vault') {
         res = await connectorDiagnostics.testUniversalMcp(Number(configValues['mcp_port']) || 8000);
       } else if (cid === 'anthropic-byok') {
@@ -784,7 +761,7 @@ export const IntegrationHub: React.FC = () => {
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-3xl leading-relaxed">
                   {networkSyncEnabled
-                    ? 'Outbound API connectivity enabled. Live requests to Notion API, Google Workspace, CourtListener, Nebius NVIDIA AI, and Tavily are active.'
+                    ? 'Outbound API connectivity enabled. Live requests to Notion API, Google Workspace, CourtListener, NVIDIA Build, and Tavily are active.'
                     : 'Outbound cloud requests to third parties are completely paused. Local GPU (RTX 4090), California Labor Code SQLite, and Local Attached Drives remain 100% operational.'}
                 </p>
               </div>

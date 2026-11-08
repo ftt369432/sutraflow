@@ -2,13 +2,13 @@
  * ⚡ Sovereign Connector Diagnostics Engine
  * 
  * Executes real, deterministic network & local diagnostics across all
- * connected services (Google Drive, Notion, Nebius, RTX 4090, CourtListener, etc.).
+ * connected services (Google Drive, Notion, NVIDIA, RTX 4090, CourtListener, etc.).
  * Fully respects air-gapped sovereign privacy settings.
  */
 
 import { sovereignFs } from '../fs/sovereignFsBridge';
 import { useAttachedDriveStore } from '@/store/attachedDriveStore';
-import { nebiusTokenFactory } from '../ai/NebiusTokenFactoryService';
+import { nvidiaBuild } from '../ai/NvidiaBuildService';
 
 export interface DiagnosticResult {
   connectorId: string;
@@ -255,14 +255,14 @@ export class ConnectorDiagnosticsService {
   }
 
   /**
-   * Diagnostic test for Nebius Token Factory & NVIDIA Inference
+   * Diagnostic test for NVIDIA Build inference
    */
-  async testNebius(networkSyncEnabled: boolean, customKey?: string): Promise<DiagnosticResult> {
+  async testNvidia(networkSyncEnabled: boolean, customKey?: string): Promise<DiagnosticResult> {
     const startTime = Date.now();
     
     if (!networkSyncEnabled) {
       return {
-        connectorId: 'nebius',
+        connectorId: 'nvidia',
         status: 'air_gapped',
         latencyMs: 0,
         details: 'Air-gapped mode active. External inference calls paused.',
@@ -270,13 +270,13 @@ export class ConnectorDiagnosticsService {
       };
     }
 
-    const apiKey = customKey || nebiusTokenFactory.getApiKey();
+    const apiKey = customKey || nvidiaBuild.getApiKey();
     if (!apiKey) {
       return {
-        connectorId: 'nebius',
+        connectorId: 'nvidia',
         status: 'unconfigured',
         latencyMs: 0,
-        details: 'No Nebius API token detected in factory or environment.',
+        details: 'No NVIDIA API key detected in settings or environment.',
         timestamp: new Date().toLocaleTimeString()
       };
     }
@@ -285,8 +285,8 @@ export class ConnectorDiagnosticsService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-      const resp = await fetch('https://api.studio.nebius.ai/v1/models', {
-        headers: { 'Authorization': `Bearer ${apiKey}` },
+      const resp = await fetch(nvidiaBuild.getChatUrl().replace('/chat/completions', '/models'), {
+        headers: nvidiaBuild.authHeaders(apiKey),
         signal: controller.signal
       });
       clearTimeout(timeoutId);
@@ -296,28 +296,28 @@ export class ConnectorDiagnosticsService {
         const data = await resp.json();
         const modelCount = Array.isArray(data.data) ? data.data.length : 25;
         return {
-          connectorId: 'nebius',
+          connectorId: 'nvidia',
           status: 'connected',
           latencyMs,
-          details: `Nemotron 3 Ultra & Nano Ready (${modelCount} models online)`,
+          details: `NVIDIA Build ready (${modelCount} models online)`,
           timestamp: new Date().toLocaleTimeString()
         };
       } else {
         return {
-          connectorId: 'nebius',
+          connectorId: 'nvidia',
           status: 'error',
           latencyMs,
-          details: 'Nebius API rejected authentication',
+          details: 'NVIDIA API rejected authentication',
           error: `HTTP ${resp.status}`,
           timestamp: new Date().toLocaleTimeString()
         };
       }
     } catch (err: any) {
       return {
-        connectorId: 'nebius',
+        connectorId: 'nvidia',
         status: 'error',
         latencyMs: Date.now() - startTime,
-        details: 'Nebius endpoint timed out or unreachable',
+        details: 'NVIDIA endpoint timed out or unreachable',
         error: err?.message || 'Network error',
         timestamp: new Date().toLocaleTimeString()
       };

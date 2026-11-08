@@ -10,7 +10,7 @@ import { sovereignFs } from '../fs/sovereignFsBridge';
 import { sovereignWorkspace } from '../sovereign/sovereignWorkspace';
 import { exportMarkdownToDocx } from '../../utils/docxExportUtil';
 import { AIServiceFactory } from '../ai/aiServiceFactory';
-import { nebiusTokenFactory } from '../ai/NebiusTokenFactoryService';
+import { nvidiaBuild } from '../ai/NvidiaBuildService';
 import { sovereignAgentOrchestrator } from '../ai/SovereignAgentOrchestrator';
 import { agentRunner } from '../swarm/engine/AgentRunner';
 import { DomainProfile, DomainType } from '../ai/UniversalDomainOperator';
@@ -30,7 +30,7 @@ export interface IntentContext {
   generatedOutput: string;
   deepLoop: boolean;
   activeEngine: string;
-  activeNebiusTier: string;
+  activeNvidiaModel: string;
   pinnedFiles: Array<{ name: string; content?: string; path?: string }>;
   startTime: number;
   onThoughtStep: (step: string, detail?: string) => void;
@@ -233,13 +233,11 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
   });
 
   let answer = '';
-  const hasNebius = !!nebiusTokenFactory.getApiKey();
-  if (hasNebius && (ctx.activeEngine === 'nebius' || ctx.deepLoop)) {
-    ctx.onThoughtStep(
-      `Streaming reasoning via Nebius Nemotron ${ctx.activeNebiusTier === 'nano' ? 'Nano (30B)' : ctx.activeNebiusTier === 'super' ? 'Super (120B)' : 'Ultra (550B)'}...`
-    );
-    answer = await nebiusTokenFactory.generateText(conversationalPrompt, {
-      model: ctx.activeNebiusTier,
+  const hasNvidia = !!nvidiaBuild.getApiKey();
+  if (hasNvidia && (ctx.activeEngine === 'nvidia' || ctx.deepLoop)) {
+    ctx.onThoughtStep(`Streaming reasoning via NVIDIA Build (${ctx.activeNvidiaModel})...`);
+    answer = await nvidiaBuild.generateText(conversationalPrompt, {
+      model: ctx.activeNvidiaModel,
       temperature: 0.2,
       maxTokens: 8192
     });
@@ -269,8 +267,8 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
  * INTENT 3: 24-Tool Sovereign ReAct Loop & Agent Engine
  */
 export async function handleSovereignReActExecution(ctx: IntentContext): Promise<IntentResult> {
-  const nebiusKey = nebiusTokenFactory.getApiKey();
-  const useSovereignReAct = ctx.deepLoop && (nebiusKey || ctx.activeEngine === 'nebius');
+  const nvidiaKey = nvidiaBuild.getApiKey();
+  const useSovereignReAct = ctx.deepLoop && (nvidiaKey || ctx.activeEngine === 'nvidia');
 
   if (useSovereignReAct) {
     ctx.onThoughtStep(`Engaging Sovereign ReAct Cognitive Loop (24 Tools) for ${ctx.activeProfile.title}...`);

@@ -6,7 +6,8 @@ import {
   PRESET_PROFILES
 } from '../services/ai/UniversalDomainOperator';
 import { AnalystAuditReport } from '../services/ai/ForensicAnalystLinter';
-import { exportMarkdownToDocx } from '../utils/docxExportUtil';
+import { exportMarkdownToDocx } from '../utils/docxExportUtil';
+import { nvidiaBuild } from '../services/ai/NvidiaBuildService';
 import { useToast } from '../hooks/useToast';
 import { useActiveContext } from '../hooks/useActiveContext';
 import { AgenticToolRegistry, Tool } from '../services/agents/ToolRegistry';
@@ -128,8 +129,8 @@ export const UniversalWorkbenchPage: React.FC = () => {
   const [registeredTools, setRegisteredTools] = useState<Tool[]>([]);
 
   // Engine & Tier
-  const [activeEngine, setActiveEngine] = useState<string>('nebius');
-  const [activeNebiusTier, setActiveNebiusTier] = useState<string>('super');
+  const [activeEngine, setActiveEngine] = useState<string>('nvidia');
+  const [activeNvidiaModel, setActiveNvidiaModel] = useState<string>(() => nvidiaBuild.getSelectedModel());
   const [deepLoop, setDeepLoop] = useState<boolean>(true);
 
   // Initialize Tools
@@ -270,7 +271,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
       generatedOutput,
       deepLoop,
       activeEngine,
-      activeNebiusTier,
+      activeNvidiaModel,
       pinnedFiles: useAttachedDriveStore.getState().pinnedFiles || [],
       startTime,
       onThoughtStep: handleThought,
@@ -425,8 +426,8 @@ export const UniversalWorkbenchPage: React.FC = () => {
         layoutMode={layoutMode}
         setLayoutMode={setLayoutMode}
         activeEngine={activeEngine}
-        activeNebiusTier={activeNebiusTier}
-        onSelectNebiusTier={setActiveNebiusTier}
+        activeNvidiaModel={activeNvidiaModel}
+        onSelectNvidiaModel={setActiveNvidiaModel}
         showEngineDropdown={showEngineDropdown}
         setShowEngineDropdown={setShowEngineDropdown}
         onSelectEngine={setActiveEngine}

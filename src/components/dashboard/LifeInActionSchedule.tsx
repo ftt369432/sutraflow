@@ -429,7 +429,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
               <span className="text-[9px] font-bold tracking-widest uppercase bg-blue-600 px-2 py-0.5 rounded text-white">
                 Core Engine
               </span>
-              <span className="text-xs font-mono text-slate-400">Nemotron-3 / Nebius</span>
+              <span className="text-xs font-mono text-slate-400">NVIDIA Build</span>
             </div>
             <h3 className="text-sm font-black">Executive Reasoning Hub</h3>
             <p className="text-xs text-slate-300 leading-relaxed">
