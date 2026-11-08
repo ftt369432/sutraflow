@@ -71,3 +71,4 @@ export const SopSpecModal: React.FC<SopSpecModalProps> = ({
     </div>
   );
 };
+

@@ -38,7 +38,7 @@ export const PRESET_PROFILES: Record<DomainType, DomainProfile> = {
     subtitle: "Applicant Attorney & Lien Claimant 28-Line Legal Pleadings",
     icon: 'Scale',
     practitionerTitle: 'Attorney at Law / Hearing Representative',
-    organization: 'Law Offices of Arnulfo F. Gutierrez, Esq. / Spectrum Medical Group',
+    organization: 'Workers\' Compensation & Civil Litigation Practice',
     governingStandards: [
       'California Labor Code §§ 4060, 4062.2, 4600, 4603.2, 4622, 5502(d)(3), 5813, 5814',
       'California Code of Regulations (8 CCR §§ 10670, 10786)',
@@ -106,9 +106,9 @@ export const PRESET_PROFILES: Record<DomainType, DomainProfile> = {
     subtitle: 'Chief of Staff, Gatekeeper QA & Autonomous Department Specialists',
     icon: 'Briefcase',
     practitionerTitle: 'Chief of Staff / VP Operations',
-    organization: 'Enterprise Executive Office / DeBaun Agent HQ',
+    organization: 'Enterprise Executive Office / Sovereign Agent HQ',
     governingStandards: [
-      'Morgan DeBaun Multi-Agent Operational Hierarchy (CEO -> CoS -> Gatekeeper -> Specialists -> Scribe)',
+      'Sovereign Multi-Agent Operational Hierarchy (CEO -> CoS -> Gatekeeper -> Specialists -> Scribe)',
       'Deterministic Gatekeeper QA Protocol (Zero-Placeholder, Grounded Citations, Style Enforced)',
       'Local-First Sovereign Fabric Vault Manifest Logging'
     ],
@@ -120,7 +120,7 @@ export const PRESET_PROFILES: Record<DomainType, DomainProfile> = {
       'Cash Flow, Unit Economics & Financial Runway Model',
       'Institutional Scribe Decision Record & Vault Log'
     ],
-    systemPrompt: `You are the "Chief of Staff & Autonomous Business Operations Suite" (Morgan DeBaun Agent HQ Architecture). You serve as the principal executive copilot between the Human CEO and autonomous departmental specialists (Legal, Marketing, Finance, and Gatekeeper QA).
+    systemPrompt: `You are the "Chief of Staff & Autonomous Business Operations Suite" (Sovereign Agent HQ Architecture). You serve as the principal executive copilot between the Human CEO and autonomous departmental specialists (Legal, Marketing, Finance, and Gatekeeper QA).
 
 Your core operational protocol:
 1. Decompose high-level strategic goals into unblocked departmental task streams.

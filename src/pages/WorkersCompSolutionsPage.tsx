@@ -91,7 +91,7 @@ export const INDUSTRY_SOLUTIONS: IndustrySolution[] = [
       type: 'California 28-Line Pleading',
       title: 'PETITION FOR PENALTIES UNDER LABOR CODE § 5814',
       sampleLines: [
-        '1   LAW OFFICES OF J. H. STERLING, ESQ.',
+        '1   LAW OFFICES OF COUNSEL OF RECORD, ESQ.',
         '2   State Bar No. 198421',
         '3   Attorneys for Applicant',
         '4   STATE OF CALIFORNIA',
@@ -142,7 +142,7 @@ export const INDUSTRY_SOLUTIONS: IndustrySolution[] = [
       type: 'Lien Claimant Legal Brief',
       title: 'PETITION FOR PAYMENT OF MEDICAL-LEGAL EXPENSES & PENALTIES',
       sampleLines: [
-        '1   SPECTRUM MEDICAL GROUP / MEDLAND MEDICAL',
+        '1   AUTHORIZED MEDICAL PRACTICE / LIEN CLAIMANT',
         '2   Authorized Lien Claimant Representative',
         '3   WORKERS\' COMPENSATION APPEALS BOARD',
         '4   IN RE: BILLING ENFORCEMENT UNDER LC § 4622',

@@ -153,7 +153,7 @@ Produce the complete, professional deliverable draft:`;
           if (task.department === 'revenue') {
             draft = `### Executive Outbound Communications Plan\n\nTarget Persona: Third-Party Administrator (TPA) Claims Directors & Risk Managers.\nObjective: Formal Meet-and-Confer regarding expedited audit of delinquent medical-legal billings under LC § 4622.\n\nChannel: Direct Executive Email & Professional Communications.\nStatus: Staged for 1-click human approval before external dispatch.\nZero placeholders detected.`;
           } else if (task.department === 'legal') {
-            draft = `# Formal Notice of Representation & Claim Assertion\n\nCOMES NOW, Applicant, by and through counsel of record, Law Offices of Arnulfo F. Gutierrez.\n\nControlling Authority: California Labor Code §§ 4062.3, 4600; 8 CCR § 10635.\nAll dates and claim references verified against undisputed facts. Zero placeholders.`;
+            draft = `# Formal Notice of Representation & Claim Assertion\n\nCOMES NOW, Applicant, by and through counsel of record.\n\nControlling Authority: California Labor Code §§ 4062.3, 4600; 8 CCR § 10635.\nAll dates and claim references verified against undisputed facts. Zero placeholders.`;
           } else if (task.department === 'finance') {
             draft = `### Statutory Billing & Interest Ledger Audit\n\n- Medical-Legal Principal Due: $4,250.00\n- Date of Service / EOR 60-Day Clock: Expired on Day 61.\n- Mandatory 10% Statutory Penalty under LC § 4622(a)(1): $425.00\n- Accrued 7% Annual Statutory Interest: Fully computed via deterministic math.\nTotal Claim Demand: $4,675.00.`;
           } else {

@@ -83,3 +83,4 @@ export const ApprovalsQueueTab: React.FC<ApprovalsQueueTabProps> = ({
     </div>
   );
 };
+

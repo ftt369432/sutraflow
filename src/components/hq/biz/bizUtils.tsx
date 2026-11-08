@@ -20,3 +20,4 @@ export const renderEmployeeIcon = (iconName: string, className = "h-5 w-5") => {
     default: return <Bot className={className} />;
   }
 };
+

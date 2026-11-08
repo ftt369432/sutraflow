@@ -200,7 +200,7 @@ export const MissionControlTab: React.FC<MissionControlTabProps> = ({
           </button>
           <button
             onClick={() => {
-              const goal = "Audit unreviewed QME records for John Ureno and draft formal 28-line objection under LC § 4062.3.";
+              const goal = "Audit unreviewed QME records and draft formal 28-line objection under LC § 4062.3.";
               setMacroInput(goal);
               handleDecomposeGoal(goal);
             }}
@@ -376,3 +376,4 @@ export const MissionControlTab: React.FC<MissionControlTabProps> = ({
     </div>
   );
 };
+
