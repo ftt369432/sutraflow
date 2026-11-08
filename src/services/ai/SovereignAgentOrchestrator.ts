@@ -152,6 +152,101 @@ export class SovereignAgentOrchestrator {
   }
 
   /**
+   * Resilient Chat Dispatcher:
+   * 1. Attempts Cloud NVIDIA Build NIM (via proxy or direct endpoint)
+   * 2. If Cloud/Proxy blips or drops connection, seamlessly hands over to local RTX 4090 GPU (Ollama)
+   */
+  private async executeResilientChatCall(
+    payload: any,
+    apiKey: string,
+    turn: number,
+    maxTurns: number,
+    onProgress?: (progress: AgentStepProgress) => void
+  ): Promise<any> {
+    let res: Response | null = null;
+    let cloudError: any = null;
+
+    try {
+      res = await fetch(nvidiaBuild.getChatUrl(), {
+        method: 'POST',
+        headers: nvidiaBuild.authHeaders(apiKey),
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`NVIDIA HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      }
+    } catch (err: any) {
+      cloudError = err;
+      if (apiKey) {
+        try {
+          console.warn('⚡ Proxy call failed, attempting direct NVIDIA endpoint...');
+          res = await fetch(nvidiaBuild.getDirectChatUrl(), {
+            method: 'POST',
+            headers: nvidiaBuild.authHeaders(apiKey),
+            body: JSON.stringify(payload)
+          });
+          if (res && res.ok) {
+            cloudError = null;
+          } else if (res) {
+            const dText = await res.text().catch(() => '');
+            cloudError = new Error(`Direct NVIDIA HTTP ${res.status}: ${dText.slice(0, 200)}`);
+          }
+        } catch (directErr: any) {
+          cloudError = directErr;
+        }
+      }
+    }
+
+    if (res && res.ok && !cloudError) {
+      return await res.json();
+    }
+
+    // Tier 2: Seamless Graceful Takeover by Local RTX 4090 GPU
+    console.warn(`⚡ Cloud/Proxy unavailable (${cloudError?.message}). Gracefully transferring active execution context to RTX 4090 GPU...`);
+    onProgress?.({
+      turn,
+      maxTurns,
+      stage: 'thinking',
+      thought: `⚡ Cloud connection interrupted (${cloudError?.message || 'offline'}). Gracefully transferring active ReAct turn to local RTX 4090 GPU...`
+    });
+
+    const localCandidates = [
+      'http://127.0.0.1:11434/v1/chat/completions',
+      'http://localhost:11434/v1/chat/completions',
+      'http://127.0.0.1:8000/v1/chat/completions'
+    ];
+    const localModel = (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : null) || 'genieflow-expert:14b';
+
+    for (const localUrl of localCandidates) {
+      try {
+        const localPayload: any = {
+          model: localModel,
+          messages: payload.messages,
+          temperature: payload.temperature ?? 0.2,
+          stream: false
+        };
+        if (payload.tools && payload.tools.length > 0) {
+          localPayload.tools = payload.tools;
+        }
+        const localRes = await fetch(localUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(localPayload)
+        });
+        if (localRes.ok) {
+          console.log(`✅ Turn ${turn} successfully fulfilled by local RTX 4090 (${localModel}) via ${localUrl}`);
+          return await localRes.json();
+        }
+      } catch (_localErr) {
+        // try next candidate
+      }
+    }
+
+    throw new Error(`Cloud failed (${cloudError?.message}) and local RTX 4090 was unreachable at 127.0.0.1:11434.`);
+  }
+
+  /**
    * Run an autonomous multi-turn ReAct mission with full tool parity.
    */
   public async executeMission(
@@ -259,18 +354,7 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
           max_tokens: 8192
         };
 
-        const res = await fetch(nvidiaBuild.getChatUrl(), {
-          method: 'POST',
-          headers: nvidiaBuild.authHeaders(apiKey),
-          body: JSON.stringify(payload)
-        });
-
-        if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`NVIDIA Build API error (${res.status}): ${errText}`);
-        }
-
-        const data = await res.json();
+        const data = await this.executeResilientChatCall(payload, apiKey, turn, maxTurns, onProgress);
         const choice = data.choices?.[0];
         const msg = choice?.message;
 
@@ -490,25 +574,24 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
             content: 'Synthesize and draft the COMPLETE, court-ready 28-line legal pleading / work product now based on all verified findings. You MUST output the entire document with complete caption, body, authorities, and prayer. Do NOT call any more tools or return placeholders.'
           }
         ];
-        const synthRes = await fetch(nvidiaBuild.getChatUrl(), {
-          method: 'POST',
-          headers: nvidiaBuild.authHeaders(apiKey),
-          body: JSON.stringify({
+        const synthData = await this.executeResilientChatCall(
+          {
             model,
             messages: finalPromptMessages,
             temperature: 0.2,
             frequency_penalty: 0.35,
             presence_penalty: 0.15,
             max_tokens: 8192
-          })
-        });
-        if (synthRes.ok) {
-          const synthData = await synthRes.json();
-          const synthText = synthData.choices?.[0]?.message?.content || '';
-          const unwrapped = unwrapModelDeliverable(synthText);
-          if (unwrapped.content && unwrapped.content.length > 50) {
-            finalContent = unwrapped.content;
-          }
+          },
+          apiKey,
+          maxTurns,
+          maxTurns,
+          onProgress
+        );
+        const synthText = synthData.choices?.[0]?.message?.content || '';
+        const unwrapped = unwrapModelDeliverable(synthText);
+        if (unwrapped.content && unwrapped.content.length > 50) {
+          finalContent = unwrapped.content;
         }
       } catch (synthErr) {
         console.warn('Synthesis pass fallback failed:', synthErr);

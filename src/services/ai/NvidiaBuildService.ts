@@ -114,6 +114,11 @@ export class NvidiaBuildService {
     return `${this.baseUrl}/chat/completions`;
   }
 
+  /** Direct NVIDIA API endpoint bypassing local Vite proxy when dev server blips. */
+  public getDirectChatUrl(): string {
+    return `${DIRECT_URL}/chat/completions`;
+  }
+
   public authHeaders(apiKey: string = this.getApiKey()): Record<string, string> {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
@@ -175,18 +180,40 @@ export class NvidiaBuildService {
     const timeoutId = setTimeout(() => controller.abort(), 300000);
 
     try {
-      const response = await fetch(`${this.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: this.authHeaders(apiKey),
-        signal: controller.signal,
-        body: JSON.stringify({
-          model,
-          messages,
-          temperature: options.temperature ?? 0.2,
-          max_tokens: options.maxTokens ?? 8192,
-          stream,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetch(`${this.baseUrl}/chat/completions`, {
+          method: 'POST',
+          headers: this.authHeaders(apiKey),
+          signal: controller.signal,
+          body: JSON.stringify({
+            model,
+            messages,
+            temperature: options.temperature ?? 0.2,
+            max_tokens: options.maxTokens ?? 8192,
+            stream,
+          }),
+        });
+      } catch (proxyErr: any) {
+        // If dev proxy blipped or connection reset, fallback directly to NVIDIA cloud API
+        if (apiKey && this.baseUrl !== DIRECT_URL) {
+          console.warn('⚡ Dev proxy blipped. Retrying directly with NVIDIA Cloud endpoint...');
+          response = await fetch(`${DIRECT_URL}/chat/completions`, {
+            method: 'POST',
+            headers: this.authHeaders(apiKey),
+            signal: controller.signal,
+            body: JSON.stringify({
+              model,
+              messages,
+              temperature: options.temperature ?? 0.2,
+              max_tokens: options.maxTokens ?? 8192,
+              stream,
+            }),
+          });
+        } else {
+          throw proxyErr;
+        }
+      }
 
       if (!response.ok) {
         const detail = (await response.text().catch(() => '')).slice(0, 300);

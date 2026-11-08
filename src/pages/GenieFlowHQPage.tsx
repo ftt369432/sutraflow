@@ -1056,16 +1056,32 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
 
                 });
 
-                const push = (step: Omit<TraceStep, 'id' | 'at'>, status: 'running' | 'complete' | 'error' = 'running') => {
+                let lastFlush = 0;
+                let flushTimer: any = null;
 
-                    trace.push({ ...step, id: `T${trace.length}`, at: Date.now() });
-
+                const flushTrace = (status: 'running' | 'complete' | 'error' = 'running') => {
+                    if (flushTimer) {
+                        clearTimeout(flushTimer);
+                        flushTimer = null;
+                    }
+                    lastFlush = Date.now();
                     updateMissionMessage(mid, traceMsgId, {
-
                         metadata: { trace: [...trace], traceStatus: status }
-
                     });
+                };
 
+                const push = (step: Omit<TraceStep, 'id' | 'at'>, status: 'running' | 'complete' | 'error' = 'running') => {
+                    trace.push({ ...step, id: `T${trace.length}`, at: Date.now() });
+                    if (status !== 'running' || step.kind === 'tool_call' || step.kind === 'tool_result' || step.kind === 'final') {
+                        flushTrace(status);
+                    } else {
+                        const now = Date.now();
+                        if (now - lastFlush > 150) {
+                            flushTrace(status);
+                        } else if (!flushTimer) {
+                            flushTimer = setTimeout(() => flushTrace(status), 150);
+                        }
+                    }
                 };
 
 
