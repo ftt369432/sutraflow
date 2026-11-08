@@ -83,6 +83,21 @@ export class AIServiceFactory {
     if ((requestedProvider as string) === 'sovereign') requestedProvider = 'gemini';
     if ((requestedProvider as string) === 'google') requestedProvider = 'gemini';
 
+    // 🧠 Proactive API key availability check to prevent runtime crashes
+    const hasGeminiKey = !!env.geminiApiKey && env.geminiApiKey.length > 20 && !env.geminiApiKey.includes('PLACEHOLDER');
+    const hasGroqKey = !!env.groqApiKey && !env.groqApiKey.includes('PLACEHOLDER');
+    const hasNvidiaKey = !!(nvidiaBuild.getApiKey());
+
+    if (requestedProvider === 'gemini' && !hasGeminiKey) {
+      if (hasNvidiaKey) {
+        console.warn('⚠️ Gemini requested but API key is missing. Auto-routing to NVIDIA Build.');
+        requestedProvider = 'nvidia';
+      } else if (hasGroqKey) {
+        console.warn('⚠️ Gemini requested but API key is missing. Auto-routing to Groq.');
+        requestedProvider = 'groq';
+      }
+    }
+
     // Validate provider
     if (!requestedProvider || !['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(requestedProvider)) {
       console.warn(`⚠️ Invalid provider "${requestedProvider}" from env/storage, defaulting to ${env.aiProvider === 'google' ? 'gemini' : env.aiProvider}`);
@@ -371,15 +386,20 @@ export class AIServiceFactory {
         console.log('✅ Now using Private AI (Nano Hub - Encrypted Home Server)');
         break;
 
-      case 'hybrid':
-        // Hybrid mode: Smart routing between cloud (Gemini) and private (Ollama)
-        this.instance = new HybridAIService(geminiService, privateService);
+      case 'hybrid': {
+        // Hybrid mode: Smart routing between cloud and private (Ollama)
+        const hasGemini = !!env.geminiApiKey && env.geminiApiKey.length > 20 && !env.geminiApiKey.includes('PLACEHOLDER');
+        const hasGroq = !!env.groqApiKey && !env.groqApiKey.includes('PLACEHOLDER');
+        const cloudSvc: SimpleAIService = hasGemini ? geminiService : (hasGroq ? groqService : (nvidiaBuild as any));
+        const cloudName = hasGemini ? 'Gemini' : (hasGroq ? 'Groq' : 'NVIDIA Build');
+        this.instance = new HybridAIService(cloudSvc, privateService);
         this.currentProvider = 'hybrid';
         console.log('✅ Now using Hybrid AI (Cloud + Private + Knowledge Base)');
-        console.log('   ☁️  Cloud: Gemini (fast, online)');
+        console.log(`   ☁️  Cloud: ${cloudName} (fast, online)`);
         console.log('   🏠 Private: Ollama (secure, offline)');
         console.log('   🧠 Knowledge: Learning enabled');
         break;
+      }
 
       case 'claude':
         this.currentProvider = 'claude';

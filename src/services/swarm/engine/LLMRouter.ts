@@ -150,20 +150,20 @@ export class LLMRouter {
       }
     }
 
-    // 3. Fallback to Gemini via AIServiceFactory
+    // 3. Resilient Fallback via AIServiceFactory (auto-selects best available provider: Groq / NVIDIA / Gemini)
     try {
-      const ai = AIServiceFactory.getInstance('gemini');
+      const ai = AIServiceFactory.getInstance();
       const combined = scrubbedSystem ? `${scrubbedSystem}\n\n${scrubbedPrompt}` : scrubbedPrompt;
-      const geminiText = await ai.generateText(combined, {
+      const fallbackText = await ai.generateText(combined, {
         temperature: req.temperature ?? 0.2
       });
 
-      const restoredText = zeroPhiShield.restore(geminiText, sharedVault);
+      const restoredText = zeroPhiShield.restore(fallbackText, sharedVault);
       const elapsedMs = Math.round(nowMs() - t0);
 
       onTrace?.({
         phase: 'Inference',
-        title: 'Gemini Sovereign Fallback',
+        title: 'Sovereign Fallback',
         detail: `Generated ${restoredText.length} chars in ${elapsedMs}ms with Zero-PHI de-identification.`,
         status: 'done',
         engine: 'gemini',

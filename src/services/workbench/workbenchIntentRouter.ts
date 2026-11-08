@@ -236,11 +236,18 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
   const hasNvidia = !!nvidiaBuild.getApiKey();
   if (hasNvidia && (ctx.activeEngine === 'nvidia' || ctx.deepLoop)) {
     ctx.onThoughtStep(`Streaming reasoning via NVIDIA Build (${ctx.activeNvidiaModel})...`);
-    answer = await nvidiaBuild.generateText(conversationalPrompt, {
-      model: ctx.activeNvidiaModel,
-      temperature: 0.2,
-      maxTokens: 8192
-    });
+    try {
+      answer = await nvidiaBuild.generateText(conversationalPrompt, {
+        model: ctx.activeNvidiaModel,
+        temperature: 0.2,
+        maxTokens: 8192
+      });
+    } catch (err: any) {
+      console.warn('[WORKBENCH-INTENT] NVIDIA call failed, falling back to secondary provider:', err);
+      ctx.onThoughtStep('NVIDIA connection interrupted; engaging resilient secondary provider...', err?.message);
+      const ai = AIServiceFactory.getInstance();
+      answer = await ai.generateText(conversationalPrompt, { temperature: 0.2 });
+    }
   } else {
     const ai = AIServiceFactory.getInstance();
     answer = await ai.generateText(conversationalPrompt, { temperature: 0.2 });
@@ -249,6 +256,8 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
   const partitioned = partitionDiscussionAndWorkProduct(answer);
   if (partitioned.workProduct) {
     ctx.onDeliverableOutput(partitioned.workProduct);
+  } else if (answer && answer.length > 250) {
+    ctx.onDeliverableOutput(answer);
   }
 
   const chatFeedDisplay = partitioned.workProduct
@@ -316,6 +325,8 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
         const partitioned = partitionDiscussionAndWorkProduct(resultText);
         if (partitioned.workProduct) {
           ctx.onDeliverableOutput(partitioned.workProduct, partitioned.diskPath);
+        } else if (resultText && resultText.length > 200) {
+          ctx.onDeliverableOutput(resultText);
         }
       }
 
