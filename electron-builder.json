@@ -15,7 +15,7 @@
   "linux": {
     "target": ["deb", "AppImage"],
     "category": "Utility",
-    "icon": "build/legal-eagle-icon.png"
+    "icon": "build/logos/sutra-logo.png"
   },
   "mac": {
     "target": ["dmg"],

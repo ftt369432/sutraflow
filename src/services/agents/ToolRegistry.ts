@@ -513,6 +513,20 @@ export class AgenticToolRegistry {
       }
     });
 
+    this.registerTool({
+      name: 'mcp.call_vault_tool',
+      description: 'Invoke any of the 25 native SutraFlow Sovereign Fabric MCP tools (query_brain_vault, save_brain_memory, list_vault_clients, legal_mcp PDRS/Labor Code/OMFS tools, medical_mcp, finance_mcp, genesis_mcp).',
+      category: 'research',
+      parameters: {
+        tool: { type: 'string', description: 'MCP tool name (e.g. query_brain_vault, list_vault_clients, save_brain_memory)', required: true },
+        args: { type: 'object', description: 'JSON arguments for the MCP tool', required: false }
+      },
+      execute: async (params) => {
+        const { McpExecutor } = await import('../mcp/McpExecutor');
+        return McpExecutor.execute(params.tool || 'query_brain_vault', params.args || {});
+      }
+    });
+
     console.log('🛠️ ToolRegistry: Registered', this.tools.size, 'tools');
 
   }

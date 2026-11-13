@@ -462,11 +462,11 @@ const LoginPageContent = () => {
             {/* Branded logo and tagline */}
             <div className="relative z-10 mb-12">
               <div className="flex items-center mb-8 flex-wrap sm:flex-nowrap">
-                <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-2xl shadow-blue-500/30 border border-blue-400/40 mr-5 bg-slate-950 shrink-0">
+                <div className="w-16 h-16 mr-5 flex items-center justify-center shrink-0">
                   <img 
-                    src="./logos/sutra-logo.svg" 
+                    src="./logos/sutra-logo.png" 
                     alt="SutraFlow" 
-                    className="w-full h-full object-cover" 
+                    className="w-full h-full object-contain filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)] hover:scale-105 transition-transform duration-300" 
                     onError={(e) => {
                       (e.target as HTMLImageElement).src = './logos/nous-sphere-logo.png';
                     }}

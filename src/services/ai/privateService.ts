@@ -38,9 +38,9 @@ class PrivateAIService implements SimpleAIService {
 
     // Standard local RTX 4090 GPU ports:
     const defaults = [
+      '/api/ollama/v1',            // Vite / SPA proxy (same-origin, eliminates CORS completely)
       'http://127.0.0.1:11434/v1', // Direct Ollama OpenAI API (Active RTX 4090)
       `http://${host}:11434/v1`,   // Direct host Ollama
-      '/api/ollama/v1',            // Vite proxy (same-origin, eliminates CORS for LAN / 192.168.x.x)
       'http://127.0.0.1:1234/v1',  // LM Studio OpenAI API
       'http://127.0.0.1:8000/v1',  // vLLM OpenAI API
       this.baseUrl || 'http://localhost:8080', // FastMCP / Local Nano Hub
@@ -55,10 +55,10 @@ class PrivateAIService implements SimpleAIService {
 
   async generateText(prompt: string, options?: any): Promise<string> {
     const envModel = getEnv().aiModel;
-    let model = options?.model || localStorage.getItem('genieflow_local_model') || (envModel && !envModel.startsWith('gemini') ? envModel : 'qwen2.5:7b');
+    let model = options?.model || localStorage.getItem('genieflow_local_model') || (envModel && !envModel.startsWith('gemini') ? envModel : 'genieflow-expert:14b');
 
-    if (!model) {
-      model = 'qwen2.5:7b';
+    if (!model || model === 'qwen2.5:7b') {
+      model = 'genieflow-expert:14b';
     }
 
     const candidates = this.getCandidateUrls();
@@ -78,12 +78,15 @@ class PrivateAIService implements SimpleAIService {
 
         const isStreaming = typeof options?.onToken === 'function';
 
+        const isOllama = localUrl.includes('11434') || localUrl.includes('ollama');
+        const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (!isOllama && this.apiKey) {
+          reqHeaders['Authorization'] = `Bearer ${this.apiKey}`;
+        }
+
         const response = await fetch(endpoint, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(this.apiKey ? { 'Authorization': `Bearer ${this.apiKey}`, 'X-API-Key': this.apiKey } : {})
-          },
+          headers: reqHeaders,
           body: JSON.stringify({
             model: model,
             messages: [
@@ -159,6 +162,10 @@ class PrivateAIService implements SimpleAIService {
           } else {
             const data = await response.json();
             const content = data.choices?.[0]?.message?.content || '';
+            if (!content || !content.trim()) {
+              console.warn(`⚠️ Empty response from ${localUrl} for model "${model}", trying next candidate...`);
+              continue;
+            }
             console.log(`✅ Local GPU Response received from ${localUrl} on RTX 4090`);
             return content;
           }

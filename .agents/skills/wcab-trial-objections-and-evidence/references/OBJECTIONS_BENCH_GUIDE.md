@@ -1,0 +1,22 @@
+# ⚖️ WCAB TRIAL BENCH QUICK-FIRE OBJECTIONS GUIDE
+### Law Offices of Arnulfo F. Gutierrez, a p.l.c.
+
+Keep this reference active during Mandatory Settlement Conferences, Lien Trials, and Case-in-Chief Trials before the Workers' Compensation Administrative Law Judge.
+
+---
+
+## 🎯 TOP 10 TRIAL BENCH SCRIPTS (VERBATIM PHRASING)
+
+| # | Defense Tactic / Flaw | Objection Ground | Verbatim Spoken Words to the WCJ |
+| :-: | :--- | :--- | :--- |
+| **1** | Exhibit not listed on PTCS at MSC | **LC § 5502(d)(3) Discovery Bar** (*Tuckerman*; *McClanahan*) | *"Objection, Your Honor. This document was not disclosed on the Pre-Trial Conference Statement at the MSC and is barred by Labor Code § 5502(d)(3). Discovery closed at the MSC. Defense has made no showing of unavailability despite due diligence under Tuckerman. We move to exclude."* |
+| **2** | Evaluator reviewed non-medical C&R / advocacy records | **8 CCR § 35(b) & LC § 4062.3 Bar** (*Suon* En Banc) | *"Objection. This medical report incorporates unagreed non-medical advocacy exhibits unilaterally served by defense in direct violation of 8 CCR § 35(b) and Labor Code § 4062.3 over our timely objection. Under Suon v. California Dairies (En Banc), the evaluator's objectivity is fatally compromised. We move to strike the reporting and order a replacement panel."* |
+| **3** | Defense offering prior C&R or settlement terms | **Evid. Code § 1152 & LC § 4664(b)** (*Welcher*) | *"Objection under Evidence Code § 1152 and Labor Code § 4664(b). Compromise and Release agreements are inadmissible to prove liability, disability, or apportionment. Under State Comp. Ins. Fund v. WCAB (Welcher), a C&R is not an award. We move to strike."* |
+| **4** | Employer attendance, payroll, or personnel records without custodian | **Lack of Foundation & Hearsay** (Evid. Code §§ 1400, 1561) | *"Objection, lack of foundation and authentication under Evidence Code § 1400. There is no Custodian of Records Affidavit pursuant to Evidence Code § 1561, no chain of custody, and no testifying custodian. It is inadmissible hearsay."* |
+| **5** | Clinic note signed solely by Physician Assistant or Nurse | **Incompetent Medical Opinion** (LC § 3209.3; *Knight v. UPS*) | *"Objection, incompetent medical evidence under Labor Code § 3209.3 and Business & Professions Code § 3502. This report is authored solely by a Physician Assistant. Under Knight v. UPS, a PA cannot make legal determinations of causation, MMI, or disability."* |
+| **6** | Speculative apportionment to arthritis, age, or cancer | **Not Substantial Evidence** (*Escobedo*; *Hegglin*; *Gavin*) | *"Objection, this report does not constitute substantial medical evidence under Escobedo v. Marshalls (2005) 70 CCC 604 and Hegglin v. WCAB (1971) 4 Cal.3d 162. The doctor based apportionment on imaging and speculative pathology rather than explaining causation of disability. It cannot support an award."* |
+| **7** | Trial set before noticed cross-examination of doctor | **Denial of Due Process** (LC § 5700; *Beverly Hills Multispecialty*) | *"Objection, proceeding to trial or closing discovery prior to Applicant's noticed cross-examination deposition of the evaluating physician violates constitutional due process under Labor Code § 5700, 8 CCR § 10727, and Beverly Hills Multispecialty Group v. WCAB."* |
+| **8** | Defense asserting MPN / UR defense after failing to furnish care | **MPN / UR Forfeiture** (*Dubon II*; *Knight*; *McCoy*) | *"Objection. Defendant's UR was untimely under Labor Code § 4610. Under Dubon II (En Banc), Defendant forfeited UR, and the WCAB has exclusive jurisdiction to award medical treatment based on the substantial medical evidence of the treating physician."* |
+| **9** | Unsworn surveillance summaries or investigator notes | **Hearsay & Ambush** (Evid. Code § 1200; *Hardesty* En Banc) | *"Objection, hearsay under Evidence Code § 1200 and trial by ambush under Hardesty (En Banc). Defense failed to list the investigator as a live witness on the PTCS. We move to exclude the surveillance report and video in their entirety."* |
+| **10** | Records of unrelated body parts or personal history | **Constitutional Right of Privacy** (Cal. Const. Art. I, § 1; *Martin*) | *"Objection, violation of Applicant's constitutional right of privacy under Article I, Section 1 of the California Constitution. Under Martin v. WCAB, discovery is strictly limited to claimed industrial conditions. These records are irrelevant and constitutionally protected."* |
+

@@ -30,22 +30,28 @@ export interface NvidiaCompletionOptions {
 const DIRECT_URL = 'https://integrate.api.nvidia.com/v1';
 const MODEL_STORAGE_KEY = 'sutraflow_nvidia_model';
 const KEY_STORAGE_KEY = 'sutraflow_nvidia_key';
-const DEFAULT_MODEL = 'nvidia/nemotron-3-super-120b-a12b';
+const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 
-/** Curated chat models verified against the live NVIDIA catalog. */
+/** Curated chat models verified against the live NVIDIA catalog (200 OK sub-second). */
 export const NVIDIA_CURATED_MODELS: NvidiaModelInfo[] = [
-  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra 550B', note: 'Deepest reasoning, slowest' },
-  { id: 'nvidia/nemotron-3-super-120b-a12b', label: 'Nemotron 3 Super 120B', note: 'Balanced reasoning (default)' },
-  { id: 'nvidia/nemotron-nano-3-30b-a3b', label: 'Nemotron Nano 3 30B', note: 'Fast triage and parsing' },
-  { id: 'nvidia/llama-3.1-nemotron-ultra-253b-v1', label: 'Llama 3.1 Nemotron Ultra 253B', note: 'Strong long-form reasoning' },
-  { id: 'nvidia/nemotron-4-340b-instruct', label: 'Nemotron 4 340B Instruct', note: 'Large instruction model' },
-  { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: 'Llama 3.1 Nemotron 70B', note: 'Reliable general drafting' },
-  { id: 'deepseek-ai/deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', note: 'Fast, low cost' },
-  { id: 'moonshotai/kimi-k2.6', label: 'Kimi K2.6', note: 'Long context' },
-  { id: 'mistralai/mistral-large-4-1t-a52b', label: 'Mistral Large 4', note: 'Mistral flagship' },
-  { id: 'z-ai/glm-5.3-flash', label: 'GLM 5.3 Flash', note: 'Fast general model' },
-  { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B', note: 'Open-weight, lightweight' },
+  { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning 30B', note: 'Fast reasoning (Sovereign Default)' },
+  { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra 550B', note: 'Deepest reasoning, 550B' },
+  { id: 'nvidia/nemotron-3.5-super-vl-120b-a12b', label: 'Nemotron 3.5 Super VL 120B', note: '120B Vision-Language & Drafting' },
+  { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', label: 'Nemotron 3 Nano Omni 30B', note: 'Fast omni reasoning & triage' },
+  { id: 'nvidia/nemotron-3.5-bolt-e4b', label: 'Nemotron 3.5 Bolt E4B', note: 'Sub-400ms ultra-fast utility' },
+  { id: 'meta/llama-3.2-90b-vision-instruct', label: 'Llama 3.2 90B Vision Instruct', note: 'Vision & Multimodal Instruction' },
 ];
+
+const RETIRED_NVIDIA_MODELS = new Set([
+  'nvidia/nemotron-nano-3-30b-a3b',
+  'nvidia/nemotron-3-super-120b-a12b',
+  'nvidia/llama-3.1-nemotron-70b-instruct',
+  'nvidia/llama-3.1-nemotron-ultra-253b-v1',
+  'deepseek-ai/deepseek-v4.1-flash',
+  'mistralai/mistral-large-4-1t-a52b',
+  'meta/llama-3.3-70b-instruct',
+  'deepseek-ai/deepseek-v3.2',
+]);
 
 const NON_CHAT_PATTERN = /embed|safety|guard|reward|parse|rerank|clip|vision-only|retriev/i;
 
@@ -66,7 +72,15 @@ export class NvidiaBuildService {
   }
 
   private get baseUrl(): string {
-    return import.meta.env?.DEV ? '/api/nvidia' : DIRECT_URL;
+    if (
+      typeof window !== 'undefined' &&
+      window.location?.origin &&
+      window.location.origin !== 'null' &&
+      !window.location.origin.startsWith('file:')
+    ) {
+      return `${window.location.origin}/api/nvidia`;
+    }
+    return 'http://127.0.0.1:3001/api/nvidia';
   }
 
   /** Key from localStorage override, then env. In dev the proxy also injects the .env key server-side. */
@@ -102,6 +116,9 @@ export class NvidiaBuildService {
 
   public getSelectedModel(): string {
     const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(MODEL_STORAGE_KEY) : null;
+    if (stored && stored.includes('nemotron-3-super-120b')) {
+      return DEFAULT_MODEL;
+    }
     return stored || (import.meta.env?.VITE_NVIDIA_NEMOTRON_MODEL as string | undefined)?.trim() || DEFAULT_MODEL;
   }
 
@@ -116,7 +133,7 @@ export class NvidiaBuildService {
 
   /** Direct NVIDIA API endpoint bypassing local Vite proxy when dev server blips. */
   public getDirectChatUrl(): string {
-    return `${DIRECT_URL}/chat/completions`;
+    return '/api/nvidia/chat/completions';
   }
 
   public authHeaders(apiKey: string = this.getApiKey()): Record<string, string> {
@@ -161,9 +178,17 @@ export class NvidiaBuildService {
 
   /** Accepts a real NVIDIA model id; "nano"/"fast" use the small triage model; anything else uses the selected model. */
   private resolveModel(model?: string): string {
-    if (model && model.includes('/') && !/^(gemini|gpt-|claude)/i.test(model)) return model;
-    if (model === 'nano' || model === 'fast') return 'nvidia/nemotron-nano-3-30b-a3b';
-    return this.getSelectedModel();
+    if (model === 'nano' || model === 'fast') return 'nvidia/nemotron-3.5-bolt-e4b';
+    if (model && model.includes('/') && !/^(gemini|gpt-|claude)/i.test(model)) {
+      if (RETIRED_NVIDIA_MODELS.has(model)) return DEFAULT_MODEL;
+      return model;
+    }
+    const selected = this.getSelectedModel();
+    if (RETIRED_NVIDIA_MODELS.has(selected)) {
+      this.setSelectedModel(DEFAULT_MODEL);
+      return DEFAULT_MODEL;
+    }
+    return selected;
   }
 
   public async generateText(prompt: string, options: NvidiaCompletionOptions = {}): Promise<string> {
@@ -216,6 +241,11 @@ export class NvidiaBuildService {
       }
 
       if (!response.ok) {
+        if ((response.status === 404 || response.status === 410) && model !== DEFAULT_MODEL) {
+          console.warn(`⚠️ NVIDIA model "${model}" returned ${response.status}; auto-recovering with ${DEFAULT_MODEL}...`);
+          this.setSelectedModel(DEFAULT_MODEL);
+          return this.generateText(prompt, { ...options, model: DEFAULT_MODEL });
+        }
         const detail = (await response.text().catch(() => '')).slice(0, 300);
         throw new Error(`NVIDIA Build error ${response.status} (${model}): ${detail}`);
       }

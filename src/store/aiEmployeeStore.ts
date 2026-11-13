@@ -206,20 +206,7 @@ export const useAIEmployeeStore = create<AIEmployeeState>()(
     (set) => ({
       employees: DEFAULT_AI_EMPLOYEES,
       activeBriefing: null,
-      approvalQueue: [
-        {
-          id: 'approval_init_1',
-          taskId: 'task_cro_demo',
-          employeeId: 'cro-growth',
-          employeeName: 'Revenue Hunter',
-          actionType: 'external_email',
-          title: 'Direct Outreach to Third-Party Administrator Claims Director',
-          recipientOrTarget: 'claims-director@gallagherbassett.example.com',
-          previewContent: 'Subject: Formal Meet-and-Confer: Outstanding LC § 4622 Penalties on ADJ Claims\n\nDear Claims Director,\n\nOur audit reflects $14,850.00 in delinquent medical-legal billing past the 60-day statutory window. We request immediate tender to avoid formal penalty and attorney fee petitions under Labor Code § 4622(a)(1).',
-          stagedAt: new Date().toISOString(),
-          status: 'pending'
-        }
-      ],
+      approvalQueue: [],
       selectedEmployeeId: 'chief-of-staff',
 
       updateEmployee: (id, updates) =>

@@ -85,11 +85,11 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({
             </div>
 
             <div className="hidden md:block">
-              <div className="w-28 h-28 rounded-full overflow-hidden shadow-2xl shadow-emerald-500/20 border-2 border-emerald-400/40 bg-slate-950/90 p-1 flex items-center justify-center ring-4 ring-emerald-500/20 group hover:ring-emerald-400/40 transition-all duration-300">
+              <div className="w-28 h-28 flex items-center justify-center shrink-0">
                 <img 
-                  src="./logos/sutra-logo.svg" 
+                  src="./logos/sutra-logo.png" 
                   alt="SutraFlow" 
-                  className="w-full h-full object-cover rounded-full" 
+                  className="w-full h-full object-contain filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)] hover:scale-105 transition-transform duration-300" 
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = './logos/nous-sphere-logo.png';
                   }}

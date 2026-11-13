@@ -300,7 +300,8 @@ ${emp.requiresApprovalFor.length > 0
 
   return (
     <div className={cn("p-6 space-y-6 text-gray-900 dark:text-slate-100 bg-white dark:bg-slate-950/90 rounded-2xl border border-gray-200 dark:border-slate-800/80 backdrop-blur-md shadow-xl transition-colors", className)}>
-      {/* Top Header Bar */}
+      {/* Top Header Bar (Hidden when embedded inside unified HQ Header) */}
+      {!initialTab && (
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between pb-4 border-b border-gray-200 dark:border-slate-800/80 gap-4">
         <div>
           <div className="flex items-center gap-2.5">
@@ -363,6 +364,7 @@ ${emp.requiresApprovalFor.length > 0
           </button>
         </div>
       </div>
+      )}
 
       {/* Tab 1: Mission Control */}
       {activeTab === 'mission_control' && (

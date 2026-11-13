@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WCAB Trial Evidentiary Objections Matrix & Quick Reference Table</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        :root {
+            --bg-page: #0a0f1d;
+            --bg-card: #151e32;
+            --bg-table-header: #1e293b;
+            --border: #2d3b55;
+            --gold: #f59e0b;
+            --gold-light: #fef08a;
+            --crimson: #ef4444;
+            --crimson-light: #fca5a5;
+            --emerald: #10b981;
+            --blue: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1240px;
+            margin: 0 auto;
+        }
+
+        /* Top Action Bar */
+        .action-bar {
+            background: #151e32;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #0a0f1d;
+            color: var(--gold-light);
+            border: 1px solid var(--gold);
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--gold);
+            color: #0a0f1d;
+        }
+
+        .btn-primary {
+            background: var(--gold);
+            color: #0a0f1d;
+            border: none;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: #d97706;
+            color: #fff;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-card);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 22px 24px;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.65rem;
+            color: var(--gold-light);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+        }
+
+        /* Filter & Search Bar */
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            background: #151e32;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: #fff;
+            font-size: 0.88rem;
+            outline: none;
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .search-input:focus {
+            border-color: var(--gold);
+        }
+
+        .filter-pill {
+            background: #151e32;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-pill:hover, .filter-pill.active {
+            background: var(--gold);
+            color: #0a0f1d;
+            border-color: var(--gold);
+        }
+
+        /* Matrix Table */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            text-align: left;
+        }
+
+        thead {
+            background: var(--bg-table-header);
+            border-bottom: 2px solid var(--border);
+        }
+
+        th {
+            padding: 12px 14px;
+            font-weight: 700;
+            color: var(--gold-light);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.75px;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        td {
+            padding: 14px;
+            vertical-align: top;
+        }
+
+        .evidence-col {
+            font-weight: 700;
+            color: #ffffff;
+            width: 20%;
+        }
+
+        .evidence-tag {
+            display: inline-block;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            margin-top: 4px;
+            font-weight: 600;
+        }
+
+        .tag-med { background: rgba(56, 189, 248, 0.15); color: var(--blue); border: 1px solid rgba(56, 189, 248, 0.4); }
+        .tag-doc { background: rgba(245, 158, 11, 0.15); color: var(--gold); border: 1px solid rgba(245, 158, 11, 0.4); }
+        .tag-proc { background: rgba(239, 68, 68, 0.15); color: var(--crimson-light); border: 1px solid rgba(239, 68, 68, 0.4); }
+
+        .objection-col {
+            width: 22%;
+        }
+
+        .objection-title {
+            font-weight: 700;
+            color: var(--crimson-light);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .defect-desc {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .authority-col {
+            width: 20%;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: var(--gold-light);
+            line-height: 1.45;
+        }
+
+        .script-col {
+            width: 38%;
+        }
+
+        .script-card {
+            background: #090e1a;
+            border-left: 3px solid var(--blue);
+            padding: 8px 12px;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            color: #f1f5f9;
+            font-style: italic;
+            line-height: 1.5;
+        }
+
+        /* PRINT STYLING */
+        @media print {
+            body {
+                background: #fff !important;
+                color: #000 !important;
+                padding: 0 !important;
+                font-size: 8pt !important;
+            }
+
+            .action-bar, .filter-bar {
+                display: none !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+
+            .header {
+                background: #fff !important;
+                border: 2px solid #000 !important;
+                padding: 8pt !important;
+                margin-bottom: 10pt !important;
+            }
+
+            .header h1 {
+                color: #000 !important;
+                font-size: 12pt !important;
+            }
+
+            .subtitle {
+                color: #333 !important;
+                font-size: 7.5pt !important;
+            }
+
+            .table-wrap {
+                border: 1pt solid #000 !important;
+                background: #fff !important;
+            }
+
+            thead {
+                background: #f0f0f0 !important;
+                border-bottom: 1.5pt solid #000 !important;
+            }
+
+            th {
+                color: #000 !important;
+                font-size: 7.5pt !important;
+                padding: 6pt 8pt !important;
+            }
+
+            tbody tr {
+                border-bottom: 1pt solid #aaa !important;
+                page-break-inside: avoid !important;
+            }
+
+            td {
+                padding: 6pt 8pt !important;
+                color: #000 !important;
+            }
+
+            .evidence-col {
+                color: #000 !important;
+            }
+
+            .objection-title {
+                color: #990000 !important;
+            }
+
+            .defect-desc {
+                color: #333 !important;
+            }
+
+            .authority-col {
+                color: #000 !important;
+            }
+
+            .script-card {
+                background: #f8f8f8 !important;
+                border-left: 2.5pt solid #000 !important;
+                color: #000 !important;
+                font-size: 7.5pt !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Top Action Bar -->
+    <div class="action-bar">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="material-symbols-outlined" style="color: var(--gold);">table_chart</span>
+            <strong style="color: var(--gold-light); font-size: 0.95rem;">WCAB TRIAL EVIDENTIARY OBJECTIONS MATRIX</strong>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="window.print()">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">print</span> Print Matrix (PDF)
+            </button>
+            <a href="http://localhost:8899/index.html" target="_blank" class="btn">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">menu_book</span> Med Legal Suite
+            </a>
+            <a href="LIEN_CLAIMANT_TRIAL_WALKTHROUGH_CHEATSHEET.html" target="_blank" class="btn">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">rule</span> Lien Walkthrough
+            </a>
+        </div>
+    </div>
+
+    <!-- Header Block -->
+    <div class="header">
+        <h1>
+            <span class="material-symbols-outlined" style="font-size: 1.8rem; color: var(--gold);">balance</span>
+            WCAB Trial Evidentiary Objections Matrix & Field Table
+        </h1>
+        <div class="subtitle">
+            What Type of Evidence • Exact Objection & Defect • Controlling Authority • Verbatim Spoken Script for the Judge
+        </div>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="filter-bar">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search evidence type, objection, statute, or author..." onkeyup="filterTable()">
+        <button class="filter-pill active" onclick="setFilter('all', this)">All (12 Categories)</button>
+        <button class="filter-pill" onclick="setFilter('med', this)">Medical Reports & PTP</button>
+        <button class="filter-pill" onclick="setFilter('proc', this)">Service & Procedure</button>
+        <button class="filter-pill" onclick="setFilter('doc', this)">Documents & Records</button>
+    </div>
+
+    <!-- The Matrix Table -->
+    <div class="table-wrap">
+        <table id="matrixTable">
+            <thead>
+                <tr>
+                    <th>Offered Evidence Type</th>
+                    <th>Objection & Defect</th>
+                    <th>Controlling Authority</th>
+                    <th>What to Say to the Judge (Verbatim Script)</th>
+                </tr>
+            </thead>
+            <tbody>
+
+                <!-- Row 1: Unsigned Medical Report -->
+                <tr data-cat="med">
+                    <td class="evidence-col">
+                        Unsigned Medical Report
+                        <br><span class="evidence-tag tag-med">PTP / PR-2 / Consult</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Incompetent Evidence / Lack of Signature
+                        </div>
+                        <div class="defect-desc">
+                            Report is unverified and not signed under penalty of perjury by the examining physician.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • LC § 5703(a)<br>
+                        • 8 CCR § 10682<br>
+                        • 8 CCR § 10670
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, incompetent medical evidence under Labor Code § 5703 and 8 CCR § 10682. This report is unsigned and unverified under penalty of perjury. It cannot be received into evidence."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 2: No Proof of Service -->
+                <tr data-cat="proc">
+                    <td class="evidence-col">
+                        No Proof of Service
+                        <br><span class="evidence-tag tag-proc">Surprise Exhibit</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Lack of Service / Ambush
+                        </div>
+                        <div class="defect-desc">
+                            Document was never served on party 20 days prior to trial or at MSC; constitutes trial by ambush.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • 8 CCR § 10625<br>
+                        • 8 CCR § 10670<br>
+                        • <em>Hardesty</em> (41 CCC 111)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, lack of proof of service and trial by ambush under 8 CCR §§ 10625, 10670, and Hardesty. This document was never served on our office prior to today. We move to exclude it."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 3: Unauthenticated Business Records -->
+                <tr data-cat="doc">
+                    <td class="evidence-col">
+                        Unauthenticated Records
+                        <br><span class="evidence-tag tag-doc">Attendance / Wages / Log</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Lack of Foundation / Hearsay
+                        </div>
+                        <div class="defect-desc">
+                            No Custodian of Records Affidavit attached, and no live custodian present to testify to preparation.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • Evid. Code §§ 1400, 1401<br>
+                        • Evid. Code §§ 1560, 1561<br>
+                        • <em>Mize</em> (46 Cal.App.3d 436)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, lack of foundation and unauthenticated hearsay under Evidence Code §§ 1400, 1401, and 1561. There is no Custodian of Records declaration verifying how or when this record was made."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 4: Written Witness Statements -->
+                <tr data-cat="doc">
+                    <td class="evidence-col">
+                        Witness Statements
+                        <br><span class="evidence-tag tag-doc">Coworker / Supervisor Note</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Inadmissible Hearsay / Cross-Exam Denied
+                        </div>
+                        <div class="defect-desc">
+                            Unsworn declaration or memo offered for truth of matter; witness not produced for live cross-examination.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • Evid. Code § 1200<br>
+                        • LC § 5708<br>
+                        • Cal. Const. Art. I, § 7
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, inadmissible hearsay under Evidence Code § 1200 and denial of cross-examination. Defense cannot substitute an unsworn written statement for live testimony where we cannot cross-examine."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 5: Physician Assistant (PA-C / NP) -->
+                <tr data-cat="med">
+                    <td class="evidence-col">
+                        PA / Nurse Practitioner
+                        <br><span class="evidence-tag tag-med">Clinic PR-2 / Discharge</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Incompetent Medical Opinion
+                        </div>
+                        <div class="defect-desc">
+                            Authored solely by PA or NP. Under California law, PAs are not physicians and cannot decide disability or causation.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • LC § 3209.3<br>
+                        • B&P Code § 3502<br>
+                        • <em>Knight v. UPS</em> (71 CCC 1423)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, incompetent medical evidence under Labor Code § 3209.3 and Knight v. UPS. A Physician Assistant is not a physician under California law and has no legal authority to determine causation or permanent disability."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 6: Post-MSC Late Evidence -->
+                <tr data-cat="proc">
+                    <td class="evidence-col">
+                        Late Post-MSC Evidence
+                        <br><span class="evidence-tag tag-proc">Post-MSC MRI / Report</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Discovery Closed at MSC
+                        </div>
+                        <div class="defect-desc">
+                            Document post-dates the Mandatory Settlement Conference without a showing of diligence prior to MSC.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • LC § 5502(d)(3)<br>
+                        • 8 CCR § 10670(b)(3)<br>
+                        • <em>Tuckerman</em> (74 Cal.App.4th 928)<br>
+                        • <em>McClanahan</em> (2025)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, Your Honor, barred by Labor Code § 5502(d)(3), 8 CCR § 10670, and Tuckerman. Discovery closed at the MSC. This exhibit was obtained post-MSC and is strictly inadmissible."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 7: Sub Rosa Surveillance Video -->
+                <tr data-cat="doc">
+                    <td class="evidence-col">
+                        Sub Rosa Surveillance
+                        <br><span class="evidence-tag tag-doc">Video & Summary Memo</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Unauthenticated / Investigator Absent
+                        </div>
+                        <div class="defect-desc">
+                            Investigator who shot film is not present to testify; unsworn written summary is pure hearsay.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • Evid. Code § 1200<br>
+                        • 8 CCR § 10670<br>
+                        • <em>Hardesty</em> (En Banc)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, hearsay and unauthenticated under Evidence Code § 1200 and Hardesty. Defense failed to present the investigator who operated the camera for cross-examination. Move to exclude the video and report."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 8: Settlement Agreements (C&R) -->
+                <tr data-cat="doc">
+                    <td class="evidence-col">
+                        Prior C&R Settlement
+                        <br><span class="evidence-tag tag-doc">Prior Case Buyout</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Inadmissible Settlement
+                        </div>
+                        <div class="defect-desc">
+                            Settlement agreement offered to prove liability or disability. Under Welcher, a C&R is not an award.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • Evid. Code § 1152<br>
+                        • LC § 4664(b)<br>
+                        • <em>Welcher</em> (60 CCC 717)<br>
+                        • <em>Suon</em> (78 CCC 805)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection under Evidence Code § 1152 and Labor Code § 4664(b). A Compromise and Release is an inadmissible settlement agreement and does not constitute an award under Welcher. It cannot support apportionment."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 9: Speculative QME Apportionment -->
+                <tr data-cat="med">
+                    <td class="evidence-col">
+                        Speculative QME Apportionment
+                        <br><span class="evidence-tag tag-med">QME / AME Report</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Not Substantial Evidence
+                        </div>
+                        <div class="defect-desc">
+                            Doctor failed to state how/why pre-existing condition caused disability; impermissible pathology/age guess.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • LC §§ 4663, 4664<br>
+                        • <em>Escobedo</em> (70 CCC 604)<br>
+                        • <em>Hegglin</em> (4 Cal.3d 162)<br>
+                        • <em>Gavin</em> (145 Cal.App.4th 922)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, this report does not constitute substantial medical evidence on apportionment under Escobedo and Hegglin. The doctor apportioned to asymptomatic pathology without explaining the medical mechanics."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 10: Unrelated OB/GYN or Psych Records -->
+                <tr data-cat="doc">
+                    <td class="evidence-col">
+                        Unrelated Medical Records
+                        <br><span class="evidence-tag tag-doc">OB/GYN / Psych / Family</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Constitutional Right of Privacy
+                        </div>
+                        <div class="defect-desc">
+                            Subpoenaed records outside claimed industrial body parts; violates constitutional privacy and privilege.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • Cal. Const. Art. I, § 1<br>
+                        • Evid. Code § 994<br>
+                        • <em>Martin</em> (59 Cal.App.4th 333)<br>
+                        • <em>Britt</em> (20 Cal.3d 844)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, overbroad and violates Applicant's constitutional right to privacy under Article I, Section 1 of the California Constitution, Evidence Code § 994, and Martin v. WCAB. These records are irrelevant to the claimed body parts."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 11: Catch-All MSC Exhibit Listing -->
+                <tr data-cat="proc">
+                    <td class="evidence-col">
+                        Blanket "Catch-All" Listing
+                        <br><span class="evidence-tag tag-proc">"All Medical Records"</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Vague Listing / Rule Violation
+                        </div>
+                        <div class="defect-desc">
+                            Exhibits listed as "Any and all records" or "All subpoenaed files" without specific author and date.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • 8 CCR § 10670<br>
+                        • LC § 5502(d)(3)<br>
+                        • <em>Hamilton</em> (66 CCC 473)
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "We move to strike Defendant's catch-all exhibit listing under 8 CCR § 10670. The rules mandate that every document be listed individually by author and date. Generic catch-all listings are legally prohibited."
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Row 12: Defense Bill Review Without EOR -->
+                <tr data-cat="doc">
+                    <td class="evidence-col">
+                        Defense Fee Review Without EOR
+                        <br><span class="evidence-tag tag-doc">Lien Downcoding / Audit</span>
+                    </td>
+                    <td class="objection-col">
+                        <div class="objection-title">
+                            <span class="material-symbols-outlined" style="font-size: 0.95rem;">cancel</span>
+                            Fee Objections Waived
+                        </div>
+                        <div class="defect-desc">
+                            Defendant failed to issue a written Explanation of Review (EOR) within 45 days of receiving the bill.
+                        </div>
+                    </td>
+                    <td class="authority-col">
+                        • LC § 4603.2(b)(2)<br>
+                        • LC § 4603.3<br>
+                        • 8 CCR § 9792.5.5
+                    </td>
+                    <td class="script-col">
+                        <div class="script-card">
+                            "Objection, waived under Labor Code § 4603.2. Defendant received our itemized bill and failed to issue an Explanation of Review within 45 days. Defendant has waived its fee schedule objections."
+                        </div>
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+    function filterTable() {
+        const input = document.getElementById("searchInput").value.toLowerCase();
+        const rows = document.querySelectorAll("#matrixTable tbody tr");
+
+        rows.forEach(row => {
+            const text = row.innerText.toLowerCase();
+            if (text.includes(input)) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+
+    function setFilter(cat, btn) {
+        document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+
+        const rows = document.querySelectorAll("#matrixTable tbody tr");
+        rows.forEach(row => {
+            if (cat === "all" || row.getAttribute("data-cat") === cat) {
+                row.style.display = "";
+            } else {
+                row.style.display = "none";
+            }
+        });
+    }
+</script>
+
+</body>
+</html>

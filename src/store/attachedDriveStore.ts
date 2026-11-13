@@ -125,13 +125,15 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
           let folderName = cleanPath.split('/').filter(Boolean).pop() || normalized;
 
           if (/^[a-zA-Z]:\/?$/.test(cleanPath)) {
-
             folderName = `Drive (${normalized.substring(0, 2).toUpperCase()})`;
-
           } else if (cleanPath.toLowerCase().endsWith('my drive') || cleanPath.toLowerCase().includes('google drive') || cleanPath.toLowerCase() === 'g:/my drive') {
-
             folderName = `Google Drive (${normalized.substring(0, 2).toUpperCase()})`;
-
+          } else if (cleanPath.toLowerCase().includes('lexar')) {
+            folderName = 'Travel Drive (Lexar)';
+          } else if (cleanPath.toLowerCase().includes('.genieflow_master')) {
+            folderName = 'Master Workspace (.GENIEFLOW_MASTER)';
+          } else if (cleanPath.toLowerCase().includes('.genieflowai.brain')) {
+            folderName = 'Brain Vault (.genieflowai.brain)';
           }
 
 
@@ -272,22 +274,24 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
 
 
 
+          const discovered = await sovereignFs.listDrives().catch(() => ({ success: false, drives: [] as Array<{ letter: string; rootPath: string; label: string; driveType: string }> }));
+          const removableCandidates = (discovered.drives || [])
+            .filter(d => d.driveType === 'Removable' || d.label.toLowerCase().includes('lexar'))
+            .map(d => ({
+              path: d.rootPath,
+              name: d.label ? `${d.label} (${d.rootPath})` : `Removable Drive (${d.rootPath})`
+            }));
+
           const candidatePaths: Record<string, Array<{ path: string; name: string }>> = {
-
             travel: [
-
+              ...removableCandidates,
               { path: 'E:\\', name: 'Travel Drive (E:\\)' }
-
             ],
-
             gdrive: [
-
+              { path: 'K:\\My Drive', name: 'Google Drive (K:\\My Drive)' },
               { path: 'G:\\My Drive', name: 'Google Drive (G:\\My Drive)' },
-
-              { path: 'G:\\', name: 'Google Drive (G:\\)' }
-
+              { path: 'H:\\My Drive', name: 'Google Drive (H:\\My Drive)' }
             ]
-
           };
 
 
@@ -1184,52 +1188,74 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
 
 
 
-        // Step 1: Dynamically restore user-linked drives from localStorage (no hardcoded drive letters)
-
+        // Step 1: Discover live mounted Removable (e.g. Lexar) and Cloud (Google Drive) volumes
         try {
-
-          const linkedRaw = localStorage.getItem('genieflow_linked_drives');
-
-          if (linkedRaw) {
-
-            const linkedPaths: string[] = JSON.parse(linkedRaw);
-
+          const { drives: liveDrives } = await sovereignFs.listDrives();
+          for (const d of liveDrives || []) {
+            if (d.driveType !== 'Removable' && d.driveType !== 'Cloud') continue;
             const currentState = get();
-
-            for (const p of linkedPaths) {
-
-              if (!p || p === 'gdrive' || p === 'travel') continue; // skip legacy keys
-
-              const alreadyMounted = currentState.drives.some(d => d.rootPath === p);
-
-              if (!alreadyMounted) {
-
-                try {
-
-                  const res = await sovereignFs.listFiles({ path: p });
-
-                  if (res?.success && Array.isArray(res.files) && res.files.length > 0) {
-
-                    await currentState.attachDriveFromFolderPath(p);
-
-                  }
-
-                } catch {
-
-                  // Silently ignore if drive is currently disconnected
-
-                }
-
+            const alreadyMounted = currentState.drives.some(
+              (existing) => existing.rootPath?.toLowerCase() === d.rootPath.toLowerCase()
+            );
+            if (!alreadyMounted) {
+              try {
+                const items = await buildTreeFromElectronFs(d.rootPath, `drive_${d.letter.toLowerCase()}_${Date.now()}`, 0, 0);
+                const fileCount = countFilesInNodes(items);
+                const displayName = d.label
+                  ? (d.driveType === 'Cloud' ? d.label : `${d.label} (${d.rootPath})`)
+                  : `Removable Drive (${d.rootPath})`;
+                const newDrive: AttachedDrive = {
+                  id: `drive_${d.letter.toLowerCase()}_${Date.now()}`,
+                  name: displayName,
+                  type: d.driveType === 'Cloud' ? 'gdrive' : 'local',
+                  rootPath: d.rootPath,
+                  items,
+                  isExpanded: true,
+                  fileCount,
+                  attachedAt: new Date().toISOString()
+                };
+                set((s) => ({
+                  drives: [newDrive, ...s.drives.filter((x) => x.rootPath?.toLowerCase() !== d.rootPath.toLowerCase())]
+                }));
+              } catch {
+                // Ignore inaccessible removable media
               }
-
             }
-
           }
-
         } catch (err) {
+          console.warn('[GenieDrive] Live drive discovery skipped:', err);
+        }
 
+        // Step 2: Candidate paths (restored from localStorage, or defaults for Lexar/Travel/Google Drive)
+        try {
+          const linkedRaw = localStorage.getItem('genieflow_linked_drives') || localStorage.getItem('sutraflow_linked_drives');
+          const savedPaths: string[] = linkedRaw ? JSON.parse(linkedRaw) : [];
+
+          // Always include active Sovereign storage nodes alongside any user-saved paths
+          const linkedPaths = Array.from(new Set([
+            'G:\\.genieflowai.brain',
+            'H:\\My Drive\\.GENIEFLOW_MASTER',
+            'K:\\My Drive\\.GENIEFLOW_MASTER',
+            ...(Array.isArray(savedPaths) ? savedPaths : [])
+          ]));
+
+          const currentState = get();
+          for (const p of linkedPaths) {
+            if (!p || p === 'gdrive' || p === 'travel' || p.startsWith('/media/')) continue;
+            const alreadyMounted = currentState.drives.some(d => d.rootPath?.toLowerCase() === p.toLowerCase() || d.name.includes(p));
+            if (!alreadyMounted) {
+              try {
+                const res = await sovereignFs.listFiles({ path: p });
+                if (res?.success && Array.isArray(res.files) && res.files.length > 0) {
+                  await currentState.attachDriveFromFolderPath(p);
+                }
+              } catch {
+                // Silently ignore if drive is currently disconnected
+              }
+            }
+          }
+        } catch (err) {
           console.warn('[GenieDrive] Dynamic linked drives restore:', err);
-
         }
 
       }

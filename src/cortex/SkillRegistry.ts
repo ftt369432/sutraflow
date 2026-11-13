@@ -25,27 +25,23 @@ export class SkillRegistry {
     private static instance: SkillRegistry;
     private skills: Map<string, SkillDefinition> = new Map();
     private isInitialized: boolean = false;
+    private discoveryPromise: Promise<void> | null = null;
 
     private readonly LOAD_PATHS = [
         '.agents/skills',
-        'H:/.GENIEFLOW_MASTER/.agents/skills',
-        'H:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
-        'G:/.GENIEFLOW_MASTER/.agents/skills',
-        'G:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
+        'G:/.genieflowai.brain/.agents/skills',
         'I:/.genieflowai.brain/.agents/skills',
-        'E:/.genieflowai.brain/.agents/skills',
-        'skills_library',
-        '../sutraflow-moltbot/.agents/skills'
+        'H:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
+        'K:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
+        'skills_library'
     ];
 
     private readonly WORKFLOW_PATHS = [
         '.agents/workflows',
-        'H:/.GENIEFLOW_MASTER/.agents/workflows',
-        'H:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
-        'G:/.GENIEFLOW_MASTER/.agents/workflows',
-        'G:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
+        'G:/.genieflowai.brain/.agents/workflows',
         'I:/.genieflowai.brain/.agents/workflows',
-        'E:/.genieflowai.brain/.agents/workflows'
+        'H:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
+        'K:/My Drive/.GENIEFLOW_MASTER/.agents/workflows'
     ];
 
     public static getInstance(): SkillRegistry {
@@ -67,6 +63,7 @@ export class SkillRegistry {
                         path: f.path
                     }));
                 }
+                return [];
             }
             const result = await skillBridge.nodeInvoke('main', 'fs.list_files', { path: basePath });
             if (Array.isArray(result)) {
@@ -97,6 +94,7 @@ export class SkillRegistry {
                 if (res && res.success && typeof res.content === 'string') {
                     return res.content;
                 }
+                return '';
             }
             const content = await skillBridge.nodeInvoke('main', 'fs.read_file', { path: filePath });
             if (typeof content === 'string') return content;
@@ -112,8 +110,12 @@ export class SkillRegistry {
      * Scans the known paths for SKILL.md and workflow files.
      */
     public async discover(): Promise<void> {
-        console.log('🗺️ SkillRegistry: Starting sovereign discovery...');
-        this.skills.clear();
+        if (this.isInitialized && this.skills.size > 0) return;
+        if (this.discoveryPromise) return this.discoveryPromise;
+
+        this.discoveryPromise = (async () => {
+            console.log('🗺️ SkillRegistry: Starting sovereign discovery...');
+            this.skills.clear();
 
         // 1. Discover SKILL.md bundles
         for (const basePath of this.LOAD_PATHS) {
@@ -169,8 +171,13 @@ export class SkillRegistry {
             }
         }
 
-        this.isInitialized = true;
-        console.log(`🗺️ SkillRegistry: Discovery complete. Registered ${this.skills.size} sovereign skills and workflows.`);
+            this.isInitialized = true;
+            console.log(`🗺️ SkillRegistry: Discovery complete. Registered ${this.skills.size} sovereign skills and workflows.`);
+        })().finally(() => {
+            this.discoveryPromise = null;
+        });
+
+        return this.discoveryPromise;
     }
 
     private parseAndRegisterWorkflow(filePath: string, fileName: string, content: string) {

@@ -327,7 +327,8 @@ const AppInitializer = () => {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/auth/*" element={<AuthRoutes />} />
         {/* 🖥️ Detached screen & huddle routes redirect cleanly to workbench */}
-        <Route path="/detached/*" element={<Navigate to="/workbench" replace />} />
+        <Route path="/detached/:panel" element={<DetachedWindowWrapper />} />
+        <Route path="/detached" element={<DetachedWindowWrapper />} />
         <Route path="/huddle/*" element={<Navigate to="/workbench" replace />} />
         <Route path="/*" element={<ProtectedAppRoutes />} />
       </Routes>

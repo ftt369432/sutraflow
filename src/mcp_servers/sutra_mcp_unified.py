@@ -47,8 +47,13 @@ _mcp_dir = os.path.dirname(__file__)
 if _mcp_dir not in sys.path:
     sys.path.insert(0, _mcp_dir)
 
-# Resolve Search Paths
+# Resolve Search Paths across Travel Brain (G:\ / I:\) and Google Drive (H:\ / K:\ / G:\)
 VAULT_DIRS = [
+    r"G:\.genieflowai.brain\CLIENTS",
+    r"G:\.genieflowai.brain",
+    r"H:\My Drive\.GENIEFLOW_MASTER\CLIENTS",
+    r"H:\My Drive\.GENIEFLOW_MASTER",
+    r"K:\My Drive\.GENIEFLOW_MASTER\CLIENTS",
     r"g:\My Drive\00 ALLEN",
     os.path.join(BASE_DIR, "knowledge"),
     os.path.join(BASE_DIR, "CLIENTS"),
@@ -174,24 +179,22 @@ def list_vault_clients() -> str:
     List all active client workspaces and case dossiers indexed in the Sovereign Fabric Vault.
     """
     client_dirs = []
-    # Check G: Drive
-    g_dir = r"g:\My Drive\00 ALLEN"
-    if os.path.exists(g_dir):
-        try:
-            for item in os.listdir(g_dir):
-                full = os.path.join(g_dir, item)
-                if os.path.isdir(full):
-                    client_dirs.append(f"- **{item}** (Google Drive: `g:\\My Drive\\00 ALLEN\\{item}`)")
-        except Exception:
-            pass
-
-    # Check local CLIENTS
-    local_clients = os.path.join(BASE_DIR, "CLIENTS")
-    if os.path.exists(local_clients):
-        for item in os.listdir(local_clients):
-            full = os.path.join(local_clients, item)
-            if os.path.isdir(full):
-                client_dirs.append(f"- **{item}** (Local Workspace: `CLIENTS/{item}`)")
+    # Check Travel Brain & Google Drive CLIENTS
+    for candidate_root, label in [
+        (r"G:\.genieflowai.brain\CLIENTS", "Travel Brain G:\\.genieflowai.brain\\CLIENTS"),
+        (r"H:\My Drive\.GENIEFLOW_MASTER\CLIENTS", "Google Drive H:\\My Drive\\.GENIEFLOW_MASTER\\CLIENTS"),
+        (r"K:\My Drive\.GENIEFLOW_MASTER\CLIENTS", "Google Drive K:\\My Drive\\.GENIEFLOW_MASTER\\CLIENTS"),
+        (r"g:\My Drive\00 ALLEN", "Google Drive g:\\My Drive\\00 ALLEN"),
+        (os.path.join(BASE_DIR, "CLIENTS"), "Local Workspace CLIENTS")
+    ]:
+        if os.path.exists(candidate_root):
+            try:
+                for item in os.listdir(candidate_root):
+                    full = os.path.join(candidate_root, item)
+                    if os.path.isdir(full):
+                        client_dirs.append(f"- **{item}** ({label}: `{full}`)")
+            except Exception:
+                pass
 
     if not client_dirs:
         return "No client directories currently indexed in vault."
@@ -243,7 +246,32 @@ if __name__ == "__main__":
     parser.add_argument("--transport", choices=["stdio", "sse", "streamable-http"], default=os.environ.get("MCP_TRANSPORT", "sse"), help="Transport mode (default: sse)")
     parser.add_argument("--host", default=os.environ.get("MCP_HOST", "0.0.0.0"), help="Host address (default: 0.0.0.0)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("MCP_PORT", "8000")), help="Network port (default: 8000)")
+    parser.add_argument("--list-tools-json", action="store_true", help="Output registered tools as JSON and exit")
+    parser.add_argument("--call-tool", type=str, default="", help="Invoke a registered tool by name and print result")
+    parser.add_argument("--args-json", type=str, default="{}", help="JSON arguments for --call-tool")
     args = parser.parse_args()
+
+    if args.list_tools_json:
+        tools_out = [
+            {"name": name, "description": (t.description or "").strip()}
+            for name, t in app._tool_manager._tools.items()
+        ]
+        print(json.dumps({"success": True, "count": len(tools_out), "tools": tools_out}))
+        sys.exit(0)
+
+    if args.call_tool:
+        tool_obj = app._tool_manager._tools.get(args.call_tool)
+        if not tool_obj:
+            print(json.dumps({"success": False, "error": f"Unknown MCP tool: {args.call_tool}"}))
+            sys.exit(1)
+        try:
+            call_kwargs = json.loads(args.args_json or "{}")
+            res = tool_obj.fn(**call_kwargs)
+            print(json.dumps({"success": True, "tool": args.call_tool, "result": res}))
+            sys.exit(0)
+        except Exception as exc:
+            print(json.dumps({"success": False, "tool": args.call_tool, "error": str(exc)}))
+            sys.exit(1)
 
     total_tools = len(app._tool_manager._tools)
     print("=" * 60, file=sys.stderr)

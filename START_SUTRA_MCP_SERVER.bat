@@ -2,7 +2,7 @@
 title SutraFlow Sovereign Fabric Vault MCP Server (Port 8000)
 color 0B
 echo ======================================================================
-echo   SutraFlow Sovereign Fabric & Legal Memory Vault
+echo   SutraFlow Sovereign Fabric ^& Legal Memory Vault
 echo   Multi-Harness MCP Server live on SSE Transport (Port 8000)
 echo ======================================================================
 echo.
@@ -14,7 +14,7 @@ echo [*] Supported AI Harnesses:
 echo     - Antigravity IDE
 echo     - Claude Desktop
 echo     - Cursor / VS Code
-echo     - Custom Agents & SDKs
+echo     - Custom Agents ^& SDKs
 echo.
 echo Starting MCP SSE Server...
 python "%~dp0src\mcp_servers\sutra_mcp_unified.py" --transport sse --host 0.0.0.0 --port 8000

@@ -6,7 +6,7 @@ export const DetachedWindowWrapper = () => {
     const { panel } = useParams<{ panel: string }>();
 
     // Validate panel type
-    const validPanels = ['chat', 'canvas', 'email', 'browser', 'ai-drive', 'orchestrator'];
+    const validPanels = ['dashboard', 'sutraflow', 'terminal', 'browser', 'chat', 'canvas', 'email', 'ai-drive', 'orchestrator', 'html'];
     const panelType = validPanels.includes(panel || '') ? panel : 'canvas';
 
     return <DoubleScreenLayout panelType={panelType || 'canvas'} />;

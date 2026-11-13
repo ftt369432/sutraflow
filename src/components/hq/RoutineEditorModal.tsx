@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { X, Play, Clock, Sparkles, FileText, Check, Trash2 } from 'lucide-react';
+import { X, Play, Sparkles, FileText, Check, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Switch } from '../ui/Switch';
 import { AutonomousRoutine, useRoutineStore } from '../../store/routineStore';
+import { nvidiaBuild } from '../../services/ai/NvidiaBuildService';
 
 interface RoutineEditorModalProps {
   routine: AutonomousRoutine | null;
@@ -27,6 +28,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   const [instructionsMarkdown, setInstructionsMarkdown] = useState(routine?.instructionsMarkdown || `# ROUTINE SPECIFICATION\nTrigger: On-Demand\nDirectives:\n1. Execute task with zero placeholders.\n2. Verify against local files.\n3. Output verified receipt.`);
   const [isActive, setIsActive] = useState(routine?.isActive ?? true);
   const [isSaved, setIsSaved] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
 
   React.useEffect(() => {
     if (routine) {
@@ -44,10 +47,37 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       setInstructionsMarkdown(`# ROUTINE SPECIFICATION\nTrigger: On-Demand\nDirectives:\n1. Execute task with zero placeholders.\n2. Verify against local files.\n3. Output verified receipt.`);
       setIsActive(true);
     }
+    setAiPrompt('');
     setIsSaved(false);
   }, [routine, isOpen]);
 
   if (!isOpen) return null;
+
+  const handleAiGenerateOrOptimize = async (customInstruction?: string) => {
+    const directive = (customInstruction ?? aiPrompt).trim() || 'Optimize this routine SOP for maximum autonomous performance, explicit verification steps, and clean output receipt.';
+    setIsAiGenerating(true);
+    try {
+      const systemPrompt = `You are the Sovereign Routine Architect. Output ONLY valid JSON with keys: "title" (string), "schedule" (string), "description" (1-sentence summary), and "instructionsMarkdown" (complete .md SOP starting with # ROUTINE: <FILENAME>.md, Trigger:, and numbered Directives: including verification and receipt format). No markdown code fences around the JSON.`;
+      const userMessage = `User Request: ${directive}\n\nCurrent Title: ${title}\nCurrent Schedule: ${schedule}\nCurrent Markdown SOP:\n${instructionsMarkdown}`;
+      const raw = await nvidiaBuild.generateText(userMessage, { system: systemPrompt, model: 'fast' });
+      const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json|```/gi, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        if (parsed.title) setTitle(parsed.title);
+        if (parsed.schedule) setSchedule(parsed.schedule);
+        if (parsed.description) setDescription(parsed.description);
+        if (parsed.instructionsMarkdown) setInstructionsMarkdown(parsed.instructionsMarkdown);
+      } else if (cleaned) {
+        setInstructionsMarkdown(cleaned);
+      }
+      setAiPrompt('');
+    } catch (err) {
+      console.error('[RoutineEditorModal] AI optimization failed:', err);
+    } finally {
+      setIsAiGenerating(false);
+    }
+  };
 
   const handleSave = () => {
     if (isNew) {
@@ -112,6 +142,48 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
 
         {/* Content */}
         <div className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+          {/* AI Routine Architect Feed */}
+          <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-500/20 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                AI Routine Architect (Auto-Generate or Optimize .md SOP)
+              </span>
+              <button
+                type="button"
+                disabled={isAiGenerating}
+                onClick={() => handleAiGenerateOrOptimize('Optimize this routine SOP for maximum autonomous performance, explicit tool/manifest verification, and 1-click receipt output.')}
+                className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-600/10 hover:bg-blue-600/20 text-blue-700 dark:text-blue-300 border border-blue-500/20 transition cursor-pointer disabled:opacity-50"
+              >
+                ⚡ Max Performance Polish
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !isAiGenerating) {
+                    e.preventDefault();
+                    handleAiGenerateOrOptimize();
+                  }
+                }}
+                placeholder="Describe what you want automated (e.g., 'Check EAMS & inbox every morning at 8am for QME panels')..."
+                className="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-white/10 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+              <Button
+                size="sm"
+                disabled={isAiGenerating}
+                onClick={() => handleAiGenerateOrOptimize()}
+                className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5 shrink-0 h-8 px-3"
+              >
+                {isAiGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                {isAiGenerating ? 'Writing...' : 'AI Write'}
+              </Button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-slate-500 font-semibold mb-1">Routine Title</label>

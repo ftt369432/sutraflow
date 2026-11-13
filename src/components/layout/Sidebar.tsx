@@ -52,6 +52,12 @@ const sidebarSections: SidebarSection[] = [
     title: 'Sovereign Agent Hub',
     items: [
       {
+        title: 'Dashboard',
+        icon: Home,
+        href: '/dashboard',
+        color: 'text-indigo-600 dark:text-indigo-400 font-bold',
+      },
+      {
         title: 'Agent HQ',
         icon: Command,
         href: '/hq',
@@ -68,12 +74,6 @@ const sidebarSections: SidebarSection[] = [
         icon: Waves,
         href: '/workbench',
         color: 'text-indigo-600 dark:text-indigo-400 font-bold',
-      },
-      {
-        title: 'Dashboard',
-        icon: Home,
-        href: '/dashboard',
-        color: 'text-slate-600 dark:text-slate-300 font-medium',
       },
       {
         title: 'Calendar',
@@ -332,11 +332,11 @@ export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps
         <div className="flex items-center justify-between w-full">
           {!collapsed && (
             <div className="flex items-center gap-2.5">
-              <div className="relative flex items-center justify-center w-8 h-8 rounded-lg overflow-hidden shadow-md shadow-blue-500/30 border border-amber-400/50 bg-slate-950 shrink-0">
+              <div className="relative flex items-center justify-center w-9 h-9 shrink-0">
                 <img 
                   src={BRAND_CONFIG.logoUrl || './logos/sutra-logo.svg'} 
                   alt={BRAND_CONFIG.name} 
-                  className="w-full h-full object-cover" 
+                  className="w-full h-full object-contain filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)] hover:scale-105 transition-transform" 
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;
                     if (!target.src.includes('sutra-logo.svg')) {
@@ -359,11 +359,11 @@ export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps
             </div>
           )}
           {collapsed && (
-            <div className="mx-auto relative flex items-center justify-center w-8 h-8 rounded-lg overflow-hidden shadow-md shadow-blue-500/30 border border-amber-400/50 bg-slate-950 shrink-0" title={`${BRAND_CONFIG.name} | Powered by ${BRAND_CONFIG.kernelName}`}>
+            <div className="mx-auto relative flex items-center justify-center w-9 h-9 shrink-0" title={`${BRAND_CONFIG.name} | Powered by ${BRAND_CONFIG.kernelName}`}>
               <img 
                 src={BRAND_CONFIG.logoUrl || './logos/sutra-logo.svg'} 
                 alt={BRAND_CONFIG.name} 
-                className="w-full h-full object-cover" 
+                className="w-full h-full object-contain filter drop-shadow-[0_3px_6px_rgba(0,0,0,0.4)] hover:scale-105 transition-transform" 
                 onError={(e) => {
                   const target = e.target as HTMLImageElement;
                   if (!target.src.includes('sutra-logo.svg')) {

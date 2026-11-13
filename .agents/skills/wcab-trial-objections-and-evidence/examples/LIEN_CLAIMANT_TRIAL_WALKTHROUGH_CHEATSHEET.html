@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple WCAB Lien Trial Walkthrough & Cheat Sheet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        :root {
+            --bg-page: #0b1120;
+            --bg-card: #1e293b;
+            --bg-sub: #111827;
+            --border-card: #334155;
+            --gold: #f59e0b;
+            --gold-light: #fef08a;
+            --emerald: #10b981;
+            --emerald-bg: rgba(16, 185, 129, 0.12);
+            --crimson: #ef4444;
+            --crimson-bg: rgba(239, 68, 68, 0.12);
+            --blue: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        /* Top Action Bar */
+        .action-bar {
+            background: #1e293b;
+            border: 1px solid var(--border-card);
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #0f172a;
+            color: var(--gold-light);
+            border: 1px solid var(--gold);
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--gold);
+            color: #0b1120;
+        }
+
+        .btn-primary {
+            background: var(--gold);
+            color: #0b1120;
+            border: none;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: #d97706;
+            color: #fff;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-card);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.7rem;
+            color: var(--gold-light);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .subtitle {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        /* Golden Rule Banner */
+        .golden-rule {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(30, 41, 59, 0.8) 100%);
+            border: 1px solid var(--gold);
+            border-radius: 10px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+
+        .golden-rule .icon {
+            font-size: 1.8rem;
+            color: var(--gold);
+        }
+
+        .golden-rule h3 {
+            color: var(--gold-light);
+            font-size: 1.05rem;
+            margin-bottom: 4px;
+        }
+
+        .golden-rule p {
+            font-size: 0.88rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        /* Step Sections */
+        .step-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-card);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-card);
+        }
+
+        .step-badge {
+            background: var(--gold);
+            color: #0b1120;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .step-title {
+            font-size: 1.15rem;
+            color: #fff;
+            font-weight: 700;
+        }
+
+        /* Checklists and Scripts */
+        .checklist {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            color: #cbd5e1;
+        }
+
+        .checklist li strong {
+            color: #fff;
+        }
+
+        .script-box {
+            background: #090d16;
+            border-left: 4px solid var(--blue);
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 12px;
+        }
+
+        .script-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--blue);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .script-text {
+            font-size: 0.92rem;
+            font-style: italic;
+            color: #ffffff;
+            line-height: 1.6;
+        }
+
+        /* Defense Traps Grid */
+        .trap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .trap-item {
+            background: #0f172a;
+            border: 1px solid var(--border-card);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .trap-item.danger {
+            border-top: 3px solid var(--crimson);
+        }
+
+        .trap-item.success {
+            border-top: 3px solid var(--emerald);
+        }
+
+        .trap-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trap-desc {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        /* PRINT STYLING */
+        @media print {
+            body {
+                background: #fff !important;
+                color: #000 !important;
+                padding: 0 !important;
+                font-size: 9.5pt;
+            }
+
+            .action-bar {
+                display: none !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+
+            .header {
+                background: #fff !important;
+                border: 2px solid #000 !important;
+                padding: 10pt !important;
+                margin-bottom: 12pt !important;
+            }
+
+            .header h1 {
+                color: #000 !important;
+                font-size: 13pt !important;
+            }
+
+            .golden-rule {
+                background: #f8f8f8 !important;
+                border: 1pt solid #000 !important;
+                color: #000 !important;
+                padding: 8pt !important;
+                margin-bottom: 12pt !important;
+            }
+
+            .golden-rule h3 {
+                color: #000 !important;
+            }
+
+            .golden-rule p {
+                color: #222 !important;
+            }
+
+            .step-card {
+                background: #fff !important;
+                border: 1pt solid #666 !important;
+                page-break-inside: avoid !important;
+                padding: 10pt !important;
+                margin-bottom: 10pt !important;
+            }
+
+            .step-title {
+                color: #000 !important;
+                font-size: 11pt !important;
+            }
+
+            .step-badge {
+                background: #000 !important;
+                color: #fff !important;
+            }
+
+            .checklist li {
+                color: #222 !important;
+            }
+
+            .checklist li strong {
+                color: #000 !important;
+            }
+
+            .script-box {
+                background: #f4f4f4 !important;
+                border-left: 3pt solid #000 !important;
+                color: #000 !important;
+                padding: 8pt !important;
+            }
+
+            .script-label {
+                color: #000 !important;
+            }
+
+            .script-text {
+                color: #000 !important;
+                font-weight: 600 !important;
+            }
+
+            .trap-item {
+                background: #fff !important;
+                border: 1pt solid #888 !important;
+            }
+
+            .trap-title {
+                color: #000 !important;
+            }
+
+            .trap-desc {
+                color: #333 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Top Action Bar -->
+    <div class="action-bar">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span class="material-symbols-outlined" style="color: var(--gold);">verified</span>
+            <strong style="color: var(--gold-light); font-size: 0.95rem;">WCAB LIEN TRIAL: PLAIN-ENGLISH CHEAT SHEET</strong>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="window.print()">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">print</span> Print Cheat Sheet (PDF)
+            </button>
+            <a href="http://localhost:8899/index.html" target="_blank" class="btn">
+                <span class="material-symbols-outlined" style="font-size: 1rem;">menu_book</span> Med Legal Suite
+            </a>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>
+            <span class="material-symbols-outlined" style="font-size: 1.8rem; color: var(--gold);">gavel</span>
+            The Simple WCAB Lien Trial Walkthrough
+        </h1>
+        <div class="subtitle">
+            A Step-by-Step Practical Field Guide for Lien Claimants & Hearing Representatives (Zero Confusion Standard)
+        </div>
+    </div>
+
+    <!-- The Golden Rule -->
+    <div class="golden-rule">
+        <span class="material-symbols-outlined icon">lightbulb</span>
+        <div>
+            <h3>THE 30-SECOND GOLDEN RULE</h3>
+            <p>
+                <strong>As a Lien Claimant, you carry the burden of proof (Labor Code § 3202.5).</strong> You win by showing 3 simple things:
+                <strong>(1)</strong> An industrial injury occurred; 
+                <strong>(2)</strong> Your treatment was medically necessary (or your Med-Legal report helped resolve a dispute); and 
+                <strong>(3)</strong> You sent your itemized bill with proof of service, and defense failed to pay or timely object under the fee schedule.
+            </p>
+        </div>
+    </div>
+
+    <!-- Step 1: Pre-Trial Preparation -->
+    <div class="step-card">
+        <div class="step-header">
+            <span class="step-badge">STEP 1</span>
+            <div class="step-title">The "Must-Have" Folder (What to Bring to Court)</div>
+        </div>
+        <ul class="checklist">
+            <li><span class="material-symbols-outlined" style="color: var(--gold); font-size: 1.1rem;">check_circle</span> <strong>1. Your Itemized Bill (CMS 1500 / UB-04):</strong> Showing dates of service, CPT codes, and OMFS charges.</li>
+            <li><span class="material-symbols-outlined" style="color: var(--gold); font-size: 1.1rem;">check_circle</span> <strong>2. Proof of Service of the Bill:</strong> Certified mail return receipt, fax confirmation, or electronic EDI receipt showing defendant received it.</li>
+            <li><span class="material-symbols-outlined" style="color: var(--gold); font-size: 1.1rem;">check_circle</span> <strong>3. The Medical Reports (PR-2, Initial, Op-Report, or QME):</strong> Proving the treatment was for the industrial body parts and medically necessary under Labor Code § 4600.</li>
+            <li><span class="material-symbols-outlined" style="color: var(--gold); font-size: 1.1rem;">check_circle</span> <strong>4. Proof of $150 Filing Fee (LC § 4903.05):</strong> Your EAMS confirmation showing the fee was paid (or declaration of exemption).</li>
+            <li><span class="material-symbols-outlined" style="color: var(--gold); font-size: 1.1rem;">check_circle</span> <strong>5. Signed Section 4903.8 Declaration:</strong> Stating the lien is filed on behalf of the provider and no illegal referral fees were paid.</li>
+        </ul>
+    </div>
+
+    <!-- Step 2: The First 15 Minutes -->
+    <div class="step-card">
+        <div class="step-header">
+            <span class="step-badge">STEP 2</span>
+            <div class="step-title">The First 15 Minutes: Minutes of Hearing (MOH) & Stipulations</div>
+        </div>
+        <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 12px;">
+            When the Judge calls the case, you will stand at counsel table and go through <strong>Stipulations</strong> and <strong>Issues</strong>.
+        </p>
+        <ul class="checklist">
+            <li>
+                <span class="material-symbols-outlined" style="color: var(--emerald); font-size: 1.1rem;">arrow_forward</span>
+                <strong>Lock in the Stipulations:</strong> Ask defense attorney: <em>"Do you stipulate that Applicant sustained an injury AOE/COE?"</em> If they say YES, half your battle is already won!
+            </li>
+            <li>
+                <span class="material-symbols-outlined" style="color: var(--emerald); font-size: 1.1rem;">arrow_forward</span>
+                <strong>Frame the Exact Issues:</strong> Tell the Judge the only issues are:
+                <br>• Reasonableness of treatment under Labor Code § 4600.
+                <br>• Official Medical Fee Schedule (OMFS) amount due.
+                <br>• Penalties and Interest under Labor Code § 4603.2 (or § 4622 for Med-Legal).
+            </li>
+            <li>
+                <span class="material-symbols-outlined" style="color: var(--crimson); font-size: 1.1rem;">warning</span>
+                <strong>Beware the C&R Trap:</strong> If the underlying case settled by C&R with <em>"Injury AOE/COE in Dispute"</em>, you must submit medical records (QME, PTP) proving the injury was work-related.
+            </li>
+        </ul>
+    </div>
+
+    <!-- Step 3: Handling Defense Excuses -->
+    <div class="step-card">
+        <div class="step-header">
+            <span class="step-badge">STEP 3</span>
+            <div class="step-title">How to Knock Down the 4 Common Defense Excuses</div>
+        </div>
+        <div class="trap-grid">
+            <div class="trap-item danger">
+                <div class="trap-title"><span class="material-symbols-outlined" style="color: var(--crimson); font-size: 1rem;">cancel</span> "We Denied Treatment in UR!"</div>
+                <div class="trap-desc">
+                    <strong>Your Rebuttal:</strong> Check the date of your RFA vs. the UR denial date. If UR took more than 5 business days, it is <strong>untimely and void</strong> under <em>Dubon II</em> and LC § 4610. The Judge has full jurisdiction to award the lien!
+                </div>
+            </div>
+
+            <div class="trap-item danger">
+                <div class="trap-title"><span class="material-symbols-outlined" style="color: var(--crimson); font-size: 1rem;">cancel</span> "Provider is Not in Our MPN!"</div>
+                <div class="trap-desc">
+                    <strong>Your Rebuttal:</strong> Demand proof of statutory MPN notice. If defense failed to give applicant proper written notice of MPN transfer and rights under <em>Knight v. UPS</em> (8 CCR § 9767.12), the MPN defense is waived!
+                </div>
+            </div>
+
+            <div class="trap-item danger">
+                <div class="trap-title"><span class="material-symbols-outlined" style="color: var(--crimson); font-size: 1rem;">cancel</span> "The Bill Was Downcoded / Overcharged"</div>
+                <div class="trap-desc">
+                    <strong>Your Rebuttal:</strong> Did defense issue an Explanation of Review (EOR) within 45 days? If defense paid $0 and sent NO timely EOR under LC § 4603.2, they waived their billing objections!
+                </div>
+            </div>
+
+            <div class="trap-item danger">
+                <div class="trap-title"><span class="material-symbols-outlined" style="color: var(--crimson); font-size: 1rem;">cancel</span> "Med-Legal Was Not Contested"</div>
+                <div class="trap-desc">
+                    <strong>Your Rebuttal:</strong> Under LC § 4620, if there was a dispute over AOE/COE, permanent disability, or medical treatment at the time of the exam, the Med-Legal expense is fully compensable!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Spoken Scripts for the Judge -->
+    <div class="step-card">
+        <div class="step-header">
+            <span class="step-badge">STEP 4</span>
+            <div class="step-title">3 Spoken Scripts to Say to the Judge (Read Verbatim)</div>
+        </div>
+
+        <div class="script-box">
+            <div class="script-label">Script 1: When Submitting Your Case on the Record</div>
+            <div class="script-text">
+                "Your Honor, Lien Claimant submits on its listed exhibits: the itemized billing with proof of timely service, and the medical reports establishing medical necessity under Labor Code § 4600. Defendant failed to issue a timely Explanation of Review within 45 days under Labor Code § 4603.2, waiving its fee schedule objections. We request an award of the OMFS amount plus 10% penalty and 7% interest."
+            </div>
+        </div>
+
+        <div class="script-box" style="margin-top: 10px; border-left-color: var(--crimson);">
+            <div class="script-label" style="color: #fca5a5;">Script 2: When Defense Tries to Bring In a Late Exhibit</div>
+            <div class="script-text">
+                "Objection, Your Honor. This defense exhibit was not listed on the Pre-Trial Conference Statement by author and date. Discovery closed at the MSC under Labor Code § 5502(d)(3) and Tuckerman. This late document is strictly inadmissible."
+            </div>
+        </div>
+
+        <div class="script-box" style="margin-top: 10px; border-left-color: var(--emerald);">
+            <div class="script-label" style="color: #86efac;">Script 3: Defeating Untimely Utilization Review (UR)</div>
+            <div class="script-text">
+                "Your Honor, the UR denial was issued 9 days after our Request for Authorization. Under Labor Code § 4610 and the en banc decision in Dubon II, an untimely UR decision is legally invalid. The Court has full jurisdiction to determine medical necessity based on the treating doctor's reports."
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 5: Post-Trial & Closing Summary -->
+    <div class="step-card">
+        <div class="step-header">
+            <span class="step-badge">STEP 5</span>
+            <div class="step-title">The 30-Second Closing Formula</div>
+        </div>
+        <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 10px;">
+            When the Judge asks: <em>"Any closing remarks before I take this under submission?"</em>, deliver this 3-point summary in under 30 seconds:
+        </p>
+        <div style="background: #0f172a; padding: 14px; border-radius: 8px; border: 1px solid var(--border-card); font-size: 0.9rem; line-height: 1.6;">
+            <strong>1. Injury:</strong> Industrial injury is established (by stipulation, F&A, or primary treating reports).<br>
+            <strong>2. Necessity & Service:</strong> Treatment was reasonable under § 4600, and itemized billing was served on defense on [Insert Date of Proof of Service].<br>
+            <strong>3. The Prayer:</strong> Defendant failed to meet its statutory burden to prove a timely EOR or valid UR. We ask for an Order that defendant pay the OMFS balance of $______, plus statutory penalty and interest under Labor Code § 4603.2.
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

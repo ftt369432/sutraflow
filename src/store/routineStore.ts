@@ -88,6 +88,49 @@ Directives:
   }
 ];
 
+import { sovereignFs } from '../services/fs/sovereignFsBridge';
+
+let workflowDirPromise: Promise<string> | null = null;
+
+/** Resolved by the dev server relative to the running project, so no drive letter is hardcoded. */
+function getWorkflowDir(): Promise<string> {
+  if (!workflowDirPromise) {
+    workflowDirPromise = fetch('/api/routines/dir')
+      .then((r) => r.json())
+      .then((j) => {
+        if (!j?.success || !j.dir) throw new Error('workflow dir unavailable');
+        return j.dir as string;
+      })
+      .catch((err) => {
+        workflowDirPromise = null;
+        throw err;
+      });
+  }
+  return workflowDirPromise;
+}
+
+async function persistRoutineMarkdownToDisk(fileName: string, content: string) {
+  try {
+    const dir = await getWorkflowDir();
+    const safeName = fileName.endsWith('.md') ? fileName : `${fileName}.md`;
+    await sovereignFs.writeFile({ path: `${dir}\\${safeName}`, content });
+  } catch (err) {
+    console.warn('[routineStore] Could not write routine .md to disk:', err);
+  }
+}
+
+async function deleteRoutineMarkdownFromDisk(fileName: string) {
+  try {
+    await fetch('/api/routines/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName }),
+    });
+  } catch (err) {
+    console.warn('[routineStore] Could not delete routine .md from disk:', err);
+  }
+}
+
 interface RoutineState {
   routines: AutonomousRoutine[];
   activeRoutineId: string | null;
@@ -97,11 +140,12 @@ interface RoutineState {
   deleteRoutine: (id: string) => void;
   setActiveRoutineId: (id: string | null) => void;
   resetDefaults: () => void;
+  syncFromDisk: () => Promise<void>;
 }
 
 export const useRoutineStore = create<RoutineState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       routines: DEFAULT_ROUTINES,
       activeRoutineId: null,
 
@@ -112,29 +156,117 @@ export const useRoutineStore = create<RoutineState>()(
           ),
         })),
 
-      addRoutine: (routine) =>
+      addRoutine: (routine) => {
+        if (routine.fileName && routine.instructionsMarkdown) {
+          void persistRoutineMarkdownToDisk(routine.fileName, routine.instructionsMarkdown);
+        }
         set((state) => ({
           routines: [
             ...state.routines,
             { ...routine, id: `routine_${Date.now()}` },
           ],
-        })),
+        }));
+      },
 
-      updateRoutine: (id, updates) =>
+      updateRoutine: (id, updates) => {
+        const existing = get().routines.find((r) => r.id === id);
+        const merged = existing ? { ...existing, ...updates } : null;
+        if (merged?.fileName && merged?.instructionsMarkdown) {
+          void persistRoutineMarkdownToDisk(merged.fileName, merged.instructionsMarkdown);
+        }
         set((state) => ({
           routines: state.routines.map((r) =>
             r.id === id ? { ...r, ...updates } : r
           ),
-        })),
+        }));
+      },
 
-      deleteRoutine: (id) =>
+      deleteRoutine: (id) => {
+        const existing = get().routines.find((r) => r.id === id);
+        if (existing?.fileName) void deleteRoutineMarkdownFromDisk(existing.fileName);
         set((state) => ({
           routines: state.routines.filter((r) => r.id !== id),
-        })),
+        }));
+      },
 
       setActiveRoutineId: (id) => set({ activeRoutineId: id }),
 
       resetDefaults: () => set({ routines: DEFAULT_ROUTINES }),
+
+      syncFromDisk: async () => {
+        try {
+          const dir = await getWorkflowDir();
+          const listRes = await sovereignFs.listFiles({ path: dir });
+          const entries = Array.isArray(listRes?.files) ? listRes.files : [];
+          const current = get().routines;
+          const diskMap = new Map(entries.map((e) => [e.name.toLowerCase(), e]));
+
+          // 1. Ensure every existing routine has its .md file on disk, or pull newer disk edits
+          let updatedExisting = false;
+          const syncedCurrent = await Promise.all(
+            current.map(async (r) => {
+              const entry = diskMap.get(r.fileName.toLowerCase());
+              if (!entry) {
+                if (r.instructionsMarkdown) {
+                  await persistRoutineMarkdownToDisk(r.fileName, r.instructionsMarkdown);
+                }
+                return r;
+              }
+              const readRes = await sovereignFs.readFile({ path: entry.path });
+              const diskContent = readRes?.content;
+              if (diskContent && diskContent !== r.instructionsMarkdown) {
+                updatedExisting = true;
+                const triggerMatch = diskContent.match(/^Trigger:\s*(.+)$/im);
+                return {
+                  ...r,
+                  schedule: triggerMatch ? triggerMatch[1].trim() : r.schedule,
+                  instructionsMarkdown: diskContent,
+                };
+              }
+              return r;
+            })
+          );
+
+          // 2. Discover new routine .md files (files containing # ROUTINE: or Trigger:)
+          const existingFiles = new Set(current.map((r) => r.fileName.toLowerCase()));
+          const discovered: AutonomousRoutine[] = [];
+
+          for (const entry of entries) {
+            if (entry.isDirectory || !entry.name.toLowerCase().endsWith('.md')) continue;
+            if (existingFiles.has(entry.name.toLowerCase())) continue;
+
+            const readRes = await sovereignFs.readFile({ path: entry.path });
+            const content = readRes?.content;
+            if (!content) continue;
+            if (!/^#\s*ROUTINE:/im.test(content) && !/^Trigger:/im.test(content)) continue;
+
+            const titleMatch = content.match(/^#\s*(?:ROUTINE:\s*)?(.+)$/m);
+            const triggerMatch = content.match(/^Trigger:\s*(.+)$/im);
+            const cleanTitle = titleMatch
+              ? titleMatch[1].replace(/\.md$/i, '').replace(/_/g, ' ').trim()
+              : entry.name.replace(/\.md$/i, '').replace(/[-_]/g, ' ');
+
+            discovered.push({
+              id: `routine_disk_${entry.name.toLowerCase()}`,
+              title: cleanTitle,
+              fileName: entry.name,
+              category: 'custom',
+              schedule: triggerMatch ? triggerMatch[1].trim() : 'On-Demand / Heartbeat',
+              isActive: false,
+              description: `Synced from .agents/workflows/${entry.name}`,
+              instructionsMarkdown: content,
+            });
+          }
+
+          if (updatedExisting || discovered.length > 0) {
+            set({
+              routines: [...syncedCurrent, ...discovered],
+            });
+          }
+        } catch {
+          // Ignore if workflow folder not yet created
+        }
+      },
     }),
     {
       name: 'sutraflow_autonomous_routines',

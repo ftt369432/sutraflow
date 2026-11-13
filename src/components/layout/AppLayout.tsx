@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CleanAssistantSidebar } from '../conscious/CleanAssistantSidebar';
 import { RightToolbar } from './RightToolbar';
+import { SutraSidePanel } from './SutraSidePanel';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { SettingsModal } from '../settings/SettingsModal';
@@ -89,12 +90,15 @@ export function AppLayout({ children }: AppLayoutProps) {
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
         />
-        <main className={cn(
-          "flex-1 w-full h-full app-main-viewport overflow-hidden",
-          (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive')) ? "p-0 flex flex-col min-h-0 h-full" : "p-4 md:p-6 overflow-auto"
-        )}>
-          {children}
-        </main>
+        <div className="flex-1 w-full h-full flex overflow-hidden min-h-0">
+          <main className={cn(
+            "flex-1 w-full h-full app-main-viewport overflow-hidden",
+            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive')) ? "p-0 flex flex-col min-h-0 h-full" : "p-4 md:p-6 overflow-auto"
+          )}>
+            {children}
+          </main>
+          <SutraSidePanel />
+        </div>
       </div>
 
       {/* Global Right Toolbar - Quick Tools and AI Assistant integration */}

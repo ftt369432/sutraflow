@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { HardDrive, X, Upload, FolderPlus } from 'lucide-react';
+import { HardDrive, X, Upload, FolderPlus, RefreshCw } from 'lucide-react';
 import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
 import { useAttachedDriveStore } from '../../store/attachedDriveStore';
 import { toast } from 'sonner';
@@ -27,7 +27,7 @@ export const WorkbenchDriveDrawer: React.FC<WorkbenchDriveDrawerProps> = ({
   const handleSelect = onSelectDriveFile || onSelectFile;
   const folderInputRef = useRef<HTMLInputElement>(null);
 
-  const { attachDriveFromFolderPath, attachDriveFromHandle, attachDriveFromFiles } = useAttachedDriveStore();
+  const { attachDriveFromFolderPath, attachDriveFromHandle, attachDriveFromFiles, autoMountSovereignDrives } = useAttachedDriveStore();
 
   const handleAttachFolder = async () => {
     const electronBridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
@@ -92,6 +92,16 @@ export const WorkbenchDriveDrawer: React.FC<WorkbenchDriveDrawerProps> = ({
           </span>
         </div>
         <div className="flex items-center gap-1">
+          <button
+            onClick={async () => {
+              await autoMountSovereignDrives();
+              toast.success('Rescanned attached drives');
+            }}
+            className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer"
+            title="Scan & Refresh Attached Drives (Lexar, USB, Google Drive)"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
           <button
             onClick={handleAttachFolder}
             className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-600 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"

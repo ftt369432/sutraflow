@@ -3,7 +3,7 @@ import {
   Zap, Bot, BookOpen, Settings, HardDrive,
   ChevronDown, ChevronRight, ChevronLeft, Folder, Sparkles,
   X, Plus, Activity, Search, Clock, Play, FileCode, CheckCircle2,
-  PanelLeftClose, PanelLeftOpen
+  PanelLeftClose, PanelLeftOpen, Trash2, RefreshCw, Pencil
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/Badge';
@@ -67,17 +67,21 @@ export function HQSidebar({
   onOpenHireModal,
   onExecuteRoutineNow
 }: HQSidebarProps) {
-  const { routines, toggleRoutine } = useRoutineStore();
+  const { routines, toggleRoutine, deleteRoutine, syncFromDisk } = useRoutineStore();
   const { user } = useAuth();
   const drives = useAttachedDriveStore((s) => s.drives);
   const attachedDrivesCount = drives.filter(d => d.type !== 'generated').length;
 
-  // Auto-collapse setting persisted in localStorage
+  useEffect(() => {
+    void syncFromDisk();
+  }, [sidebarTab, syncFromDisk]);
+
+  // Auto-collapse setting persisted in localStorage (defaults to true so hover-expand works out of the box)
   const [autoCollapse, setAutoCollapse] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('genieflow_hq_autocollapse') === 'true';
+      return localStorage.getItem('genieflow_hq_autocollapse_v2') !== 'false';
     } catch {
-      return false;
+      return true;
     }
   });
 
@@ -85,7 +89,7 @@ export function HQSidebar({
     setAutoCollapse((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('genieflow_hq_autocollapse', String(next));
+        localStorage.setItem('genieflow_hq_autocollapse_v2', String(next));
       } catch {}
       return next;
     });
@@ -93,44 +97,32 @@ export function HQSidebar({
 
   const sidebarRef = useRef<HTMLDivElement>(null);
   const hoverTimeoutRef = useRef<any>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedRoutineForEdit, setSelectedRoutineForEdit] = useState<AutonomousRoutine | null>(null);
+  const [isRoutineModalOpen, setIsRoutineModalOpen] = useState(false);
 
-  // Auto-collapse on mouse enter / mouse leave when active
-  useEffect(() => {
-    if (!autoCollapse) return;
-    const el = sidebarRef.current;
-    if (!el) return;
-
-    const handleMouseEnter = () => {
-      if (hoverTimeoutRef.current) {
-        clearTimeout(hoverTimeoutRef.current);
-        hoverTimeoutRef.current = null;
-      }
-      if (isSidebarMinimized) {
-        setIsSidebarMinimized(false);
-      }
-    };
-
-    const handleMouseLeave = () => {
-      if (hoverTimeoutRef.current) {
-        clearTimeout(hoverTimeoutRef.current);
-      }
-      hoverTimeoutRef.current = setTimeout(() => {
-        if (!isSidebarMinimized) {
-          setIsSidebarMinimized(true);
-        }
-        hoverTimeoutRef.current = null;
-      }, 500);
-    };
-
-    el.addEventListener('mouseenter', handleMouseEnter);
-    el.addEventListener('mouseleave', handleMouseLeave);
-
-    return () => {
-      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
-      el.removeEventListener('mouseenter', handleMouseEnter);
-      el.removeEventListener('mouseleave', handleMouseLeave);
-    };
+  const handleSidebarMouseEnter = React.useCallback(() => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    if (autoCollapse && isSidebarMinimized) {
+      setIsSidebarMinimized(false);
+    }
   }, [autoCollapse, isSidebarMinimized, setIsSidebarMinimized]);
+
+  const handleSidebarMouseLeave = React.useCallback(() => {
+    if (!autoCollapse || isRoutineModalOpen) return;
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+    }
+    hoverTimeoutRef.current = setTimeout(() => {
+      if (!isRoutineModalOpen) {
+        setIsSidebarMinimized(true);
+      }
+      hoverTimeoutRef.current = null;
+    }, 450);
+  }, [autoCollapse, isRoutineModalOpen, setIsSidebarMinimized]);
 
   // Read business profile or fallback to personal account profile
   const meta = user?.user_metadata || {};
@@ -141,10 +133,6 @@ export function HQSidebar({
     ? (personalName !== companyName ? `${personalName} • Business Profile` : 'Business Profile')
     : (user?.email || 'Personal Profile');
   const userInitials = displayName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SP';
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRoutineForEdit, setSelectedRoutineForEdit] = useState<AutonomousRoutine | null>(null);
-  const [isRoutineModalOpen, setIsRoutineModalOpen] = useState(false);
 
   const [sidebarWidth, setSidebarWidth] = React.useState<number>(() => {
     try {
@@ -195,6 +183,8 @@ export function HQSidebar({
   return (
     <div 
       ref={sidebarRef}
+      onMouseEnter={handleSidebarMouseEnter}
+      onMouseLeave={handleSidebarMouseLeave}
       style={{ width: isSidebarMinimized ? '56px' : `${sidebarWidth}px` }}
       className={cn(
         "h-full border-r border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-[#07070b] flex flex-col shrink-0 relative transition-all duration-300 z-30 select-none shadow-xs"
@@ -364,7 +354,7 @@ export function HQSidebar({
                             {assistant.name}
                           </h4>
                           <span className="text-[10px] text-slate-400 font-mono">
-                            {assistant.tier || 'Assistant'}
+                            {(assistant as any).tier || 'Assistant'}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
@@ -381,22 +371,52 @@ export function HQSidebar({
             {sidebarTab === 'routines' && (
               <div className="space-y-2">
                 <div className="px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                  <span>Autonomous Directives</span>
-                  <span className="font-mono text-emerald-500">Live Heartbeat</span>
+                  <span>Active Schedules (.md)</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => void syncFromDisk()}
+                      className="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+                      title="Sync .md routines from .agents/workflows/"
+                    >
+                      <RefreshCw className="h-3 w-3" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSelectedRoutineForEdit(null);
+                        setIsRoutineModalOpen(true);
+                      }}
+                      className="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold flex items-center gap-1 transition cursor-pointer shadow-2xs"
+                      title="Create New .md Routine"
+                    >
+                      <Plus className="h-2.5 w-2.5" />
+                      <span>New Routine</span>
+                    </button>
+                  </div>
                 </div>
                 {filteredRoutines.map((routine) => (
                   <div
                     key={routine.id}
-                    className="p-2.5 rounded-xl border border-slate-200/80 dark:border-white/5 bg-white dark:bg-white/[0.02] shadow-2xs space-y-1.5"
+                    onClick={() => {
+                      window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
+                        detail: {
+                          id: routine.fileName || `${routine.id}.md`,
+                          title: routine.fileName || `${routine.title}.md`,
+                          content: routine.instructionsMarkdown,
+                          type: 'markdown'
+                        }
+                      }));
+                    }}
+                    className="group p-2.5 rounded-xl border border-slate-200/80 dark:border-white/5 hover:border-blue-500/50 dark:hover:border-blue-400/40 bg-white dark:bg-white/[0.02] hover:bg-blue-50/20 dark:hover:bg-blue-950/10 shadow-2xs hover:shadow-md transition-all cursor-pointer space-y-1.5"
+                    title="Click to inspect .md in Viewport"
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <FileCode className="h-3.5 w-3.5 text-blue-500 shrink-0" />
-                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                        <FileCode className="h-3.5 w-3.5 text-blue-500 shrink-0 group-hover:scale-110 transition-transform" />
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 truncate">
                           {routine.title}
                         </span>
                       </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <Switch
                           checked={routine.isActive}
                           onCheckedChange={() => toggleRoutine(routine.id)}
@@ -406,16 +426,16 @@ export function HQSidebar({
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {routine.description}
                     </p>
-                    <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-white/5 text-[10px]">
-                      <span className="text-slate-400 font-mono flex items-center gap-1">
-                        <Clock className="h-2.5 w-2.5" />
-                        {routine.schedule}
+                    <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-white/5 text-[10px]" onClick={(e) => e.stopPropagation()}>
+                      <span className="text-slate-400 font-mono flex items-center gap-1 truncate max-w-[115px]" title={routine.schedule}>
+                        <Clock className="h-2.5 w-2.5 shrink-0" />
+                        <span className="truncate">{routine.schedule}</span>
                       </span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => onExecuteRoutineNow?.(routine)}
-                          className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 font-bold flex items-center gap-1 cursor-pointer"
-                          title="Trigger routine now"
+                          className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 font-bold flex items-center gap-1 cursor-pointer transition"
+                          title="Execute Routine Now"
                         >
                           <Play className="h-2.5 w-2.5" />
                           <span>Run</span>
@@ -425,9 +445,18 @@ export function HQSidebar({
                             setSelectedRoutineForEdit(routine);
                             setIsRoutineModalOpen(true);
                           }}
-                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-slate-200 font-medium cursor-pointer"
+                          className="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-blue-600 hover:text-white font-semibold flex items-center gap-1 cursor-pointer transition"
+                          title="Edit Routine (.md)"
                         >
-                          Edit .md
+                          <Pencil className="h-2.5 w-2.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          onClick={() => deleteRoutine(routine.id)}
+                          className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer transition"
+                          title="Delete Routine (.md)"
+                        >
+                          <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
                     </div>
@@ -564,6 +593,7 @@ export function HQSidebar({
             </button>
             <div className="w-6 h-px bg-slate-200 dark:bg-white/10" />
             <button
+              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('knowledge'); setIsSidebarMinimized(false); } }}
               onClick={() => { setSidebarTab('knowledge'); setIsSidebarMinimized(false); }}
               className={cn(
                 "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center relative cursor-pointer",
@@ -577,6 +607,7 @@ export function HQSidebar({
               )}
             </button>
             <button
+              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('assistants'); setIsSidebarMinimized(false); } }}
               onClick={() => { setSidebarTab('assistants'); setIsSidebarMinimized(false); }}
               className={cn(
                 "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
@@ -587,6 +618,7 @@ export function HQSidebar({
               <Bot className="h-4 w-4" />
             </button>
             <button
+              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('routines'); setIsSidebarMinimized(false); } }}
               onClick={() => { setSidebarTab('routines'); setIsSidebarMinimized(false); }}
               className={cn(
                 "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
@@ -597,6 +629,7 @@ export function HQSidebar({
               <Clock className="h-4 w-4" />
             </button>
             <button
+              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('workspaces'); setIsSidebarMinimized(false); } }}
               onClick={() => { setSidebarTab('workspaces'); setIsSidebarMinimized(false); }}
               className={cn(
                 "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
@@ -607,6 +640,7 @@ export function HQSidebar({
               <Folder className="h-4 w-4" />
             </button>
             <button
+              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('settings'); setIsSidebarMinimized(false); } }}
               onClick={() => { setSidebarTab('settings'); setIsSidebarMinimized(false); }}
               className={cn(
                 "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
@@ -643,6 +677,7 @@ export function HQSidebar({
           isOpen={isRoutineModalOpen}
           routine={selectedRoutineForEdit}
           onClose={() => setIsRoutineModalOpen(false)}
+          onRunNow={onExecuteRoutineNow}
         />
       )}
     </div>

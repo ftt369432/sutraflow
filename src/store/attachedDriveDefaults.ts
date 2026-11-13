@@ -419,7 +419,7 @@ export const getPreconfiguredDriveItems = (type: 'travel' | 'gdrive', driveId: s
 };
 
 // Build hierarchical tree from local filesystem (Electron native bridge or Vite HTTP API, lazy or eager depth)
-export async function buildTreeFromElectronFs(rootPath: string, driveId: string, depth = 0, maxDepth = 1): Promise<AttachedFileNode[]> {
+export async function buildTreeFromElectronFs(rootPath: string, driveId: string, depth = 0, maxDepth = 0): Promise<AttachedFileNode[]> {
   // Ensure Windows drive root has trailing slash (e.g. G: -> G:\)
   const normalizedPath = /^[a-zA-Z]:$/.test(rootPath) ? `${rootPath}\\` : rootPath;
 

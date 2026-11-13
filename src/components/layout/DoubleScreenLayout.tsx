@@ -21,6 +21,7 @@ import SovereignDocViewer from '../canvas/SovereignDocViewer';
 import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
 import EmailPage from '../../pages/EmailPage';
 import { UnifiedTaskOrchestrator } from '../ai/UnifiedTaskOrchestrator';
+import { SutraTerminal } from '../terminal/SutraTerminal';
 
 interface DoubleScreenLayoutProps {
     panelType: string;
@@ -92,6 +93,14 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
     // Immersive title helper
     const getPanelTitle = () => {
         switch (panelType) {
+            case 'dashboard':
+                return 'SutraFlow Master Operations Dashboard';
+            case 'sutraflow':
+                return 'SutraFlow Sovereign Workspace';
+            case 'terminal':
+                return 'SutraFlow Sovereign Terminal';
+            case 'html':
+                return 'SutraFlow HTML Deliverable Viewer';
             case 'canvas':
                 return panelState.canvasViewMode === 'viewer' ? 'Sovereign Document Viewer' : 'AI Canvas Workspace';
             case 'ai-drive':
@@ -154,6 +163,49 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
 
             {/* 📺 IMMERSIVE LIVE PANEL CONTENT AREA */}
             <div className="flex-1 overflow-hidden relative bg-[#060609] flex flex-col">
+                {/* 🧭 DASHBOARD PANEL */}
+                {panelType === 'dashboard' && (
+                    <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
+                        <iframe
+                            src="http://localhost:7777/.dashboards/master_dashboard.html"
+                            title="SutraFlow Master Dashboard"
+                            className="w-full h-full border-0 bg-transparent"
+                            sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+                        />
+                    </div>
+                )}
+
+                {/* 🖥️ SUTRAFLOW WORKSPACE PANEL */}
+                {panelType === 'sutraflow' && (
+                    <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
+                        <iframe
+                            src="http://localhost:3001/workbench"
+                            title="SutraFlow Auxiliary Workspace"
+                            className="w-full h-full border-0 bg-transparent"
+                            sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+                        />
+                    </div>
+                )}
+
+                {/* 💻 TERMINAL PANEL */}
+                {panelType === 'terminal' && (
+                    <div className="flex-1 w-full h-full flex flex-col overflow-hidden">
+                        <SutraTerminal className="h-full w-full" />
+                    </div>
+                )}
+
+                {/* 📄 HTML DELIVERABLE VIEWER */}
+                {panelType === 'html' && (
+                    <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
+                        <iframe
+                            src={panelState.browserUrl || "http://localhost:7777/.dashboards/master_dashboard.html"}
+                            title="HTML Viewer"
+                            className="w-full h-full border-0 bg-white"
+                            sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+                        />
+                    </div>
+                )}
+
                 {/* 🎨 CANVAS / SOVEREIGN VIEWER */}
                 {panelType === 'canvas' && (
                     <div className="flex-1 flex flex-col overflow-hidden">

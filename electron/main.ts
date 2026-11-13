@@ -191,88 +191,60 @@ function createWindow() {
   const buildPath = path.join(__dirname, '..', 'build', 'index.html');
   const hasBuild = fsSync.existsSync(buildPath);
 
-  // Auto-detect whether Vite is running on port 3000/3001 or fallback to production build
-  async function resolveDevUrl(): Promise<string | null> {
+  // Auto-detect whether SutraFlow server is running on port 3000 (or 3001/5173) with active retries
+  async function resolveDevUrl(): Promise<string> {
     const rawStartUrl = process.env.VITE_START_URL || 'http://127.0.0.1:3000/workbench';
     const targetUrl = rawStartUrl.replace('localhost', '127.0.0.1');
 
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2000);
-      const res = await fetch(targetUrl, {
-        method: 'GET',
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok || res.status < 400) return targetUrl;
-    } catch (_) {}
-
-    for (const port of [3000, 3001, 5173]) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 1500);
-        const res = await fetch(`http://127.0.0.1:${port}/workbench`, {
-          method: 'GET',
-          signal: controller.signal,
-        });
-        clearTimeout(timer);
-        if (res.ok || res.status < 400) {
-          return `http://127.0.0.1:${port}/workbench`;
-        }
-      } catch (_) {}
+    for (let attempt = 0; attempt < 10; attempt++) {
+      for (const port of [3000, 3001, 5173]) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1000);
+          const res = await fetch(`http://127.0.0.1:${port}/workbench`, {
+            method: 'GET',
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          if (res.ok || res.status < 400) {
+            return `http://127.0.0.1:${port}/workbench`;
+          }
+        } catch (_) {}
+      }
+      await new Promise((r) => setTimeout(r, 400));
     }
-    return null;
+    return targetUrl;
   }
 
-  // Load the Vite dev server or the built files
-  if (IS_DEV) {
-    resolveDevUrl().then((url) => {
-      if (url) {
-        console.log(`[SutraFlow] Loading Sovereign OS via Dev Server: ${url}`);
-        mainWindow?.loadURL(url);
-      } else if (hasBuild) {
-        console.log('[SutraFlow] No active Vite dev server detected. Loading local production build bundle...');
-        mainWindow?.loadFile(buildPath);
-      } else {
-        console.log('[SutraFlow] Waiting for Vite on http://127.0.0.1:3000/workbench...');
-        mainWindow?.loadURL('http://127.0.0.1:3000/workbench');
-      }
-    });
+  // Load the Sovereign Server URL (port 3000)
+  resolveDevUrl().then((url) => {
+    console.log(`[SutraFlow] Loading Sovereign OS via Server: ${url}`);
+    mainWindow?.loadURL(url);
+  });
 
-    let failCount = 0;
-    // If initial connection fails, immediately fallback to built files or retry max 2 times
-    mainWindow.webContents.on('did-fail-load', (_event, errorCode, description, validatedURL) => {
-      if (!validatedURL.startsWith('file://')) {
-        failCount++;
-        console.log(`[GenieFlow] Load failed (${errorCode}: ${description}) on ${validatedURL}.`);
-        if (hasBuild) {
-          console.log('[GenieFlow] Instantly falling back to local production build bundle...');
-          mainWindow?.loadFile(buildPath);
-        } else if (failCount < 3) {
-          setTimeout(() => {
-            if (!mainWindow?.isDestroyed()) {
-              mainWindow?.loadURL('http://localhost:3000/ai-assistant');
-            }
-          }, 1000);
+  let failCount = 0;
+  // If connection fails, retry reloading server URL
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, description, validatedURL) => {
+    failCount++;
+    console.log(`[SutraFlow] Load failed (${errorCode}: ${description}) on ${validatedURL}. Retrying...`);
+    if (failCount < 5) {
+      setTimeout(() => {
+        if (!mainWindow?.isDestroyed()) {
+          mainWindow?.loadURL('http://127.0.0.1:3000/workbench');
         }
-      }
-    });
+      }, 1000);
+    }
+  });
 
     // Only open DevTools if explicitly requested
     if (process.env.OPEN_DEVTOOLS === 'true') {
       mainWindow.webContents.openDevTools({ mode: 'detach' });
     }
-  } else {
-    mainWindow.loadFile(buildPath);
-  }
 
-  // Ambient Mode: Hide to tray on close unless quitting
-  mainWindow.on('close', (event) => {
-    if (!isQuitting) {
-      event.preventDefault();
-      mainWindow?.hide();
-      return false;
-    }
+  // Clean Exit on window close
+  mainWindow.on('close', () => {
+    isQuitting = true;
+    app.quit();
   });
 
   mainWindow.on('closed', () => {
@@ -657,20 +629,51 @@ const FORBIDDEN_PATH_PREFIXES = [
  */
 function resolveSafePath(inputPath: string): string {
   if (!inputPath) return WORKSPACE_ROOT;
-  // Ensure Windows drive root has trailing slash (e.g. G: -> G:\, E: -> E:\)
-  const normalizedInput = /^[a-zA-Z]:$/.test(inputPath) ? `${inputPath}\\` : inputPath;
 
-  // If path refers to .GENIEFLOW_MASTER, check Google Drive anchor first
-  if (normalizedInput.startsWith('.GENIEFLOW_MASTER')) {
-    const gdriveCandidate = path.join('G:\\My Drive', normalizedInput);
-    if (fsSync.existsSync(gdriveCandidate)) {
-      return gdriveCandidate;
+  // 0. If path exists directly on disk, return it immediately
+  if (fsSync.existsSync(inputPath)) {
+    return path.resolve(inputPath);
+  }
+
+  // 1. Master Manifest direct intercept
+  if (inputPath.toLowerCase().includes('master_manifest')) {
+    const candidates = [
+      '/media/ftt369/Lexar/.genieflowai.brain/MASTER_MANIFEST.md',
+      '/media/ftt369/Lexar/.GENIEFLOW_MASTER/MASTER_MANIFEST.md',
+      '/media/ftt369/Lexar/.sutraflow/MASTER_MANIFEST.md',
+      path.join(WORKSPACE_ROOT, 'MASTER_MANIFEST.md'),
+      'G:\\My Drive\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
+      'E:\\.genieflowai.brain\\MASTER_MANIFEST.md'
+    ];
+    for (const c of candidates) {
+      if (fsSync.existsSync(c)) return c;
     }
   }
 
-  const resolved = path.isAbsolute(normalizedInput)
-    ? path.normalize(normalizedInput)
-    : path.resolve(WORKSPACE_ROOT, normalizedInput);
+  // 2. Windows Drive Mapping on Linux (G:, E:, H:, I:, etc.)
+  const travelDrive = '/media/ftt369/Lexar';
+  const driveMatch = inputPath.match(/^([A-Za-z]):[\\\/](.*)/);
+  if (driveMatch) {
+    const rest = driveMatch[2].replace(/^My Drive[\\\/]/i, '').replace(/\\/g, '/').replace(/^\/+/, '');
+    const candidates = [
+      path.join(travelDrive, rest),
+      path.join(travelDrive, '.genieflowai.brain', rest),
+      path.join(travelDrive, '.GENIEFLOW_MASTER', rest),
+      path.join(travelDrive, '.sutraflow', rest),
+      path.join(WORKSPACE_ROOT, rest)
+    ];
+    for (const c of candidates) {
+      if (fsSync.existsSync(c)) return c;
+    }
+    if (process.platform !== 'win32') {
+      return path.join(travelDrive, rest);
+    }
+  }
+
+  // 3. Fallback standard resolution
+  const resolved = path.isAbsolute(inputPath)
+    ? path.normalize(inputPath)
+    : path.resolve(WORKSPACE_ROOT, inputPath);
 
   const lower = resolved.toLowerCase();
   for (const forbidden of FORBIDDEN_PATH_PREFIXES) {

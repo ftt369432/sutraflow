@@ -57,7 +57,7 @@ function getApiUrl(pathWithQuery: string): string {
   ) {
     return `${window.location.origin}${pathWithQuery}`;
   }
-  return `http://127.0.0.1:3000${pathWithQuery}`;
+  return `http://127.0.0.1:3001${pathWithQuery}`;
 }
 
 export const sovereignFs = {
@@ -97,6 +97,22 @@ export const sovereignFs = {
     }
 
     return { success: false, error: 'Could not access file system', files: [] };
+  },
+
+  async listDrives(): Promise<{
+    success: boolean;
+    drives: Array<{ letter: string; rootPath: string; label: string; driveType: string }>;
+  }> {
+    try {
+      const res = await fetch(getApiUrl('/api/fs/drives'));
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        return await res.json();
+      }
+    } catch (err: any) {
+      console.warn('[sovereignFs] listDrives failed:', err);
+    }
+    return { success: false, drives: [] };
   },
 
   async readFile({ path }: { path: string }): Promise<ReadFileResult> {

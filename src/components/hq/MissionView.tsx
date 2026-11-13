@@ -1,11 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, ChevronDown, ChevronUp, Activity, Terminal, Brain, Copy, Check, Pin, Maximize2, Sparkles, Clock } from 'lucide-react';
+import { Bot, Activity, Brain, Copy, Check, Pin, Maximize2, Sparkles, Clock, Play, FileText } from 'lucide-react';
 import { Badge } from '../ui/Badge';
-import { Button } from '../ui/Button';
 import { cn } from '../../lib/utils';
 import { Mission, useHQStore } from '../../store/hqStore';
 import { HQStrategyStatus } from './HQStrategyStatus';
-import { MissionTimeline } from './MissionTimeline';
 import { CognitiveActionCell } from './CognitiveActionCell';
 import { HQWalkthroughPanel } from './HQWalkthroughPanel';
 import { MarkdownMessage } from '../ai/MarkdownMessage';
@@ -13,12 +11,12 @@ import { ExecutionTraceCard } from './ExecutionTraceCard';
 import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
 import { ReceiptChecklistCard, CrossAgentCollaborationCard } from './ReceiptChecklistCard';
 
-export const MissionView = React.memo(({ mission, onTaskClick }: {
+export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission }: {
     mission: Mission,
-    onTaskClick: (id: string) => void
+    onTaskClick: (id: string) => void,
+    onContinueMission?: (directive: string) => void
 }) => {
-    const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(false);
-    const [viewMode, setViewMode] = useState<'chronological' | 'swarm'>('chronological');
+    const [viewMode] = useState<'chronological' | 'swarm'>('chronological');
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [pinnedId, setPinnedId] = useState<string | null>(null);
     const pinItem = useHQStore(s => s.pinItem);
@@ -115,71 +113,26 @@ export const MissionView = React.memo(({ mission, onTaskClick }: {
 
     return (
         <div className="flex-1 flex flex-col min-h-0 h-full w-full bg-transparent transition-all duration-500 overflow-hidden">
-            {/* 🛸 STRATEGIC CONTROL TOWER */}
-            <div className="px-8 py-4 bg-slate-50/50 dark:bg-[#050507]/40 border-b border-slate-200/50 dark:border-white/[0.03] backdrop-blur-xl shrink-0">
-                <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 rounded-xl bg-blue-600/10 dark:bg-blue-600/20 border border-blue-500/20 dark:border-blue-500/30 flex items-center justify-center shadow-lg shadow-blue-500/10 dark:shadow-blue-600/10">
-                            <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-black tracking-[0.2em] text-blue-600 dark:text-blue-500 uppercase">Sector: {mission.workspace || 'INTERNAL'}</span>
-                                <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[8px] h-4">LIVE MISSION</Badge>
-                            </div>
-                            <h2 className="text-2xl font-black tracking-tighter text-slate-800 dark:text-white uppercase mt-1 italic leading-none truncate max-w-xl">
-                                {mission.goal || "INITIALIZED"}
-                            </h2>
-                        </div>
+            {/* Slim Active Progress Strip (Only visible during live multi-step execution) */}
+            {mission.progress > 0 && mission.progress < 100 && (
+                <div className="px-6 py-2 bg-blue-50/70 dark:bg-blue-950/20 border-b border-blue-200/50 dark:border-blue-500/10 flex items-center justify-between gap-4 shrink-0">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <Activity className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 animate-pulse shrink-0" />
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                            {mission.goal && mission.goal !== 'INITIALIZED' ? mission.goal : 'Executing Autonomous Workflow...'}
+                        </span>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                        <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            onClick={() => setIsHeaderCollapsed(!isHeaderCollapsed)}
-                            className="h-8 w-8 p-0 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-white bg-slate-100 dark:bg-white/5 rounded-full ring-1 ring-slate-200 dark:ring-white/10"
-                        >
-                            {isHeaderCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-                        </Button>
+                    <div className="flex items-center gap-3 shrink-0">
+                        <div className="h-1.5 w-32 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-gradient-to-r from-blue-600 to-blue-400 transition-all duration-500"
+                                style={{ width: `${mission.progress}%` }}
+                            />
+                        </div>
+                        <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400">{mission.progress}%</span>
                     </div>
                 </div>
-
-                {!isHeaderCollapsed && (
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 animate-in fade-in slide-in-from-top-2 duration-500 pb-2">
-                        <div className="col-span-1 flex items-center gap-3 bg-white/40 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200 dark:border-white/5">
-                            <div className="h-8 w-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                                <Activity className="h-4 w-4 text-blue-500" />
-                            </div>
-                            <div className="flex flex-col">
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Status</span>
-                                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Synchronized</span>
-                            </div>
-                        </div>
-                        <div className="col-span-2 flex flex-col justify-center bg-white/40 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200 dark:border-white/5 px-4">
-                            <div className="flex items-center justify-between mb-1.5">
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Neural Progress</span>
-                                <span className="text-[10px] font-black text-blue-500">{mission.progress}%</span>
-                            </div>
-                            <div className="h-1.5 w-full bg-slate-200 dark:bg-white/5 rounded-full overflow-hidden">
-                                <div 
-                                    className="h-full bg-gradient-to-r from-blue-600 to-blue-400 transition-all duration-1000 shadow-[0_0_10px_rgba(37,99,235,0.3)]" 
-                                    style={{ width: `${mission.progress}%` }} 
-                                />
-                            </div>
-                        </div>
-                        <div className="col-span-1 flex items-center gap-3 bg-white/40 dark:bg-white/[0.02] p-3 rounded-xl border border-slate-200 dark:border-white/5">
-                            <div className="h-8 w-8 rounded-lg bg-slate-200 dark:bg-white/5 flex items-center justify-center">
-                                <Terminal className="h-4 w-4 text-slate-400" />
-                            </div>
-                            <div className="flex flex-col min-w-0">
-                                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Session</span>
-                                <span className="text-[10px] font-mono text-slate-500 truncate">{mission.manifestState?.sessionId || 'INIT_MODE'}</span>
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
+            )}
 
             {/* 🌊 MAIN VIEWPORT CONTENT */}
             <div 
@@ -389,7 +342,31 @@ export const MissionView = React.memo(({ mission, onTaskClick }: {
 
                                                     {nonChecklistContent && (
                                                         <div className="prose prose-sm dark:prose-invert max-w-none text-slate-700 dark:text-slate-300">
-                                                            <MarkdownMessage content={nonChecklistContent} />
+                                                            <MarkdownMessage content={nonChecklistContent.replace('<!-- SUTRAFLOW_CONTINUE_PROMPT -->', '').trim()} />
+                                                        </div>
+                                                    )}
+
+                                                    {(rawMsg.includes('<!-- SUTRAFLOW_CONTINUE_PROMPT -->') || rawMsg.trim() === 'Completed sovereign execution cycle.') && onContinueMission && (
+                                                        <div className="mt-4 p-3.5 rounded-2xl border border-blue-500/30 bg-blue-50/50 dark:bg-blue-950/20 flex flex-wrap items-center justify-between gap-3">
+                                                            <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                                                ⏸️ Execution paused at checkpoint — ready to resume or compile findings:
+                                                            </div>
+                                                            <div className="flex items-center gap-2">
+                                                                <button
+                                                                    onClick={() => onContinueMission('[CONTINUE_EXECUTION]')}
+                                                                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm cursor-pointer transition"
+                                                                >
+                                                                    <Play className="h-3.5 w-3.5 fill-white" />
+                                                                    <span>Continue Execution</span>
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => onContinueMission('[SYNTHESIZE_NOW]')}
+                                                                    className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/10 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+                                                                >
+                                                                    <FileText className="h-3.5 w-3.5 text-blue-500" />
+                                                                    <span>Synthesize Findings Now</span>
+                                                                </button>
+                                                            </div>
                                                         </div>
                                                     )}
 

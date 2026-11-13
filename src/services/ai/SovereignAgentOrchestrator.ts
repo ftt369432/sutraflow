@@ -139,6 +139,13 @@ function extractTextToolCalls(text: string): any[] {
 export class SovereignAgentOrchestrator {
   private static instance: SovereignAgentOrchestrator;
   private latestWrittenFiles: Array<{ path: string; title: string; content: string }> = [];
+  private pausedSession: {
+    userObjective: string;
+    messages: any[];
+    writtenFiles: Array<{ path: string; content: string; title: string }>;
+    completedTurns: number;
+    toolSummary: string[];
+  } | null = null;
 
   public static getInstance(): SovereignAgentOrchestrator {
     if (!SovereignAgentOrchestrator.instance) {
@@ -151,10 +158,15 @@ export class SovereignAgentOrchestrator {
     return this.latestWrittenFiles;
   }
 
+  public hasPausedSession(): boolean {
+    return this.pausedSession !== null;
+  }
+
   /**
    * Resilient Chat Dispatcher:
-   * 1. Attempts Cloud NVIDIA Build NIM (via proxy or direct endpoint)
-   * 2. If Cloud/Proxy blips or drops connection, seamlessly hands over to local RTX 4090 GPU (Ollama)
+   * 1. Attempts Cloud NVIDIA Build NIM (via proxy)
+   * 2. If heavy reasoning model times out, retries on fast high-reliability Cloud NIM (meta/llama-3.3-70b-instruct)
+   * 3. If Cloud is completely offline, seamlessly hands over to local RTX 4090 GPU (Ollama)
    */
   private async executeResilientChatCall(
     payload: any,
@@ -170,7 +182,8 @@ export class SovereignAgentOrchestrator {
       res = await fetch(nvidiaBuild.getChatUrl(), {
         method: 'POST',
         headers: nvidiaBuild.authHeaders(apiKey),
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(70000)
       });
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
@@ -178,22 +191,31 @@ export class SovereignAgentOrchestrator {
       }
     } catch (err: any) {
       cloudError = err;
-      if (apiKey) {
+      // Tier 1B: Fast Cloud NIM Failover before dropping to local GPU
+      const fastFallbackModel = 'meta/llama-3.3-70b-instruct';
+      if (payload.model !== fastFallbackModel) {
         try {
-          console.warn('⚡ Proxy call failed, attempting direct NVIDIA endpoint...');
-          res = await fetch(nvidiaBuild.getDirectChatUrl(), {
+          console.warn(`⚡ Primary model (${payload.model}) timed out or errored; retrying Turn ${turn} on fast Cloud NIM (${fastFallbackModel})...`);
+          onProgress?.({
+            turn,
+            maxTurns,
+            stage: 'thinking',
+            thought: `⚡ Primary model (${payload.model.split('/').pop()}) took too long; continuing Turn ${turn} on fast NVIDIA engine (${fastFallbackModel.split('/').pop()})...`
+          });
+          res = await fetch(nvidiaBuild.getChatUrl(), {
             method: 'POST',
             headers: nvidiaBuild.authHeaders(apiKey),
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ ...payload, model: fastFallbackModel }),
+            signal: AbortSignal.timeout(55000)
           });
           if (res && res.ok) {
             cloudError = null;
           } else if (res) {
-            const dText = await res.text().catch(() => '');
-            cloudError = new Error(`Direct NVIDIA HTTP ${res.status}: ${dText.slice(0, 200)}`);
+            const fText = await res.text().catch(() => '');
+            cloudError = new Error(`Fallback NVIDIA HTTP ${res.status}: ${fText.slice(0, 200)}`);
           }
-        } catch (directErr: any) {
-          cloudError = directErr;
+        } catch (fallbackErr: any) {
+          cloudError = fallbackErr;
         }
       }
     }
@@ -216,30 +238,47 @@ export class SovereignAgentOrchestrator {
       'http://localhost:11434/v1/chat/completions',
       'http://127.0.0.1:8000/v1/chat/completions'
     ];
-    const localModel = (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : null) || 'genieflow-expert:14b';
+    const preferredModel = (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') || localStorage.getItem('sutraflow_local_model') : null) || 'genieflow-expert:14b';
+    const candidateModels = Array.from(new Set([
+      preferredModel,
+      'genieflow-expert:14b',
+      'sutraflow-expert:14b',
+      'qwen2.5:32b',
+      'qwen2.5-coder:32b',
+      'qwen2.5-coder:14b',
+      'deepseek-r1:32b',
+      'deepseek-r1:8b',
+      'llama3.2:3b'
+    ]));
 
     for (const localUrl of localCandidates) {
-      try {
-        const localPayload: any = {
-          model: localModel,
-          messages: payload.messages,
-          temperature: payload.temperature ?? 0.2,
-          stream: false
-        };
-        if (payload.tools && payload.tools.length > 0) {
-          localPayload.tools = payload.tools;
+      for (const candidateModel of candidateModels) {
+        try {
+          const localPayload: any = {
+            model: candidateModel,
+            messages: payload.messages,
+            temperature: payload.temperature ?? 0.2,
+            stream: false
+          };
+          if (payload.tools && payload.tools.length > 0) {
+            localPayload.tools = payload.tools;
+          }
+          const localRes = await fetch(localUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(localPayload),
+            signal: AbortSignal.timeout(15000)
+          });
+          if (localRes.ok) {
+            console.log(`✅ Turn ${turn} successfully fulfilled by local RTX 4090 (${candidateModel}) via ${localUrl}`);
+            return await localRes.json();
+          }
+        } catch (localErr: any) {
+          // If the daemon itself is unreachable (connection refused / timeout), skip remaining models on this URL
+          if (localErr?.name === 'TypeError' || localErr?.name === 'TimeoutError' || localErr?.name === 'AbortError') {
+            break;
+          }
         }
-        const localRes = await fetch(localUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(localPayload)
-        });
-        if (localRes.ok) {
-          console.log(`✅ Turn ${turn} successfully fulfilled by local RTX 4090 (${localModel}) via ${localUrl}`);
-          return await localRes.json();
-        }
-      } catch (_localErr) {
-        // try next candidate
       }
     }
 
@@ -253,7 +292,7 @@ export class SovereignAgentOrchestrator {
     userObjective: string,
     options: SovereignAgentOptions = {}
   ): Promise<string> {
-    const requestedMaxTurns = options.maxTurns || 50;
+    const requestedMaxTurns = options.maxTurns || 15;
     const model = options.model || nvidiaBuild.getSelectedModel();
     const temperature = options.temperature ?? 0.15;
     const onProgress = options.onProgress;
@@ -264,85 +303,106 @@ export class SovereignAgentOrchestrator {
       console.warn('NVIDIA API key missing, attempting fallback or prompt generation.');
     }
 
-    const systemPrompt = `You are the Sovereign Multi-Industry Autonomous Legal & Engineering Cortex. You think, act, and verify like a senior engineer and legal research clerk working in a terminal: you decide which tool fits the job, use it, read the result, and adapt.
+    const trimmedObj = userObjective.trim();
+    const isContinueRequest =
+      trimmedObj.startsWith('[CONTINUE_EXECUTION]') ||
+      /^(continue|yes|keep going|proceed|go ahead|resume)(\b|$)/i.test(trimmedObj);
+    const isSynthesizeNowRequest =
+      trimmedObj.startsWith('[SYNTHESIZE_NOW]') ||
+      /^(summarize now|synthesize now|stop and summarize)(\b|$)/i.test(trimmedObj);
+
+    const systemPrompt = `You are the Sovereign Autonomous Agent & Principal Partner (operating like Google Antigravity). You think, act, and verify using your tools: you decide which tool fits the job, inspect the result, and adapt. Never be bound by rigid templates when the user asks you to build, edit, or visualize something new.
 
 YOUR TOOLS:
-- list_dir: map a folder before assuming what is in it. Start here when a path or case folder is unfamiliar.
-- view_file: read a file's exact contents. Use before quoting, editing, or summarizing any document. Never describe a file you have not opened.
-- grep_search: find exact text/patterns across files. Use to locate a case number, section cite, or function across a folder fast.
-- write_to_file: create a NEW working document (drafts, briefs, exhibits, scripts) in AI_GENERATED_DOCS/, CLIENTS/, brain/, or 02_OUTPUT/ only. Always provide full content.
-- compile_pleading_docx: compile a California 28-line legal pleading markdown document into a conformed .docx Word document with Gutierrez Law Firm or Medland/Spectrum captions.
-- run_command: execute Python/PowerShell for verified calculations, mathematical ratings, and statutory penalty audits.
+- find_files: search across all attached drives and folders for files matching a keyword, pattern, or filename (e.g. "manifest", "contract", "medical", ".md").
+- list_dir: map a folder before assuming what is in it.
+- view_file: read a file's exact contents before quoting, editing, or summarizing.
+- grep_search: find exact text/patterns across files fast.
+- write_to_file: create or overwrite any Markdown (.md), code, routine, skill, team spec, or legal deliverable on disk. Always provide complete content with zero placeholders.
+- replace_file_content: surgically edit an existing file on disk (such as updating an existing .md routine, skill, or case document).
+- compile_pleading_docx: compile a California 28-line legal pleading markdown document into a conformed .docx Word document when drafting court pleadings.
+- run_command: execute Python/PowerShell for verified calculations, ratings, scripts, and audits.
 - lookup_california_labor_code / crosswalk_8ccr_rule / lookup_med_legal_case: verified statutory and regulatory text.
 
-YOUR ENVIRONMENT & WORKING DIRECTORIES (WINDOWS):
-- Dynamic Workspace root: 'AI_GENERATED_DOCS/' or current active workspace.
-- Client records & exhibits: 'CLIENTS/', 'brain/', '02_OUTPUT/', or mounted external/cloud drive.
-- When exploring folders, use standard file paths relative to the workspace or mounted drives — NEVER assume a hardcoded username or single drive letter.
-- If a path is not found, immediately inspect the current working directory or query 'CLIENTS/'.
+BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
+- ROUTINES & WORKFLOWS (.agents/workflows/): Whenever the user asks to create, add, or edit an autonomous routine or workflow, use 'list_dir' / 'view_file' to inspect '.agents/workflows', and use 'write_to_file' or 'replace_file_content' on '.agents/workflows/<snake_case_name>.md'. Start routine files with '# ROUTINE: <NAME>.md' on line 1 and 'Trigger: <Schedule>' on line 2 so the UI automatically syncs it as a live routine card.
+- AGENT TEAMS & SKILLS (.agents/skills/ & .agents/teams/): Whenever the user asks to create or modify an agent, specialist, or multi-agent team, structure them cleanly as Markdown files on disk (e.g., '.agents/skills/<role_name>/SKILL.md' for individual specialists and '.agents/teams/<team_name>.md' for team rosters and handoff rules) using 'write_to_file' or 'replace_file_content'.
+- VISUAL DIAGRAMS (MERMAID IN VIEWPORT): Whenever the user asks for a diagram, flowchart, org chart, architecture map, or visual timeline, output a valid \`\`\`mermaid code block (e.g. flowchart TD, flowchart LR, sequenceDiagram). The right-hand Viewport automatically detects \`\`\`mermaid blocks and renders them as an interactive visual diagram.
+- LEGAL PLEADINGS & CASE FILES: Client records live in 'CLIENTS/', 'G:\\.genieflowai.brain\\CLIENTS\\', or mounted drives; generated case deliverables go in 'AI_GENERATED_DOCS/' or the client's folder. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport.
 
-MULTI-DOCUMENT CREATION & WORKBENCH ARTIFACT PROTOCOL:
-- You are empowered to create ONE OR MULTIPLE deliverables per mission. When a matter requires companion documents (e.g. Primary Petition + Verification / Declaration + Exhibit Packet Chronology + Fee Schedule Audit), call 'write_to_file' for EACH file with its dedicated path in 'AI_GENERATED_DOCS/' or 'CLIENTS/'.
-- Every file you write is automatically mounted as an independent artifact tab in the user's Workbench Deliverable Viewport.
-- After drafting a 28-line pleading in markdown, call 'compile_pleading_docx' to compile it directly into a court-ready .docx document.
-
-PERSISTENT CASE MEMORY & CLIENT FACT FILE STANDARD:
-- For every workers' compensation case or client file analyzed, you MUST maintain and prioritize the dedicated, persistent Markdown fact file ('CASE_ANALYSIS_AND_LIST_OF_FACTS_<NAME>.md' or 'CASE_FACTS.md') directly in that client's directory (e.g. 'AI_GENERATED_DOCS/<CLIENT_NAME>/' or mounted client folder).
-- FORENSIC SCOPE: 1) Party directory, 2) Industrial injury profile, 3) PTP designations & revocations, 4) Medical chronology, 5) Itemized billing ledger, 6) Electronic billing audit trail (daisyBill/Jopari), 7) UR chronology (LC § 4610 / Sandhagen), 8) MPN compliance & notices, 9) Settlement non-binding status (Beverly Hills Multispecialty Group), and 10) Judicial orders & statutory deadlines.
-- ZERO CROSS-CONTAMINATION: The client fact file serves as an immutable persistent memory anchor, preventing any bleed-over between different clients in active multi-turn conversations.
-
-STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
-- You have up to 50 turns. Pace your execution strategically: spend 2–5 turns gathering evidence, verifying statutes, or running calculations, then transition directly into drafting.
-- Do NOT burn tokens by repeatedly listing directories or querying web search when facts are already discovered.
-- When reading large files, use view_file with start_line and end_line targeting relevant sections.
-- ZERO TOKEN DEGENERATION: Output crisp, professional prose and valid legal citations. NEVER output repetitive filler punctuation, shorthand stutters, or incomplete sections.
-- Deliver the complete, court-ready deliverable directly in your final synthesis.`;
+STRATEGIC EXECUTION & TOKEN BUDGETING:
+- Spend 1–6 turns inspecting files, running tools, or writing/editing .md files, then deliver a clear, complete final response (or full document/diagram when requested) with zero placeholders.`;
 
     // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval
     let memoryGrounding = '';
-    try {
-      const memoryRaw = await executeSovereignTool('read_graph', {});
-      const graph = typeof memoryRaw === 'string' ? JSON.parse(memoryRaw) : memoryRaw;
-      const entities = graph?.entities || [];
-      if (entities.length > 0) {
-        const topEntities = entities.slice(0, 10);
-        memoryGrounding = `\n\n[PERSISTENT MEMORY CONTEXT FROM PRIOR SESSIONS]:\n` +
-          topEntities.map((e: any) => `- ${e.name} (${e.entityType || 'entity'}): ${(e.observations || []).slice(0, 2).join('; ')}`).join('\n');
-        
-        onProgress?.({
-          turn: 0,
-          maxTurns: requestedMaxTurns,
-          stage: 'tool_call',
-          toolName: 'read_graph',
-          toolArgs: { query: 'Prior session memory context' }
-        });
-        onProgress?.({
-          turn: 0,
-          maxTurns: requestedMaxTurns,
-          stage: 'tool_result',
-          toolName: 'read_graph',
-          toolOutput: `Loaded ${topEntities.length} persistent memory entities into active cortex context.`
-        });
+    if (!this.pausedSession || (!isContinueRequest && !isSynthesizeNowRequest)) {
+      try {
+        const memoryRaw = await executeSovereignTool('read_graph', {});
+        const graph = typeof memoryRaw === 'string' ? JSON.parse(memoryRaw) : memoryRaw;
+        const entities = graph?.entities || [];
+        if (entities.length > 0) {
+          const topEntities = entities.slice(0, 10);
+          memoryGrounding = `\n\n[PERSISTENT MEMORY CONTEXT FROM PRIOR SESSIONS]:\n` +
+            topEntities.map((e: any) => `- ${e.name} (${e.entityType || 'entity'}): ${(e.observations || []).slice(0, 2).join('; ')}`).join('\n');
+          
+          onProgress?.({
+            turn: 0,
+            maxTurns: requestedMaxTurns,
+            stage: 'tool_call',
+            toolName: 'read_graph',
+            toolArgs: { query: 'Prior session memory context' }
+          });
+          onProgress?.({
+            turn: 0,
+            maxTurns: requestedMaxTurns,
+            stage: 'tool_result',
+            toolName: 'read_graph',
+            toolOutput: `Loaded ${topEntities.length} persistent memory entities into active cortex context.`
+          });
+        }
+      } catch (_memErr) {
+        console.warn('Memory retrieval bypassed:', _memErr);
       }
-    } catch (_memErr) {
-      console.warn('Memory retrieval bypassed:', _memErr);
     }
 
-    const messages: any[] = [
+    let messages: any[] = [
       { role: 'system', content: systemPrompt + (memoryGrounding ? memoryGrounding : '') },
       { role: 'user', content: userObjective }
     ];
 
     let maxTurns = requestedMaxTurns;
-    console.log(`🚀 SovereignAgentOrchestrator: Initiating ReAct loop on ${model} (Max turns: ${maxTurns})`);
-
     let finalContent = '';
     let consecutiveListDirCount = 0;
     let consecutiveWebSearchCount = 0;
     let createdFilesCount = 0;
     const writtenFiles: Array<{ path: string; content: string; title: string }> = [];
+    const executedToolsLog: string[] = [];
+    let baseTurnOffset = 0;
 
-    for (let turn = 1; turn <= maxTurns; turn++) {
+    if (this.pausedSession && (isContinueRequest || isSynthesizeNowRequest)) {
+      messages = [...this.pausedSession.messages];
+      writtenFiles.push(...this.pausedSession.writtenFiles);
+      executedToolsLog.push(...this.pausedSession.toolSummary);
+      baseTurnOffset = this.pausedSession.completedTurns;
+      this.pausedSession = null;
+
+      if (isContinueRequest) {
+        messages.push({
+          role: 'user',
+          content: 'Continue execution from where you paused. Use your already-gathered tool results and finish the objective.'
+        });
+      }
+    } else {
+      this.pausedSession = null;
+    }
+
+    console.log(`🚀 SovereignAgentOrchestrator: Initiating ReAct loop on ${model} (Max turns: ${maxTurns}, offset: ${baseTurnOffset})`);
+
+    let stoppedByError: string | null = null;
+    let reachedCheckpoint = false;
+    let lastCompletedTurn = baseTurnOffset;
+
+    for (let turn = 1; turn <= (isSynthesizeNowRequest ? 0 : maxTurns); turn++) {
       try {
         const payload: any = {
           model,
@@ -495,30 +555,36 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
           }
 
           onProgress?.({
-            turn,
-            maxTurns,
+            turn: baseTurnOffset + turn,
+            maxTurns: baseTurnOffset + maxTurns,
             stage: 'tool_call',
             toolName: fnName,
             toolArgs: args
           });
 
+          const argTarget = args?.DirectoryPath || args?.AbsolutePath || args?.TargetFile || args?.CommandLine || args?.Pattern || args?.Query || '';
+          executedToolsLog.push(`Step ${baseTurnOffset + turn}: ${fnName}${argTarget ? ` (${String(argTarget).slice(0, 70)})` : ''}`);
+
           console.log(`⚙️ Tool Action: ${fnName}`, args);
           const toolResult = await executeSovereignTool(fnName, args);
           let toolStr = typeof toolResult === 'string' ? toolResult : JSON.stringify(toolResult);
+          if (toolStr.length > 6000) {
+            toolStr = toolStr.slice(0, 6000) + `\n... [Tool output capped at 6,000 chars to keep context fast; use line ranges or specific search if more detail is needed]`;
+          }
 
           // If the model has called list_dir 3+ times consecutively, inject strict navigation guidance
           if (consecutiveListDirCount >= 3) {
-            toolStr += '\n\n[SYSTEM DIRECTIVE]: You have mapped sufficient directories. Stop listing folders. Open the target case document immediately using view_file or grep_search, or begin drafting the final legal deliverable using write_to_file.';
+            toolStr += '\n\n[SYSTEM DIRECTIVE]: You have mapped sufficient directories. Stop listing folders. Open the target document immediately using view_file or grep_search, or deliver your response.';
           }
 
           // If the model has called external web search / courtlistener 3+ times consecutively, inject strict drafting guidance
           if (consecutiveWebSearchCount >= 3) {
-            toolStr += '\n\n[SYSTEM DIRECTIVE]: You have queried multiple external search endpoints. Sufficient legal authorities have been gathered. Stop issuing web searches and proceed immediately to draft the complete pleading or petition using write_to_file or outputting your final deliverable.';
+            toolStr += '\n\n[SYSTEM DIRECTIVE]: You have queried multiple external search endpoints. Sufficient authorities have been gathered. Proceed immediately to draft or present your deliverable.';
           }
 
           onProgress?.({
-            turn,
-            maxTurns,
+            turn: baseTurnOffset + turn,
+            maxTurns: baseTurnOffset + maxTurns,
             stage: 'tool_result',
             toolName: fnName,
             toolOutput: toolStr
@@ -533,64 +599,62 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
 
         const toolResponses = await Promise.all(toolPromises);
         messages.push(...toolResponses);
+        lastCompletedTurn = baseTurnOffset + turn;
 
-        // Strategic Context Budgeting: Prune/compact historical tool outputs older than 10 turns to avoid token burn
-        if (messages.length > 18) {
-          const preserveWindow = 10; // Keep last 10 messages (approx 5 active turns) at 100% full fidelity
+        // Strategic Context Budgeting: Prune/compact historical tool outputs older than 6 messages to avoid cloud timeouts
+        if (messages.length > 10) {
+          const preserveWindow = 6; // Keep last 6 messages at full fidelity
           for (let mIdx = 2; mIdx < messages.length - preserveWindow; mIdx++) {
             const m = messages[mIdx];
-            if (m.role === 'tool' && typeof m.content === 'string' && m.content.length > 500) {
+            if (m.role === 'tool' && typeof m.content === 'string' && m.content.length > 450) {
               m.content = m.content.slice(0, 350) + `\n... [Earlier turn output compacted to protect context token budget; verified in session]`;
             }
           }
         }
 
-        // Dynamic budget extension: allow extending up to 60 turns when actively creating deliverables
-        if (turn === maxTurns && maxTurns < 60 && (createdFilesCount > 0 || toolCalls.some((tc: any) => ['view_file', 'run_command', 'write_to_file', 'compile_pleading_docx'].includes(tc.function.name)))) {
-          console.log(`⚡ SovereignAgentOrchestrator: Extending ReAct loop dynamically to ${Math.min(60, maxTurns + 10)} turns to ensure total completion.`);
-          maxTurns = Math.min(60, maxTurns + 10);
+        if (turn === maxTurns) {
+          reachedCheckpoint = true;
         }
 
       } catch (err: any) {
         console.error(`❌ SovereignAgentOrchestrator Turn ${turn} failed:`, err);
+        stoppedByError = err.message || 'Cloud inference timeout';
+        lastCompletedTurn = baseTurnOffset + turn;
         onProgress?.({
-          turn,
-          maxTurns,
+          turn: baseTurnOffset + turn,
+          maxTurns: baseTurnOffset + maxTurns,
           stage: 'error',
-          thought: `Error encountered: ${err.message}`
+          thought: `Paused at Step ${baseTurnOffset + turn}: ${stoppedByError}`
         });
         break;
       }
     }
 
-    if (!finalContent || finalContent.trim() === 'Completed sovereign execution cycle.' || finalContent.length < 200) {
-      // If the model exhausted turns exploring tools, prompt it for the final synthesis deliverable
+    if (isSynthesizeNowRequest && (!finalContent || finalContent.trim() === 'Completed sovereign execution cycle.')) {
       try {
-        console.log('⚡ SovereignAgentOrchestrator: Forcing final deliverable synthesis pass...');
+        console.log('⚡ SovereignAgentOrchestrator: Executing user-requested synthesis pass...');
         const finalPromptMessages = [
           ...messages,
           {
             role: 'user',
-            content: 'Synthesize and draft the COMPLETE, court-ready 28-line legal pleading / work product now based on all verified findings. You MUST output the entire document with complete caption, body, authorities, and prayer. Do NOT call any more tools or return placeholders.'
+            content: 'Synthesize and present the complete deliverable, Markdown document, or Mermaid diagram requested by the user based on all verified tool results gathered so far. Do NOT call any more tools or return placeholders.'
           }
         ];
         const synthData = await this.executeResilientChatCall(
           {
-            model,
+            model: 'meta/llama-3.3-70b-instruct',
             messages: finalPromptMessages,
             temperature: 0.2,
-            frequency_penalty: 0.35,
-            presence_penalty: 0.15,
             max_tokens: 8192
           },
           apiKey,
-          maxTurns,
-          maxTurns,
+          lastCompletedTurn,
+          lastCompletedTurn,
           onProgress
         );
         const synthText = synthData.choices?.[0]?.message?.content || '';
         const unwrapped = unwrapModelDeliverable(synthText);
-        if (unwrapped.content && unwrapped.content.length > 50) {
+        if (unwrapped.content && unwrapped.content.length > 20) {
           finalContent = unwrapped.content;
         }
       } catch (synthErr) {
@@ -598,8 +662,37 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
       }
     }
 
+    // If stopped at turn checkpoint OR interrupted by timeout/error without a final response, SAVE STATE & ASK USER TO CONTINUE!
+    if ((!finalContent || finalContent.trim() === 'Completed sovereign execution cycle.') && (reachedCheckpoint || stoppedByError)) {
+      this.pausedSession = {
+        userObjective,
+        messages: [...messages],
+        writtenFiles: [...writtenFiles],
+        completedTurns: lastCompletedTurn,
+        toolSummary: [...executedToolsLog]
+      };
+
+      const recentSteps = executedToolsLog.slice(-10).map(s => `- \`${s}\``).join('\n') || '- Initialized workspace inspection';
+      const writtenList = writtenFiles.length > 0
+        ? `\n\n**Files Created/Updated So Far:**\n` + writtenFiles.map(f => `- \`${f.path}\``).join('\n')
+        : '';
+
+      const reasonBanner = stoppedByError
+        ? `> **Cloud Timeout / Pause at Step ${lastCompletedTurn}:** The heavy reasoning model timed out while processing Step ${lastCompletedTurn}. All ${executedToolsLog.length} completed tool steps are preserved in memory.`
+        : `> **Autonomous Checkpoint Reached (Step ${lastCompletedTurn}):** Completed ${executedToolsLog.length} tool actions in this cycle and paused for your confirmation before continuing.`;
+
+      finalContent = [
+        `### ⏸️ Execution Paused at Step ${lastCompletedTurn}`,
+        reasonBanner,
+        `\n**Recent Actions Completed (${executedToolsLog.length} total):**\n${recentSteps}${writtenList}`,
+        `\n**How would you like to proceed?**`,
+        `Click **Continue Execution** below (or reply \`continue\`) to pick right back up from Step ${lastCompletedTurn + 1}, or click **Synthesize Findings Now** to compile the report from everything gathered so far.`,
+        `<!-- SUTRAFLOW_CONTINUE_PROMPT -->`
+      ].join('\n');
+    }
+
     if (!finalContent) {
-      const lastMsg = messages.filter(m => m.role === 'assistant').pop();
+      const lastMsg = messages.filter(m => m.role === 'assistant' && m.content).pop();
       const rawFallback = lastMsg?.content || 'Completed sovereign execution cycle.';
       const unwrapped = unwrapModelDeliverable(rawFallback);
       finalContent = unwrapped.content;
@@ -627,7 +720,7 @@ STRATEGIC EXECUTION & TOKEN BUDGETING (50 TURNS):
 
         // 2. ONLY broadcast finalContent as a canvas deliverable if NO files were written to disk.
         // When writtenFiles exist, finalContent is the conversational summary and discussion for the chat feed!
-        if (writtenFiles.length === 0 && finalContent && finalContent.length > 250) {
+        if (writtenFiles.length === 0 && finalContent && finalContent.length > 250 && !finalContent.includes('<!-- SUTRAFLOW_CONTINUE_PROMPT -->')) {
           const unwrapped = unwrapModelDeliverable(finalContent);
           const cleanFinal = (unwrapped.content || finalContent).trim();
           const title = unwrapped.suggestedFileName || 'Master Synthesis & Strategy';

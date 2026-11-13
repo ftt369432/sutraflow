@@ -23,9 +23,8 @@ import {
 } from 'lucide-react';
 import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
 import { LayoutMode } from './types';
-import { NvidiaModelPicker } from './NvidiaModelPicker';
+import { ChatModelSelector } from '../chat/ChatModelSelector';
 import { useAttachedDriveStore } from '../../store/attachedDriveStore';
-import { useAIEmployeeStore } from '../../store/aiEmployeeStore';
 
 interface WorkbenchHeaderProps {
   activeProfile: DomainProfile;
@@ -103,8 +102,6 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   const attachedRoots = drives.filter(d => d.type !== 'generated');
   const hasGdrive = drives.some(d => d.name.toLowerCase().includes('google') || d.name.includes('G:'));
   const hasTravel = drives.some(d => d.name.toLowerCase().includes('travel') || d.name.includes('E:'));
-  const { employees, selectedEmployeeId, setSelectedEmployeeId } = useAIEmployeeStore();
-  const activeEmployee = employees.find(e => e.id === selectedEmployeeId) || employees[0];
 
   return (
     <div className="shrink-0 flex items-center justify-between px-3.5 py-1.5 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 z-20">
@@ -201,23 +198,6 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
             </div>
           )}
         </div>
-
-        {/* Active AI Employee Selector */}
-        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-          <Briefcase className="w-3.5 h-3.5 text-blue-500" />
-          <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Agent:</span>
-          <select
-            value={activeEmployee?.id}
-            onChange={(e) => setSelectedEmployeeId(e.target.value)}
-            className="bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
-          >
-            {employees.map(emp => (
-              <option key={emp.id} value={emp.id} className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
-                {emp.name} ({emp.title})
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
 
       {/* Center: Pane Layout Toggle (ChevronLeft, Split, ChevronRight) - Matches photo's Segmented List/Grid View */}
@@ -257,75 +237,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
         </button>
       </div>
 
-      {/* Right: Engine & Reasoning Mode */}
+      {/* Right: Consolidated 4-Tab Engine & Model Selector */}
       <div className="flex items-center gap-2">
-        <div className="relative">
-          <button
-            onClick={() => setShowEngineDropdown(!showEngineDropdown)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold sutra-silver-create shimmer-button-energy transition cursor-pointer shadow-xs"
-          >
-            <Cpu className="w-3.5 h-3.5 text-slate-700 dark:text-slate-300" />
-            <span className="hidden md:inline">
-              {activeEngine === 'nvidia'
-                ? (activeNvidiaModel.split('/').pop() || 'NVIDIA Build')
-                : activeEngine === 'sovereign' || activeEngine === 'gemini'
-                ? 'Gemini 2.0 Flash'
-                : activeEngine === 'cloud'
-                ? 'SutraFlow Cloud'
-                : 'Sovereign Neural Core'}
-            </span>
-            <ChevronDown className="w-3 h-3 text-slate-500" />
-          </button>
-
-          {showEngineDropdown && (
-            <div className="absolute right-0 mt-1.5 w-80 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Inference & Grounding Fabric
-              </div>
-              
-              {/* Sovereign Neural Core (Air-Gapped / Zero-Cloud) */}
-              <button
-                onClick={() => onSelectEngine('local')}
-                className={`w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition cursor-pointer mb-1 ${
-                  activeEngine === 'local' || activeEngine === 'private'
-                    ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-950 dark:text-blue-100 border border-blue-200 dark:border-blue-800 font-bold'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="font-semibold flex items-center gap-1.5 text-blue-700 dark:text-blue-300">
-                    <span>Sovereign Neural Core</span>
-                    <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-200 uppercase">Air-Gapped</span>
-                  </div>
-                  <div className="text-[10px] text-slate-400">Dedicated on-prem hardware • Zero-Cloud • Sub-ms latency</div>
-                </div>
-              </button>
-
-              {/* NVIDIA Build: selectable model catalog */}
-              <NvidiaModelPicker
-                isActive={activeEngine === 'nvidia'}
-                model={activeNvidiaModel}
-                onSelectEngine={onSelectEngine}
-                onSelectModel={(id) => onSelectNvidiaModel?.(id)}
-              />
-
-              {/* Gemini 2.0 Flash Enterprise */}
-              <button
-                onClick={() => onSelectEngine('gemini')}
-                className={`w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition cursor-pointer ${
-                  activeEngine === 'sovereign' || activeEngine === 'gemini'
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold'
-                    : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                <div>
-                  <div className="font-semibold">Gemini 2.0 Flash Enterprise</div>
-                  <div className="text-[10px] text-slate-400">Multimodal verification & complex cross-examination analysis</div>
-                </div>
-              </button>
-            </div>
-          )}
-        </div>
+        <ChatModelSelector />
       </div>
     </div>
   );

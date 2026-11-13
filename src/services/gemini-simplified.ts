@@ -88,22 +88,27 @@ export class GeminiSimplifiedService {
     inline?: boolean;
   }): Promise<string> {
     const rawModel = options?.model || (options?.image ? (getEnv().models.vision.includes('gemini') ? getEnv().models.vision : 'gemini-3.8-flash') : this.defaultModel);
-    const primaryModel = (rawModel === 'gemini-2.0-flash' || rawModel === 'gemini-1.5-flash') ? 'gemini-3.8-flash' : rawModel;
+    const primaryModel = /^(gemini-2\.0|gemini-1\.5)/.test(rawModel) ? 'gemini-3.8-flash' : rawModel;
     
-    // Model fallback chain: prioritize active modern Gemini models
+    // Model fallback chain: prioritize active modern Gemini models (retired 1.5/2.0 removed)
     const candidateModels = [
       primaryModel,
       'gemini-3.8-flash',
-      'gemini-2.0-flash',
-      'gemini-1.5-flash'
+      'gemini-3-flash-preview',
+      'gemini-2.5-flash-lite'
     ].filter((m, i, arr) => arr.indexOf(m) === i && !!m);
 
     let lastError: any = null;
 
     for (const modelToUse of candidateModels) {
       const apiCall = async () => {
-        // If ad-hoc apiKey provided, use it, otherwise use initialized or lazily resolved client
-        let client = options?.apiKey ? new GoogleGenerativeAI(options.apiKey) : this.client;
+        // If ad-hoc apiKey provided, use it, otherwise use initialized or lazily resolved client (including live localStorage keys)
+        const storedKey = typeof window !== 'undefined'
+          ? (localStorage.getItem('gemini_api_key') || localStorage.getItem('VITE_GEMINI_API_KEY') || '').trim()
+          : '';
+        let client = options?.apiKey
+          ? new GoogleGenerativeAI(options.apiKey)
+          : (storedKey ? new GoogleGenerativeAI(storedKey) : this.client);
         if (!client) {
           const env = getEnv();
           const key = env.geminiApiKey || (typeof process !== 'undefined' ? (process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY) : '');

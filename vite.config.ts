@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
 import fs from 'fs';
+import { execFile } from 'child_process';
 import svgr from 'vite-plugin-svgr';
 import envCompatible from 'vite-plugin-env-compatible';
 import checker from 'vite-plugin-checker'; // Import the checker plugin
@@ -73,7 +74,7 @@ export default defineConfig(({ mode }) => {
                   const extOk = isDir || exts.length === 0 || exts.some(e => lower.endsWith(e));
                   if (nameOk && extOk && (isDir ? wantDirs : true)) {
                     let size = 0; let lastModified = '';
-                    try { const st = fs.statSync(full); size = isDir ? 0 : st.size; lastModified = st.mtime.toISOString(); } catch (_e) {}
+                    try { const st = fs.statSync(full); size = isDir ? 0 : st.size; lastModified = st.mtime.toISOString(); } catch (_e) { }
                     found.push({ name: entry.name, path: full, isDirectory: isDir, size, lastModified });
                   }
                   if (isDir && depth < maxDepth) walk(full, depth + 1);
@@ -200,7 +201,171 @@ export default defineConfig(({ mode }) => {
             req.on('end', run);
           });
 
+          // NVIDIA Build (NIM) gateway via Node fetch (handles pre-parsed req.body cleanly without http-proxy stream hang)
           server.middlewares.use((req, res, next) => {
+            if (!req.url || !req.url.startsWith('/api/nvidia')) return next();
+            const targetPath = req.url.replace(/^\/api\/nvidia/, '/v1');
+            const targetUrl = `https://integrate.api.nvidia.com${targetPath}`;
+            const preParsed = (req as any).body;
+            let raw = '';
+            const run = async () => {
+              try {
+                const bodyStr = preParsed && typeof preParsed === 'object'
+                  ? JSON.stringify(preParsed)
+                  : (typeof preParsed === 'string' ? preParsed : raw);
+                const authHeader = (req.headers['authorization'] as string)
+                  || ((env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY) ? `Bearer ${env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY}` : '');
+                const headers: Record<string, string> = {
+                  'Content-Type': (req.headers['content-type'] as string) || 'application/json',
+                  ...(authHeader ? { Authorization: authHeader } : {})
+                };
+                const method = req.method || 'GET';
+                const upstream = await fetch(targetUrl, {
+                  method,
+                  headers,
+                  ...(method !== 'GET' && method !== 'HEAD' && bodyStr ? { body: bodyStr } : {})
+                });
+                res.statusCode = upstream.status;
+                const ct = upstream.headers.get('content-type');
+                if (ct) res.setHeader('Content-Type', ct);
+                if (!upstream.body) {
+                  res.end(await upstream.text());
+                  return;
+                }
+                const reader = upstream.body.getReader();
+                while (true) {
+                  const { done, value } = await reader.read();
+                  if (done) break;
+                  if (value) res.write(Buffer.from(value));
+                }
+                res.end();
+              } catch (err: any) {
+                res.statusCode = 502;
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ error: { message: err?.message || 'NVIDIA proxy error' } }));
+              }
+            };
+            if (req.method === 'GET' || req.method === 'HEAD' || preParsed || (req as any).readableEnded) {
+              run();
+              return;
+            }
+            req.on('data', (c) => { raw += c; });
+            req.on('end', run);
+          });
+
+          // SutraFlow Sovereign MCP Bridge (/api/mcp/tools & /api/mcp/execute_tool -> sutra_mcp_unified.py)
+          server.middlewares.use((req, res, next) => {
+            if (!req.url || !req.url.startsWith('/api/mcp/')) return next();
+            res.setHeader('Content-Type', 'application/json');
+            const scriptPath = path.resolve(__dirname, 'src', 'mcp_servers', 'sutra_mcp_unified.py');
+
+            if (req.url.startsWith('/api/mcp/tools')) {
+              execFile('python', [scriptPath, '--list-tools-json'], { timeout: 10000 }, (err, stdout) => {
+                if (err || !stdout) {
+                  res.statusCode = 500;
+                  res.end(JSON.stringify({ success: false, error: err?.message || 'MCP list-tools failed', tools: [] }));
+                  return;
+                }
+                res.end(stdout.trim());
+              });
+              return;
+            }
+
+            if (req.url.startsWith('/api/mcp/execute') && req.method === 'POST') {
+              const preParsed = (req as any).body;
+              let raw = '';
+              const run = () => {
+                try {
+                  const payload = preParsed && typeof preParsed === 'object'
+                    ? preParsed
+                    : JSON.parse(typeof preParsed === 'string' ? preParsed : (raw || '{}'));
+                  const toolName = String(payload.name || payload.tool || payload.toolName || '');
+                  const toolArgs = JSON.stringify(payload.arguments || payload.args || {});
+                  if (!toolName) {
+                    res.statusCode = 400;
+                    res.end(JSON.stringify({ success: false, error: 'Missing tool name' }));
+                    return;
+                  }
+                  execFile(
+                    'python',
+                    [scriptPath, '--call-tool', toolName, '--args-json', toolArgs],
+                    { timeout: 25000 },
+                    (err, stdout, stderr) => {
+                      if (stdout && stdout.trim().startsWith('{')) {
+                        res.end(stdout.trim());
+                        return;
+                      }
+                      res.statusCode = 500;
+                      res.end(JSON.stringify({
+                        success: false,
+                        error: err?.message || stderr || 'MCP tool execution failed'
+                      }));
+                    }
+                  );
+                } catch (e: any) {
+                  res.statusCode = 400;
+                  res.end(JSON.stringify({ success: false, error: e?.message || 'Invalid JSON' }));
+                }
+              };
+              if (preParsed || (req as any).readableEnded) { run(); return; }
+              req.on('data', (c) => { raw += c; });
+              req.on('end', run);
+              return;
+            }
+
+            return next();
+          });
+
+          server.middlewares.use((req, res, next) => {
+            if (req.url && req.url.startsWith('/api/fs/drives')) {
+              res.setHeader('Content-Type', 'application/json');
+              if (process.platform === 'win32') {
+                execFile(
+                  'powershell.exe',
+                  [
+                    '-NoProfile',
+                    '-Command',
+                    "Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -ne 'CD-ROM' } | Select-Object DriveLetter, FileSystemLabel, DriveType | ConvertTo-Json"
+                  ],
+                  { timeout: 3500 },
+                  (err, stdout) => {
+                    const drives: Array<{ letter: string; rootPath: string; label: string; driveType: string }> = [];
+                    if (!err && stdout && stdout.trim()) {
+                      try {
+                        const parsed = JSON.parse(stdout);
+                        const list = Array.isArray(parsed) ? parsed : [parsed];
+                        for (const v of list) {
+                          if (!v?.DriveLetter) continue;
+                          const letter = String(v.DriveLetter).toUpperCase();
+                          drives.push({
+                            letter,
+                            rootPath: `${letter}:\\`,
+                            label: v.FileSystemLabel ? String(v.FileSystemLabel) : '',
+                            driveType: v.DriveType ? String(v.DriveType) : 'Fixed'
+                          });
+                        }
+                      } catch (_e) { }
+                    }
+                    // Also detect Google Drive virtual mounts (e.g. K:\My Drive, G:\My Drive)
+                    for (const gLetter of ['K', 'G', 'H']) {
+                      const myDrive = `${gLetter}:\\My Drive`;
+                      if (fs.existsSync(myDrive)) {
+                        drives.push({
+                          letter: gLetter,
+                          rootPath: myDrive,
+                          label: `Google Drive (${gLetter}:\\My Drive)`,
+                          driveType: 'Cloud'
+                        });
+                      }
+                    }
+                    res.end(JSON.stringify({ success: true, drives }));
+                  }
+                );
+                return;
+              }
+              res.end(JSON.stringify({ success: true, drives: [] }));
+              return;
+            }
             if (req.url && req.url.startsWith('/api/fs/list')) {
               try {
                 const url = new URL(req.url, 'http://localhost:3000');
@@ -237,7 +402,7 @@ export default defineConfig(({ mode }) => {
                       size = fStat.size;
                       lastModified = fStat.mtime.toISOString();
                     }
-                  } catch (_e) {}
+                  } catch (_e) { }
                   return {
                     name: entry.name,
                     path: fullPath,
@@ -351,6 +516,41 @@ export default defineConfig(({ mode }) => {
               return;
             }
 
+            if (req.url && req.url.startsWith('/api/routines/dir')) {
+              res.setHeader('Content-Type', 'application/json');
+              const dir = path.resolve(__dirname, '.agents', 'workflows');
+              if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+              res.end(JSON.stringify({ success: true, dir }));
+              return;
+            }
+
+            if (req.url && req.url.startsWith('/api/routines/delete') && req.method === 'POST') {
+              const preParsedDel = (req as any).body;
+              const runDel = (raw: string) => {
+                res.setHeader('Content-Type', 'application/json');
+                try {
+                  const body = preParsedDel && typeof preParsedDel === 'object' ? preParsedDel : (raw ? JSON.parse(raw) : {});
+                  const root = path.resolve(__dirname, '.agents', 'workflows');
+                  const target = path.resolve(root, path.basename(String(body.fileName || '')));
+                  if (!target.startsWith(root + path.sep) || !target.toLowerCase().endsWith('.md')) {
+                    res.statusCode = 400;
+                    res.end(JSON.stringify({ success: false, error: 'Only .md files inside .agents/workflows can be deleted' }));
+                    return;
+                  }
+                  if (fs.existsSync(target)) fs.unlinkSync(target);
+                  res.end(JSON.stringify({ success: true }));
+                } catch (err: any) {
+                  res.statusCode = 500;
+                  res.end(JSON.stringify({ success: false, error: err.message }));
+                }
+              };
+              if (preParsedDel || (req as any).readableEnded) { runDel(''); return; }
+              let rawDel = '';
+              req.on('data', (c: any) => { rawDel += c; });
+              req.on('end', () => runDel(rawDel));
+              return;
+            }
+
             if (req.url && req.url.startsWith('/api/fs/write') && req.method === 'POST') {
               let raw = '';
               const preParsed = (req as any).body;
@@ -420,10 +620,10 @@ export default defineConfig(({ mode }) => {
 
 
             const host = (req.headers.host || '').toLowerCase();
-            const isTrustworthy = host.startsWith('localhost') || 
-                                  host.startsWith('127.0.0.1') || 
-                                  Boolean((req.socket as any)?.encrypted) || 
-                                  req.headers['x-forwarded-proto'] === 'https';
+            const isTrustworthy = host.startsWith('localhost') ||
+              host.startsWith('127.0.0.1') ||
+              Boolean((req.socket as any)?.encrypted) ||
+              req.headers['x-forwarded-proto'] === 'https';
 
             // Cross-Origin-Opener-Policy is only accepted by browsers on trustworthy origins (localhost/HTTPS).
             if (isTrustworthy) {
@@ -480,21 +680,6 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0', // Allow external connections
       hmr: { overlay: false },
       proxy: {
-        // NVIDIA Build (NIM) gateway: browsers are blocked by CORS, so route through Vite and inject the key server-side when the client didn't send one
-        '/api/nvidia': {
-          target: 'https://integrate.api.nvidia.com',
-          changeOrigin: true,
-          secure: true,
-          rewrite: (p) => p.replace(/^\/api\/nvidia/, '/v1'),
-          configure: (proxy) => {
-            proxy.on('proxyReq', (proxyReq) => {
-              const serverKey = env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY || '';
-              if (serverKey && !proxyReq.getHeader('authorization')) {
-                proxyReq.setHeader('Authorization', `Bearer ${serverKey}`);
-              }
-            });
-          }
-        },
         '/api/ollama': {
           target: 'http://127.0.0.1:11434',
           changeOrigin: true,

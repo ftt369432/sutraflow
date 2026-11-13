@@ -60,6 +60,9 @@ export async function handleManifestIntent(ctx: IntentContext): Promise<IntentRe
 
   ctx.onThoughtStep('Inspecting sovereign storage fabric across nodes for MASTER_MANIFEST.md...');
   const manifestCandidates = [
+    '/media/ftt369/Lexar/.genieflowai.brain/MASTER_MANIFEST.md',
+    '/media/ftt369/Lexar/.GENIEFLOW_MASTER/MASTER_MANIFEST.md',
+    '/media/ftt369/Lexar/.sutraflow/MASTER_MANIFEST.md',
     'G:\\My Drive\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
     'E:\\.genieflowai.brain\\MASTER_MANIFEST.md',
     'E:\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
@@ -234,7 +237,7 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
 
   let answer = '';
   const hasNvidia = !!nvidiaBuild.getApiKey();
-  if (hasNvidia && (ctx.activeEngine === 'nvidia' || ctx.deepLoop)) {
+  if (hasNvidia && ctx.activeEngine === 'nvidia') {
     ctx.onThoughtStep(`Streaming reasoning via NVIDIA Build (${ctx.activeNvidiaModel})...`);
     try {
       answer = await nvidiaBuild.generateText(conversationalPrompt, {
@@ -249,8 +252,28 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
       answer = await ai.generateText(conversationalPrompt, { temperature: 0.2 });
     }
   } else {
-    const ai = AIServiceFactory.getInstance();
-    answer = await ai.generateText(conversationalPrompt, { temperature: 0.2 });
+    const selectedGeminiModel = (() => {
+      try { return localStorage.getItem('genieflow_gemini_model') || undefined; } catch { return undefined; }
+    })();
+    const ai = AIServiceFactory.getInstance(ctx.activeEngine as any);
+    ctx.onThoughtStep(`Routing reasoning via ${ctx.activeEngine.toUpperCase()}...`);
+    try {
+      answer = await ai.generateText(conversationalPrompt, {
+        temperature: 0.2,
+        ...(ctx.activeEngine === 'gemini' && selectedGeminiModel ? { model: selectedGeminiModel } : {})
+      });
+    } catch (err: any) {
+      console.warn(`[WORKBENCH-INTENT] ${ctx.activeEngine} call failed:`, err);
+      answer = '';
+    }
+    if ((!answer || !answer.trim()) && hasNvidia) {
+      ctx.onThoughtStep(`${ctx.activeEngine.toUpperCase()} returned no output; falling back to NVIDIA Build (${ctx.activeNvidiaModel})...`);
+      answer = await nvidiaBuild.generateText(conversationalPrompt, {
+        model: ctx.activeNvidiaModel,
+        temperature: 0.2,
+        maxTokens: 8192
+      });
+    }
   }
 
   const partitioned = partitionDiscussionAndWorkProduct(answer);
@@ -288,6 +311,7 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
 
       const resultText = await sovereignAgentOrchestrator.executeMission(objectiveWithContext, {
         maxTurns: 50,
+        model: ctx.activeNvidiaModel || nvidiaBuild.getSelectedModel(),
         onProgress: (step) => {
           if (step.stage === 'thinking' && step.thought) {
             ctx.onThoughtStep('Reasoning Process...', step.thought.slice(0, 4000));

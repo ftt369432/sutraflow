@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trial Bench Cheatsheet: Defense Exhibit Objections - Isabel Solis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        :root {
+            --bg-page: #0f172a;
+            --bg-card: #1e293b;
+            --bg-card-sub: #0f172a;
+            --border-card: #334155;
+            --gold: #d4af37;
+            --gold-light: #fef08a;
+            --crimson: #ef4444;
+            --crimson-bg: rgba(239, 68, 68, 0.12);
+            --green: #10b981;
+            --green-bg: rgba(16, 185, 129, 0.12);
+            --blue: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-serif: 'Cinzel', serif;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1040px;
+            margin: 0 auto;
+        }
+
+        /* Top Action Bar (Screen Only) */
+        .action-bar {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid var(--border-card);
+            border-radius: 12px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .action-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--green);
+        }
+
+        .action-title {
+            font-family: var(--font-serif);
+            font-size: 1.05rem;
+            color: var(--gold-light);
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #1e293b;
+            color: var(--gold-light);
+            border: 1px solid var(--gold);
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: var(--gold);
+            color: #0f172a;
+            box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #d4af37 0%, #b45309 100%);
+            color: #0f172a;
+            border: none;
+            font-weight: 700;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #fef08a 0%, #d4af37 100%);
+            color: #000;
+        }
+
+        /* Bench Sheet Header */
+        .bench-header {
+            background: var(--bg-card);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--border-card);
+            padding-bottom: 16px;
+            margin-bottom: 16px;
+        }
+
+        .title-h1 {
+            font-family: var(--font-serif);
+            font-size: 1.6rem;
+            color: var(--gold-light);
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-confidential {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid var(--crimson);
+            color: #fca5a5;
+            padding: 4px 10px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            font-size: 0.88rem;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .meta-label {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .meta-val {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        /* Objection Cards */
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 10px;
+            padding: 20px;
+            border: 1px solid var(--border-card);
+            transition: all 0.2s ease;
+        }
+
+        .card.strike {
+            border-left: 6px solid var(--crimson);
+            background: linear-gradient(180deg, rgba(239, 68, 68, 0.04) 0%, var(--bg-card) 100%);
+        }
+
+        .card.pass {
+            border-left: 6px solid var(--green);
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.04) 0%, var(--bg-card) 100%);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .exhibit-badge {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 6px;
+        }
+
+        .exhibit-badge.strike {
+            background: var(--crimson-bg);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .exhibit-badge.pass {
+            background: var(--green-bg);
+            color: #86efac;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+
+        .exhibit-desc {
+            font-size: 0.96rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .action-tag {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.75px;
+            white-space: nowrap;
+        }
+
+        .action-tag.strike {
+            background: var(--crimson);
+            color: #fff;
+        }
+
+        .action-tag.pass {
+            background: var(--green);
+            color: #0f172a;
+        }
+
+        .objection-group {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border-card);
+        }
+
+        .objection-title {
+            color: var(--crimson);
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .statute-row {
+            font-size: 0.82rem;
+            color: var(--gold-light);
+            font-family: var(--font-mono);
+            background: rgba(212, 175, 55, 0.08);
+            border-left: 3px solid var(--gold);
+            padding: 8px 12px;
+            border-radius: 0 6px 6px 0;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .verbatim-box {
+            background: #090d16;
+            border: 1px solid #3b82f6;
+            border-radius: 8px;
+            padding: 14px 16px;
+            position: relative;
+        }
+
+        .verbatim-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--blue);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .verbatim-script {
+            font-size: 0.95rem;
+            color: #ffffff;
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        /* PRINT MEDIA STYLING */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                font-size: 10pt;
+            }
+
+            .action-bar {
+                display: none !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+
+            .bench-header {
+                background: #ffffff !important;
+                border: 2px solid #000000 !important;
+                box-shadow: none !important;
+                padding: 12pt !important;
+                margin-bottom: 14pt !important;
+                color: #000000 !important;
+            }
+
+            .title-h1 {
+                color: #000000 !important;
+                font-size: 14pt !important;
+            }
+
+            .meta-val {
+                color: #000000 !important;
+            }
+
+            .card {
+                background: #ffffff !important;
+                border: 1px solid #777777 !important;
+                box-shadow: none !important;
+                page-break-inside: avoid !important;
+                margin-bottom: 12pt !important;
+                padding: 10pt !important;
+            }
+
+            .card.strike {
+                border-left: 5pt solid #000000 !important;
+            }
+
+            .card.pass {
+                border-left: 5pt solid #888888 !important;
+            }
+
+            .exhibit-desc {
+                color: #000000 !important;
+                font-size: 10.5pt !important;
+            }
+
+            .exhibit-badge.strike {
+                background: #eeeeee !important;
+                color: #000000 !important;
+                border: 1px solid #000000 !important;
+            }
+
+            .exhibit-badge.pass {
+                background: #f5f5f5 !important;
+                color: #444444 !important;
+                border: 1px solid #888888 !important;
+            }
+
+            .action-tag.strike {
+                background: #000000 !important;
+                color: #ffffff !important;
+                border: 1px solid #000000 !important;
+            }
+
+            .action-tag.pass {
+                background: #ffffff !important;
+                color: #000000 !important;
+                border: 1px solid #000000 !important;
+            }
+
+            .objection-title {
+                color: #990000 !important;
+            }
+
+            .statute-row {
+                background: #f8f8f8 !important;
+                color: #222222 !important;
+                border-left: 3pt solid #444444 !important;
+            }
+
+            .verbatim-box {
+                background: #fdfdfd !important;
+                border: 1.5pt solid #000000 !important;
+                color: #000000 !important;
+            }
+
+            .verbatim-label {
+                color: #000000 !important;
+            }
+
+            .verbatim-script {
+                color: #000000 !important;
+                font-weight: 600 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- Top Action Bar -->
+    <div class="action-bar">
+        <div class="action-left">
+            <div class="status-dot"></div>
+            <div class="action-title">WCAB COUNSEL BENCH CHEATSHEET</div>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">(Print-Optimized / High Contrast)</span>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="window.print()">
+                <span class="material-symbols-outlined" style="font-size: 1.1rem;">print</span> Print Cheatsheet (PDF)
+            </button>
+            <a href="http://localhost:8899/index.html" target="_blank" class="btn">
+                <span class="material-symbols-outlined" style="font-size: 1.1rem;">menu_book</span> Med Legal Suite
+            </a>
+            <a href="http://localhost:7777/.dashboards/master_dashboard.html" target="_blank" class="btn">
+                <span class="material-symbols-outlined" style="font-size: 1.1rem;">dashboard</span> Master Command
+            </a>
+        </div>
+    </div>
+
+    <!-- Header Block -->
+    <div class="bench-header">
+        <div class="header-top">
+            <div>
+                <div class="title-h1">
+                    <span class="material-symbols-outlined" style="font-size: 2rem; color: var(--gold);">gavel</span>
+                    TRIAL BENCH CHEATSHEET: DEFENSE EXHIBIT OBJECTIONS
+                </div>
+                <div style="color: var(--gold-light); font-size: 0.88rem; margin-top: 4px; font-weight: 500;">
+                    Admissibility Audits, Statutory Strike Grounds & Verbatim Spoken Scripts for Counsel Table
+                </div>
+            </div>
+            <div class="badge-confidential">CONFIDENTIAL ATTORNEY WORK PRODUCT</div>
+        </div>
+
+        <div class="meta-grid">
+            <div class="meta-item">
+                <span class="meta-label">Applicant / Injured Worker</span>
+                <span class="meta-val">ISABEL SOLIS</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">WCAB Case Numbers</span>
+                <span class="meta-val">ADJ21892150; ADJ21891690; ADJ21892132</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Audited / Trial Date</span>
+                <span class="meta-val">November 02, 2026</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Governing Rules</span>
+                <span class="meta-val">LC §§ 5502, 4663, 4664; 8 CCR § 10670</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cards List -->
+    <div class="card-list">
+
+        <!-- Exhibit Item 0: Defendant Exhibit List -->
+        <div class="card pass">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge pass">EXHIBIT LIST</span>
+                    <span class="exhibit-desc">Defendant's Proposed Trial Exhibit List</span>
+                </div>
+                <span class="action-tag pass">NO STATUTORY STRIKE FLAG</span>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+                No immediate statutory strike flags detected. Standard relevance and completeness objections apply at trial.
+            </div>
+        </div>
+
+        <!-- Exhibit Item 1: Prior C&R -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 1</span>
+                    <span class="exhibit-desc">Prior Compromise & Release Agreement dated 05/12/2019 in ADJ16756502 resolving prior orthopedic injury for $15,000.00 buyout.</span>
+                </div>
+                <span class="action-tag strike">MOVE TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Objection: Inadmissible Settlement Agreement & Non-Medical Records
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Evidence Code § 1152; Labor Code § 4664(b); 8 CCR § 35(b); <em>State Comp. Ins. Fund v. WCAB (Welcher)</em> (1995) 60 CCC 717; <em>Suon v. California Dairies</em> (2013) 78 CCC 805 (En Banc); <em>Escobedo v. Marshalls</em> (2005) 70 CCC 604.
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, Your Honor, under Evidence Code § 1152 and Labor Code § 4664(b). Compromise and Release agreements are inadmissible to prove liability or permanent disability. Under State Comp. Ins. Fund v. WCAB (Welcher), a C&R is not an award. It cannot support legal apportionment. We move to strike and exclude this exhibit."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 2: Concentra PA-C -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 2</span>
+                    <span class="exhibit-desc">Concentra Urgent Care PR-2 Progress Report dated 02/10/2025 signed solely by PA-C Mark Davis discharging applicant to full duty with no work restrictions.</span>
+                </div>
+                <span class="action-tag strike">MOVE TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Objection: Incompetent Medical Opinion / Physician Assistant Scope Exceeded
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Labor Code § 3209.3; Labor Code § 5703; Business & Professions Code § 3502; <em>Knight v. United Parcel Service</em> (2006) 71 CCC 1423.
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, incompetent medical evidence under Labor Code § 3209.3 and Business & Professions Code § 3502. This report is authored solely by a Physician Assistant. Under Knight v. UPS, a physician assistant is not a physician under California law and has no legal authority to determine industrial causation or permanent disability."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 3: Sub Rosa Surveillance -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 3</span>
+                    <span class="exhibit-desc">Sub Rosa Surveillance Video Summary Report dated 03/15/2026 prepared by Apex Investigations showing applicant walking and shopping.</span>
+                </div>
+                <span class="action-tag strike">MOVE TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Objection: Inadmissible Hearsay & Failure to Produce Testifying Investigator
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Evidence Code § 1200; 8 CCR § 10670; <em>Hardesty v. McCord & Holdren</em> (1976) 41 CCC 111 (En Banc).
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, hearsay under Evidence Code § 1200 and trial by ambush under Hardesty (En Banc). Defense has listed an unsworn investigator summary and failed to present the investigator for cross-examination. We move to exclude the surveillance report and video in their entirety."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 4: Post-MSC MRI -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 4</span>
+                    <span class="exhibit-desc">Lumbar Spine MRI Report from Inland Imaging dated 10/25/2026 showing L4-L5 disc herniation (obtained post-MSC).</span>
+                </div>
+                <span class="action-tag strike">MOVE TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Objection: Discovery Closed at MSC / Late Obtained Evidence
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Labor Code § 5502(d)(3); 8 CCR § 10670(b)(3); <em>San Bernardino Community Hospital v. WCAB (Tuckerman)</em> (1999) 74 Cal.App.4th 928; <em>DPR Construction v. WCAB (McClanahan)</em> (2025) 111 Cal.App.5th 1136.
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, Your Honor, barred by Labor Code § 5502(d)(3) and Tuckerman. This exhibit post-dates the MSC and is strictly inadmissible."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 5: Unauthenticated Attendance Sheet -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 5</span>
+                    <span class="exhibit-desc">Employer Attendance Sheet and Disciplinary Memos regarding employee attendance records (unauthenticated, no custodian affidavit).</span>
+                </div>
+                <span class="action-tag strike">MOVE TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Objection: Lack of Foundation & Inadequate Authentication
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Evidence Code §§ 1400, 1401; Evidence Code §§ 1560, 1561; <em>Mize v. Atchison, T. & S.F. Ry. Co.</em> (1975) 46 Cal.App.3d 436.
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, lack of foundation and authentication under Evidence Code §§ 1400 and 1401. This document is unaccompanied by a Custodian of Records Affidavit pursuant to Evidence Code §§ 1560 and 1561. It is incompetent hearsay."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 6: QME Dr. Steven Ma -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 6</span>
+                    <span class="exhibit-desc">Qualified Medical Evaluation Report of Dr. Steven M. Ma, M.D. dated 09/25/2026 reviewing prior settlement C&R dollar amounts and apportioning 80% to pre-existing degenerative disc disease.</span>
+                </div>
+                <span class="action-tag strike">DUAL GROUNDS TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Ground 1: Inadmissible Settlement Agreement & Non-Medical Records
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Evidence Code § 1152; Labor Code § 4664(b); 8 CCR § 35(b); <em>State Comp. Ins. Fund v. WCAB (Welcher)</em> (1995) 60 CCC 717; <em>Suon v. California Dairies</em> (2013) 78 CCC 805 (En Banc).
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, Your Honor, under Evidence Code § 1152 and Labor Code § 4664(b). Compromise and Release agreements are inadmissible to prove liability or permanent disability. Under State Comp. Ins. Fund v. WCAB (Welcher), a C&R is not an award. It cannot support legal apportionment. We move to strike and exclude this exhibit."
+                    </div>
+                </div>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Ground 2: Not Substantial Medical Evidence / Speculative Apportionment
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> Labor Code §§ 4663, 4664; <em>Escobedo v. Marshalls</em> (2005) 70 CCC 604 (En Banc); <em>Hegglin v. WCAB</em> (1971) 4 Cal.3d 162; <em>E.L. Yeager Construction v. WCAB (Gavin)</em> (2006) 145 Cal.App.4th 922.
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, this report does not constitute substantial medical evidence under Escobedo v. Marshalls (2005) 70 CCC 604 and Hegglin v. WCAB (1971) 4 Cal.3d 162. The evaluator based apportionment on pure speculation and age-related pathology. It cannot support an award."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 7: Unrelated OB/GYN Records -->
+        <div class="card strike">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge strike">DEF EX. 7</span>
+                    <span class="exhibit-desc">Unrelated Obstetric and Gynecological Medical Records subpoenaed from Pomona Valley Hospital dated 08/14/2018.</span>
+                </div>
+                <span class="action-tag strike">MOVE TO STRIKE</span>
+            </div>
+
+            <div class="objection-group">
+                <div class="objection-title">
+                    <span class="material-symbols-outlined" style="font-size: 1rem;">block</span>
+                    Objection: Violation of Constitutional Right of Privacy (Overbroad Discovery)
+                </div>
+                <div class="statute-row">
+                    <strong>Controlling Authority:</strong> California Constitution, Article I, Section 1; Evidence Code § 994; <em>Martin v. WCAB</em> (1997) 59 Cal.App.4th 333; <em>Britt v. Superior Court</em> (1978) 20 Cal.3d 844.
+                </div>
+                <div class="verbatim-box">
+                    <div class="verbatim-label">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem;">record_voice_over</span>
+                        SAY TO JUDGE (VERBATIM SCRIPT):
+                    </div>
+                    <div class="verbatim-script">
+                        "Objection, violation of Applicant's constitutional right of privacy under Article I, Section 1 of the California Constitution. Under Martin v. WCAB, discovery is strictly limited to claimed industrial body parts. These records are irrelevant and constitutionally protected."
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exhibit Item 8: Deposition Transcript -->
+        <div class="card pass">
+            <div class="card-header">
+                <div class="card-title-group">
+                    <span class="exhibit-badge pass">DEF EX. 8</span>
+                    <span class="exhibit-desc">Deposition transcript of Applicant Isabel Solis taken on 06/15/2024.</span>
+                </div>
+                <span class="action-tag pass">NO STATUTORY STRIKE FLAG</span>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">
+                No immediate statutory strike flags detected. Standard evidentiary completeness, page/line designation, and relevance rules apply.
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
+

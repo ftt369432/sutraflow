@@ -109,7 +109,7 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
   const initialUnwrapped = useMemo(() => unwrapModelDeliverable(generatedOutput), []);
   const [artifacts, setArtifacts] = useState<ArtifactItem[]>(() => {
     if (initialArtifacts && initialArtifacts.length > 0) {
-      return initialArtifacts;
+      return initialArtifacts.filter(a => a.content && a.content.trim().length > 0);
     }
     const clean = initialUnwrapped.content;
     if (clean && clean.trim().length > 0) {
@@ -121,48 +121,49 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
         diskPath: initialUnwrapped.diskPath || savedDiskPath
       }];
     }
-    return [{
-      id: 'doc-primary',
-      title: 'Deliverable',
-      content: '',
-      timestamp: 'Active',
-      diskPath: savedDiskPath
-    }];
+    return [];
   });
 
   const [activeArtifactId, setActiveArtifactId] = useState<string>(() => {
-    return initialActiveArtifactId || (initialArtifacts && initialArtifacts[0]?.id) || 'doc-primary';
+    return initialActiveArtifactId || (initialArtifacts && initialArtifacts[0]?.id) || (initialUnwrapped.content ? 'doc-primary' : '');
   });
   const lastProcessedOutputRef = useRef<string>(generatedOutput);
 
   // Synchronize artifacts and active viewport whenever session switches
   useEffect(() => {
     if (initialArtifacts && initialArtifacts.length > 0) {
-      setArtifacts(initialArtifacts);
-      setActiveArtifactId(initialActiveArtifactId || initialArtifacts[0].id);
-      const activeItem = initialArtifacts.find(a => a.id === (initialActiveArtifactId || initialArtifacts[0].id));
-      lastProcessedOutputRef.current = activeItem?.content || generatedOutput || '';
+      const valid = initialArtifacts.filter(a => a.content && a.content.trim().length > 0);
+      setArtifacts(valid);
+      if (valid.length > 0) {
+        setActiveArtifactId(initialActiveArtifactId || valid[0].id);
+        const activeItem = valid.find(a => a.id === (initialActiveArtifactId || valid[0].id));
+        lastProcessedOutputRef.current = activeItem?.content || generatedOutput || '';
+      } else {
+        setActiveArtifactId('');
+        lastProcessedOutputRef.current = '';
+      }
     } else if (generatedOutput && generatedOutput.trim().length > 0) {
       const unwrapped = unwrapModelDeliverable(generatedOutput);
-      const title = unwrapped.suggestedFileName || extractArtifactTitle(unwrapped.content, 'Deliverable');
-      const initialList = [{
-        id: 'doc-primary',
-        title,
-        content: unwrapped.content,
-        timestamp: 'Active',
-        diskPath: unwrapped.diskPath || savedDiskPath
-      }];
-      setArtifacts(initialList);
-      setActiveArtifactId('doc-primary');
-      lastProcessedOutputRef.current = generatedOutput;
+      if (unwrapped.content && unwrapped.content.trim().length > 0) {
+        const title = unwrapped.suggestedFileName || extractArtifactTitle(unwrapped.content, 'Deliverable');
+        const initialList = [{
+          id: 'doc-primary',
+          title,
+          content: unwrapped.content,
+          timestamp: 'Active',
+          diskPath: unwrapped.diskPath || savedDiskPath
+        }];
+        setArtifacts(initialList);
+        setActiveArtifactId('doc-primary');
+        lastProcessedOutputRef.current = generatedOutput;
+      } else {
+        setArtifacts([]);
+        setActiveArtifactId('');
+        lastProcessedOutputRef.current = '';
+      }
     } else {
-      setArtifacts([{
-        id: 'doc-primary',
-        title: 'Deliverable',
-        content: '',
-        timestamp: 'Active'
-      }]);
-      setActiveArtifactId('doc-primary');
+      setArtifacts([]);
+      setActiveArtifactId('');
       lastProcessedOutputRef.current = '';
     }
   }, [activeSessionId]);
@@ -275,6 +276,18 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
     const resolvedDiskPath = unwrapped.diskPath || savedDiskPath;
 
     setArtifacts((prev) => {
+      if (prev.length === 0) {
+        const newId = 'doc-primary';
+        const newArtifact: ArtifactItem = {
+          id: newId,
+          title: newTitle,
+          content: cleanOutput,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          diskPath: resolvedDiskPath
+        };
+        setActiveArtifactId(newId);
+        return [newArtifact];
+      }
       const activeItem = prev.find((a) => a.id === activeArtifactId);
       if (!activeItem || !activeItem.content || activeItem.content.trim().length === 0) {
         return prev.map((a) =>
@@ -366,142 +379,57 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
   };
 
   const handleResetArtifacts = () => {
-    const cleanId = `doc-primary`;
-    setArtifacts([{
-      id: cleanId,
-      title: 'Deliverable',
-      content: '',
-      timestamp: 'Active',
-      diskPath: undefined
-    }]);
-    setActiveArtifactId(cleanId);
+    setArtifacts([]);
+    setActiveArtifactId('');
   };
+
+  const hasArtifacts = artifacts.length > 0 && artifacts.some((a) => a.content && a.content.trim().length > 0);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800">
-      {/* Tab Navigation & Actions Header */}
-      <div className="shrink-0 flex items-center justify-between px-4 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
-        {/* Left Tabs */}
-        <div className="border border-slate-300 dark:border-slate-700 rounded-lg flex p-0.5 bg-slate-100 dark:bg-slate-800/90 shadow-2xs">
-          <button
-            onClick={() => setActiveRightTab('deliverable')}
-            className={`px-3 py-1 rounded-md text-xs transition cursor-pointer ${
-              activeRightTab === 'deliverable'
-                ? 'sutra-steel-active font-semibold'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 font-medium'
-            }`}
-          >
-            Synthesis Output
-          </button>
-          <button
-            onClick={() => setActiveRightTab('source')}
-            className={`px-3 py-1 rounded-md text-xs transition cursor-pointer flex items-center gap-1.5 ${
-              activeRightTab === 'source'
-                ? 'sutra-steel-active font-semibold'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 font-medium'
-            }`}
-          >
-            <span>Source Evidence</span>
-            {evidenceText && (
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${
-                activeRightTab === 'source'
-                  ? 'bg-white/25 text-white font-semibold'
-                  : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 font-medium'
-              }`}>
-                Attached
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveRightTab('notepad')}
-            className={`px-3 py-1 rounded-md text-xs transition cursor-pointer ${
-              activeRightTab === 'notepad'
-                ? 'sutra-steel-active font-semibold'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 font-medium'
-            }`}
-          >
-            Scratchpad
-          </button>
-          <button
-            onClick={() => setActiveRightTab('tools')}
-            className={`px-3 py-1 rounded-md text-xs transition cursor-pointer ${
-              activeRightTab === 'tools'
-                ? 'sutra-steel-active font-semibold'
-                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 font-medium'
-            }`}
-          >
-            Tool Hands ({registeredTools.length})
-          </button>
-        </div>
-
-        {/* Right Action Icons (for Deliverable) */}
-        {activeRightTab === 'deliverable' && activeContent && (
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={async () => {
-                try {
-                  const text = activeContent;
-                  const fileName = `${(activeDoc.title || 'Deliverable').replace(/[^a-zA-Z0-9_-]/g, '_')}.docx`;
-                  await exportMarkdownToDocx(text, fileName);
-                } catch {
-                  onExportDocx();
-                }
-              }}
-              className="h-5.5 px-2 rounded-md text-[10.5px] font-medium flex items-center gap-1 sutra-silver-create hover:opacity-90 transition cursor-pointer shadow-2xs"
-              title="Download Word Document (.docx)"
-            >
-              <Download className="w-2.5 h-2.5" />
-              <span>.docx</span>
-            </button>
-            <button
-              onClick={() => {
-                const text = activeContent;
-                navigator.clipboard.writeText(text);
-                onCopyOutput();
-              }}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              title={copied ? 'Copied!' : 'Copy Markdown'}
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-slate-900 dark:text-white" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              onClick={() => {
-                const text = activeContent;
-                const blob = new Blob([text], { type: 'text/markdown' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `${(activeDoc.title || 'Deliverable').replace(/[^a-zA-Z0-9_-]/g, '_')}.md`;
-                a.click();
-                URL.revokeObjectURL(url);
-                onDownloadMd();
-              }}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              title="Download Markdown (.md)"
-            >
-              <FileCode className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={onPrint}
-              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              title="Print Document"
-            >
-              <Printer className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Multi-Artifact Deliverable Strip */}
-      {activeRightTab === 'deliverable' && (
+      {/* Flush Sovereign Multi-Artifact Header Bar (Only rendered when artifacts exist) */}
+      {hasArtifacts && (
         <WorkbenchArtifactSubtabs
           artifacts={artifacts}
           activeArtifactId={activeArtifactId}
-          onSelectArtifact={(id) => setActiveArtifactId(id)}
+          onSelectArtifact={(id) => {
+            setActiveArtifactId(id);
+            if (activeRightTab !== 'deliverable') {
+              setActiveRightTab('deliverable');
+            }
+          }}
           onCloseArtifact={handleCloseArtifact}
           onAddNewArtifact={handleAddNewArtifact}
           onCloseOtherArtifacts={handleCloseOtherArtifacts}
           onResetArtifacts={handleResetArtifacts}
+          onExportDocx={async () => {
+            try {
+              const text = activeContent;
+              const fileName = `${(activeDoc.title || 'Deliverable').replace(/[^a-zA-Z0-9_-]/g, '_')}.docx`;
+              await exportMarkdownToDocx(text, fileName);
+            } catch {
+              onExportDocx();
+            }
+          }}
+          onCopyOutput={() => {
+            const text = activeContent;
+            navigator.clipboard.writeText(text);
+            onCopyOutput();
+          }}
+          onDownloadMd={() => {
+            const text = activeContent;
+            const blob = new Blob([text], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(activeDoc.title || 'Deliverable').replace(/[^a-zA-Z0-9_-]/g, '_')}.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+            onDownloadMd();
+          }}
+          onPrint={onPrint}
+          copied={copied}
+          hasContent={Boolean(activeContent && activeContent.trim().length > 0)}
         />
       )}
 
@@ -509,10 +437,24 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
       <div className="flex-1 min-h-0 overflow-y-auto p-6">
         {/* Tab 1: Synthesis Deliverable */}
         {activeRightTab === 'deliverable' && (
-          <WorkbenchSynthesisTab
-            activeContent={activeContent}
-            auditReport={auditReport}
-          />
+          hasArtifacts ? (
+            <WorkbenchSynthesisTab
+              activeContent={activeContent}
+              auditReport={auditReport}
+            />
+          ) : (
+            <div className="h-full flex flex-col items-center justify-center p-8 text-center select-none text-slate-400 dark:text-slate-500">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-center mb-3 text-slate-400 dark:text-slate-500 shadow-2xs">
+                <FileText className="w-6 h-6 stroke-[1.5]" />
+              </div>
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Artifact Viewport Idle
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
+                Deliverables, briefs, petitions, and code generated by your AI swarm will appear here automatically.
+              </p>
+            </div>
+          )
         )}
 
         {/* Tab 2: Source Evidence */}

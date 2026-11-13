@@ -24,6 +24,22 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'find_files',
+      description: 'Recursively search attached storage drives and folders for files matching a keyword, pattern, or filename (e.g. "manifest", "contract", "medical", ".md").',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search query or partial filename to locate' },
+          root: { type: 'string', description: 'Root directory to search (defaults to /media/ftt369/Lexar)' },
+          limit: { type: 'integer', description: 'Max matching files to return (default: 25)' }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'view_file',
       description: 'View the contents of a file from the filesystem with line numbering and slicing.',
       parameters: {
@@ -846,6 +862,17 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
 
       if (typeof window !== 'undefined') {
+        const title = String(args.path || '').split(/[/\\]/).pop() || 'Updated Document';
+        window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
+          detail: {
+            id: 'canvas_' + Date.now(),
+            title,
+            content: updated,
+            path: args.path,
+            type: 'document',
+            mimeType: String(args.path || '').endsWith('.md') ? 'text/markdown' : 'text/plain'
+          }
+        }));
         window.dispatchEvent(new CustomEvent('sutraflow:file-modified', {
           detail: { path: args.path, content: updated }
         }));
@@ -888,6 +915,25 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
 
       return `Pleading Compiler Execution:\n${runRes}\nOutput File: ${outputPath}`;
+    }
+
+    case 'find_files':
+    case 'search_files':
+    case 'findFiles': {
+      const q = args.query || args.q || args.name || args.keyword || '';
+      const root = args.root || '/media/ftt369/Lexar';
+      const limit = args.limit || 25;
+      try {
+        const { sovereignFs } = await import('../fs/sovereignFsBridge');
+        const res = await sovereignFs.findFiles({ root, q, limit });
+        if (res?.success && Array.isArray(res.files) && res.files.length > 0) {
+          const list = res.files.slice(0, limit).map((f: any) => `- ${f.name} (${Math.round((f.size || 0) / 1024)} KB): ${f.path}`).join('\n');
+          return `Found ${res.files.length} matching file(s) for "${q}":\n${list}\n\n[Use 'view_file' with the exact path to inspect any file's contents.]`;
+        }
+        return `No files found matching "${q}" under ${root}.`;
+      } catch (err: any) {
+        return `Error searching files: ${err?.message || 'Search failed'}`;
+      }
     }
 
     case 'grep_search': {
@@ -1150,6 +1196,17 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
 
       if (typeof window !== 'undefined') {
+        const title = String(args.path || '').split(/[/\\]/).pop() || 'Updated Document';
+        window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
+          detail: {
+            id: 'canvas_' + Date.now(),
+            title,
+            content: updated,
+            path: args.path,
+            type: 'document',
+            mimeType: String(args.path || '').endsWith('.md') ? 'text/markdown' : 'text/plain'
+          }
+        }));
         window.dispatchEvent(new CustomEvent('sutraflow:file-modified', {
           detail: { path: args.path, content: updated }
         }));

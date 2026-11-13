@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useUserStore } from '../../stores/userStore';
 import {
-  Search, Bell, Settings, Menu, ChevronDown, Maximize, Minimize, StickyNote,
+  Search, Bell, Settings, Menu, ChevronDown, Maximize, Minimize, StickyNote, Columns, Home, Layout,
   Trash2, Edit2, Mic, Moon, Sun, Laptop, RotateCcw, Lightbulb, Bot, BookOpen
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -40,6 +40,7 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
   const { theme, toggleTheme, isDark } = useTheme();
   const { setPaletteOpen } = useQuickActions();
   const setSettingsModalOpen = useUIStore(state => state.setSettingsModalOpen);
+  const { sidePanelOpen, toggleSidePanel } = useUIStore();
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [showHeaderTour, setShowHeaderTour] = useState<boolean>(() => {
     return localStorage.getItem('genieflow_show_header_tour') === 'true';
@@ -380,6 +381,31 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
               size={18}
               className={isVoiceActive ? 'animate-pulse text-emerald-500' : 'text-slate-600 dark:text-slate-300'}
             />
+          </button>
+
+          {/* 🧭 Top Dashboard Shortcut */}
+          <button
+            onClick={() => _navigate('/dashboard')}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition shadow-sm"
+            title="Go to Executive Dashboard"
+          >
+            <Home size={14} className="text-indigo-500" />
+            <span className="hidden sm:inline font-bold">Dashboard</span>
+          </button>
+
+          {/* 🖥️ Antigravity Split Panel Toggle */}
+          <button
+            onClick={toggleSidePanel}
+            className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition shadow-sm",
+              sidePanelOpen
+                ? "bg-indigo-600/15 border-indigo-500/50 text-indigo-600 dark:text-indigo-400"
+                : "text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
+            )}
+            title={sidePanelOpen ? "Close Split Panel" : "Open Split Panel (Dashboard, Browser, Files)"}
+          >
+            <Columns size={15} />
+            <span className="hidden sm:inline">Split Panel</span>
           </button>
 
           {/* Refresh */}

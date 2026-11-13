@@ -1,9 +1,9 @@
 @echo off
-title SutraFlow Sovereign Desktop (Travel Drive E:\)
+title SutraFlow Sovereign Desktop (%~dp0)
 cd /d "%~dp0"
 set ELECTRON_RUN_AS_NODE=
 echo ===================================================================
-echo   SUTRAFLOW SOVEREIGN DESKTOP (TRAVEL DRIVE E:\sutraflow)
+echo   SUTRAFLOW SOVEREIGN DESKTOP (%~dp0)
 echo ===================================================================
 echo.
 echo [*] Launching SutraFlow Electron Desktop Application...
