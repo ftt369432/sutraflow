@@ -47,9 +47,14 @@ graph LR
 
 ---
 
-## 🏛️ The 6 Power Pillars
+## 🏛️ The 7 Power Pillars
 
-SutraFlow consolidates the entire legal enterprise into six focused operational pillars:
+SutraFlow consolidates the entire legal and enterprise operation into seven focused pillars:
+
+### 0. 🧠 Sovereign HQ (`/hq` — Antigravity-Style Unbound Command Studio)
+* **Unified Chat + Right-Hand Viewport (`GenieFlowHQPage.tsx` & `HQAnimateViewport.tsx`)**: Single-bar command studio pairing a chronological ReAct execution feed (`MissionView.tsx`) with a resizable multi-tab Viewport that renders 28-line pleadings (`DocumentViewer.tsx`) and live ` ```mermaid ` diagrams (`SovereignVisualizer.tsx`).
+* **Unbound `.md` Routine & Skill Engine (`.agents/workflows/` & `.agents/skills/`)**: Create or edit routines, skills, and agent teams directly via natural language in chat (`write_to_file` / `replace_file_content`) or from the hover-expandable `HQSidebar.tsx` and `RoutineEditorModal.tsx` (**AI Routine Architect**).
+* **Checkpoint-Continue ReAct Loop (`SovereignAgentOrchestrator.ts`)**: Executes in 15-turn autonomous checkpoints with fast Cloud NIM failover (`meta/llama-3.3-70b-instruct`), pausing with interactive **`▶ Continue Execution`** and **`📝 Synthesize Findings Now`** controls instead of dropping long missions.
 
 ### 1. ⚡ Universal Workbench (`/workbench`)
 * **3-Panel Resizable Studio**: Drag-and-drop fluid split-pane layout supporting live chat, sovereign agent thinking traces, and live artifact synthesis.
@@ -87,12 +92,12 @@ SutraFlow pairs **NVIDIA's frontier Nemotron architecture** with **Nebius Token 
 
 ---
 
-## 🛠️ Sovereign Agent Cortex Tool Suite (23 Tools)
+## 🛠️ Sovereign Agent Cortex Tool Suite (25 Core MCP Tools + 54 Disk Skills)
 
-SutraFlow gives NVIDIA Nemotron-3-Ultra-550b an autonomous ReAct loop equipped with 23 registered native tools:
+SutraFlow gives NVIDIA Nemotron-3-Ultra-550b an autonomous ReAct loop equipped with **25 registered native MCP tools** (`src/services/mcp/McpToolRegistry.ts`) plus **54+ disk-backed Markdown skills & workflows** (`src/cortex/SkillRegistry.ts`):
 
-1. **Filesystem (6 tools)**: `view_file`, `write_to_file`, `replace_file_content`, `multi_replace_file_content`, `list_dir`, `grep_search`.
-2. **JIT Toolsmithing (2 tools)**: `run_command`, `manage_task` — dynamic execution of sandboxed Python scripts for mathematical calculations (PDRS indemnity, present value life pensions, statutory interest).
+1. **Filesystem (7 tools)**: `find_files`, `view_file`, `write_to_file`, `replace_file_content`, `multi_replace_file_content`, `list_dir`, `grep_search`.
+2. **JIT Toolsmithing & Compilation (3 tools)**: `run_command`, `manage_task`, `compile_pleading_docx` — dynamic execution of sandboxed Python scripts and 28-line Word (`.docx`) pleading compilation.
 3. **Live Research (3 tools)**: `search_courtlistener` (precedential appellate case law), `search_web`, `read_url_content`.
 4. **Sutra Legal MCP (7 tools)**:
    * `lookup_california_labor_code`: Sub-5ms statutory lookup.

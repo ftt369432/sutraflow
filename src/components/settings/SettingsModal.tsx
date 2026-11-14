@@ -12,6 +12,8 @@ import { AIServiceFactory } from '../../services/ai/aiServiceFactory';
 import { sentinel } from '../../cortex/security';
 import { SkillStackPanel } from '../skills/SkillStackPanel';
 import { ConnectorsTab } from './tabs/ConnectorsTab';
+import { skillRegistry } from '../../cortex/SkillRegistry';
+import { SOVEREIGN_TOOL_DEFINITIONS } from '../../services/mcp/McpToolRegistry';
 import { toast } from 'sonner';
 
 interface SettingsModalProps {
@@ -29,7 +31,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   // Load state from settings configuration
   const [fullName, setFullName] = useState(user?.fullName || 'User');
   const [aiProvider, setAiProvider] = useState<string>(
-    () => localStorage.getItem('genieflow_ai_provider') || 'groq'
+    () => localStorage.getItem('genieflow_ai_provider') || 'nvidia'
   );
   const [pulseMs, setPulseMs] = useState<number>(
     () => parseInt(localStorage.getItem('genieflow_heartbeat_pulse_ms') || '60000')
@@ -75,6 +77,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       // Save AI provider
       AIServiceFactory.switchProvider(aiProvider as any);
       localStorage.setItem('genieflow_ai_provider', aiProvider);
+      window.dispatchEvent(new CustomEvent('genieflow_model_changed', { detail: { provider: aiProvider } }));
       
       // Save heartbeat pulse
       localStorage.setItem('genieflow_heartbeat_pulse_ms', String(pulseMs));
@@ -244,16 +247,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       value={customInstructions}
                       onChange={(e) => setCustomInstructions(e.target.value)}
                       placeholder="e.g., Always format responses with bullet points. Cite California Workers' Compensation codes where applicable."
-                      className="w-full h-32 bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 resize-none font-mono"
+                      className="w-full h-32 bg-white dark:bg-[#0d1322] border border-slate-300 dark:border-white/10 rounded-xl px-4 py-3 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 resize-none font-mono"
                     />
                   </div>
 
-                  <div className="p-4 bg-slate-50 dark:bg-white/3 border border-slate-100 dark:border-white/10 rounded-xl flex items-center justify-between">
+                  <div className="p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl flex items-center justify-between shadow-2xs">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">Global Keyboard Shortcut</h4>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-normal">Toggle visibility of the main workspace window from any active OS window.</p>
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white">Global Keyboard Shortcut</h4>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 font-normal">Toggle visibility of the main workspace window from any active OS window.</p>
                     </div>
-                    <kbd className="px-2.5 py-1 bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold uppercase">
+                    <kbd className="px-2.5 py-1 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded text-[11px] font-mono text-emerald-700 dark:text-emerald-400 font-bold uppercase">
                       Ctrl + Alt + Space
                     </kbd>
                   </div>
@@ -266,52 +269,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">AI Capabilities & Reasoning</h3>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Fine-tune dynamic models and background loop settings.</p>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">Fine-tune dynamic models and background loop settings.</p>
                 </div>
 
                 {/* Autonomy switch */}
                 <div className={`p-5 rounded-xl border transition-all ${
                   isAutonomous 
-                    ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-500/30 shadow-md shadow-emerald-500/5' 
-                    : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10'
+                    ? 'bg-emerald-50/80 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-500/30 shadow-xs' 
+                    : 'bg-white dark:bg-[#0f1422] border-slate-200 dark:border-white/10'
                 }`}>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <Power className={`w-4 h-4 ${isAutonomous ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500'}`} />
-                      <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Autonomous Mind (OODAR Loop)</span>
+                      <Power className={`w-4 h-4 ${isAutonomous ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}`} />
+                      <span className="text-sm font-bold text-slate-900 dark:text-white">Autonomous Mind (OODAR Loop)</span>
                     </div>
                     <button 
                       onClick={() => toggleAutonomy(!isAutonomous)}
-                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${isAutonomous ? 'bg-gradient-to-r from-[#00b4d8] to-[#10b981]' : 'bg-slate-300 dark:bg-slate-700'}`}
+                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer ${isAutonomous ? 'bg-gradient-to-r from-[#00b4d8] to-[#10b981]' : 'bg-slate-300 dark:bg-slate-700'}`}
                     >
                       <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${isAutonomous ? 'translate-x-5' : 'translate-x-1'}`} />
                     </button>
                   </div>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-                    When active, the agent thinks autonomously in the background, checking files and executing pending task items without requiring manual prompts.
+                  <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
+                    When active, the agent thinks autonomously in the background, checking files and executing scheduled routines without requiring manual prompts.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Core AI Engine Provider</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Core AI Engine Provider</label>
                     <select
                       value={aiProvider}
                       onChange={(e) => setAiProvider(e.target.value)}
-                      className="w-full bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white dark:bg-[#0d1322] border border-slate-300 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     >
-                      <option value="groq">Groq LPU — Super Fast</option>
-                      <option value="gemini">Gemini Pro — Full Context</option>
-                      <option value="openai">OpenAI GPT-4 — Standard</option>
+                      <option value="nvidia">NVIDIA Build NIM — Nemotron / Llama 3.3</option>
+                      <option value="private">Local Sovereign GPU — RTX 4090 (Ollama)</option>
+                      <option value="gemini">Google Gemini Pro — Full Context</option>
+                      <option value="groq">Groq LPU — Ultra Fast</option>
+                      <option value="openai">OpenAI GPT-4o — Standard</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Background Pulse Interval</label>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">Background Pulse Interval</label>
                     <select
                       value={pulseMs}
                       onChange={(e) => setPulseMs(Number(e.target.value))}
-                      className="w-full bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-white dark:bg-[#0d1322] border border-slate-300 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     >
                       <option value={30000}>Aggressive (30 seconds)</option>
                       <option value={60000}>Balanced (60 seconds)</option>
@@ -320,21 +325,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/3 border border-slate-200 dark:border-white/10 rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xs">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">Show Realtime Token Overlay</h4>
-                    <p className="text-[10px] text-slate-550 dark:text-slate-400 mt-0.5">Displays real-time tokens and cost analysis on the bottom screen</p>
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">Show Realtime Token Overlay</h4>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Displays real-time tokens and cost analysis on the bottom screen</p>
                   </div>
                   <button 
                     onClick={() => toggleTokenTracker(!showTokenTracker)}
-                    className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${showTokenTracker ? 'bg-gradient-to-r from-[#00b4d8] to-[#10b981]' : 'bg-slate-300 dark:bg-slate-700'}`}
+                    className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer ${showTokenTracker ? 'bg-gradient-to-r from-[#00b4d8] to-[#10b981]' : 'bg-slate-300 dark:bg-slate-700'}`}
                   >
                     <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${showTokenTracker ? 'translate-x-5' : 'translate-x-1'}`} />
                   </button>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Agent Trust & Authority Level</label>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">Agent Trust & Authority Level</label>
                   <div className="grid grid-cols-3 gap-3">
                     {[
                       { id: 'read-only', label: 'Read Only', desc: 'No system file write authorization' },
@@ -344,14 +349,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       <button
                         key={level.id}
                         onClick={() => updateTrustLevel(level.id)}
-                        className={`p-3 text-left rounded-xl border transition-all ${
+                        className={`p-3 text-left rounded-xl border transition-all cursor-pointer ${
                           agentTrustLevel === level.id 
-                            ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300' 
-                            : 'bg-white dark:bg-white/3 border-slate-200 dark:border-white/5 hover:border-slate-350 dark:hover:border-white/10 text-slate-700 dark:text-slate-400'
+                            ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500 text-emerald-800 dark:text-emerald-300 shadow-2xs' 
+                            : 'bg-white dark:bg-[#0f1422] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 text-slate-800 dark:text-slate-300'
                         }`}
                       >
                         <div className="text-xs font-bold">{level.label}</div>
-                        <div className="text-[9px] mt-0.5 opacity-80 dark:opacity-60">{level.desc}</div>
+                        <div className="text-[10px] mt-0.5 text-slate-600 dark:text-slate-400">{level.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -369,10 +374,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">Skills & MCP Pack Registry</h3>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Manage active `.gpack` modules, schemas, and credentials.</p>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">Manage active Sovereign MCP tools, `.agents/skills` & `.agents/workflows` (`.md`), and `.gpack` modules.</p>
                 </div>
                 
-                <div className="border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden bg-slate-50 dark:bg-black/10">
+                <div className="rounded-xl overflow-hidden">
                   <SkillStackPanel />
                 </div>
               </div>
@@ -383,32 +388,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">Privacy & Data Control</h3>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Maintain full sovereignty over your analytical insights.</p>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">Maintain full sovereignty over your analytical insights.</p>
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-white/3 border border-slate-200 dark:border-white/10 rounded-xl">
+                  <div className="flex items-center justify-between p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xs">
                     <div>
-                      <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">AI Training Data Opt-Out</h4>
-                      <p className="text-[10px] text-slate-550 dark:text-slate-500 mt-0.5">Prevent LLM providers from storing or training on your legal context files</p>
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white">AI Training Data Opt-Out</h4>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">Prevent LLM providers from storing or training on your legal context files</p>
                     </div>
                     <button 
                       onClick={() => setOptOutTraining(!optOutTraining)}
-                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors ${optOutTraining ? 'bg-gradient-to-r from-[#00b4d8] to-[#10b981]' : 'bg-slate-300 dark:bg-slate-700'}`}
+                      className={`relative inline-flex h-5 w-10 items-center rounded-full transition-colors cursor-pointer ${optOutTraining ? 'bg-gradient-to-r from-[#00b4d8] to-[#10b981]' : 'bg-slate-300 dark:bg-slate-700'}`}
                     >
                       <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${optOutTraining ? 'translate-x-5' : 'translate-x-1'}`} />
                     </button>
                   </div>
 
-                  <div className="p-4 bg-slate-50 dark:bg-[#0d0d12] border border-slate-200 dark:border-white/10 rounded-xl space-y-3">
-                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">Export / Purge System Data</h4>
-                    <p className="text-slate-500 dark:text-slate-400 text-[10px] leading-relaxed">
+                  <div className="p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl space-y-3 shadow-2xs">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">Export / Purge System Data</h4>
+                    <p className="text-slate-600 dark:text-slate-400 text-[11px] leading-relaxed">
                       Download all conformed conversation threads, vector database indices, and credentials in a single standard JSON archive file.
                     </p>
                     <div className="flex gap-2">
                       <button 
                         onClick={() => toast.success('JSON export initialized!')}
-                        className="px-4 py-1.5 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-white rounded-lg text-xs font-bold transition-all"
+                        className="px-4 py-1.5 bg-slate-100 dark:bg-white/10 border border-slate-300 dark:border-white/15 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-900 dark:text-white rounded-lg text-xs font-bold transition-all cursor-pointer"
                       >
                         Export Workspace JSON
                       </button>
@@ -418,7 +423,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                             toast.success('Vector indices purged');
                           }
                         }}
-                        className="px-4 py-1.5 bg-red-100 dark:bg-red-950/20 border border-red-200 dark:border-red-500/20 hover:bg-red-200 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 rounded-lg text-xs font-bold transition-all"
+                        className="px-4 py-1.5 bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-500/30 hover:bg-red-100 dark:hover:bg-red-950/50 text-red-700 dark:text-red-300 rounded-lg text-xs font-bold transition-all cursor-pointer"
                       >
                         Purge Memory Cache
                       </button>
@@ -433,31 +438,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">Billing & Sovereign Plan Management</h3>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Upgrade parameters or check Stripe payment cycles.</p>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">Upgrade parameters or check Stripe payment cycles.</p>
                 </div>
 
-                <div className="flex items-center justify-between p-5 bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-emerald-500/30 rounded-xl">
+                <div className="flex items-center justify-between p-5 bg-emerald-50/70 dark:bg-slate-900 border border-emerald-300 dark:border-emerald-500/30 rounded-xl shadow-xs">
                   <div>
-                    <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">Active Plan</span>
-                    <h4 className="text-base font-black mt-2 text-white">Sovereign Creator — Pro Tier</h4>
-                    <p className="text-slate-400 text-xs mt-1">Allows unlimited .gpack creations, marketplace listings, and multi-model swarms.</p>
+                    <span className="text-[10px] font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-widest bg-emerald-100 dark:bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-300 dark:border-emerald-500/30">Active Plan</span>
+                    <h4 className="text-base font-black mt-2 text-slate-900 dark:text-white">Sovereign Creator — Pro Tier</h4>
+                    <p className="text-slate-600 dark:text-slate-300 text-xs mt-1">Allows unlimited .md routines, skills, marketplace listings, and multi-model swarms.</p>
                   </div>
                   <button 
                     onClick={() => toast.info('Billing managed via Stripe portal')}
-                    className="px-5 py-2 bg-gradient-to-r from-[#00b4d8] to-[#10b981] hover:scale-105 transition-all text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20"
+                    className="px-5 py-2 bg-gradient-to-r from-[#00b4d8] to-[#10b981] hover:scale-105 transition-all text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 cursor-pointer"
                   >
                     Manage Portal
                   </button>
                 </div>
 
-                <div className="p-4 bg-slate-50 dark:bg-white/3 border border-slate-200 dark:border-white/10 rounded-xl">
-                  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">Creator Revenue Account</h4>
-                  <p className="text-slate-500 dark:text-slate-500 text-[10px] mt-0.5 leading-relaxed">
+                <div className="p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xs">
+                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">Creator Revenue Account</h4>
+                  <p className="text-slate-600 dark:text-slate-400 text-[11px] mt-0.5 leading-relaxed">
                     Check payouts, license acquisitions, and marketplace transaction details from your published assistants.
                   </p>
                   <button 
                     onClick={() => toast.success('Redirecting to Creator Dashboard payout settings')}
-                    className="mt-3 px-4 py-1.5 bg-white dark:bg-white/5 border border-slate-350 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-white rounded-lg text-xs font-bold transition-all"
+                    className="mt-3 px-4 py-1.5 bg-slate-100 dark:bg-white/10 border border-slate-300 dark:border-white/15 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-900 dark:text-white rounded-lg text-xs font-bold transition-all cursor-pointer"
                   >
                     View Payouts
                   </button>
@@ -470,46 +475,51 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="space-y-6">
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white">Developer Diagnostics & IPC SDK</h3>
-                  <p className="text-slate-500 dark:text-slate-400 text-xs mt-1">Verify Node.js/Python bridges and system health.</p>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">Verify Node.js/Python bridges, MCP tools, and disk skill health.</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-4 bg-slate-50 dark:bg-white/3 border border-slate-200 dark:border-white/10 rounded-xl space-y-2">
-                    <h4 className="font-bold text-slate-800 dark:text-slate-300">OS Diagnostics</h4>
-                    <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-1">
-                      <span className="text-slate-550 dark:text-slate-550 text-[10px]">Python Gateway Status:</span>
-                      <span className="text-green-600 dark:text-green-400 font-bold font-mono text-[10px]">ONLINE</span>
+                  <div className="p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl space-y-2.5 shadow-2xs">
+                    <h4 className="font-bold text-slate-900 dark:text-white">OS & Cortex Diagnostics</h4>
+                    <div className="flex justify-between border-b border-slate-200 dark:border-white/10 pb-1.5">
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px]">Sovereign MCP Tools:</span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold font-mono text-[11px]">{SOVEREIGN_TOOL_DEFINITIONS.length} ACTIVE</span>
                     </div>
-                    <div className="flex justify-between border-b border-slate-200 dark:border-white/5 pb-1">
-                      <span className="text-slate-550 dark:text-slate-550 text-[10px]">Node.js IPC Bridge:</span>
-                      <span className="text-green-600 dark:text-green-400 font-bold font-mono text-[10px]">CONNECTED</span>
+                    <div className="flex justify-between border-b border-slate-200 dark:border-white/10 pb-1.5">
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px]">Disk Skills & Workflows (.md):</span>
+                      <span className="text-blue-700 dark:text-blue-400 font-bold font-mono text-[11px]">{skillRegistry.getSkills().length} LOADED</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-550 dark:text-slate-550 text-[10px]">Sandbox Sandbox Flags:</span>
-                      <span className="text-amber-600 dark:text-amber-400 font-bold font-mono text-[10px]">STANDARD</span>
+                      <span className="text-slate-600 dark:text-slate-400 text-[11px]">Node.js FS / IPC Bridge:</span>
+                      <span className="text-emerald-700 dark:text-emerald-400 font-bold font-mono text-[11px]">CONNECTED</span>
                     </div>
                   </div>
 
-                  <div className="p-4 bg-slate-50 dark:bg-white/3 border border-slate-200 dark:border-white/10 rounded-xl flex flex-col justify-between">
+                  <div className="p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl flex flex-col justify-between shadow-2xs">
                     <div>
-                      <h4 className="font-bold text-slate-800 dark:text-slate-300 mb-1">Developer Actions</h4>
-                      <p className="text-[10px] text-slate-550 dark:text-slate-500">Run quick debugging triggers against the active memory stack.</p>
+                      <h4 className="font-bold text-slate-900 dark:text-white mb-1">Developer Actions</h4>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400">Run live discovery scans against `.agents/skills` and `.agents/workflows` on disk.</p>
                     </div>
-                    <div className="flex gap-2 mt-2">
+                    <div className="flex gap-2 mt-3">
                       <button 
-                        onClick={() => {
-                          toast.success('Discovered 6 local skills');
+                        onClick={async () => {
+                          await skillRegistry.discover();
+                          const count = skillRegistry.getSkills().length;
+                          toast.success(`Discovered ${count} local .md skills/workflows and ${SOVEREIGN_TOOL_DEFINITIONS.length} MCP tools`);
                         }}
-                        className="px-3 py-1 bg-white dark:bg-white/5 border border-slate-300 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-800 dark:text-white rounded-lg text-[10px] font-bold transition-all"
+                        className="px-3.5 py-1.5 bg-slate-100 dark:bg-white/10 border border-slate-300 dark:border-white/15 hover:bg-slate-200 dark:hover:bg-white/15 text-slate-900 dark:text-white rounded-lg text-[11px] font-bold transition-all cursor-pointer"
                       >
                         Force Discovery Scan
                       </button>
                       <button 
                         onClick={() => {
-                          localStorage.clear();
-                          toast.success('Local Storage cleared. Please reload App.');
+                          if (confirm('Clear local browser cache and reload?')) {
+                            localStorage.clear();
+                            toast.success('Local Storage cleared. Reloading...');
+                            setTimeout(() => window.location.reload(), 600);
+                          }
                         }}
-                        className="px-3 py-1 bg-red-100 dark:bg-red-950/20 border border-red-200 dark:border-red-500/20 hover:bg-red-200 dark:hover:bg-red-950/40 text-red-700 dark:text-red-400 rounded-lg text-[10px] font-bold transition-all"
+                        className="px-3.5 py-1.5 bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-500/30 hover:bg-red-100 dark:hover:bg-red-950/50 text-red-700 dark:text-red-300 rounded-lg text-[11px] font-bold transition-all cursor-pointer"
                       >
                         Reset LocalStorage
                       </button>
