@@ -70,7 +70,7 @@ const sidebarSections: SidebarSection[] = [
         color: 'text-emerald-500 font-medium',
       },
       {
-        title: 'Universal Workbench',
+        title: 'Workbench',
         icon: Waves,
         href: '/workbench',
         color: 'text-indigo-600 dark:text-indigo-400 font-bold',

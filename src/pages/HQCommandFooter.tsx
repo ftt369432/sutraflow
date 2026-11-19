@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, ArrowRight, Activity, Paperclip } from 'lucide-react';
+import { Mic, ArrowRight, Activity, Paperclip, Square } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -24,7 +24,8 @@ interface HQCommandFooterProps {
   pinItem: (missionId: string, item: any) => void;
   unpinItem: (missionId: string, itemId: string) => void;
   setActiveViewportFile: (id: string | null) => void;
-  isSending?: boolean;
+  isSending?: boolean;
+  onStopMission?: () => void;
   activeAssistant?: AIAssistant;
   onOpenDrivesVaults?: () => void;
 }
@@ -43,7 +44,8 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
   pinItem,
   unpinItem,
   setActiveViewportFile,
-  isSending,
+  isSending,
+  onStopMission,
   activeAssistant,
   onOpenDrivesVaults
 }) => {
@@ -201,15 +203,15 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
               </button>
               <Button
                 size="icon"
-                onClick={() => handleSendHqMessage()}
+                title={isSending ? "Stop / Pause Execution" : "Send Message"} onClick={isSending ? onStopMission : () => handleSendHqMessage()}
                 className={cn(
                     "h-12 w-12 text-white hover:opacity-90 rounded-[1.25rem] shadow-lg transition-all disabled:opacity-50",
-                    "bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800"
+                    (isSending ? "bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 cursor-pointer" : "bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800")
                 )}
-                disabled={!hqChatInput.trim() || isSending}
+                disabled={isSending ? !onStopMission : !hqChatInput.trim()}
               >
                 {isSending ? (
-                  <Activity className="h-6 w-6 animate-spin" />
+                  <Square className="h-5 w-5 fill-current" />
                 ) : (
                   <ArrowRight className="h-6 w-6" />
                 )}

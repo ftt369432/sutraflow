@@ -80,20 +80,20 @@ export function AppLayout({ children }: AppLayoutProps) {
   };
 
   return (
-    <div className="h-full min-h-full w-full flex overflow-hidden app-skin-canvas">
+    <div className="fixed inset-0 w-full h-full flex overflow-hidden app-skin-canvas">
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggle={handleToggleSidebar}
       />
-      <div className="flex flex-col flex-1 w-full max-w-full min-h-0 h-full overflow-hidden transition-all duration-300 ease-in-out">
+      <div className="flex flex-col flex-1 w-full max-w-full min-h-0 overflow-hidden transition-all duration-300 ease-in-out">
         <Header
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
         />
-        <div className="flex-1 w-full h-full flex overflow-hidden min-h-0">
+        <div className="flex-1 w-full flex overflow-hidden min-h-0">
           <main className={cn(
-            "flex-1 w-full h-full app-main-viewport overflow-hidden",
-            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive')) ? "p-0 flex flex-col min-h-0 h-full" : "p-4 md:p-6 overflow-auto"
+            "flex-1 w-full min-h-0 app-main-viewport overflow-hidden",
+            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive')) ? "p-0 flex flex-col min-h-0" : "p-4 md:p-6 overflow-auto"
           )}>
             {children}
           </main>

@@ -330,9 +330,9 @@ export const UniversalWorkbenchPage: React.FC = () => {
         return;
       }
 
-      // 4. Drafting vs Conversational QA
-      const isExplicitDrafting = /\b(draft|prepare|generate|create|build|scaffold|automate|init|petition|brief|rating)\b/i.test(intentCtx.trimmed);
-      if (!isExplicitDrafting) {
+      // 4. Sovereign ReAct vs Quick Conversational QA
+      const isExplicitAction = /\b(draft|prepare|generate|create|build|scaffold|automate|init|petition|brief|rating|edit|script|python|run|fix|modify|update|docx|pdf|pleading|table|cells|compile|format|inspect|analyze|diagram|workflow|routine|write|audit|check)\b/i.test(intentCtx.trimmed);
+      if (!isExplicitAction) {
         const qaRes = await handleConversationalQA(intentCtx);
         finishExecution(assistantMsgId, qaRes.replyContent || '', startTime, thoughtTraceSteps);
         return;
@@ -420,7 +420,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen w-full bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans">
+    <div className="flex flex-col h-full flex-1 min-h-0 w-full bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 overflow-hidden font-sans">
       {/* Top Header */}
       <WorkbenchHeader
         activeProfile={activeProfile}
@@ -464,10 +464,12 @@ export const UniversalWorkbenchPage: React.FC = () => {
           showDrivePanel={showDrivePanel}
           onSelectDriveFile={async (f) => {
             const fileName = f?.name || 'Document';
+            const lowerName = (f?.path || fileName).toLowerCase();
+            const isBinaryDoc = lowerName.endsWith('.pdf') || lowerName.endsWith('.docx');
             let fileContent = f?.content || f?.preview || '';
 
-            // If content is not in memory and file has a disk path, load it directly
-            if (!fileContent && f?.path) {
+            // If content is not in memory and file is text-based, load it directly
+            if (!isBinaryDoc && !fileContent && f?.path) {
               try {
                 const readRes = await sovereignFs.readFile(f.path);
                 if (readRes?.success && readRes.content) {
@@ -479,12 +481,12 @@ export const UniversalWorkbenchPage: React.FC = () => {
             setAttachedFileName(fileName);
             setEvidenceText(fileContent);
 
-            // Mount directly into Artifact Viewport
-            if (fileContent) {
-              setGeneratedOutput(fileContent);
+            // Mount directly into Artifact Viewport (supports Markdown, Text, PDF, and DOCX)
+            if (fileContent || (isBinaryDoc && f?.path)) {
+              setGeneratedOutput(fileContent || `Binary preview mounted: ${fileName}`);
               if (f?.path) setSavedDiskPath(f.path);
               setActiveRightTab('deliverable');
-              if (layoutMode === 'chat') setLayoutMode('split');
+              if (layoutMode === 'chatOnly') setLayoutMode('split');
 
               window.dispatchEvent(
                 new CustomEvent('sutraflow:canvas-document-created', {
@@ -521,7 +523,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
               setGeneratedOutput(fileContent);
               if (f?.path) setSavedDiskPath(f.path);
               setActiveRightTab('deliverable');
-              if (layoutMode === 'chat') setLayoutMode('split');
+              if (layoutMode === 'chatOnly') setLayoutMode('split');
 
               window.dispatchEvent(
                 new CustomEvent('sutraflow:canvas-document-created', {
@@ -543,7 +545,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
         />
 
         {/* Left Chat Pane */}
-        {(layoutMode === 'split' || layoutMode === 'chat') && (
+        {(layoutMode === 'split' || layoutMode === 'chatOnly') && (
           <div
             style={{ width: layoutMode === 'split' ? `${leftPanelPercent}%` : '100%' }}
             className="flex flex-col h-full min-h-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
@@ -554,6 +556,10 @@ export const UniversalWorkbenchPage: React.FC = () => {
               progressStep={progressStep}
               liveThoughtSteps={liveThoughtSteps}
               onSelectSuggestion={(prompt) => setChatInput(prompt)}
+              recentSessions={sessions}
+              activeSessionId={activeSessionId}
+              onResumeSession={(id) => handleSelectSession(id)}
+              onOpenHistory={() => setShowHistoryDrawer(true)}
               activeDomainType={activeDomainType}
               activeProfile={activeProfile}
               onLoadDemoCase={() => {
@@ -613,7 +619,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
         )}
 
         {/* Right Synthesis Output & Grounding Pane */}
-        {(layoutMode === 'split' || layoutMode === 'deliverable') && (
+        {(layoutMode === 'split' || layoutMode === 'deliverableOnly') && (
           <div
             style={{ width: layoutMode === 'split' ? `${100 - leftPanelPercent}%` : '100%' }}
             className="flex flex-col h-full min-h-0 bg-white dark:bg-slate-900 overflow-hidden"
@@ -699,8 +705,10 @@ export const UniversalWorkbenchPage: React.FC = () => {
           setProfiles((prev) => ({ ...prev, custom: newProfile as any }));
           setActiveDomainType('custom');
           setSelectedWorkflowId(newWf.id);
-          setChatInput(newWf.prompt);
-          toast.success(`Activated Brain for ${newProfile.title}!`);
+          toast.success(`Activated Brain for ${newProfile.title}! Starting guided build...`);
+          const kickoff = `I just created my "${newProfile.title}" Brain (${newProfile.standards}). Review the unpacked BUSINESS.md, AGENTS.md, RULES.md, and SKILL.md stack, and ask me 3 targeted questions to help build out my workflows, tools, and first deliverable.`;
+          setChatInput('');
+          void handleSendMessage(kickoff);
         }}
       />
 

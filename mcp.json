@@ -60,6 +60,35 @@
       "env": {
         "PYTHONUNBUFFERED": "1"
       }
+    },
+    "sutra-web": {
+      "command": "python",
+      "args": [
+        "src/mcp_servers/web_mcp.py"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@executeautomation/playwright-mcp-server"
+      ]
+    },
+    "web-fetch": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ]
+    },
+    "memory": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-memory"
+      ]
     }
   },
   "tools": [
@@ -73,6 +102,10 @@
     "lookup_icd10_code",
     "calculate_lien_penalties_and_interest",
     "calculate_entity_tax_optimization",
-    "search_ceb_civil_practice"
+    "search_ceb_civil_practice",
+    "web_search_duckduckgo",
+    "perplexity_research",
+    "web_fetch_markdown",
+    "playwright_browse"
   ]
 }

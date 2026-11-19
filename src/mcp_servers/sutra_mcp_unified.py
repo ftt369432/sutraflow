@@ -238,6 +238,12 @@ try:
 except Exception as e:
     print(f"[!] Warning: genesis_mcp load error: {e}", file=sys.stderr)
 
+try:
+    from src.mcp_servers.web_mcp import app as web_app
+    _merge_tools_from(web_app, "web_mcp")
+except Exception as e:
+    print(f"[!] Warning: web_mcp load error: {e}", file=sys.stderr)
+
 # -------------------------------------------------------------
 # 3. Server Startup & CLI Interface
 # -------------------------------------------------------------

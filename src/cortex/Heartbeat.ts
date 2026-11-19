@@ -85,10 +85,11 @@ class HeartbeatService {
         if (this.isAlive) return;
         this.isAlive = true;
         this._consecutiveFailures = 0;
-        this._isPaused = false;
-        console.log(`💓 Cortex Heartbeat STARTED. Autonomy: ${this.isAutonomous ? 'ENABLED' : 'DISABLED'} | Pulse: ${this.pulsRateMs/1000}s`);
+        this._isPaused = true;
+        this.isAutonomous = false;
+        try { localStorage.setItem('genieflow_autonomy_enabled', 'false'); } catch {}
+        console.log(`💓 Cortex Heartbeat initialized in PAUSED mode (Autonomy: DISABLED). Resume anytime from Settings or Cortex.`);
         await this.seedSovereignMissions();
-        this.pulse();
         this.intervalId = setInterval(() => this.pulse(), this.pulsRateMs);
     }
 
@@ -209,6 +210,11 @@ class HeartbeatService {
             }
         } catch (e) {
             console.warn('💓 Heartbeat: Failed to sync skills.', e);
+        }
+
+        if ((globalThis as any).__sutraflowOrchestratorBusy) {
+            console.log('💓 Heartbeat: Yielding GPU to active SovereignAgentOrchestrator mission.');
+            return;
         }
 
         try {

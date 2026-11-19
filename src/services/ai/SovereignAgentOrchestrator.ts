@@ -31,6 +31,7 @@ export interface SovereignAgentOptions {
   model?: string;
   maxTurns?: number;
   temperature?: number;
+  preferLocal?: boolean;
   onProgress?: (step: AgentStepProgress) => void;
 }
 
@@ -162,6 +163,15 @@ export class SovereignAgentOrchestrator {
     return this.pausedSession !== null;
   }
 
+  private activeAbortController: AbortController | null = null;
+
+  public abortMission(): void {
+    if (this.activeAbortController && !this.activeAbortController.signal.aborted) {
+      console.warn('⏸️ SovereignAgentOrchestrator: Mission paused/stopped by user.');
+      this.activeAbortController.abort(new Error('Paused by user'));
+    }
+  }
+
   /**
    * Resilient Chat Dispatcher:
    * 1. Attempts Cloud NVIDIA Build NIM (via proxy)
@@ -173,80 +183,91 @@ export class SovereignAgentOrchestrator {
     apiKey: string,
     turn: number,
     maxTurns: number,
-    onProgress?: (progress: AgentStepProgress) => void
+    onProgress?: (progress: AgentStepProgress) => void,
+    preferLocal: boolean = false
   ): Promise<any> {
     let res: Response | null = null;
     let cloudError: any = null;
 
-    try {
-      res = await fetch(nvidiaBuild.getChatUrl(), {
-        method: 'POST',
-        headers: nvidiaBuild.authHeaders(apiKey),
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(70000)
-      });
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error(`NVIDIA HTTP ${res.status}: ${errText.slice(0, 200)}`);
-      }
-    } catch (err: any) {
-      cloudError = err;
-      // Tier 1B: Fast Cloud NIM Failover before dropping to local GPU
-      const fastFallbackModel = 'meta/llama-3.3-70b-instruct';
-      if (payload.model !== fastFallbackModel) {
-        try {
-          console.warn(`⚡ Primary model (${payload.model}) timed out or errored; retrying Turn ${turn} on fast Cloud NIM (${fastFallbackModel})...`);
-          onProgress?.({
-            turn,
-            maxTurns,
-            stage: 'thinking',
-            thought: `⚡ Primary model (${payload.model.split('/').pop()}) took too long; continuing Turn ${turn} on fast NVIDIA engine (${fastFallbackModel.split('/').pop()})...`
-          });
-          res = await fetch(nvidiaBuild.getChatUrl(), {
-            method: 'POST',
-            headers: nvidiaBuild.authHeaders(apiKey),
-            body: JSON.stringify({ ...payload, model: fastFallbackModel }),
-            signal: AbortSignal.timeout(55000)
-          });
-          if (res && res.ok) {
-            cloudError = null;
-          } else if (res) {
-            const fText = await res.text().catch(() => '');
-            cloudError = new Error(`Fallback NVIDIA HTTP ${res.status}: ${fText.slice(0, 200)}`);
+    if (!preferLocal && apiKey && apiKey !== 'placeholder') {
+      try {
+        res = await fetch(nvidiaBuild.getChatUrl(), {
+          method: 'POST',
+          headers: nvidiaBuild.authHeaders(apiKey),
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(70000)
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`NVIDIA HTTP ${res.status}: ${errText.slice(0, 200)}`);
+        }
+      } catch (err: any) {
+        cloudError = err;
+        // Tier 1B: Fast Cloud NIM Failover before dropping to local GPU
+        const fastFallbackModel = 'meta/llama-3.3-70b-instruct';
+        if (payload.model !== fastFallbackModel) {
+          try {
+            console.warn(`⚡ Primary model (${payload.model}) timed out or errored; retrying Turn ${turn} on fast Cloud NIM (${fastFallbackModel})...`);
+            onProgress?.({
+              turn,
+              maxTurns,
+              stage: 'thinking',
+              thought: `⚡ Primary model (${payload.model.split('/').pop()}) took too long; continuing Turn ${turn} on fast NVIDIA engine (${fastFallbackModel.split('/').pop()})...`
+            });
+            res = await fetch(nvidiaBuild.getChatUrl(), {
+              method: 'POST',
+              headers: nvidiaBuild.authHeaders(apiKey),
+              body: JSON.stringify({ ...payload, model: fastFallbackModel }),
+              signal: AbortSignal.timeout(55000)
+            });
+            if (res && res.ok) {
+              cloudError = null;
+            } else if (res) {
+              const fText = await res.text().catch(() => '');
+              cloudError = new Error(`Fallback NVIDIA HTTP ${res.status}: ${fText.slice(0, 200)}`);
+            }
+          } catch (fallbackErr: any) {
+            cloudError = fallbackErr;
           }
-        } catch (fallbackErr: any) {
-          cloudError = fallbackErr;
         }
       }
+
+      if (res && res.ok && !cloudError) {
+        return await res.json();
+      }
     }
 
-    if (res && res.ok && !cloudError) {
-      return await res.json();
-    }
-
-    // Tier 2: Seamless Graceful Takeover by Local RTX 4090 GPU
-    console.warn(`⚡ Cloud/Proxy unavailable (${cloudError?.message}). Gracefully transferring active execution context to RTX 4090 GPU...`);
+    // Tier 2: Seamless Graceful Takeover by Local RTX 4090 GPU (Ollama / vLLM)
+    console.warn(`⚡ Routing Turn ${turn} to Local RTX 4090 GPU (${preferLocal ? 'Sovereign Local Mode' : cloudError?.message || 'no cloud key'})...`);
     onProgress?.({
       turn,
       maxTurns,
       stage: 'thinking',
-      thought: `⚡ Cloud connection interrupted (${cloudError?.message || 'offline'}). Gracefully transferring active ReAct turn to local RTX 4090 GPU...`
+      thought: preferLocal
+        ? `🏠 Executing Turn ${turn} on Sovereign Local RTX 4090 GPU...`
+        : `⚡ Cloud connection interrupted (${cloudError?.message || 'offline'}). Gracefully transferring active ReAct turn to local RTX 4090 GPU...`
     });
 
     const localCandidates = [
+      '/api/ollama/v1/chat/completions',
       'http://127.0.0.1:11434/v1/chat/completions',
       'http://localhost:11434/v1/chat/completions',
       'http://127.0.0.1:8000/v1/chat/completions'
     ];
-    const preferredModel = (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') || localStorage.getItem('sutraflow_local_model') : null) || 'genieflow-expert:14b';
+    const preferredModel = (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') || localStorage.getItem('sutraflow_local_model') : null) || 'qwen3.8:27b';
     const candidateModels = Array.from(new Set([
       preferredModel,
+      'qwen3.8:27b',
+      'qwen2.5:14b',
+      'qwen2.5:7b',
+      'qwen2.5-coder:7b',
       'genieflow-expert:14b',
       'sutraflow-expert:14b',
       'qwen2.5:32b',
       'qwen2.5-coder:32b',
       'qwen2.5-coder:14b',
       'deepseek-r1:32b',
+      'deepseek-r1:14b',
       'deepseek-r1:8b',
       'llama3.2:3b'
     ]));
@@ -258,22 +279,147 @@ export class SovereignAgentOrchestrator {
             model: candidateModel,
             messages: payload.messages,
             temperature: payload.temperature ?? 0.2,
-            stream: false
+            max_tokens: payload.max_tokens ?? 8192,
+            stream: true
           };
           if (payload.tools && payload.tools.length > 0) {
             localPayload.tools = payload.tools;
           }
-          const localRes = await fetch(localUrl, {
+          const streamCtrl = new AbortController();
+          const onUserAbort = () => streamCtrl.abort(new Error('Paused by user'));
+          if (this.activeAbortController) {
+            if (this.activeAbortController.signal.aborted) {
+              throw new Error('Paused by user');
+            }
+            this.activeAbortController.signal.addEventListener('abort', onUserAbort, { once: true });
+          }
+          let idleTimer = setTimeout(() => streamCtrl.abort(), 90000);
+          const resetIdle = () => {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => streamCtrl.abort(), 90000);
+          };
+
+          let localRes = await fetch(localUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(localPayload),
-            signal: AbortSignal.timeout(15000)
+            signal: streamCtrl.signal
           });
-          if (localRes.ok) {
-            console.log(`✅ Turn ${turn} successfully fulfilled by local RTX 4090 (${candidateModel}) via ${localUrl}`);
-            return await localRes.json();
+          if (localRes.status === 400 && localPayload.tools) {
+            const errBody = await localRes.text().catch(() => '');
+            console.warn(`⚠️ Local model (${candidateModel}) returned 400 with tools (${errBody.slice(0, 120)}); retrying without tools...`);
+            delete localPayload.tools;
+            resetIdle();
+            localRes = await fetch(localUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(localPayload),
+              signal: streamCtrl.signal
+            });
           }
+          resetIdle();
+
+          if (localRes.ok) {
+            const ctype = localRes.headers.get('content-type') || '';
+            if (ctype.includes('application/json') || !localRes.body) {
+              clearTimeout(idleTimer);
+              const localData = await localRes.json();
+              if (localData?.offline || !localData?.choices?.[0]?.message) {
+                break;
+              }
+              console.log(`✅ Turn ${turn} successfully fulfilled by local RTX 4090 (${candidateModel}) via ${localUrl}`);
+              return localData;
+            }
+
+            // Continuous SSE stream reader — stays alive as long as tokens arrive
+            const reader = localRes.body.getReader();
+            const decoder = new TextDecoder();
+            let sseBuffer = '';
+            let fullContent = '';
+            let fullReasoning = '';
+            const toolCallsMap: Record<number, { id: string; type: string; function: { name: string; arguments: string } }> = {};
+            let finishReason: string | null = null;
+            let lastEmit = 0;
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              resetIdle();
+              sseBuffer += decoder.decode(value, { stream: true });
+              const lines = sseBuffer.split('\n');
+              sseBuffer = lines.pop() || '';
+
+              for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line.startsWith('data:')) continue;
+                const dataStr = line.slice(5).trim();
+                if (dataStr === '[DONE]') continue;
+                try {
+                  const chunk = JSON.parse(dataStr);
+                  const delta = chunk.choices?.[0]?.delta;
+                  if (delta?.reasoning_content) fullReasoning += delta.reasoning_content;
+                  if (delta?.reasoning) fullReasoning += delta.reasoning;
+                  if (delta?.content) fullContent += delta.content;
+                  if (Array.isArray(delta?.tool_calls)) {
+                    for (const tc of delta.tool_calls) {
+                      const idx = tc.index ?? 0;
+                      if (!toolCallsMap[idx]) {
+                        toolCallsMap[idx] = {
+                          id: tc.id || `call_${idx}_${Date.now()}`,
+                          type: tc.type || 'function',
+                          function: { name: tc.function?.name || '', arguments: tc.function?.arguments || '' }
+                        };
+                      } else {
+                        if (tc.id) toolCallsMap[idx].id = tc.id;
+                        if (tc.function?.name) toolCallsMap[idx].function.name += tc.function.name;
+                        if (tc.function?.arguments) toolCallsMap[idx].function.arguments += tc.function.arguments;
+                      }
+                    }
+                  }
+                  if (chunk.choices?.[0]?.finish_reason) {
+                    finishReason = chunk.choices[0].finish_reason;
+                  }
+                } catch (_) {}
+              }
+
+              const now = Date.now();
+              if (now - lastEmit > 300) {
+                lastEmit = now;
+                const liveText = (fullReasoning || fullContent).trim();
+                if (liveText) {
+                  onProgress?.({
+                    turn,
+                    maxTurns,
+                    stage: 'thinking',
+                    thought: liveText.slice(-1200)
+                  });
+                }
+              }
+            }
+            clearTimeout(idleTimer);
+
+            const streamedToolCalls = Object.values(toolCallsMap).filter(tc => tc.function.name);
+            if (!fullContent && !fullReasoning && streamedToolCalls.length === 0) {
+              continue;
+            }
+            console.log(`✅ Turn ${turn} streamed by local RTX 4090 (${candidateModel}) via ${localUrl} (${fullContent.length} chars, ${streamedToolCalls.length} tool calls, finish: ${finishReason})`);
+            return {
+              choices: [{
+                message: {
+                  role: 'assistant',
+                  content: fullContent,
+                  ...(fullReasoning ? { reasoning_content: fullReasoning } : {}),
+                  ...(streamedToolCalls.length > 0 ? { tool_calls: streamedToolCalls } : {})
+                },
+                finish_reason: finishReason || 'stop'
+              }]
+            };
+          }
+          clearTimeout(idleTimer);
         } catch (localErr: any) {
+          if (this.activeAbortController?.signal.aborted) {
+            throw new Error('Paused by user');
+          }
           // If the daemon itself is unreachable (connection refused / timeout), skip remaining models on this URL
           if (localErr?.name === 'TypeError' || localErr?.name === 'TimeoutError' || localErr?.name === 'AbortError') {
             break;
@@ -289,6 +435,20 @@ export class SovereignAgentOrchestrator {
    * Run an autonomous multi-turn ReAct mission with full tool parity.
    */
   public async executeMission(
+    userObjective: string,
+    options: SovereignAgentOptions = {}
+  ): Promise<string> {
+    (globalThis as any).__sutraflowOrchestratorBusy = true;
+    this.activeAbortController = new AbortController();
+    try {
+      return await this._runMissionInternal(userObjective, options);
+    } finally {
+      this.activeAbortController = null;
+      (globalThis as any).__sutraflowOrchestratorBusy = false;
+    }
+  }
+
+  private async _runMissionInternal(
     userObjective: string,
     options: SovereignAgentOptions = {}
   ): Promise<string> {
@@ -328,10 +488,18 @@ BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
 - ROUTINES & WORKFLOWS (.agents/workflows/): Whenever the user asks to create, add, or edit an autonomous routine or workflow, use 'list_dir' / 'view_file' to inspect '.agents/workflows', and use 'write_to_file' or 'replace_file_content' on '.agents/workflows/<snake_case_name>.md'. Start routine files with '# ROUTINE: <NAME>.md' on line 1 and 'Trigger: <Schedule>' on line 2 so the UI automatically syncs it as a live routine card.
 - AGENT TEAMS & SKILLS (.agents/skills/ & .agents/teams/): Whenever the user asks to create or modify an agent, specialist, or multi-agent team, structure them cleanly as Markdown files on disk (e.g., '.agents/skills/<role_name>/SKILL.md' for individual specialists and '.agents/teams/<team_name>.md' for team rosters and handoff rules) using 'write_to_file' or 'replace_file_content'.
 - VISUAL DIAGRAMS (MERMAID IN VIEWPORT): Whenever the user asks for a diagram, flowchart, org chart, architecture map, or visual timeline, output a valid \`\`\`mermaid code block (e.g. flowchart TD, flowchart LR, sequenceDiagram). The right-hand Viewport automatically detects \`\`\`mermaid blocks and renders them as an interactive visual diagram.
-- LEGAL PLEADINGS & CASE FILES: Client records live in 'CLIENTS/', 'G:\\.genieflowai.brain\\CLIENTS\\', or mounted drives; generated case deliverables go in 'AI_GENERATED_DOCS/' or the client's folder. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport.
+- JIT PYTHON TOOLSMITHING & FLUID DOCX/PDF GENERATION:
+  When the user asks to generate, edit, or format a Word (.docx) document (especially 28-line pleading paper with multi-cell caption tables, custom margins, or complex layouts), a PDF (.pdf), or custom data processing, DO NOT restrict yourself to static Markdown-to-DOCX conversion. Instead:
+  1. Write or update a clean Python script (e.g., in \`scratch/build_doc.py\` using \`python-docx\`, \`pymupdf\`, \`reportlab\`, etc.) via \`write_to_file\` or \`replace_file_content\`.
+  2. Execute it via \`run_command\` (\`python scratch/build_doc.py\`).
+  3. Inspect stdout/stderr — if anything fails or needs layout tuning (cells, borders, line numbers, spacing), edit the Python script with \`replace_file_content\` and re-run \`run_command\` until it succeeds cleanly.
+- LEGAL PLEADINGS & CASE FILES: The active Google Drive Master Brain is 'G:\\My Drive\\.GENIEFLOW_MASTER\\' (NOT '.genieflowai.brain'), active client folders are in 'G:\\My Drive\\00 ALLEN\\' and 'G:\\My Drive\\.GENIEFLOW_MASTER\\CLIENTS\\', and the active SutraFlow app is 'C:\\00 apps\\sutraflow\\'. Generated deliverables go in 'AI_GENERATED_DOCS/' or the client's folder. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport.
 
-STRATEGIC EXECUTION & TOKEN BUDGETING:
-- Spend 1–6 turns inspecting files, running tools, or writing/editing .md files, then deliver a clear, complete final response (or full document/diagram when requested) with zero placeholders.`;
+STRATEGIC EXECUTION & DEEP AUTONOMY:
+- TOOL CALLING RULE: NEVER write fake Python pseudo-code (e.g. \`list_dir(...)\`, \`view_file(...)\`, \`find_files(...)\`) inside markdown code blocks. Always invoke your registered tools directly via native tool calls.
+- PLAN FIRST FOR BUILDS & PLANS: Whenever the user asks for a plan, roadmap, architecture, or new build, first write a structured \`PLAN.md\` (with numbered phases and \`- [ ]\` checkboxes) using \`write_to_file\` (e.g. \`AI_GENERATED_DOCS/PLAN.md\`) so the plan is filled in on disk and in the Canvas before executing steps.
+- ALWAYS inspect real workspace files (\`list_dir\`, \`find_files\`, \`view_file\`, \`grep_search\`) and write complete deliverables (\`write_to_file\`, \`replace_file_content\`) across multiple turns before concluding. Never give a generic 1-turn summary when files, code, research, or deliverables are requested.
+- Work thoroughly until the objective is completely built and verified with zero placeholders.`;
 
     // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval
     let memoryGrounding = '';
@@ -414,7 +582,8 @@ STRATEGIC EXECUTION & TOKEN BUDGETING:
           max_tokens: 8192
         };
 
-        const data = await this.executeResilientChatCall(payload, apiKey, turn, maxTurns, onProgress);
+        const isLocalPreferred = options.preferLocal ?? (typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase()));
+        const data = await this.executeResilientChatCall(payload, apiKey, turn, maxTurns, onProgress, Boolean(isLocalPreferred));
         const choice = data.choices?.[0];
         const msg = choice?.message;
 
@@ -490,9 +659,51 @@ STRATEGIC EXECUTION & TOKEN BUDGETING:
             continue;
           }
 
-          if (isSubstantialDeliverable || candidateContent.length > 200) {
+          if (choice?.finish_reason === 'length') {
+            console.warn(`⚠️ Turn ${turn} hit max_tokens limit (finish_reason === 'length'). Pausing with partial output to ask user to continue.`);
+            lastCompletedTurn = baseTurnOffset + turn;
+            this.pausedSession = {
+              userObjective,
+              messages: [...messages],
+              writtenFiles: [...writtenFiles],
+              completedTurns: lastCompletedTurn,
+              toolSummary: [...executedToolsLog]
+            };
+            finalContent = [
+              candidateContent,
+              `\n\n---\n### ⏸️ Response Paused at Token Limit (Step ${lastCompletedTurn})`,
+              `> **Output was paused before completion** so nothing is cut short.`,
+              `Click **Continue Execution** below (or reply \`continue\`) to pick up right where it left off.`,
+              `<!-- SUTRAFLOW_CONTINUE_PROMPT -->`
+            ].join('\n');
+            break;
+          }
+
+          const needsToolAction = /\b(build|create|write|edit|update|fix|find|search|inspect|analyze|audit|read|check|generate|draft|make|setup|install|hook|plan|roadmap)\b/i.test(userObjective);
+          if (turn <= 2 && executedToolsLog.length === 0 && needsToolAction && turn < maxTurns) {
+            console.log(`⚠️ Turn ${turn} returned 0 tool calls on an action/plan objective. Nudging model to execute tools before concluding.`);
+            messages.push({
+              role: 'user',
+              content: 'Do not stop at a generic text summary. Use your tools (list_dir, find_files, view_file, grep_search, write_to_file, run_command) to inspect the real files, write PLAN.md if planning, and build/verify the complete deliverable.'
+            });
+            continue;
+          }
+
+          if (isSubstantialDeliverable || candidateContent.length > 500) {
             console.log(`✅ SovereignAgentOrchestrator: Completed autonomously in ${turn} turns with deliverable.`);
-            finalContent = candidateContent;
+            lastCompletedTurn = baseTurnOffset + turn;
+            this.pausedSession = {
+              userObjective,
+              messages: [...messages],
+              writtenFiles: [...writtenFiles],
+              completedTurns: lastCompletedTurn,
+              toolSummary: [...executedToolsLog]
+            };
+            finalContent = [
+              candidateContent,
+              `\n\n---\n**Autonomy stopped after Step ${lastCompletedTurn}.** Click **Continue Execution** below (or reply \`continue\`) if you want me to keep going.`,
+              `<!-- SUTRAFLOW_CONTINUE_PROMPT -->`
+            ].join('\n');
             break;
           }
           
@@ -650,7 +861,8 @@ STRATEGIC EXECUTION & TOKEN BUDGETING:
           apiKey,
           lastCompletedTurn,
           lastCompletedTurn,
-          onProgress
+          onProgress,
+          Boolean(options.preferLocal)
         );
         const synthText = synthData.choices?.[0]?.message?.content || '';
         const unwrapped = unwrapModelDeliverable(synthText);
@@ -678,7 +890,7 @@ STRATEGIC EXECUTION & TOKEN BUDGETING:
         : '';
 
       const reasonBanner = stoppedByError
-        ? `> **Cloud Timeout / Pause at Step ${lastCompletedTurn}:** The heavy reasoning model timed out while processing Step ${lastCompletedTurn}. All ${executedToolsLog.length} completed tool steps are preserved in memory.`
+        ? `> **Paused at Step ${lastCompletedTurn}:** ${stoppedByError}. All ${executedToolsLog.length} completed tool steps are preserved in memory.`
         : `> **Autonomous Checkpoint Reached (Step ${lastCompletedTurn}):** Completed ${executedToolsLog.length} tool actions in this cycle and paused for your confirmation before continuing.`;
 
       finalContent = [

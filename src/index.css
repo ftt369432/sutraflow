@@ -8,8 +8,8 @@
 @tailwind utilities;
 
 html, body, #root {
-  height: var(--zoom-viewport-height, 100%) !important;
-  min-height: var(--zoom-viewport-height, 100%) !important;
+  height: 100% !important;
+  min-height: 100% !important;
   width: 100% !important;
   max-width: 100% !important;
   margin: 0;

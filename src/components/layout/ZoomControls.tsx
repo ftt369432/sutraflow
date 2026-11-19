@@ -34,7 +34,7 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({ className, compact =
     // Apply zoom across document
     document.documentElement.style.zoom = `${clamped}%`;
     document.documentElement.style.setProperty('--zoom-scale', factor.toString());
-    document.documentElement.style.setProperty('--zoom-viewport-height', `${(100 / factor).toFixed(4)}vh`);
+    document.documentElement.style.setProperty('--zoom-viewport-height', '100%');
 
     // If running in Electron, inform webFrame if available
     if ((window as any).electronBridge?.setZoomFactor) {

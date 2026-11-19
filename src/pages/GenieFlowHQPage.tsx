@@ -29,6 +29,7 @@ import { unwrapModelDeliverable } from '../utils/deliverableUnwrapper';
 import { AnimateViewport } from '../components/hq/HQAnimateViewport';
 import { gatherHqLocalDiskGrounding, resolveAttachedViewportFile } from '../services/hq/hqDiskGrounding';
 import { useRoutineStore } from '../store/routineStore';
+import { MemoryVaultSetupCard } from '../components/vault/MemoryVaultSetupCard';
 
 const GenieFlowHQPage: React.FC = () => {
     const { hqEnabled } = useAddonStore();
@@ -478,6 +479,11 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
         }
     };
 
+    const handleStopHqMission = () => {
+        sovereignAgentOrchestrator.abortMission();
+        setIsSending(false);
+    };
+
     return (
         <div className="flex h-full w-full bg-slate-50 dark:bg-[#050507] overflow-hidden font-sans text-slate-900 dark:text-slate-100 selection:bg-blue-500/30 transition-colors duration-500">
             {/* HQ Sidebar (Navigation & Orchestration Control) */}
@@ -581,18 +587,20 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
                             onContinueMission={(directive) => handleSendHqMessage(directive)}
                         />
                     ) : (
-                        <div className="h-full flex flex-col items-center justify-center p-12 text-center">
-                            <div className="h-16 w-16 bg-slate-50 dark:bg-white/[0.03] rounded-2xl flex items-center justify-center mb-4 border border-slate-100 dark:border-white/5">
-                                <Activity className="h-8 w-8 text-blue-500/60" />
-                            </div>
-                            <h2 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white mb-1.5">Sovereign Agent Ready</h2>
-                            <p className="text-sm text-slate-400 max-w-md">
-                                Type a message below to analyze case files, build or edit <code className="text-xs bg-slate-100 dark:bg-white/10 px-1.5 py-0.5 rounded">.md</code> routines and agent teams on disk, or render diagrams in the Viewport.
-                            </p>
-                            <div className="mt-6 flex items-center gap-3">
-                                <Button onClick={() => handleStartNewMission()} className="rounded-xl gap-2 font-bold px-5 py-2.5 bg-slate-900 dark:bg-blue-600 text-white border-none">
-                                    <Zap className="h-4 w-4 text-amber-400 fill-amber-400" /> Start New Session
-                                </Button>
+                        <div className="h-full overflow-y-auto custom-scrollbar flex flex-col items-center justify-start sm:justify-center p-4 sm:p-8 text-center">
+                            <div className="w-full max-w-4xl mx-auto space-y-6">
+                                <MemoryVaultSetupCard
+                                    compactWhenActive={false}
+                                    onLaunchPrompt={(prompt) => handleSendHqMessage(prompt)}
+                                    onOpenManifest={(title, content, path) => {
+                                        openViewportTab(`vault_manifest_${Date.now()}`, title, 'document', content, path);
+                                    }}
+                                />
+                                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                                    <Button onClick={() => handleStartNewMission()} className="rounded-xl gap-2 font-bold px-5 py-2.5 bg-slate-900 dark:bg-blue-600 text-white border-none">
+                                        <Zap className="h-4 w-4 text-amber-400 fill-amber-400" /> Start Empty Session
+                                    </Button>
+                                </div>
                             </div>
                         </div>
                     )}
@@ -699,6 +707,7 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
                             unpinItem={unpinItem}
                             setActiveViewportFile={setActiveViewportFile}
                             isSending={isSending}
+                            onStopMission={handleStopHqMission}
                             activeAssistant={activeAssistant}
                             onOpenDrivesVaults={() => {
                                 setIsSidebarMinimized(false);
