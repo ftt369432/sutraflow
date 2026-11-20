@@ -6,10 +6,24 @@ export const DetachedWindowWrapper = () => {
     const { panel } = useParams<{ panel: string }>();
 
     // Validate panel type
-    const validPanels = ['dashboard', 'sutraflow', 'terminal', 'browser', 'chat', 'canvas', 'email', 'ai-drive', 'orchestrator', 'html'];
-    const panelType = validPanels.includes(panel || '') ? panel : 'canvas';
+    const validPanels = [
+        'dashboard',
+        'sutraflow',
+        'terminal',
+        'tasks',
+        'browser',
+        'files',
+        'ai-drive',
+        'missions',
+        'orchestrator',
+        'chat',
+        'canvas',
+        'email',
+        'html'
+    ];
+    const panelType = validPanels.includes(panel || '') ? panel : 'dashboard';
 
-    return <DoubleScreenLayout panelType={panelType || 'canvas'} />;
+    return <DoubleScreenLayout panelType={panelType || 'dashboard'} />;
 };
 
 export default DetachedWindowWrapper;

@@ -345,6 +345,7 @@ export class AIServiceFactory {
    * EASY SWITCHING: Change AI provider on the fly
    */
   static switchProvider(provider: AIProvider): void {
+    const env = getEnv();
     console.log(`🔄 AIServiceFactory: Switching to provider: ${provider}`);
     console.trace('🔍 AIServiceFactory: Stack trace for provider switch:');
 

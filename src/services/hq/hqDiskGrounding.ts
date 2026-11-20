@@ -33,36 +33,65 @@ export async function resolveAttachedViewportFile(
         candidatePaths.push(activeViewportFile);
     }
 
+    // Active Brain / Memory Vault paths first
+    try {
+        const rawVault = typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_active_memory_vault_v1') : null;
+        if (rawVault) {
+            const vault = JSON.parse(rawVault);
+            if (vault?.rootPath) {
+                const root = String(vault.rootPath).replace(/[\\/]+$/, '');
+                candidatePaths.push(
+                    `${root}/${cleanName}`,
+                    `${root}/02_OUTPUT/${cleanName}`,
+                    `${root}/01_PROJECTS/${cleanName}`
+                );
+            }
+        }
+    } catch { }
+
+    // Local SutraFlow workspace generated docs
+    candidatePaths.push(
+        `AI_GENERATED_DOCS/${cleanName}`,
+        `AI_GENERATED_DOCS/missions/${cleanName}`,
+        `C:\\00 apps\\sutraflow\\AI_GENERATED_DOCS\\${cleanName}`,
+        cleanName
+    );
+
     if (activeMissionTitle) {
         const safeTitle = activeMissionTitle.replace(/[^a-z0-9]/gi, '_').toLowerCase();
         candidatePaths.push(
-            `G:\\.genieflowai.brain\\missions\\${safeTitle}\\${cleanName}`,
-            `I:\\.genieflowai.brain\\missions\\${safeTitle}\\${cleanName}`,
+            `AI_GENERATED_DOCS/missions/${safeTitle}/${cleanName}`,
             `missions/${safeTitle}/${cleanName}`
         );
     }
 
-    candidatePaths.push(
-        `G:\\.genieflowai.brain\\${cleanName}`,
-        `G:\\.genieflowai.brain\\missions\\${cleanName}`,
-        `G:\\.genieflowai.brain\\AI_GENERATED_DOCS\\${cleanName}`,
-        `H:\\My Drive\\.GENIEFLOW_MASTER\\${cleanName}`,
-        `G:\\My Drive\\.GENIEFLOW_MASTER\\${cleanName}`,
-        `I:\\.genieflowai.brain\\${cleanName}`,
-        `E:\\${cleanName}`
-    );
+    const activeEmail = typeof localStorage !== 'undefined'
+        ? (localStorage.getItem('sutraflow_active_account_email') || '').trim().toLowerCase()
+        : '';
+    const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
 
-    for (const cand of candidatePaths) {
+    if (isSovereignOperator) {
+        candidatePaths.push(
+            `C:\\Users\\Ftt\\genieflowai\\AI_GENERATED_DOCS\\${cleanName}`,
+            `G:\\.genieflowai.brain\\${cleanName}`,
+            `G:\\.genieflowai.brain\\AI_GENERATED_DOCS\\${cleanName}`,
+            `E:\\.genieflowai.brain\\${cleanName}`,
+            `E:\\${cleanName}`
+        );
+    }
+
+    for (const cand of Array.from(new Set(candidatePaths))) {
         try {
             const res = await sovereignFs.readFile({ path: cand });
             if (res?.success && res.content !== undefined) {
+                const resolvedSource = (res as any).path || cand;
                 return {
-                    id: activeViewportFile,
+                    id: resolvedSource,
                     title: cleanName,
                     content: typeof res.content === 'string' ? res.content : JSON.stringify(res.content, null, 2),
                     type: 'document',
                     metadata: {
-                        source: cand,
+                        source: resolvedSource,
                         category: cleanName.endsWith('.md') ? 'markdown' : 'file'
                     }
                 } as AIDocument;
@@ -83,15 +112,50 @@ export async function gatherHqLocalDiskGrounding(
     const bridge = (window as any).electronBridge;
     if (!bridge?.fs?.readFile) return localContext;
 
-    const isManifestRequest = /man[a-z]*f[a-z]*st|asset|brain|system.*overview|tool|precedent|vault|brief/i.test(inputToSend);
-    if (isManifestRequest) {
+    // 1. Layer the user's own active Brain / Memory Vault Markdown files (BUSINESS.md, AGENTS.md, RULES.md, VAULT_MANIFEST.md)
+    const activeEmail = typeof localStorage !== 'undefined'
+        ? (localStorage.getItem('sutraflow_active_account_email') || '').trim().toLowerCase()
+        : '';
+    const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
+
+    const activeBrainRoots: string[] = [];
+    try {
+        const rawVault = localStorage.getItem('sutraflow_active_memory_vault_v1');
+        if (rawVault) {
+            const vault = JSON.parse(rawVault);
+            if (vault?.rootPath) activeBrainRoots.push(vault.rootPath);
+        }
+        const rawRoots = localStorage.getItem('sutraflow_active_brain_roots_v1');
+        if (rawRoots) {
+            const parsed = JSON.parse(rawRoots);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                activeBrainRoots.push(parsed[parsed.length - 1]);
+            }
+        }
+    } catch { }
+
+    const brainCoreFiles = ['VAULT_MANIFEST.md', 'BUSINESS.md', 'AGENTS.md', 'RULES.md', 'CONSTANTPROMPT.md'];
+    for (const root of Array.from(new Set(activeBrainRoots))) {
+        const cleanRoot = root.replace(/[\\/]+$/, '');
+        for (const fname of brainCoreFiles) {
+            try {
+                const res = await bridge.fs.readFile({ path: `${cleanRoot}/${fname}` });
+                if (res?.success && res.content) {
+                    localContext += `\n\n[ACTIVE BRAIN LAYER — ${fname} (${cleanRoot})]:\n${res.content.slice(0, 8000)}\n`;
+                }
+            } catch { }
+        }
+    }
+
+    // 2. Host Master Manifest is ONLY grounded for explicit "master manifest" queries in Sovereign Operator mode
+    const isExplicitMasterManifestRequest = /master\s*man[a-z]*f[a-z]*st/i.test(inputToSend);
+    if (isSovereignOperator && isExplicitMasterManifestRequest) {
         const candidatePaths = [
             'G:\\.genieflowai.brain\\MASTER_MANIFEST.md',
             'H:\\My Drive\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
             'G:\\My Drive\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
             'E:\\.genieflowai.brain\\MASTER_MANIFEST.md',
             'I:\\.genieflowai.brain\\MASTER_MANIFEST.md',
-            '/media/ftt369/Lexar/.genieflowai.brain/MASTER_MANIFEST.md',
         ];
 
         for (const cp of candidatePaths) {
@@ -99,12 +163,12 @@ export async function gatherHqLocalDiskGrounding(
                 const res = await bridge.fs.readFile({ path: cp });
                 if (res?.success && res.content) {
                     const excerpt = res.content.length > 45000
-                        ? res.content.substring(0, 45000) + '\n\n...[Manifest continues with additional case vaults and briefs]'
+                        ? res.content.substring(0, 45000) + '\n\n...[Manifest continues]'
                         : res.content;
                     localContext += `\n\n[VERIFIED MASTER MANIFEST ATTACHMENT FROM ${cp}]:\n${excerpt}\n`;
 
                     if (/find|open|view|show|inspect|locate|manifest|manfiest/i.test(lowerInput)) {
-                        openViewportTab(cp, 'MASTER MANIFEST (Travel Drive)', 'document', res.content);
+                        openViewportTab(cp, 'MASTER MANIFEST', 'document', res.content);
                     }
                     break;
                 }
@@ -148,7 +212,7 @@ export async function gatherHqLocalDiskGrounding(
     }
 
     const isSearchRequest = /(search|find|locate|lookup|look for)\s+(file|doc|case|brief|petition|record|template|folder|\b[a-zA-Z0-9_\-.]{3,}\b)/i.test(inputToSend);
-    if (isSearchRequest && bridge?.shell?.exec) {
+    if (isSovereignOperator && isSearchRequest && bridge?.shell?.exec) {
         const match = inputToSend.match(/(?:search|find|locate|lookup|look for)\s+(?:for\s+)?(?:file|doc|case|brief|petition|record|template|folder\s+)?['"]?([^'"]+)['"]?/i);
         const queryTerm = match ? match[1].trim().replace(/['"`$;]/g, '') : '';
         if (queryTerm && queryTerm.length > 2 && !queryTerm.toLowerCase().includes('drive')) {

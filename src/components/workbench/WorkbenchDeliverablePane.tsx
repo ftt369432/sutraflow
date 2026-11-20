@@ -17,6 +17,10 @@ import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
 import { WorkbenchToolHandsTab } from './WorkbenchToolHandsTab';
 import { WorkbenchSynthesisTab } from './WorkbenchSynthesisTab';
 import { WorkbenchArtifactSubtabs, ArtifactItem } from './WorkbenchArtifactSubtabs';
+import { sovereignFs } from '../../services/fs/sovereignFsBridge';
+import { saveArtifactToMemoryVault, getActiveMemoryVault } from '../../services/vault/memoryVaultService';
+import { useAttachedDriveStore } from '../../store/attachedDriveStore';
+import { toast } from 'sonner';
 
 interface WorkbenchDeliverablePaneProps {
   activeRightTab: RightTab;
@@ -293,12 +297,12 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
         return prev.map((a) =>
           a.id === activeArtifactId
             ? {
-                ...a,
-                title: a.title && !['Deliverable', 'Deliverable Document'].includes(a.title) ? a.title : newTitle,
-                content: cleanOutput,
-                diskPath: resolvedDiskPath || a.diskPath,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              }
+              ...a,
+              title: a.title && !['Deliverable', 'Deliverable Document'].includes(a.title) ? a.title : newTitle,
+              content: cleanOutput,
+              diskPath: resolvedDiskPath || a.diskPath,
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            }
             : a
         );
       }
@@ -310,11 +314,11 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
         return prev.map((a) =>
           a.id === existingMatch.id
             ? {
-                ...a,
-                title: a.title && !a.title.startsWith('Deliverable ') ? a.title : newTitle,
-                content: cleanOutput,
-                diskPath: resolvedDiskPath || a.diskPath
-              }
+              ...a,
+              title: a.title && !a.title.startsWith('Deliverable ') ? a.title : newTitle,
+              content: cleanOutput,
+              diskPath: resolvedDiskPath || a.diskPath
+            }
             : a
         );
       }
@@ -346,16 +350,71 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
   const activeUnwrapped = useMemo(() => unwrapModelDeliverable(rawActiveContent), [rawActiveContent]);
   const activeContent = activeUnwrapped.content;
 
+  const [isEditingArtifact, setIsEditingArtifact] = useState(false);
+
+  const handleUpdateActiveArtifactContent = useCallback((newContent: string) => {
+    setArtifacts((prev) => {
+      if (prev.length === 0) {
+        const newDoc: ArtifactItem = {
+          id: 'doc-primary',
+          title: 'Draft 1',
+          content: newContent,
+          timestamp: 'Edited'
+        };
+        setActiveArtifactId('doc-primary');
+        return [newDoc];
+      }
+      return prev.map((a) =>
+        a.id === activeArtifactId
+          ? { ...a, content: newContent, timestamp: 'Edited' }
+          : a
+      );
+    });
+  }, [activeArtifactId]);
+
+  const handleSaveActiveArtifactToDisk = useCallback(async () => {
+    const contentToSave = activeContent || '';
+    const targetPath = activeDoc?.diskPath;
+    if (targetPath) {
+      const res = await sovereignFs.writeFile({ path: targetPath, content: contentToSave });
+      if (res.success) {
+        const vault = getActiveMemoryVault();
+        if (vault?.rootPath) {
+          useAttachedDriveStore.getState().attachDriveFromFolderPath(vault.rootPath).catch(() => { });
+        }
+        toast.success(`Saved changes to ${targetPath}`);
+      } else {
+        toast.error(res.error || 'Failed to save file.');
+      }
+      return;
+    }
+
+    const res = await saveArtifactToMemoryVault({
+      title: activeDoc?.title || 'Vault_Note',
+      content: contentToSave,
+      category: 'output'
+    });
+    if (res.success && res.savedPath) {
+      setArtifacts((prev) =>
+        prev.map((a) => (a.id === activeArtifactId ? { ...a, diskPath: res.savedPath } : a))
+      );
+      toast.success(`Saved to Memory Vault: ${res.savedPath}`);
+    } else {
+      toast.error(res.error || 'Could not save to Memory Vault.');
+    }
+  }, [activeContent, activeDoc, activeArtifactId]);
+
   const handleAddNewArtifact = () => {
     const newId = `doc-${Date.now()}`;
     const newDoc: ArtifactItem = {
       id: newId,
       title: `Draft ${artifacts.length + 1}`,
-      content: '',
+      content: '# New Note\n\n',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
     setArtifacts((prev) => [...prev, newDoc]);
     setActiveArtifactId(newId);
+    setIsEditingArtifact(true);
   };
 
   const handleCloseArtifact = (e: React.MouseEvent, id: string) => {
@@ -437,10 +496,15 @@ export const WorkbenchDeliverablePane: React.FC<WorkbenchDeliverablePaneProps> =
       <div className="flex-1 min-h-0 overflow-y-auto p-6">
         {/* Tab 1: Synthesis Deliverable */}
         {activeRightTab === 'deliverable' && (
-          hasArtifacts ? (
+          (hasArtifacts || isEditingArtifact) ? (
             <WorkbenchSynthesisTab
               activeContent={activeContent}
               auditReport={auditReport}
+              isEditing={isEditingArtifact}
+              onToggleEdit={() => setIsEditingArtifact((v) => !v)}
+              onContentChange={handleUpdateActiveArtifactContent}
+              onSaveToDisk={handleSaveActiveArtifactToDisk}
+              diskPath={activeDoc?.diskPath}
             />
           ) : (
             <div className="h-full flex flex-col items-center justify-center p-8 text-center select-none text-slate-400 dark:text-slate-500">

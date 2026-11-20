@@ -621,7 +621,7 @@ const LoginPageContent = () => {
                 </div>
               </div>
 
-              <Tabs defaultValue="login" className="w-full" onValueChange={(value) => setIsLogin(value === 'login')}>
+              <Tabs value={isLogin ? 'login' : 'register'} className="w-full" onValueChange={(value) => { setIsLogin(value === 'login'); setError(null); setFieldErrors({}); }}>
                 <TabsList className="grid w-full grid-cols-2 mb-6 h-12 p-1">
                   <TabsTrigger value="login" className="text-base font-medium py-2.5">Login</TabsTrigger>
                   <TabsTrigger value="register" className="text-base font-medium py-2.5">Register</TabsTrigger>

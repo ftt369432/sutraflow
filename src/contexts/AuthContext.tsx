@@ -67,10 +67,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(null);
       clearSupabaseSession(); // Use the renamed function
 
-      // Clear localStorage
+      // Clear localStorage and mark explicit sign-out so Sovereign auto-login doesn't immediately re-log
       try {
+        localStorage.setItem('sutraflow_explicit_signout', 'true');
         localStorage.removeItem('supabase.auth.token');
         localStorage.removeItem('authToken');
+        localStorage.removeItem('genieflow_user');
         // Clear any Supabase project-specific tokens
         Object.keys(localStorage).forEach(key => {
           if (key.includes('-auth-token')) {
@@ -80,6 +82,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         sessionStorage.removeItem('supabase.auth.token');
       } catch (e) {
         console.error('Error clearing local storage:', e);
+      }
+
+      if (typeof window !== 'undefined') {
+        const loginUrl = window.location.protocol === 'file:' ? '#/auth/login' : '/auth/login';
+        if (!window.location.pathname.startsWith('/auth/login')) {
+          window.location.assign(loginUrl);
+        }
       }
     } catch (error) {
       console.error('Error signing out:', error);

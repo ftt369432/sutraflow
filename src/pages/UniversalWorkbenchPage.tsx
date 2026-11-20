@@ -160,6 +160,47 @@ export const UniversalWorkbenchPage: React.FC = () => {
     setRegisteredTools(tools);
   }, []);
 
+  // Open inline chat artifact pills (e.g., PLAN.md) in the Deliverable Pane and reveal on Drive
+  useEffect(() => {
+    const handleOpenArtifact = async (event: Event) => {
+      const detail = (event as CustomEvent)?.detail || {};
+      const requestedPath = String(detail.path || detail.id || '').trim();
+      const requestedTitle = String(detail.title || requestedPath.split(/[\\/]/).pop() || 'Artifact Document').trim();
+      if (!requestedPath) return;
+
+      let resolvedPath = requestedPath;
+      let content = typeof detail.content === 'string' ? detail.content : '';
+      if (!content) {
+        try {
+          const { resolveAttachedViewportFile } = await import('../services/hq/hqDiskGrounding');
+          const doc = await resolveAttachedViewportFile(requestedPath);
+          if (doc) {
+            resolvedPath = doc.metadata?.source || doc.id || requestedPath;
+            content = doc.content;
+          }
+        } catch {}
+      }
+
+      if (content) {
+        setGeneratedOutput(content);
+        setSavedDiskPath(resolvedPath);
+        setActiveRightTab('deliverable');
+      }
+      setShowDrivePanel(true);
+      try {
+        await useAttachedDriveStore.getState().refreshGeneratedDocs();
+      } catch {}
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('sutraflow:reveal-in-drive', {
+          detail: { path: resolvedPath, requestedPath, name: requestedTitle }
+        }));
+      }, 100);
+    };
+
+    window.addEventListener('sutraflow:open-artifact', handleOpenArtifact as EventListener);
+    return () => window.removeEventListener('sutraflow:open-artifact', handleOpenArtifact as EventListener);
+  }, [setGeneratedOutput]);
+
   // Sync Global Context
   useEffect(() => {
     setActiveGlobalContext?.({

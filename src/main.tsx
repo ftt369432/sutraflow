@@ -31,8 +31,10 @@ import { autoSeedDemoData } from './services/demo/autoSeedDemoData';
 // Initialize AI Service with Supabase client
 initializeAIService(supabase);
 
-// Inject comprehensive demo test data (Calendar, Auto-tasking, Subtasks, Swarms, Docs)
-autoSeedDemoData();
+// Only seed demo data when explicitly running in Demo Mode (never pollute real user accounts)
+if (typeof localStorage !== 'undefined' && localStorage.getItem('sutraflow_demo_mode') === 'true') {
+  autoSeedDemoData();
+}
 
 // Initialize Knowledge Base in background
 autoInitializeKnowledgeBase().catch(error => {

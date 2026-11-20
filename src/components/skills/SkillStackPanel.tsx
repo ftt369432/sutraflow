@@ -11,9 +11,10 @@ import React, { useState, useEffect } from 'react';
 import { skillStack, LoadedSkill, gpackService } from '../../services/GpackService';
 import { skillRegistry, SkillDefinition } from '../../cortex/SkillRegistry';
 import { SOVEREIGN_TOOL_DEFINITIONS } from '../../services/mcp/McpToolRegistry';
-import { Package, Zap, Pause, Play, Trash2, ChevronDown, ChevronRight, Shield, PlusCircle, FileCode, RefreshCw } from 'lucide-react';
+import { Package, Zap, Pause, Play, Trash2, ChevronDown, ChevronRight, Shield, PlusCircle, FileCode, RefreshCw, Download } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
+import { PullSkillModal } from './PullSkillModal';
 
 interface SkillStackPanelProps {
   compact?: boolean;
@@ -23,6 +24,7 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
   const [skills, setSkills] = useState<LoadedSkill[]>([]);
   const [sovereignSkills, setSovereignSkills] = useState<SkillDefinition[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ 'core-mcp-stack': true });
+  const [showPullModal, setShowPullModal] = useState(false);
   const navigate = useNavigate();
 
   const refresh = () => {
@@ -100,7 +102,15 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
         </div>
         <div className="ml-auto flex items-center gap-2">
           <button
-            onClick={() => void skillRegistry.discover().then(refresh)}
+            onClick={() => setShowPullModal(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all shadow-2xs cursor-pointer"
+            title="Search skills.sh / NVIDIA Build or pull a SKILL.md directly into your Brain"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Pull / Search Skills
+          </button>
+          <button
+            onClick={() => void skillRegistry.discover(true).then(refresh)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 rounded-lg transition-all border border-slate-300 dark:border-white/10 cursor-pointer"
             title="Re-scan .agents/skills and .agents/workflows on disk"
           >
@@ -198,7 +208,23 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
             <div className="px-5 pb-4 pt-1 bg-slate-50/70 dark:bg-black/20 max-h-72 overflow-y-auto">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pl-6 border-l-2 border-blue-500/30">
                 {sovereignSkills.map((sk) => (
-                  <div key={sk.metadata.name} className="p-2 rounded-lg bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10">
+                  <button
+                    key={sk.metadata.name}
+                    onClick={() => {
+                      window.dispatchEvent(
+                        new CustomEvent('genieflow:create-canvas', {
+                          detail: {
+                            id: sk.path,
+                            title: `${sk.metadata.name}/SKILL.md`,
+                            content: sk.instructions,
+                            type: 'document'
+                          }
+                        })
+                      );
+                    }}
+                    title="Click to inspect or customize this skill in the Artifact Viewport"
+                    className="text-left p-2 rounded-lg bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 hover:border-blue-400 dark:hover:border-blue-500/50 transition cursor-pointer"
+                  >
                     <div className="flex items-center justify-between gap-2">
                       <code className="text-xs font-bold text-blue-700 dark:text-blue-400 font-mono truncate">
                         {sk.metadata.name}
@@ -210,7 +236,7 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
                     <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-1 mt-0.5">
                       {sk.metadata.description}
                     </p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -290,6 +316,12 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
           </div>
         ))}
       </div>
+
+      <PullSkillModal
+        isOpen={showPullModal}
+        onClose={() => setShowPullModal(false)}
+        onSkillInstalled={() => refresh()}
+      />
     </div>
   );
 };

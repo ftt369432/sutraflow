@@ -51,10 +51,13 @@ export function SutraSidePanel() {
   const [showAddMenu, setShowAddMenu] = useState(false);
 
   // Dynamic tabs mirroring Antigravity double-screen setup
+  const originHost = typeof window !== 'undefined' ? window.location.host : '127.0.0.1:3000';
+  const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3000';
+
   const [tabs, setTabs] = useState<SideTab[]>([
     { id: 'dashboard', label: 'Dashboard Panel', icon: Home, isCodeIcon: true },
     { id: 'sutraflow' as any, label: 'Sutraflow Panel', icon: Code2, isCodeIcon: true },
-    { id: 'browser', label: 'localhost:3001', icon: Globe },
+    { id: 'browser', label: originHost, icon: Globe },
     { id: 'tasks' as any, label: 'Terminal', icon: TerminalIcon },
     { id: 'files', label: 'Files', icon: Folder },
     { id: 'missions', label: 'Live Swarm', icon: Activity },
@@ -69,30 +72,33 @@ export function SutraSidePanel() {
     const left = Math.max(window.screen.availWidth - width - 40, 20);
     const top = 40;
 
-    let targetUrl = '';
-    if (sidePanelTab === 'dashboard') {
-      targetUrl = dashboardView === 'master' 
-        ? 'http://localhost:7777/.dashboards/master_dashboard.html'
-        : 'http://localhost:3001/dashboard';
-    } else if ((sidePanelTab as string) === 'sutraflow') {
-      targetUrl = 'http://localhost:3001/workbench';
-    } else if (sidePanelTab === 'browser') {
-      targetUrl = `${window.location.origin}/detached/browser`;
-    } else if (sidePanelTab === 'tasks') {
-      targetUrl = `${window.location.origin}/detached/terminal`;
+    const tabStr = String(sidePanelTab || 'dashboard');
+    let panelRoute = 'dashboard';
+    if (tabStr.startsWith('sutraflow')) {
+      panelRoute = 'sutraflow';
+    } else if (tabStr.startsWith('browser')) {
+      panelRoute = 'browser';
+    } else if (tabStr.startsWith('tasks') || tabStr.startsWith('terminal')) {
+      panelRoute = 'terminal';
+    } else if (tabStr.startsWith('files')) {
+      panelRoute = 'files';
+    } else if (tabStr.startsWith('missions')) {
+      panelRoute = 'missions';
     } else {
-      targetUrl = `${window.location.origin}/detached/${sidePanelTab}`;
+      panelRoute = 'dashboard';
     }
+
+    const targetUrl = `${baseOrigin}/detached/${panelRoute}`;
 
     const popoutWin = window.open(
       targetUrl,
-      `SutraFlow_${sidePanelTab}_SecondaryScreen`,
+      `SutraFlow_SecondaryScreen`,
       `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,status=no`
     );
 
     if (popoutWin) {
-      console.log(`🖥️ Popped out ${sidePanelTab} for double-screen monitor at:`, targetUrl);
-      displayManager.syncState({ type: 'DOUBLE_SCREEN_POPOUT', panel: sidePanelTab, url: targetUrl });
+      console.log(`🖥️ Popped out ${panelRoute} for double-screen monitor at:`, targetUrl);
+      displayManager.syncState({ type: 'DOUBLE_SCREEN_POPOUT', panel: panelRoute, url: targetUrl });
     }
   };
 
@@ -112,7 +118,7 @@ export function SutraSidePanel() {
     >
       {/* 🧭 ANTIGRAVITY DOUBLE-SCREEN TOP TAB BAR */}
       <div className="h-11 border-b border-slate-200/90 dark:border-slate-800/90 px-2 flex items-center justify-between bg-slate-100/70 dark:bg-slate-900/80 shrink-0">
-        
+
         {/* Navigation Tabs (Dashboard Panel | Sutraflow Panel | localhost:3001 | Terminal | +) */}
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 flex-1 min-w-0 pr-2">
           {tabs.map((tab) => {
@@ -235,7 +241,7 @@ export function SutraSidePanel() {
       <div className="flex-1 w-full h-full min-h-0 overflow-hidden relative">
 
         {/* 1. DASHBOARD PANEL */}
-        {sidePanelTab === 'dashboard' && (
+        {(sidePanelTab === 'dashboard' || (sidePanelTab as string).startsWith('dashboard')) && (
           <div className="w-full h-full flex flex-col overflow-hidden bg-slate-950">
             {/* View Sub-switch */}
             <div className="h-9 px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] shrink-0">
@@ -247,20 +253,20 @@ export function SutraSidePanel() {
                 <button
                   onClick={() => setDashboardView('master')}
                   className={cn(
-                    "px-2.5 py-0.5 rounded text-[10px] font-semibold transition",
+                    "px-2.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer",
                     dashboardView === 'master' ? "bg-indigo-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"
                   )}
                 >
-                  Master Operations (:7777)
+                  Memory Vault Hub
                 </button>
                 <button
                   onClick={() => setDashboardView('app')}
                   className={cn(
-                    "px-2.5 py-0.5 rounded text-[10px] font-semibold transition",
+                    "px-2.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer",
                     dashboardView === 'app' ? "bg-indigo-600 text-white shadow-sm" : "text-slate-400 hover:text-slate-200"
                   )}
                 >
-                  Life In Action (:3001)
+                  Life In Action
                 </button>
               </div>
             </div>
@@ -268,7 +274,7 @@ export function SutraSidePanel() {
             {/* Embedded Iframe Dashboard */}
             <div className="flex-1 w-full h-full relative">
               <iframe
-                src={dashboardView === 'master' ? "http://localhost:7777/.dashboards/master_dashboard.html" : "http://localhost:3001/dashboard"}
+                src={dashboardView === 'master' ? `${baseOrigin}/dashboards/master_dashboard.html` : `${baseOrigin}/dashboard`}
                 title="SutraFlow Integrated Dashboard"
                 className="w-full h-full border-0 bg-transparent"
                 sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
@@ -286,12 +292,12 @@ export function SutraSidePanel() {
                 <span className="text-slate-300 font-bold text-[10px]">SutraFlow Auxiliary Enclave</span>
               </div>
               <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                Live :3001/workbench
+                Live {originHost}/workbench
               </span>
             </div>
             <div className="flex-1 w-full h-full relative">
               <iframe
-                src="http://localhost:3001/workbench"
+                src={`${baseOrigin}/workbench`}
                 title="SutraFlow Side Workspace"
                 className="w-full h-full border-0 bg-transparent"
                 sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
@@ -304,7 +310,7 @@ export function SutraSidePanel() {
         {(sidePanelTab === 'browser' || (sidePanelTab as string).startsWith('browser')) && (
           <div className="w-full h-full flex flex-col overflow-hidden">
             <BrowserPanel
-              initialUrl="https://eams.dir.ca.gov/eams/publicSearch"
+              initialUrl=""
               title="Research Browser & HTML Pages"
               onClose={toggleSidePanel}
             />
@@ -319,7 +325,7 @@ export function SutraSidePanel() {
         )}
 
         {/* 5. FILES / VAULTS TAB */}
-        {sidePanelTab === 'files' && (
+        {(sidePanelTab === 'files' || (sidePanelTab as string).startsWith('files')) && (
           <div className="w-full h-full overflow-y-auto p-4 bg-slate-900/40">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-700/50">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Vaults & Client Files</span>
@@ -330,7 +336,7 @@ export function SutraSidePanel() {
         )}
 
         {/* 6. MISSIONS TAB */}
-        {sidePanelTab === 'missions' && (
+        {(sidePanelTab === 'missions' || (sidePanelTab as string).startsWith('missions')) && (
           <div className="w-full h-full overflow-y-auto p-4 bg-slate-950">
             <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Live OODAR Thought Stream</span>

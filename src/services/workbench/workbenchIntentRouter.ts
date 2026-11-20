@@ -128,10 +128,13 @@ export async function handleManifestIntent(ctx: IntentContext): Promise<IntentRe
  * INTENT 0: DOCX Export Command
  */
 export async function handleDocxIntent(ctx: IntentContext): Promise<IntentResult | null> {
-  const isDocxRequest = /^(export|create|make|generate|convert|save).*(\.docx|word|docx)/i.test(ctx.trimmed) ||
-    ctx.lower === 'docx' || ctx.lower === 'export docx' || ctx.lower === 'create docx';
+  // Only intercept simple 1-click export requests of the current draft; let custom .docx/script/pleading requests flow to the Sovereign ReAct Python engine.
+  const isSimpleExport =
+    ctx.lower === 'docx' ||
+    ctx.lower === 'export docx' ||
+    /^(export|download|save)\s+(this|current|the\s+output|the\s+draft)?\s*(as\s+|to\s+)?(\.docx|word|docx)\s*$/i.test(ctx.trimmed);
 
-  if (!isDocxRequest) return null;
+  if (!isSimpleExport) return null;
 
   ctx.onThoughtStep('Compiling document into Microsoft Word (.docx)...');
   const contentToExport = ctx.generatedOutput || ctx.notepadText || ctx.evidenceText;
@@ -300,10 +303,11 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
  */
 export async function handleSovereignReActExecution(ctx: IntentContext): Promise<IntentResult> {
   const nvidiaKey = nvidiaBuild.getApiKey();
-  const useSovereignReAct = ctx.deepLoop && (nvidiaKey || ctx.activeEngine === 'nvidia');
+  const isLocalEngine = ctx.activeEngine === 'private' || ctx.activeEngine === 'sovereign' || !nvidiaKey;
+  const useSovereignReAct = ctx.deepLoop !== false;
 
   if (useSovereignReAct) {
-    ctx.onThoughtStep(`Engaging Sovereign ReAct Cognitive Loop (24 Tools) for ${ctx.activeProfile.title}...`);
+    ctx.onThoughtStep(`Engaging Sovereign ReAct Cognitive Loop (24 Tools — ${isLocalEngine ? 'Local RTX 4090 / Ollama' : 'Cloud NIM'}) for ${ctx.activeProfile.title}...`);
     try {
       const pinnedContent = formatPinnedFilesContext(ctx.pinnedFiles);
       const activeContext = [ctx.evidenceText, pinnedContent, ctx.notepadText].filter(Boolean).join('\n\n');
@@ -311,6 +315,7 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
 
       const resultText = await sovereignAgentOrchestrator.executeMission(objectiveWithContext, {
         maxTurns: 50,
+        preferLocal: isLocalEngine,
         model: ctx.activeNvidiaModel || nvidiaBuild.getSelectedModel(),
         onProgress: (step) => {
           if (step.stage === 'thinking' && step.thought) {

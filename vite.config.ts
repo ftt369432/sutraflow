@@ -422,6 +422,34 @@ export default defineConfig(({ mode }) => {
               }
             }
 
+            if (req.url && req.url.startsWith('/api/fs/read-binary')) {
+              try {
+                const url = new URL(req.url, 'http://localhost');
+                const targetPath = url.searchParams.get('path') || '';
+                if (!targetPath || !fs.existsSync(targetPath)) {
+                  res.statusCode = 404;
+                  res.end('File not found');
+                  return;
+                }
+                const ext = path.extname(targetPath).toLowerCase();
+                const mimeMap: Record<string, string> = {
+                  '.pdf': 'application/pdf',
+                  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                  '.png': 'image/png',
+                  '.jpg': 'image/jpeg',
+                  '.jpeg': 'image/jpeg',
+                };
+                res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+                res.setHeader('Content-Disposition', `inline; filename="${path.basename(targetPath)}"`);
+                res.end(fs.readFileSync(targetPath));
+                return;
+              } catch (err: any) {
+                res.statusCode = 500;
+                res.end(err.message);
+                return;
+              }
+            }
+
             if (req.url && req.url.startsWith('/api/fs/read')) {
               try {
                 const url = new URL(req.url, 'http://localhost:3000');

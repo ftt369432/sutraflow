@@ -46,6 +46,15 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
 
       isAttaching: false,
 
+      resetForAccountSwitch: () => {
+        set({
+          drives: [defaultGeneratedDocsDrive],
+          pinnedFiles: [],
+          selectedFileId: null,
+          isAttaching: false
+        });
+      },
+
 
 
       attachDriveFromHandle: async (dirHandle: any) => {
@@ -1177,6 +1186,24 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
       autoMountSovereignDrives: async () => {
 
         const state = get();
+        const activeEmail = typeof localStorage !== 'undefined'
+          ? localStorage.getItem('sutraflow_active_account_email')
+          : null;
+        const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
+
+        // Non-operator user accounts start isolated: do NOT auto-mount host AI_GENERATED_DOCS or personal drives.
+        if (!isSovereignOperator) {
+          try {
+            const rawVault = localStorage.getItem('sutraflow_active_memory_vault_v1');
+            if (rawVault) {
+              const vault = JSON.parse(rawVault);
+              if (vault?.rootPath) {
+                await state.attachDriveFromFolderPath(vault.rootPath);
+              }
+            }
+          } catch {}
+          return;
+        }
 
         // Step 0: Ensure local AI_GENERATED_DOCS tree is fresh from disk
 

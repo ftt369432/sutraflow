@@ -718,12 +718,28 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       if (filePath.startsWith('/mnt/data/') || filePath.startsWith('/tmp/')) {
         const fileName = filePath.split(/[/\\]/).pop() || 'document.md';
         filePath = `AI_GENERATED_DOCS/${fileName}`;
+      } else if (!filePath.includes('/') && !filePath.includes('\\') && !/^[A-Za-z]:/.test(filePath)) {
+        // Bare filename (e.g. "PLAN.md"): route to active Memory Vault or AI_GENERATED_DOCS so it always shows up cleanly in Drive
+        let targetDir = 'AI_GENERATED_DOCS';
+        try {
+          const rawVault = typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_active_memory_vault_v1') : null;
+          if (rawVault) {
+            const parsed = JSON.parse(rawVault);
+            if (parsed?.rootPath) targetDir = String(parsed.rootPath).replace(/[\\/]+$/, '');
+          }
+        } catch {}
+        filePath = `${targetDir}/${filePath}`;
       }
 
       let written = false;
+      let resolvedWrittenPath = filePath;
       if (electron?.fs?.writeFile) {
         try {
-          await electron.fs.writeFile({ path: filePath, content: fileContent });
+          const writeRes: any = await electron.fs.writeFile({ path: filePath, content: fileContent });
+          if (writeRes && writeRes.success === false) {
+            return `Error writing file: ${writeRes.error || 'Write failed'}`;
+          }
+          if (writeRes?.path) resolvedWrittenPath = writeRes.path;
           written = true;
         } catch (e: any) {
           return `Error writing file: ${e.message}`;
@@ -732,29 +748,36 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       if (!written) {
         try {
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
-          const res = await sovereignFs.writeFile({ path: filePath, content: fileContent });
-          if (res?.success) written = true;
+          const res: any = await sovereignFs.writeFile({ path: filePath, content: fileContent });
+          if (res?.success) {
+            written = true;
+            if (res?.path) resolvedWrittenPath = res.path;
+          }
         } catch (_wErr) {}
       }
 
-      // Broadcast live canvas creation event so right-hand UnifiedCanvas mounts the document immediately
+      // Broadcast live canvas creation event & refresh Drive tree so newly written files appear immediately
       if (typeof window !== 'undefined' && fileContent && fileContent.trim().length > 0) {
-        const title = filePath.split(/[/\\]/).pop() || 'Untitled Document';
+        const title = resolvedWrittenPath.split(/[/\\]/).pop() || 'Untitled Document';
+        try {
+          const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
+          void useAttachedDriveStore.getState().refreshGeneratedDocs();
+        } catch {}
         window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
           detail: {
-            id: 'canvas_' + Date.now(),
+            id: resolvedWrittenPath,
             title,
             content: fileContent,
-            path: filePath,
+            path: resolvedWrittenPath,
             type: 'document',
-            mimeType: filePath.endsWith('.md') ? 'text/markdown' : 'text/plain'
+            mimeType: resolvedWrittenPath.endsWith('.md') ? 'text/markdown' : 'text/plain'
           }
         }));
         window.dispatchEvent(new CustomEvent('sutraflow:file-written', {
-          detail: { path: filePath, length: fileContent?.length || 0 }
+          detail: { path: resolvedWrittenPath, requestedPath: filePath, title, length: fileContent?.length || 0 }
         }));
       }
-      return `Successfully wrote file to '${filePath}' (${fileContent?.length || 0} bytes). Canvas auto-mounted.`;
+      return `Successfully wrote file to '${resolvedWrittenPath}' (${fileContent?.length || 0} bytes). Canvas auto-mounted and Drive tree refreshed.`;
     }
 
     case 'list_dir': {
@@ -808,7 +831,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }
       }
       try {
-        const res = await fetch('http://127.0.0.1:3000/api/shell/exec', {
+        const res = await fetch('/api/shell/exec', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ command: cmd, cwd: args.cwd })

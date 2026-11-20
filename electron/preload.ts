@@ -13,30 +13,30 @@ import { contextBridge, ipcRenderer } from 'electron';
 // ─── Expose the Earth Bridge to the Renderer ─────────────────
 
 contextBridge.exposeInMainWorld('electronBridge', {
-  
+
   // ── Identity ─────────────────────────────────────────────
   isElectron: true,
-  
+
   // ── File System ──────────────────────────────────────────
   fs: {
     writeFile: (args: { path: string; content: string; encoding?: string }) =>
       ipcRenderer.invoke('earth:fs.write_file', args),
-    
+
     readFile: (args: { path: string; encoding?: string }) =>
       ipcRenderer.invoke('earth:fs.read_file', args),
-    
+
     listFiles: (args: { path: string }) =>
       ipcRenderer.invoke('earth:fs.list_files', args),
-    
+
     moveFile: (args: { source: string; destination: string }) =>
       ipcRenderer.invoke('earth:fs.move_file', args),
-    
+
     deleteFile: (args: { path: string }) =>
       ipcRenderer.invoke('earth:fs.delete_file', args),
-    
+
     mkdir: (args: { path: string }) =>
       ipcRenderer.invoke('earth:fs.mkdir', args),
-    
+
     stat: (args: { path: string }) =>
       ipcRenderer.invoke('earth:fs.stat', args),
   },
@@ -51,10 +51,10 @@ contextBridge.exposeInMainWorld('electronBridge', {
   system: {
     info: () =>
       ipcRenderer.invoke('earth:system.info'),
-    
+
     openPath: (args: { path: string }) =>
       ipcRenderer.invoke('earth:system.open', args),
-    
+
     openExternal: (args: { url: string }) =>
       ipcRenderer.invoke('earth:system.openExternal', args),
 
@@ -68,14 +68,26 @@ contextBridge.exposeInMainWorld('electronBridge', {
       ipcRenderer.invoke('earth:system.get_secret', key),
   },
 
+  // ── Hardware & Local AI Discovery ────────────────────────
+  hardware: {
+    detect: () =>
+      ipcRenderer.invoke('earth:hardware.detect'),
+
+    searchHf: (args: { query: string; limit?: number }) =>
+      ipcRenderer.invoke('earth:hardware.searchHf', args),
+
+    pullOllama: (args: { model: string }) =>
+      ipcRenderer.invoke('earth:hardware.pullOllama', args),
+  },
+
   // ── Dialogs ──────────────────────────────────────────────
   dialog: {
     openFile: () =>
       ipcRenderer.invoke('earth:dialog.openFile'),
-    
+
     openFolder: () =>
       ipcRenderer.invoke('earth:dialog.openFolder'),
-    
+
     saveFile: (args: { defaultPath?: string }) =>
       ipcRenderer.invoke('earth:dialog.saveFile', args),
   },

@@ -92,7 +92,16 @@ const GenieFlowHQPage: React.FC = () => {
             return next;
         });
     }, [activeViewportFile]);
-    const [hqChatInput, setHqChatInput] = useState('');
+    const [hqChatInput, setHqChatInput] = useState(() => {
+        try {
+            const pending = sessionStorage.getItem('sutraflow_pending_hq_prompt');
+            if (pending) {
+                sessionStorage.removeItem('sutraflow_pending_hq_prompt');
+                return pending;
+            }
+        } catch {}
+        return '';
+    });
     const [isSending, setIsSending] = useState(false);
     const [isRecording, setIsRecording] = useState(false);
     const [selectedWorkspace, setSelectedWorkspace] = useState('General');
@@ -211,20 +220,79 @@ const GenieFlowHQPage: React.FC = () => {
 
         const handleFileSync = () => {
             void useRoutineStore.getState().syncFromDisk();
+            import('../store/attachedDriveStore')
+                .then(({ useAttachedDriveStore }) => useAttachedDriveStore.getState().refreshGeneratedDocs())
+                .catch(() => {});
+        };
+
+        const handleOpenArtifact = async (event: Event) => {
+            const detail = (event as CustomEvent)?.detail || {};
+            const requestedPath = String(detail.path || detail.id || '').trim();
+            const requestedTitle = String(detail.title || requestedPath.split(/[\\/]/).pop() || 'Artifact Document').trim();
+            if (!requestedPath) return;
+
+            // 1. Resolve file content from memory tabs, KB, or live disk
+            let resolvedPath = requestedPath;
+            let resolvedContent: string | undefined = typeof detail.content === 'string' ? detail.content : undefined;
+
+            if (!resolvedContent) {
+                const existingTab = viewportTabs.find(t =>
+                    t.id === requestedPath ||
+                    t.title?.toLowerCase() === requestedTitle.toLowerCase()
+                );
+                if (existingTab?.content) {
+                    resolvedPath = existingTab.id;
+                    resolvedContent = existingTab.content;
+                }
+            }
+
+            if (!resolvedContent) {
+                try {
+                    const doc = await resolveAttachedViewportFile(requestedPath, activeMission?.title);
+                    if (doc) {
+                        resolvedPath = doc.metadata?.source || doc.id || requestedPath;
+                        resolvedContent = doc.content;
+                    }
+                } catch {}
+            }
+
+            // 2. Open immediately in the right-hand Artifact Viewport
+            openViewportTab(resolvedPath, requestedTitle, 'document', resolvedContent);
+
+            // 3. Open the left Drives & Vaults panel, refresh tree, and reveal/highlight the file on its drive
+            setIsSidebarMinimized(false);
+            setSidebarTab('knowledge');
+            try {
+                const { useAttachedDriveStore } = await import('../store/attachedDriveStore');
+                await useAttachedDriveStore.getState().refreshGeneratedDocs();
+            } catch {}
+            setTimeout(() => {
+                window.dispatchEvent(new CustomEvent('sutraflow:reveal-in-drive', {
+                    detail: {
+                        path: resolvedPath,
+                        requestedPath,
+                        name: requestedTitle
+                    }
+                }));
+            }, 80);
         };
 
         window.addEventListener('sutraflow:create-canvas', handleCreateCanvas as EventListener);
+        window.addEventListener('genieflow:create-canvas', handleCreateCanvas as EventListener);
         window.addEventListener('sutraflow:update-canvas', handleUpdateCanvas as EventListener);
         window.addEventListener('sutraflow:file-written', handleFileSync as EventListener);
         window.addEventListener('sutraflow:file-modified', handleFileSync as EventListener);
+        window.addEventListener('sutraflow:open-artifact', handleOpenArtifact as EventListener);
 
         return () => {
             window.removeEventListener('sutraflow:create-canvas', handleCreateCanvas as EventListener);
+            window.removeEventListener('genieflow:create-canvas', handleCreateCanvas as EventListener);
             window.removeEventListener('sutraflow:update-canvas', handleUpdateCanvas as EventListener);
             window.removeEventListener('sutraflow:file-written', handleFileSync as EventListener);
             window.removeEventListener('sutraflow:file-modified', handleFileSync as EventListener);
+            window.removeEventListener('sutraflow:open-artifact', handleOpenArtifact as EventListener);
         };
-    }, [loadDocuments]);
+    }, [loadDocuments, openViewportTab, viewportTabs, activeMission]);
 
     const toggleWorkspaceExpansion = (ws: string) => {
         setExpandedWorkspaces(prev =>
@@ -335,18 +403,17 @@ const GenieFlowHQPage: React.FC = () => {
             );
             // Execute using active AI model (Nebius / RTX 4090 / Gemini)
             const aiFactory = AIServiceFactory.getInstance();
-            const systemPrompt = `You are ${BRAND_CONFIG.name} (${BRAND_CONFIG.webName}), operating as a deterministic California Workers' Compensation research, tools, and calculation assistant pair-programming with the practitioner.
-You operate with the high standards, thoroughness, and precision of Google Antigravity.
-You have direct read visibility into the practitioner's active sovereign workspace and attached storage drives.
-The Master Manifest and System Architecture is located in the root of the active workspace or attached drives.
-NEVER ask the user to run bash or dir commands to locate files. You already have access to the verified disk contents provided below.
-DIRECT DIRECTIVE: NEVER claim you cannot access Google Drive or local directories. If records are provided below, audit and cite them directly. If the user asks whether a record is pinned or visible, confirm its status and summarize its contents accurately.
-When asked about available assets, tools, or the manifest, examine the verified grounding text below and provide a structured, comprehensive, and exhaustive breakdown of all legal engines, compilers, case law vaults, calculators, and runtime launchers.
-When asked to create Python scripts, HTML dashboards, calculations, or legal templates:
+            const systemPrompt = `You are ${BRAND_CONFIG.name} (${BRAND_CONFIG.webName}), a universal, industry-agnostic autonomous operating system and pair-programming intelligence.
+Your domain persona, rules, standards, and workflows are layered dynamically from the user's active Brain/Vault Markdown files (BUSINESS.md, AGENTS.md, RULES.md, VAULT_MANIFEST.md, and .agents/skills/*/SKILL.md) provided below — completely decoupled from the underlying AI model so models can be swapped freely without losing context.
+You operate with thoroughness, zero sycophancy, and empirical verification.
+You have direct read visibility into the user's active Brain, Memory Vault, and attached workspace folders.
+NEVER ask the user to run bash or dir commands to locate files that are already attached below. If records are provided below, audit and cite them directly.
+When the user creates or grows a new Brain, interview them concisely, tailor BUSINESS.md, AGENTS.md, RULES.md, and SKILL.md modules to their specific industry, and never inject unrelated domain jargon from other industries.
+When asked to create scripts, dashboards, calculations, or templates:
 - Provide production-grade, functional code inside standard code blocks (\`\`\`python, \`\`\`html, \`\`\`markdown, etc.).
 - Include a top-line comment specifying the filename (e.g. # filename.py or <!-- dashboard.html -->).
-- The Sovereign Mission Persistence Engine automatically parses and writes these artifacts directly to disk in the mission artifacts directory.
-${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
+- Artifacts are automatically written to the active mission/workspace output directory.
+${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`;
 
             let response: string;
             const hasNebiusKey = !!nvidiaBuild.getApiKey();
@@ -374,7 +441,21 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
                     });
                 };
                 const push = (step: Omit<TraceStep, 'id' | 'at'>, status: 'running' | 'complete' | 'error' = 'running') => {
-                    trace.push({ ...step, id: `T${trace.length}`, at: Date.now() });
+                    const last = trace[trace.length - 1];
+                    const isStreamingUpdate =
+                        step.kind === 'thought' &&
+                        last?.kind === 'thought' &&
+                        last.turn === step.turn &&
+                        !String(step.text || '').startsWith('🏠') &&
+                        !String(step.text || '').startsWith('⚡') &&
+                        !String(last.text || '').startsWith('🏠') &&
+                        !String(last.text || '').startsWith('⚡');
+
+                    if (isStreamingUpdate) {
+                        trace[trace.length - 1] = { ...last, text: step.text, at: Date.now() };
+                    } else {
+                        trace.push({ ...step, id: `T${trace.length}`, at: Date.now() });
+                    }
                     if (status !== 'running' || step.kind === 'tool_call' || step.kind === 'tool_result' || step.kind === 'final') {
                         flushTrace(status);
                     } else {
@@ -387,10 +468,32 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
                     }
                 };
 
+                // Collect prior conversation turns from this mission so follow-ups & post-reload Continue NEVER lose context
+                const latestMission = useHQStore.getState().missions.find((m: any) => m.id === mid);
+                const rawHistory = Array.isArray(latestMission?.history) ? latestMission.history : [];
+                // Exclude the brand-new user message we just added (last user msg) and execution trace cards
+                const priorHistory = rawHistory
+                    .slice(0, Math.max(0, rawHistory.length - 2))
+                    .filter((m: any) =>
+                        (m.role === 'user' || m.role === 'assistant') &&
+                        m.content &&
+                        !m.metadata?.trace &&
+                        !String(m.content).startsWith('🔍 Execution trace')
+                    )
+                    .slice(-12)
+                    .map((m: any) => ({
+                        role: m.role as 'user' | 'assistant',
+                        content: String(m.content).length > 4500
+                            ? `${String(m.content).slice(0, 4500)}\n...[truncated]`
+                            : String(m.content)
+                    }));
+
                 response = await sovereignAgentOrchestrator.executeMission(
                     `${localContext ? `VERIFIED DISK GROUNDING:\n${localContext}\n\n` : ''}${inputToSend}`,
                     {
                         maxTurns: 50,
+                        missionId: mid,
+                        conversationHistory: priorHistory,
                         onProgress: (p: AgentStepProgress) => {
                             if (p.stage === 'thinking' && p.thought && !p.thought.startsWith('Evaluating objective')) {
                                 push({ turn: p.turn, kind: 'thought', text: p.thought });
@@ -585,6 +688,7 @@ ${localContext ? `\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`;
                             mission={activeMission}
                             onTaskClick={(id) => openViewportTab(id)}
                             onContinueMission={(directive) => handleSendHqMessage(directive)}
+                            isSending={isSending}
                         />
                     ) : (
                         <div className="h-full overflow-y-auto custom-scrollbar flex flex-col items-center justify-start sm:justify-center p-4 sm:p-8 text-center">

@@ -5,16 +5,15 @@ import {
     Bot, 
     X, 
     Maximize2, 
-    RotateCw, 
     Globe, 
-    ChevronLeft, 
-    ChevronRight, 
-    Shield, 
-    ShieldOff, 
     Sparkles, 
     FolderOpen, 
     MailOpen, 
-    PlayCircle 
+    PlayCircle,
+    Home,
+    Code2,
+    Terminal as TerminalIcon,
+    Activity
 } from 'lucide-react';
 import UnifiedCanvasSystem from '../canvas/UnifiedCanvasSystem';
 import SovereignDocViewer from '../canvas/SovereignDocViewer';
@@ -22,6 +21,8 @@ import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
 import EmailPage from '../../pages/EmailPage';
 import { UnifiedTaskOrchestrator } from '../ai/UnifiedTaskOrchestrator';
 import { SutraTerminal } from '../terminal/SutraTerminal';
+import { BrowserPanel } from '../browser/BrowserPanel';
+import { LiveOodarStream } from '../agents/OodarThoughtStream';
 
 interface DoubleScreenLayoutProps {
     panelType: string;
@@ -29,6 +30,15 @@ interface DoubleScreenLayoutProps {
 
 export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelType }) => {
     const { user } = useAuth();
+    const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3000';
+    const [activePanel, setActivePanel] = useState<string>(panelType || 'dashboard');
+    const [dashboardView, setDashboardView] = useState<'master' | 'app'>('master');
+
+    useEffect(() => {
+        if (panelType) {
+            setActivePanel(panelType);
+        }
+    }, [panelType]);
     
     // Immersive glassmorphic and reactive state initialization from localStorage
     const [panelState, setPanelState] = useState<any>(() => {
@@ -38,7 +48,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
             const activeCanvasId = localStorage.getItem('genieflow_active_canvas') || undefined;
             const canvasViewMode = localStorage.getItem('genieflow_canvas_view_mode') || 'canvas';
             
-            const savedBrowserUrl = localStorage.getItem('genieflow_browser_url') || 'https://www.google.com/search?q=SutraFlow+AI';
+            const savedBrowserUrl = localStorage.getItem('genieflow_browser_url') || `${baseOrigin}/dashboards/master_dashboard.html`;
             const savedBrowserComp = localStorage.getItem('genieflow_browser_compatibility') !== 'false';
 
             return { 
@@ -53,25 +63,20 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 currentCanvases: [],
                 activeCanvasId: undefined,
                 canvasViewMode: 'canvas',
-                browserUrl: 'https://www.google.com/search?q=SutraFlow+AI',
+                browserUrl: `${baseOrigin}/dashboards/master_dashboard.html`,
                 browserCompatibilityMode: true
             };
         }
     });
 
-    const [localBrowserUrl, setLocalBrowserUrl] = useState(panelState.browserUrl);
-
     useEffect(() => {
         // Listen for state updates from the main window
         const unsubscribe = displayManager.subscribe((data) => {
-            if (data.type === 'SYNC_STATE' && data.panel === panelType) {
+            if (data.type === 'SYNC_STATE' && data.panel === activePanel) {
                 setPanelState((prev: any) => ({
                     ...prev,
                     ...data.state
                 }));
-                if (data.state.browserUrl) {
-                    setLocalBrowserUrl(data.state.browserUrl);
-                }
             }
             if (data.type === 'UPDATE_CANVAS_VIEW_MODE') {
                 setPanelState((prev: any) => ({
@@ -85,67 +90,111 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
         });
 
         // Notify main window that we are ready
-        displayManager.syncState({ type: 'DETACHED_WINDOW_READY', panel: panelType });
+        displayManager.syncState({ type: 'DETACHED_WINDOW_READY', panel: activePanel });
 
         return unsubscribe;
-    }, [panelType]);
+    }, [activePanel]);
 
     // Immersive title helper
     const getPanelTitle = () => {
-        switch (panelType) {
+        switch (activePanel) {
             case 'dashboard':
                 return 'SutraFlow Master Operations Dashboard';
             case 'sutraflow':
                 return 'SutraFlow Sovereign Workspace';
             case 'terminal':
+            case 'tasks':
                 return 'SutraFlow Sovereign Terminal';
             case 'html':
                 return 'SutraFlow HTML Deliverable Viewer';
             case 'canvas':
                 return panelState.canvasViewMode === 'viewer' ? 'Sovereign Document Viewer' : 'AI Canvas Workspace';
             case 'ai-drive':
-                return 'GenieDrive Cloud Explorer';
+            case 'files':
+                return 'Memory Vault & Drive Explorer';
             case 'email':
                 return 'AI Email Automation Hub';
-            case 'tasks':
+            case 'missions':
             case 'orchestrator':
                 return 'OODAR Swarm Task Orchestrator';
             case 'browser':
                 return 'Conscious Co-Pilot Web Browser';
             default:
-                return panelType.charAt(0).toUpperCase() + panelType.slice(1);
+                return activePanel.charAt(0).toUpperCase() + activePanel.slice(1);
         }
     };
+
+    const navTabs = [
+        { id: 'dashboard', label: 'Dashboard Panel', icon: Home, isCode: true },
+        { id: 'sutraflow', label: 'Sutraflow Panel', icon: Code2, isCode: true },
+        { id: 'browser', label: 'Browser', icon: Globe },
+        { id: 'terminal', label: 'Terminal', icon: TerminalIcon },
+        { id: 'files', label: 'Files', icon: FolderOpen },
+        { id: 'missions', label: 'Live Swarm', icon: Activity },
+    ];
 
     return (
         <div className="h-screen w-screen bg-[#0a0a0f] text-slate-100 flex flex-col overflow-hidden font-sans antialiased">
             {/* 🖥️ PREMIUM GLASSMORPHIC DETACHED HEADER */}
-            <div className="h-12 bg-slate-950/70 backdrop-blur-xl border-b border-white/[0.05] flex items-center justify-between px-6 flex-shrink-0 select-none drag-region">
-                <div className="flex items-center gap-3">
-                    <div className="h-7 w-7 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20 animate-pulse-subtle">
+            <div className="h-12 bg-slate-950/90 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 flex-shrink-0 select-none">
+                <div className="flex items-center gap-3 shrink-0">
+                    <div className="h-7 w-7 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
                         <Bot size={15} className="text-white" />
                     </div>
                     <div className="flex flex-col">
                         <span className="text-[10px] text-blue-400 font-bold uppercase tracking-widest leading-none">
                             SutraFlow Second Screen
                         </span>
-                        <span className="text-xs font-semibold text-slate-200 mt-1">
+                        <span className="text-xs font-semibold text-slate-200 mt-0.5">
                             {getPanelTitle()}
                         </span>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                {/* 🧭 SECOND SCREEN MULTI-TAB SWITCHER */}
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-3">
+                    {navTabs.map((t) => {
+                        const Icon = t.icon;
+                        const isCurrent =
+                            activePanel === t.id ||
+                            (t.id === 'terminal' && activePanel === 'tasks') ||
+                            (t.id === 'files' && activePanel === 'ai-drive') ||
+                            (t.id === 'missions' && activePanel === 'orchestrator');
+                        return (
+                            <button
+                                key={t.id}
+                                onClick={() => setActivePanel(t.id)}
+                                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
+                                    isCurrent
+                                        ? 'bg-indigo-600/25 text-indigo-300 border-indigo-500/40 shadow-sm'
+                                        : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-white/[0.04]'
+                                }`}
+                            >
+                                {t.isCode ? (
+                                    <span className="text-[10px] font-mono text-indigo-400 font-bold">&lt;/&gt;</span>
+                                ) : (
+                                    <Icon size={12} className={isCurrent ? 'text-indigo-400' : 'text-slate-500'} />
+                                )}
+                                <span>{t.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
                     {/* Synchronized status badge */}
-                    <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                    <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                         <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full animate-pulse" />
-                        <span className="text-[9px] text-emerald-400 font-bold tracking-widest uppercase">Connected</span>
+                        <span className="text-[9px] text-emerald-400 font-bold tracking-widest uppercase">Synced</span>
                     </div>
 
                     <div className="h-4 w-[1px] bg-white/[0.08]" />
 
                     <button
-                        onClick={() => displayManager.syncState({ type: 'REATTACH_PANEL', panel: panelType })}
+                        onClick={() => {
+                            displayManager.syncState({ type: 'REATTACH_PANEL', panel: activePanel });
+                            window.close();
+                        }}
                         className="p-2 hover:bg-white/[0.05] active:bg-white/[0.1] rounded-xl transition text-slate-400 hover:text-slate-200"
                         title="Reattach to Main Window"
                     >
@@ -164,22 +213,46 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
             {/* 📺 IMMERSIVE LIVE PANEL CONTENT AREA */}
             <div className="flex-1 overflow-hidden relative bg-[#060609] flex flex-col">
                 {/* 🧭 DASHBOARD PANEL */}
-                {panelType === 'dashboard' && (
+                {activePanel === 'dashboard' && (
                     <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
+                        <div className="h-9 px-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between text-[11px] shrink-0">
+                            <div className="flex items-center gap-2">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                                <span className="text-slate-300 font-bold uppercase tracking-wider text-[10px]">Operations View:</span>
+                            </div>
+                            <div className="flex items-center gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+                                <button
+                                    onClick={() => setDashboardView('master')}
+                                    className={`px-2.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer ${
+                                        dashboardView === 'master' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    Memory Vault Hub
+                                </button>
+                                <button
+                                    onClick={() => setDashboardView('app')}
+                                    className={`px-2.5 py-0.5 rounded text-[10px] font-semibold transition cursor-pointer ${
+                                        dashboardView === 'app' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'
+                                    }`}
+                                >
+                                    Life In Action
+                                </button>
+                            </div>
+                        </div>
                         <iframe
-                            src="http://localhost:7777/.dashboards/master_dashboard.html"
+                            src={dashboardView === 'master' ? `${baseOrigin}/dashboards/master_dashboard.html` : `${baseOrigin}/dashboard`}
                             title="SutraFlow Master Dashboard"
-                            className="w-full h-full border-0 bg-transparent"
+                            className="w-full h-full border-0 bg-transparent flex-1"
                             sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
                         />
                     </div>
                 )}
 
                 {/* 🖥️ SUTRAFLOW WORKSPACE PANEL */}
-                {panelType === 'sutraflow' && (
+                {activePanel === 'sutraflow' && (
                     <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
                         <iframe
-                            src="http://localhost:3001/workbench"
+                            src={`${baseOrigin}/workbench`}
                             title="SutraFlow Auxiliary Workspace"
                             className="w-full h-full border-0 bg-transparent"
                             sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
@@ -188,17 +261,17 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 )}
 
                 {/* 💻 TERMINAL PANEL */}
-                {panelType === 'terminal' && (
+                {(activePanel === 'terminal' || activePanel === 'tasks') && (
                     <div className="flex-1 w-full h-full flex flex-col overflow-hidden">
                         <SutraTerminal className="h-full w-full" />
                     </div>
                 )}
 
                 {/* 📄 HTML DELIVERABLE VIEWER */}
-                {panelType === 'html' && (
+                {activePanel === 'html' && (
                     <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
                         <iframe
-                            src={panelState.browserUrl || "http://localhost:7777/.dashboards/master_dashboard.html"}
+                            src={panelState.browserUrl || `${baseOrigin}/dashboards/master_dashboard.html`}
                             title="HTML Viewer"
                             className="w-full h-full border-0 bg-white"
                             sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
@@ -207,7 +280,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 )}
 
                 {/* 🎨 CANVAS / SOVEREIGN VIEWER */}
-                {panelType === 'canvas' && (
+                {activePanel === 'canvas' && (
                     <div className="flex-1 flex flex-col overflow-hidden">
                         {/* ⚖️ Premium Glassmorphic Switcher (Canvas ↔ Sovereign Viewer) */}
                         <div className="flex-shrink-0 bg-slate-950/40 border-b border-white/[0.03] p-2 flex items-center justify-between">
@@ -269,9 +342,6 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                                 renderFileTree={() => (
                                     <GenieDriveTree
                                         onFileSelect={(file) => {
-                                            console.log('📂 File selected in detached Sovereign Explorer:', file.name);
-                                            
-                                            // Sync and open the file
                                             displayManager.syncState({ 
                                                 type: 'FILE_OPENED', 
                                                 file: {
@@ -298,22 +368,21 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                     </div>
                 )}
 
-                {/* 📂 REAL LIVE AI DRIVE */}
-                {panelType === 'ai-drive' && (
+                {/* 📂 REAL LIVE AI DRIVE / MEMORY VAULT FILES */}
+                {(activePanel === 'ai-drive' || activePanel === 'files') && (
                     <div className="flex-1 flex flex-col overflow-hidden p-6">
                         <div className="mb-4 flex-shrink-0 flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <FolderOpen className="h-5 w-5 text-blue-400" />
-                                <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider">AI Second Brain Documents</h3>
+                                <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider">Memory Vault & Attached Drives</h3>
                             </div>
-                            <span className="text-[10px] text-slate-400 bg-white/[0.03] px-2 py-0.5 rounded-full border border-white/[0.05]">
-                                Supabase Cloud Storage
+                            <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-mono">
+                                Active Local & Cloud Vaults
                             </span>
                         </div>
-                        <div className="flex-1 overflow-hidden bg-slate-950/40 border border-white/[0.03] rounded-2xl p-4">
+                        <div className="flex-1 overflow-y-auto bg-slate-950/40 border border-white/[0.05] rounded-2xl p-4">
                             <GenieDriveTree 
                                 onFileSelect={(file) => {
-                                    console.log('📂 File selected in detached Drive:', file.name);
                                     displayManager.syncState({ 
                                         type: 'FILE_OPENED', 
                                         file: {
@@ -332,7 +401,7 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 )}
 
                 {/* 📧 REAL LIVE EMAIL AUTOMATION HUB */}
-                {panelType === 'email' && (
+                {activePanel === 'email' && (
                     <div className="flex-1 flex flex-col overflow-hidden">
                         <div className="p-4 bg-slate-950/20 border-b border-white/[0.02] flex items-center gap-2 flex-shrink-0">
                             <MailOpen className="h-4 w-4 text-indigo-400" />
@@ -345,18 +414,21 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 )}
 
                 {/* 🤖 REAL LIVE OODAR AGENT TASK ORCHESTRATOR */}
-                {(panelType === 'tasks' || panelType === 'orchestrator') && (
-                    <div className="flex-1 flex flex-col overflow-hidden p-6 bg-[#08080c]">
-                        <div className="mb-4 flex-shrink-0 flex items-center justify-between">
+                {(activePanel === 'missions' || activePanel === 'orchestrator') && (
+                    <div className="flex-1 flex flex-col overflow-y-auto p-6 bg-[#08080c] gap-4">
+                        <div className="flex-shrink-0 flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <PlayCircle className="h-5 w-5 text-indigo-400 animate-pulse-subtle" />
+                                <PlayCircle className="h-5 w-5 text-indigo-400" />
                                 <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider">OODAR Loop Executive Swarm</h3>
                             </div>
                             <span className="text-[10px] text-indigo-400 bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 font-bold uppercase tracking-wide">
                                 Active Orchestration
                             </span>
                         </div>
-                        <div className="flex-1 overflow-y-auto bg-slate-950/30 border border-white/[0.03] rounded-2xl p-4 min-h-0">
+                        <div className="rounded-2xl border border-white/[0.06] overflow-hidden bg-slate-950/60">
+                            <LiveOodarStream />
+                        </div>
+                        <div className="flex-1 bg-slate-950/30 border border-white/[0.05] rounded-2xl p-4 min-h-0">
                             <UnifiedTaskOrchestrator 
                                 isVisible={true} 
                                 onToggle={() => {}} 
@@ -367,80 +439,12 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                 )}
 
                 {/* 🌐 PREMIUM WEB CO-PILOT BROWSER PANEL */}
-                {panelType === 'browser' && (
-                    <div className="flex-1 flex flex-col bg-white overflow-hidden text-slate-800">
-                        {/* Immersive Address Bar Header */}
-                        <div className="h-12 border-b bg-slate-50 border-slate-200 flex items-center px-4 gap-3 flex-shrink-0">
-                            <div className="flex gap-1.5">
-                                <button className="p-1 hover:bg-slate-200 rounded transition text-slate-500">
-                                    <ChevronLeft size={16} />
-                                </button>
-                                <button className="p-1 hover:bg-slate-200 rounded transition text-slate-500">
-                                    <ChevronRight size={16} />
-                                </button>
-                                <button 
-                                    onClick={() => setLocalBrowserUrl(prev => prev)} 
-                                    className="p-1 hover:bg-slate-200 rounded transition text-slate-500"
-                                >
-                                    <RotateCw size={14} />
-                                </button>
-                            </div>
-
-                            {/* Address Input */}
-                            <div className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1 text-xs text-slate-600 flex items-center gap-2 overflow-hidden shadow-sm">
-                                <Globe size={12} className="text-slate-400" />
-                                <input 
-                                    type="text"
-                                    value={localBrowserUrl}
-                                    onChange={(e) => setLocalBrowserUrl(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
-                                            let url = localBrowserUrl;
-                                            if (!/^https?:\/\//i.test(url)) {
-                                                url = 'https://' + url;
-                                            }
-                                            setLocalBrowserUrl(url);
-                                            setPanelState((prev: any) => ({ ...prev, browserUrl: url }));
-                                            displayManager.syncState({
-                                                type: 'SYNC_STATE',
-                                                panel: 'browser',
-                                                state: { ...panelState, browserUrl: url }
-                                            });
-                                        }
-                                    }}
-                                    className="flex-1 border-none focus:ring-0 focus:outline-none text-xs"
-                                />
-                            </div>
-
-                            {/* Proxy Shield Toggle */}
-                            <button
-                                onClick={() => {
-                                    const nextComp = !panelState.browserCompatibilityMode;
-                                    setPanelState((prev: any) => ({ ...prev, browserCompatibilityMode: nextComp }));
-                                }}
-                                className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-[10px] font-bold uppercase transition ${
-                                    panelState.browserCompatibilityMode 
-                                        ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' 
-                                        : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
-                                }`}
-                                title="Toggle Proxy Mode to bypass Iframe restrictions"
-                            >
-                                {panelState.browserCompatibilityMode ? <Shield size={12} /> : <ShieldOff size={12} />}
-                                {panelState.browserCompatibilityMode ? 'Proxy ON' : 'Proxy OFF'}
-                            </button>
-                        </div>
-                        
-                        <iframe 
-                            src={(() => {
-                                const url = panelState.browserUrl || 'https://www.google.com/search?q=SutraFlow+AI';
-                                const useProxy = panelState.browserCompatibilityMode !== false;
-                                return useProxy
-                                    ? `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`
-                                    : url;
-                            })()}
-                            className="flex-1 w-full border-none" 
-                            title="Detached Browser" 
-                            key={panelState.browserCompatibilityMode !== false ? 'proxied' : 'direct'}
+                {activePanel === 'browser' && (
+                    <div className="flex-1 flex flex-col overflow-hidden">
+                        <BrowserPanel
+                            initialUrl=""
+                            title="Second Screen Co-Pilot Browser"
+                            onClose={() => window.close()}
                         />
                     </div>
                 )}
@@ -450,9 +454,9 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
             <div className="h-6 bg-slate-950/80 border-t border-white/[0.04] flex items-center justify-between px-4 flex-shrink-0 text-[9px] text-slate-500 font-bold uppercase tracking-wider select-none">
                 <div className="flex items-center gap-2">
                     <Sparkles size={9} className="text-blue-400" />
-                    <span>Real-Time Cloud Synchronization Engine Active</span>
+                    <span>Real-Time Second Screen Synchronization Active</span>
                 </div>
-                <span>Antigravity Swarm v2.0</span>
+                <span>SutraFlow Sovereign OS</span>
             </div>
         </div>
     );

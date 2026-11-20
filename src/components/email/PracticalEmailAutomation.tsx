@@ -90,49 +90,7 @@ export const PracticalEmailAutomation: React.FC<PracticalEmailAutomationProps> =
     } catch (e) {
       console.error('Failed to parse activity log cache:', e);
     }
-    return [
-      {
-        id: 'act-1',
-        type: 'calendar',
-        timestamp: '10:14 AM',
-        title: 'Mandatory Settlement Conference (MSC)',
-        detail: 'Date: Nov 4, 2026 @ 8:30 AM • Judge Graper',
-        linkText: 'View on Calendar',
-        calendarData: {
-          id: 'cal-msc',
-          title: 'Mandatory Settlement Conference (MSC)',
-          start: new Date(Date.now() + 32 * 86400000).toISOString(),
-          end: new Date(Date.now() + 32 * 86400000 + 3600000).toISOString()
-        }
-      },
-      {
-        id: 'act-2',
-        type: 'task',
-        timestamp: '10:12 AM',
-        title: 'Draft Response to WCJ Report (Serrano)',
-        detail: 'Due: Oct 10, 2026 • Priority: High',
-        linkText: 'Open Task',
-        taskData: {
-          id: 'task-serrano-wcj',
-          title: 'Draft Response to WCJ Report (Serrano)',
-          description: 'WCJ Report and Recommendation received. Prepare 28-line legal response citing LC § 5313 and 8 CCR § 10964.',
-          status: 'todo',
-          priority: 'high',
-          dueDate: new Date(Date.now() + 7 * 86400000).toISOString(),
-          sender: 'WCAB San Francisco',
-          subject: 'WCJ Report & Recommendation - ADJ15178000'
-        }
-      },
-      {
-        id: 'act-3',
-        type: 'route',
-        timestamp: '10:08 AM',
-        title: 'Berkshire Hathaway Carrier Denial Notice',
-        detail: 'Destination: Vault/Clients/Serrano/ADJ15178000/',
-        linkText: 'Open Folder',
-        destination: 'Vault/Clients/Serrano/ADJ15178000/'
-      }
-    ];
+    return [];
   });
 
   // Persist activity log changes

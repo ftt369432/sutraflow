@@ -25,6 +25,7 @@ import { StudioMessage, ThoughtTraceStep, ArtifactBadge } from './types';
 import { MarkdownMessage } from '../ai/MarkdownMessage';
 import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
 import { WorkbenchIntroPanel } from './WorkbenchIntroPanel';
+import type { WorkbenchSession } from './WorkbenchSessionHistoryDrawer';
 
 /**
  * Safely extracts or parses work product artifact badges from a message.
@@ -101,6 +102,10 @@ interface WorkbenchChatFeedProps {
   activeDomainType?: DomainType;
   activeProfile?: DomainProfile;
   onLoadDemoCase?: () => void;
+  recentSessions?: WorkbenchSession[];
+  activeSessionId?: string;
+  onResumeSession?: (sessionId: string) => void;
+  onOpenHistory?: () => void;
 }
 
 export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
@@ -114,7 +119,11 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
   onSelectSuggestion,
   activeDomainType,
   activeProfile,
-  onLoadDemoCase
+  onLoadDemoCase,
+  recentSessions,
+  activeSessionId,
+  onResumeSession,
+  onOpenHistory
 }) => {
   const isFreshSession = messages.length === 0 || messages.every((m) => m.role !== 'user');
   // Individual step expansion map (for behind-the-scenes deep inspection)
@@ -295,6 +304,10 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
           activeProfile={activeProfile}
           onSelectWorkflow={(prompt) => onSelectSuggestion?.(prompt)}
           onLoadDemoCase={onLoadDemoCase}
+          recentSessions={recentSessions}
+          activeSessionId={activeSessionId}
+          onResumeSession={onResumeSession}
+          onOpenHistory={onOpenHistory}
         />
       )}
 

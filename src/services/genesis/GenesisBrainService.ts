@@ -2,6 +2,7 @@ import { sovereignFs } from '../fs/sovereignFsBridge';
 import { sovereignWorkspace } from '../sovereign/sovereignWorkspace';
 import { AIServiceFactory } from '../ai/aiServiceFactory';
 import { saveCustomWorkflow, WorkflowItem } from '../../components/workbench/workflowData';
+import { skillRegistry } from '../../cortex/SkillRegistry';
 
 export interface GenesisInput {
   businessName: string;
@@ -22,6 +23,7 @@ export interface GenesisOutput {
   rulesMd: string;
   workflowItem: WorkflowItem;
   createdFiles: string[];
+  unpackedSkills?: string[];
   superpowerSummary: string;
   suggestedPrompts?: string[];
 }
@@ -133,16 +135,84 @@ Provide a concise 4-bullet executive deconstruction summary.`;
   }
 
   /**
+   * Race an AI call against a timeout so Brain synthesis never hangs indefinitely
+   * when a local GPU model is cold-starting or offline.
+   */
+  private async generateWithTimeout(
+    prompt: string,
+    source: string,
+    fallback: string,
+    timeoutMs = 15000
+  ): Promise<string> {
+    try {
+      const ai = AIServiceFactory.getInstance();
+      const result = await Promise.race([
+        ai.generateText(prompt, { category: 'agentic', source }),
+        new Promise<string>((_, reject) =>
+          setTimeout(() => reject(new Error(`${source} timed out after ${timeoutMs}ms`)), timeoutMs)
+        )
+      ]);
+      return result && result.trim() ? result : fallback;
+    } catch (err) {
+      console.warn(`[GenesisBrainService] ${source} fallback used:`, err);
+      return fallback;
+    }
+  }
+
+  /**
    * Autonomously compiles BUSINESS.md, AGENTS.md, RULES.md, and custom workflow
    */
   public async synthesizeBrain(input: GenesisInput): Promise<GenesisOutput> {
-    const ai = AIServiceFactory.getInstance();
     const bizName = input.businessName.trim() || 'Sovereign Enterprise';
     const bizType = input.businessType.trim() || 'General Operations';
     const jurisdiction = input.jurisdiction?.trim() || 'California';
     const standards = input.governingStandards?.trim() || 'Standard Industry Best Practices';
 
-    // 1. Synthesize BUSINESS.md
+    const fallbackBusinessMd = `# 🏢 BUSINESS IDENTITY & OPERATIONAL SCOPE: ${bizName.toUpperCase()}
+
+## 1. Executive Profile & Core Mission
+- **Organization:** ${bizName}
+- **Domain / Vertical:** ${bizType}
+- **Jurisdiction:** ${jurisdiction}
+- **Governing Standards:** ${standards}
+
+## 2. Scope of Services & Key Deliverables
+- Primary Objective: ${input.primaryGoal || `Execute high-precision ${bizType} workflows and client deliverables.`}
+
+## 3. Intake & Client File Standard Operating Procedures
+1. Collect source records and intake facts into isolated client/project folders.
+2. Cross-reference every claim, figure, and citation against ${standards}.
+
+## 4. Retainer & Billing Policies
+- Maintain itemized time/deliverable logs and clear scope approvals prior to execution.
+
+## 5. Sovereign Privacy & Local Disk Storage Mandates
+- Keep all private client records on local disk; strip direct identifiers before any external inference.
+`;
+
+    const fallbackAgentsMd = `# 🤖 AGENTS SPECIFICATION: ${bizName.toUpperCase()}
+
+## 1. Senior Practitioner Persona
+- **Role:** Lead ${bizType} Director for ${bizName}
+- **Tone:** Direct, authoritative, practitioner-grade, zero filler.
+- **Standards:** Strictly enforces ${standards} (${jurisdiction}).
+
+## 2. Forensic Intake & Quality Auditor Persona
+- Audits all inputs for missing facts, contradictions, and unverified numbers before compilation.
+
+## 3. Standing Directives & Strict Guardrails
+- Zero hallucination: flag missing facts instead of guessing.
+- Read-only protection on source evidence; write drafts in Markdown first.
+`;
+
+    const fallbackRulesMd = `# 📜 OPERATING RULES: ${bizName.toUpperCase()}
+
+1. **Zero Sycophancy & Straight-Shooter Protocol:** Push back immediately on flawed assumptions, procedural risks, or missing evidence.
+2. **Markdown-First Workflow:** Draft all deliverables, playbooks, and briefs in \`.md\` first.
+3. **Evidentiary Grounding & Zero-Placeholder Policy:** Never leave \`[TBD]\` or unverified citations in final outputs.
+4. **Local Disk & Secret Protection:** Keep sensitive client files local and never commit secrets or keys.
+`;
+
     const bizPrompt = `You are an expert Chief Operating Officer. Create a comprehensive BUSINESS.md document for:
 Business Name: ${bizName}
 Industry / Domain: ${bizType}
@@ -158,9 +228,6 @@ Structure:
 4. Retainer & Billing Policies
 5. Sovereign Privacy & Local Disk Storage Mandates`;
 
-    const businessMd = await ai.generateText(bizPrompt, { category: 'agentic', source: 'GenesisSynthesizer' });
-
-    // 2. Synthesize AGENTS.md
     const agentsPrompt = `You are a Principal AI Agent Architect. Create an AGENTS.md specification for ${bizName} (${bizType}).
 Define:
 1. Senior Practitioner Persona (Name, Role, Tone, Standard Operating Procedures)
@@ -168,9 +235,6 @@ Define:
 3. Standing Directives & Strict Guardrails (Zero-Hallucination, Verbatim Authorities, Local Storage Only)
 Make it practitioner-grade, actionable, and strictly tailored to ${bizType}.`;
 
-    const agentsMd = await ai.generateText(agentsPrompt, { category: 'agentic', source: 'GenesisSynthesizer' });
-
-    // 3. Synthesize RULES.md
     const rulesPrompt = `Create a deterministic RULES.md operating policy for ${bizName}.
 Include:
 1. Zero Sycophancy & Straight-Shooter Protocol (push back on flawed directives)
@@ -178,9 +242,6 @@ Include:
 3. Evidentiary Grounding Rules & Zero-Placeholder Bracket Policy
 4. Local Disk & Secret Protection Guardrails`;
 
-    const rulesMd = await ai.generateText(rulesPrompt, { category: 'agentic', source: 'GenesisSynthesizer' });
-
-    // 4. Synthesize Custom Workflow
     const workflowPrompt = `Create a step-by-step repeatable workflow for ${bizName} (${bizType}).
 Sample context: ${input.sampleText ? input.sampleText.slice(0, 1000) : input.primaryGoal || 'Generate primary deliverable'}
 Output a JSON object with:
@@ -191,6 +252,13 @@ Output a JSON object with:
   "prompt": "The detailed execution prompt for the agent that guides Phase 1 Intake, Phase 2 Analysis, and Phase 3 Deliverable Compilation."
 }`;
 
+    const [businessMd, agentsMd, rulesMd, rawWf] = await Promise.all([
+      this.generateWithTimeout(bizPrompt, 'GenesisSynthesizer:BUSINESS', fallbackBusinessMd),
+      this.generateWithTimeout(agentsPrompt, 'GenesisSynthesizer:AGENTS', fallbackAgentsMd),
+      this.generateWithTimeout(rulesPrompt, 'GenesisSynthesizer:RULES', fallbackRulesMd),
+      this.generateWithTimeout(workflowPrompt, 'GenesisWorkflowCompiler', '')
+    ]);
+
     let workflowData = {
       title: `${bizType} Master Deliverable`,
       description: `Autonomously compile complete ${bizType} deliverable for ${bizName}`,
@@ -199,7 +267,6 @@ Output a JSON object with:
     };
 
     try {
-      const rawWf = await ai.generateText(workflowPrompt, { category: 'agentic', source: 'GenesisWorkflowCompiler' });
       const jsonMatch = rawWf.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
@@ -231,28 +298,71 @@ Output a JSON object with:
     };
     saveCustomWorkflow(workflowItem);
 
-    // 6. Persist Base Markdown Files to Disk & Google Drive
+    // 6. Persist Base Markdown Files & Unpack Per-Brain SKILL.md Stack
     const createdFiles: string[] = [];
+    const unpackedSkills: string[] = [];
     const sanitizedBizFolder = bizName.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const brainSlug = bizName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sovereign-brain';
     const storageRoot = await this.getBrainStorageRoot();
     const baseDir = `${storageRoot}\\${sanitizedBizFolder}`;
+    const skillsRoot = `${baseDir}\\.agents\\skills`;
+
+    const coreSkillMd = `---
+name: ${brainSlug}-core
+description: Core operating skill and domain guardrails for ${bizName} (${bizType}).
+version: 1.0.0
+brain: ${bizName}
+---
+
+# ${bizName} — Core Operating Skill
+
+Use this skill whenever operating inside the **${bizName}** Brain (${bizType}, ${jurisdiction}).
+
+## Governing Standards
+${standards}
+
+## Standing Execution Rules
+1. Ground all outputs in \`BUSINESS.md\`, \`AGENTS.md\`, and \`RULES.md\` inside \`${baseDir}\`.
+2. Draft deliverables in Markdown first and verify all citations/numbers before finalizing.
+3. Never alter read-only source evidence; write drafts and outputs only to permitted workspace folders.
+`;
+
+    const workflowSkillMd = `---
+name: ${workflowItem.name}
+description: ${workflowItem.description.replace(/\r?\n/g, ' ')}
+version: 1.0.0
+brain: ${bizName}
+---
+
+# ${workflowItem.title}
+
+${workflowItem.prompt}
+`;
 
     try {
       await sovereignFs.mkdir({ path: baseDir });
-      
+      await sovereignFs.mkdir({ path: `${skillsRoot}\\brain-core` });
+      await sovereignFs.mkdir({ path: `${skillsRoot}\\${workflowItem.name}` });
+
       const filesToWrite = [
-        { path: `${baseDir}\\BUSINESS.md`, content: businessMd },
-        { path: `${baseDir}\\AGENTS.md`, content: agentsMd },
-        { path: `${baseDir}\\RULES.md`, content: rulesMd },
-        { path: `${baseDir}\\WORKFLOW_${workflowItem.name}.md`, content: `# 🚀 ${workflowItem.title}\n\n${workflowItem.prompt}` }
+        { path: `${baseDir}\\BUSINESS.md`, content: businessMd, isSkill: false, skillName: '' },
+        { path: `${baseDir}\\AGENTS.md`, content: agentsMd, isSkill: false, skillName: '' },
+        { path: `${baseDir}\\RULES.md`, content: rulesMd, isSkill: false, skillName: '' },
+        { path: `${baseDir}\\WORKFLOW_${workflowItem.name}.md`, content: `# 🚀 ${workflowItem.title}\n\n${workflowItem.prompt}`, isSkill: false, skillName: '' },
+        { path: `${skillsRoot}\\brain-core\\SKILL.md`, content: coreSkillMd, isSkill: true, skillName: `${brainSlug}-core` },
+        { path: `${skillsRoot}\\${workflowItem.name}\\SKILL.md`, content: workflowSkillMd, isSkill: true, skillName: workflowItem.name }
       ];
 
       for (const f of filesToWrite) {
         const res = await sovereignFs.writeFile({ path: f.path, content: f.content });
         if (res?.success) {
           createdFiles.push(f.path);
+          if (f.isSkill) unpackedSkills.push(f.skillName);
         }
       }
+
+      skillRegistry.registerBrainPath(baseDir);
+      await skillRegistry.discover(true);
     } catch (fsErr) {
       console.warn('Could not write genesis files to disk via bridge:', fsErr);
     }
@@ -273,8 +383,9 @@ Output a JSON object with:
       rulesMd,
       workflowItem,
       createdFiles,
+      unpackedSkills,
       suggestedPrompts,
-      superpowerSummary: `Sovereign Brain synthesized for ${bizName}. Deconstructed into BUSINESS.md, AGENTS.md, RULES.md, and workflow "${workflowItem.title}". Stored in ${baseDir}.`
+      superpowerSummary: `Sovereign Brain synthesized for ${bizName}. Deconstructed into BUSINESS.md, AGENTS.md, RULES.md, workflow "${workflowItem.title}", and ${unpackedSkills.length} unpacked SKILL.md module(s) in ${baseDir}.`
     };
   }
 }

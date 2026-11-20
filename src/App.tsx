@@ -180,7 +180,7 @@ const _LoginRoute = () => {
 // Synchronizes the Global Subscription Service with the Auth State
 const SubscriptionTierSync = () => {
   const { user } = useAuth();
-  
+
   useEffect(() => {
     // Dynamic document title synchronized with BRAND_CONFIG
     if (typeof document !== 'undefined') {
@@ -190,11 +190,11 @@ const SubscriptionTierSync = () => {
     if (user) {
       // Determine tier based on email or metadata
       // User 'tinaco01@gmail.com', 'apexcg25@gmail.com' or 'fr@sutraflow.ai' gets Pro Creator (PREMIUM) for testing
-      const isPro = user.email === 'tinaco01@gmail.com' || 
-                    user.email === 'apexcg25@gmail.com' ||
-                    user.email === 'fr@sutraflow.ai' || 
-                    user.user_metadata?.subscription_tier === 'premium';
-      
+      const isPro = user.email === 'tinaco01@gmail.com' ||
+        user.email === 'apexcg25@gmail.com' ||
+        user.email === 'fr@sutraflow.ai' ||
+        user.user_metadata?.subscription_tier === 'premium';
+
       const newTier = isPro ? PremiumTier.PREMIUM : PremiumTier.FREE;
       subscriptionService.setTier(newTier);
     } else {
@@ -278,10 +278,11 @@ const AppInitializer = () => {
           '/profile',
           '/plan-management'
         ];
-        const isPublic = 
+        const isPublic =
           publicPaths.includes(location.pathname) ||
           location.pathname.startsWith('/auth') ||
           location.pathname.startsWith('/agents/') ||
+          location.pathname.startsWith('/detached') ||
           location.pathname.includes('reset-password');
 
         if (!isPublic) {
@@ -326,9 +327,9 @@ const AppInitializer = () => {
         <Route path="/verify-otp" element={<Navigate to="/auth/verify-otp" replace />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/auth/*" element={<AuthRoutes />} />
-        {/* 🖥️ Detached screen & huddle routes redirect cleanly to workbench */}
-        <Route path="/detached/:panel" element={<DetachedWindowWrapper />} />
-        <Route path="/detached" element={<DetachedWindowWrapper />} />
+        {/* 🖥️ Detached screen & huddle routes */}
+        <Route path="/detached/:panel" element={<ErrorBoundary><DetachedWindowWrapper /></ErrorBoundary>} />
+        <Route path="/detached" element={<ErrorBoundary><DetachedWindowWrapper /></ErrorBoundary>} />
         <Route path="/huddle/*" element={<Navigate to="/workbench" replace />} />
         <Route path="/*" element={<ProtectedAppRoutes />} />
       </Routes>

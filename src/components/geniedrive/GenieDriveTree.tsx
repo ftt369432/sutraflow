@@ -41,6 +41,12 @@ import {
   AttachedFileNode
 } from '../../store/attachedDriveStore';
 
+import {
+  getActiveMemoryVault,
+  saveArtifactToMemoryVault,
+  ActiveMemoryVault
+} from '../../services/vault/memoryVaultService';
+
 interface GenieDriveTreeProps {
   onFileSelect?: (file: any) => void;
 
@@ -79,6 +85,8 @@ export function GenieDriveTree({
   const {
     drives,
     pinnedFiles,
+    selectedFileId: storeSelectedFileId,
+    setSelectedFileId,
     attachDriveFromHandle,
     attachDriveFromFolderPath,
     attachDriveFromFiles,
@@ -94,6 +102,9 @@ export function GenieDriveTree({
     isAttaching
   } = useAttachedDriveStore();
 
+  const effectiveSelectedFileId = selectedFileId || storeSelectedFileId || undefined;
+  const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(null);
+
   // Group drives safely before hooks
   const attachedRoots = useMemo(() => drives.filter(d => d.type !== 'generated' && d.type !== 'cloud'), [drives]);
   const generatedRoots = useMemo(() => drives.filter(d => d.type === 'generated'), [drives]);
@@ -101,6 +112,47 @@ export function GenieDriveTree({
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
 
   const [activeCase, setActiveCase] = useState<CaseState | null>(() => caseStateHarvester.getActiveCaseState());
+  const [activeVault, setActiveVault] = useState<ActiveMemoryVault | null>(() => getActiveMemoryVault());
+
+  useEffect(() => {
+    const refreshVaultState = () => {
+      setActiveVault(getActiveMemoryVault());
+    };
+    window.addEventListener('sutraflow:memory-vault-updated', refreshVaultState);
+    window.addEventListener('sutraflow:vault-file-saved', refreshVaultState);
+    return () => {
+      window.removeEventListener('sutraflow:memory-vault-updated', refreshVaultState);
+      window.removeEventListener('sutraflow:vault-file-saved', refreshVaultState);
+    };
+  }, []);
+
+  const handleRefreshActiveVault = async () => {
+    if (!activeVault?.rootPath) return;
+    try {
+      await attachDriveFromFolderPath(activeVault.rootPath);
+      toast.success(`Refreshed vault: ${activeVault.vaultName}`);
+    } catch {
+      toast.error('Could not refresh Memory Vault folder.');
+    }
+  };
+
+  const handleCreateQuickVaultNote = async () => {
+    const title = `Vault_Note_${new Date().toISOString().slice(0, 10)}_${Date.now().toString().slice(-4)}`;
+    const content = `# ${title}\n\nCreated in Memory Vault \`${activeVault?.vaultName || 'My Memory Vault'}\` on ${new Date().toLocaleString()}.\n\n## Notes & Key Findings\n- \n`;
+    const res = await saveArtifactToMemoryVault({ title, content, category: 'output' });
+    if (res.success && res.savedPath) {
+      toast.success(`Saved to ${res.savedPath}`);
+      handleSelect?.({
+        id: res.savedPath,
+        name: `${title}.md`,
+        path: res.savedPath,
+        content,
+        mime_type: 'text/markdown'
+      });
+    } else {
+      toast.error(res.error || 'Could not create vault note.');
+    }
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -139,7 +191,7 @@ export function GenieDriveTree({
         const foundNodes: AttachedFileNode[] = [];
         const seenPaths = new Set<string>();
 
-        const rootsToSearch = attachedRoots.length > 0 
+        const rootsToSearch = attachedRoots.length > 0
           ? (attachedRoots.map(r => r.rootPath).filter(Boolean) as string[])
           : ['/media/ftt369/Lexar'];
 
@@ -180,10 +232,105 @@ export function GenieDriveTree({
   }, [searchQuery, attachedRoots]);
 
   // Auto-refresh generated docs from live filesystem on mount
-
   useEffect(() => {
     refreshGeneratedDocs();
   }, [refreshGeneratedDocs]);
+
+  // Listen for `sutraflow:reveal-in-drive` (triggered when clicking an inline file pill like PLAN.md in chat)
+  useEffect(() => {
+    const norm = (p?: string) => (p || '').replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+
+    const findNodeWithAncestors = (
+      nodes: AttachedFileNode[],
+      targetPaths: string[],
+      targetName: string,
+      ancestors: string[] = []
+    ): { node: AttachedFileNode; ancestors: string[] } | null => {
+      for (const n of nodes) {
+        const nPath = norm(n.path);
+        const nName = (n.name || '').toLowerCase();
+        if (!n.isFolder) {
+          const exactPathMatch = targetPaths.some(tp => tp && (nPath === tp || nPath.endsWith(`/${tp}`) || tp.endsWith(`/${nPath}`)));
+          if (exactPathMatch) {
+            return { node: n, ancestors };
+          }
+        }
+        if (n.children && n.children.length > 0) {
+          const sub = findNodeWithAncestors(n.children, targetPaths, targetName, [...ancestors, n.id]);
+          if (sub) return sub;
+        }
+      }
+      // Second pass: filename match if full path didn't match
+      if (targetName) {
+        for (const n of nodes) {
+          if (!n.isFolder && (n.name || '').toLowerCase() === targetName) {
+            return { node: n, ancestors };
+          }
+          if (n.children && n.children.length > 0) {
+            const sub = findNodeWithAncestors(n.children, [], targetName, [...ancestors, n.id]);
+            if (sub) return sub;
+          }
+        }
+      }
+      return null;
+    };
+
+    const handleRevealInDrive = async (event: Event) => {
+      const detail = (event as CustomEvent)?.detail || {};
+      const rawPath = String(detail.path || '').trim();
+      const rawReq = String(detail.requestedPath || '').trim();
+      const targetName = String(detail.name || rawPath.split(/[\\/]/).pop() || rawReq.split(/[\\/]/).pop() || '').trim().toLowerCase();
+      const targetPaths = [norm(rawPath), norm(rawReq)].filter(Boolean);
+
+      // Refresh generated docs so newly written files are guaranteed present
+      try {
+        await refreshGeneratedDocs();
+      } catch {}
+
+      const liveDrives = useAttachedDriveStore.getState().drives || [];
+      let matchedDrive: AttachedDrive | null = null;
+      let match: { node: AttachedFileNode; ancestors: string[] } | null = null;
+
+      for (const d of liveDrives) {
+        const found = findNodeWithAncestors(d.items || [], targetPaths, targetName);
+        if (found) {
+          matchedDrive = d;
+          match = found;
+          break;
+        }
+      }
+
+      if (!match || !matchedDrive) return;
+
+      // Ensure drive & all ancestor folders are expanded
+      if (!matchedDrive.isExpanded) {
+        toggleDriveExpanded(matchedDrive.id);
+      }
+      if (match.ancestors.length > 0) {
+        setExpandedFolders(prev => {
+          const next = new Set(prev);
+          match!.ancestors.forEach(id => next.add(id));
+          return next;
+        });
+      }
+
+      // Select & highlight the file row, then scroll into view
+      void setSelectedFileId(match.node.id);
+      setHighlightedNodeId(match.node.id);
+      setTimeout(() => {
+        const row = document.querySelector(`[data-node-id="${CSS.escape(match!.node.id)}"]`);
+        if (row && typeof (row as HTMLElement).scrollIntoView === 'function') {
+          (row as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 140);
+      setTimeout(() => {
+        setHighlightedNodeId(prev => (prev === match!.node.id ? null : prev));
+      }, 2600);
+    };
+
+    window.addEventListener('sutraflow:reveal-in-drive', handleRevealInDrive as EventListener);
+    return () => window.removeEventListener('sutraflow:reveal-in-drive', handleRevealInDrive as EventListener);
+  }, [refreshGeneratedDocs, toggleDriveExpanded, setSelectedFileId]);
 
   // Subscribe to case state changes
 
@@ -355,20 +502,32 @@ export function GenieDriveTree({
     if (!content) {
       try {
         content = await readFileContent(node);
-      } catch (_e) {}
+      } catch (_e) { }
     }
 
+    const filePayload = {
+      id: node.id,
+      name: node.name,
+      path: node.path,
+      content,
+      mime_type: node.mimeType || 'text/markdown',
+      size: node.size || 0,
+      is_folder: false,
+      created_at: node.lastModified || new Date().toISOString()
+    };
+
     if (handleSelect) {
-      handleSelect({
-        id: node.id,
-        name: node.name,
-        path: node.path,
-        content,
-        mime_type: node.mimeType || 'text/markdown',
-        size: node.size || 0,
-        is_folder: false,
-        created_at: node.lastModified || new Date().toISOString()
-      });
+      handleSelect(filePayload);
+    } else if (typeof window !== 'undefined') {
+      // Fallback: open directly in the Artifact Viewport just like Agent Mode
+      window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+        detail: {
+          id: node.path || node.id,
+          title: node.name,
+          content,
+          type: 'document'
+        }
+      }));
     }
   };
 
@@ -381,7 +540,7 @@ export function GenieDriveTree({
       let content = node.content || '';
 
       if (!content) {
-        try { content = await readFileContent(node); } catch (_e) {}
+        try { content = await readFileContent(node); } catch (_e) { }
       }
 
       onPin({
@@ -420,7 +579,7 @@ export function GenieDriveTree({
     if (node.isFolder) {
       const isExpanded = expandedFolders.has(node.id);
 
-      return isExpanded 
+      return isExpanded
         ? <FolderOpen className="h-3.5 w-3.5 text-amber-500 shrink-0" />
         : <Folder className="h-3.5 w-3.5 text-amber-500/80 shrink-0" />;
     }
@@ -527,18 +686,21 @@ export function GenieDriveTree({
 
     const isExpanded = expandedFolders.has(node.id);
 
-    const isSelected = selectedFileId === node.id;
+    const isSelected = effectiveSelectedFileId === node.id;
+    const isHighlighted = highlightedNodeId === node.id;
 
     const isPinned = pinnedFiles.some(p => p.id === node.id);
 
     const childCount = node.children?.length ?? 0;
 
     return (
-      <div key={node.id} className="select-none group/row">
+      <div key={node.id} data-node-id={node.id} data-node-path={node.path || ''} className="select-none group/row">
 
         <div
 
           onClick={() => handleNodeClick(node)}
+
+          onDoubleClick={() => { if (!isFolder) void handleNodeClick(node); }}
 
           draggable={true}
 
@@ -561,16 +723,17 @@ export function GenieDriveTree({
           className={cn(
             "flex items-center h-7 px-1.5 cursor-pointer text-xs rounded transition-colors relative",
             "hover:bg-slate-200/60 dark:hover:bg-slate-800/60",
-            isSelected 
-              ? "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 font-semibold border-l-2 border-blue-500 shadow-2xs" 
+            isSelected
+              ? "bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-100 font-semibold border-l-2 border-blue-500 shadow-2xs"
               : "text-slate-700 dark:text-slate-300",
+            isHighlighted && "ring-2 ring-blue-500/70 bg-blue-500/15 animate-pulse",
             isPinned && "bg-amber-50/60 dark:bg-amber-950/20"
           )}
         >
 
           {/* Chevron for folder */}
 
-          <div 
+          <div
 
             onClick={(e) => {
               if (isFolder) {
@@ -669,7 +832,7 @@ export function GenieDriveTree({
             {node.children && node.children.length > 0 ? (
               sortNodes(node.children).map(child => renderTreeNode(child, level + 1))
             ) : node.isLoaded ? (
-              <div 
+              <div
 
                 className="text-[11px] text-slate-400 dark:text-slate-500 py-1 italic"
 
@@ -680,7 +843,7 @@ export function GenieDriveTree({
 
               </div>
             ) : (
-              <div 
+              <div
 
                 className="text-[11px] text-slate-400 dark:text-slate-500 py-1 italic flex items-center gap-1.5"
 
@@ -725,9 +888,41 @@ export function GenieDriveTree({
         className="hidden"
       />
 
-      {/* 🚀 Top Action Bar: Attach Drive & Quick Presets */}
+      {/* 🚀 Top Action Bar: Active Memory Vault + Attach Drive */}
 
       <div className="p-2 border-b border-slate-200 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] space-y-2 shrink-0">
+
+        {activeVault && (
+          <div className="p-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-3 h-3 text-emerald-400 shrink-0" />
+                <span className="text-[11px] font-bold text-slate-900 dark:text-slate-100 truncate">
+                  {activeVault.vaultName}
+                </span>
+              </div>
+              <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                {activeVault.rootPath}
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                onClick={handleCreateQuickVaultNote}
+                className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-semibold cursor-pointer transition"
+                title="Create a new Markdown note inside 02_OUTPUT/"
+              >
+                + Note
+              </button>
+              <button
+                onClick={handleRefreshActiveVault}
+                className="p-1 rounded bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer transition"
+                title="Refresh Memory Vault files"
+              >
+                <RotateCw className="w-3 h-3" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Mount Controls: Attach Folder or Mount by Path */}
 
@@ -796,7 +991,7 @@ export function GenieDriveTree({
                     setCustomPathInput('');
 
                     setShowCustomPathInput(false);
-                  } catch {}
+                  } catch { }
                 }
               }}
             />
@@ -811,7 +1006,7 @@ export function GenieDriveTree({
                     setCustomPathInput('');
 
                     setShowCustomPathInput(false);
-                  } catch {}
+                  } catch { }
                 }
               }}
 
@@ -1164,7 +1359,7 @@ export function GenieDriveTree({
 
                       {/* Drive Header */}
 
-                      <div 
+                      <div
 
                         onClick={() => toggleDriveExpanded(drive.id)}
 
@@ -1233,7 +1428,7 @@ export function GenieDriveTree({
 
           <div className="space-y-1">
 
-            <div 
+            <div
 
               onClick={() => setIsCloudExpanded(prev => !prev)}
 
@@ -1342,7 +1537,7 @@ export function GenieDriveTree({
           <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
 
             {pinnedFiles.slice(0, 6).map(pf => (
-              <span 
+              <span
 
                 key={pf.id}
 
@@ -1378,7 +1573,7 @@ export function GenieDriveTree({
             {pinnedFiles.length > 6 && (
               <span className="inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono font-medium text-slate-500 dark:text-slate-400 bg-slate-200/70 dark:bg-slate-800/80 rounded">
 
-                +{ (pinnedFiles.length - 6).toLocaleString() } more in LLM context
+                +{(pinnedFiles.length - 6).toLocaleString()} more in LLM context
 
               </span>
             )}

@@ -11,10 +11,11 @@ import { ExecutionTraceCard } from './ExecutionTraceCard';
 import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
 import { ReceiptChecklistCard, CrossAgentCollaborationCard } from './ReceiptChecklistCard';
 
-export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission }: {
+export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission, isSending = false }: {
     mission: Mission,
     onTaskClick: (id: string) => void,
-    onContinueMission?: (directive: string) => void
+    onContinueMission?: (directive: string) => void,
+    isSending?: boolean
 }) => {
     const [viewMode] = useState<'chronological' | 'swarm'>('chronological');
     const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -190,7 +191,7 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                                          <div className="absolute left-[-35px] top-6 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-[#0f0f15] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)] z-10" />
                                          <ExecutionTraceCard
                                              steps={msg.metadata.trace}
-                                             status={msg.metadata.traceStatus || 'complete'}
+                                             status={msg.metadata.traceStatus === 'running' && !isSending ? 'complete' : (msg.metadata.traceStatus || 'complete')}
                                              agentName={msg.agentName}
                                          />
                                      </div>

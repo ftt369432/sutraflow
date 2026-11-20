@@ -145,3 +145,66 @@ Configured in `I:\sutraflow\.env` via `VITE_NVIDIA_API_KEY` and `VITE_NEBIUS_API
 3. **On-Demand Skill Invocation**:
    - When SutraFlow needs a specific NVIDIA capability, query `nvidiaEcosystem.getSkillById('<skill-id>')` to retrieve exact parameters, execution methods, and API schemas.
 
+
+---
+
+## ☁️ 6. NVIDIA Brev: Launchables & Agents (Pointers)
+
+> **Status:** Reference pointers only. Nothing below is built into SutraFlow yet.
+> **Source:** Summary from a web search on 2026-11-15, not a read of the live pages. Open the URLs to confirm the current catalog before building.
+
+| Pointer | URL | What it is |
+| :--- | :--- | :--- |
+| **Launchables (Explore)** | https://brev.nvidia.com/launchables?tab=explore | One-click, preconfigured GPU environments. A Launchable bundles a GPU instance, CUDA/Python/Docker stack, NVIDIA tooling (NIM, NeMo, Omniverse) and a cloned repo or notebook. |
+| **Brev Agents** | https://brev.nvidia.com/agents | Agent skills and Launchables for agentic and Physical AI workflows (Cosmos, Omniverse NuRec, Isaac Sim, NeMo, NIM), plus sandboxed agent hosting. The Brev CLI can be driven by a coding agent in natural language. |
+
+### 6.1 Where it would plug into SutraFlow
+| Brev capability | Possible SutraFlow use | Where to build |
+| :--- | :--- | :--- |
+| Launchable running a NIM / NeMo stack | Burst GPU capacity when the local RTX 4090 (24GB) is not enough (large fine-tunes, batch OCR, large model serving). | Register as a provider next to the local Ollama / NVIDIA Build providers in `aiServiceFactory.ts`. |
+| Brev agent skills (`SKILL.md` standard) | Import individual skills into the demand-paged registry. | `src/cortex/nvidia/nvidiaEcosystemRegistry.ts` (see Section 2). |
+| Brev CLI driven by an agent | Let the Sovereign agent start and stop GPU instances. | New tool in `src/services/mcp/McpToolRegistry.ts`, run through `run_command`. |
+
+### 6.2 Hard constraints before using Brev
+- **Brev is remote cloud compute.** Anything sent to it leaves this machine. Zero-PHI Egress rules apply: only de-identified or synthetic data goes to a Launchable. No client files from `00 ALLEN`, the server shares, or the Memory Vault.
+- Prefer using Brev for training and evaluation on scrubbed datasets (see `build_4090_training_datasets.py`), not for live client matters.
+- Nothing is registered, keyed or billed yet. Brev needs its own account and credentials, and instances accrue charges while running.
+
+### 6.3 Open items
+- [ ] Review the Launchables and Agents catalogs and pick candidates.
+- [ ] Decide which workflows justify remote GPU versus the local 4090.
+- [ ] Add chosen skills to `nvidiaEcosystemRegistry.ts` and update Section 2.
+- [x] `skills.sh` pointer added in Section 7.
+
+---
+
+## 🧩 7. skills.sh: Agent Skills Registry (Pointer)
+
+> **Status:** Reference pointer only. Nothing below is installed or built into SutraFlow yet.
+> **Source:** Summary from a web search on 2026-11-15, not a read of the live site. Confirm on https://www.skills.sh/ before relying on the CLI details.
+
+| Item | Detail |
+| :--- | :--- |
+| **URL** | https://www.skills.sh/ |
+| **What it is** | A public directory and registry of agent skills (described as created by Vercel Labs). Skills are searchable and ranked by install counts. |
+| **Skill format** | A folder with a `SKILL.md` file plus optional helper files. This is the same open `SKILL.md` standard used by the NVIDIA skills catalog in Section 2. |
+| **CLI** | `npx skills find [query]`, `npx skills add <owner/repo>`, `npx skills list`, `npx skills update`. Verify exact flags with `npx skills --help` before use. |
+
+### 7.1 How it fits with the other catalogs
+| Catalog | Pointer | Use it for |
+| :--- | :--- | :--- |
+| **NVIDIA Build skills** | `build.nvidia.com/skills` (Section 2) | GPU, NIM, NeMo, RAG, guardrails skills. |
+| **NVIDIA Brev** | Section 6 | Remote GPU Launchables and agent skills. |
+| **skills.sh** | https://www.skills.sh/ | General-purpose skills: frameworks, testing, design, document handling. |
+| **Local skills** | `.agents/skills/<name>/SKILL.md` | Our own firm-specific skills. |
+
+### 7.2 Rules before installing any skill
+- A skill is instructions and scripts that an agent will follow and run. **Read the whole `SKILL.md` and any scripts before installing.** Treat third-party skills as untrusted code.
+- Install into a scratch folder first, never straight into `.agents/skills/`. Review, then copy over what we keep.
+- Keep the license rule: only MIT, Apache 2.0 or BSD licensed skills.
+- No skill may be given access to client folders, server shares, or the Memory Vault.
+
+### 7.3 Open items
+- [ ] Browse https://www.skills.sh/ and list candidate skills (document/DOCX/PDF handling, testing, UI design).
+- [ ] Try `npx skills find <topic>` from a scratch folder to see how installs land on disk.
+- [ ] Decide whether SutraFlow's skill loader should read installed skills directly or through `nvidiaEcosystemRegistry.ts`.

@@ -37,41 +37,81 @@ const PHASE_CONFIG = {
   failed: { icon: AlertCircle, color: 'text-red-500', bg: 'bg-red-100 dark:bg-red-900/40', label: 'Failed' },
 };
 
+function normalizePhase(phase: unknown): OodarPhase {
+  if (typeof phase === 'string') {
+    const lower = phase.toLowerCase().trim();
+    if (lower in PHASE_CONFIG) {
+      return lower as OodarPhase;
+    }
+    if (lower === 'error') return 'failed';
+    if (lower === 'completed' || lower === 'complete' || lower === 'done') return 'idle';
+    if (lower === 'planning' || lower === 'thinking') return 'decide';
+    if (lower === 'executing' || lower === 'running') return 'act';
+  }
+  return 'idle';
+}
+
+function formatLogTimestamp(ts: unknown): string {
+  try {
+    const d = ts instanceof Date ? ts : new Date((ts as string | number) || Date.now());
+    if (Number.isNaN(d.getTime())) return '--:--:--';
+    return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch {
+    return '--:--:--';
+  }
+}
+
 export function OodarThoughtStream({ state, className, compact = false }: OodarThoughtStreamProps) {
-  const currentConfig = PHASE_CONFIG[state.currentPhase === 'failed' ? 'failed' : state.isComplete ? 'idle' : state.currentPhase];
-  const CurrentIcon = state.isComplete ? CheckCircle2 : currentConfig.icon;
+  const safeState: AgentThoughtState = state || {
+    missionId: 'standby',
+    agentName: 'Sovereign Swarm Core',
+    currentPhase: 'idle',
+    logs: [],
+    isComplete: false,
+  };
+  const resolvedPhase =
+    safeState.currentPhase === 'failed'
+      ? 'failed'
+      : safeState.isComplete
+        ? 'idle'
+        : normalizePhase(safeState.currentPhase);
+  const currentConfig = PHASE_CONFIG[resolvedPhase] || PHASE_CONFIG.idle;
+  const CurrentIcon = safeState.isComplete ? CheckCircle2 : (currentConfig.icon || Loader2);
+  const safeLogs = Array.isArray(safeState.logs) ? safeState.logs : [];
 
   const phaseSequence: OodarPhase[] = ['observe', 'orient', 'decide', 'act', 'reflect'];
-  const currentIndex = phaseSequence.indexOf(state.currentPhase === 'idle' || state.currentPhase === 'failed' ? 'observe' : state.currentPhase);
+  const currentIndex = phaseSequence.indexOf(
+    resolvedPhase === 'idle' || resolvedPhase === 'failed' ? 'observe' : resolvedPhase
+  );
 
   // Auto-scroll logs to bottom
   const logsEndRef = React.useRef<HTMLDivElement>(null);
   useEffect(() => {
     logsEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [state.logs]);
+  }, [safeLogs.length]);
 
   return (
     <Card className={cn("flex flex-col bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 overflow-hidden", className)}>
-      
+
       {/* ── HEADER: Agent Identity & Mission ── */}
       <div className="flex items-center justify-between p-3 border-b border-gray-100 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-900/50">
         <div className="flex items-center space-x-2">
           <div className={cn("p-1.5 rounded-md", currentConfig.bg, currentConfig.color)}>
-            <CurrentIcon className={cn("w-4 h-4", state.currentPhase !== 'idle' && !state.isComplete && state.currentPhase !== 'failed' && "animate-pulse")} />
+            <CurrentIcon className={cn("w-4 h-4", resolvedPhase !== 'idle' && !safeState.isComplete && resolvedPhase !== 'failed' && "animate-pulse")} />
           </div>
           <div>
             <div className="text-xs font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
-              {state.agentName}
+              {safeState.agentName || 'Sovereign Swarm Core'}
             </div>
             <div className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider font-mono">
-              Mission: {state.missionId.split('-')[0]}
+              Mission: {String(safeState.missionId || 'standby').split('-')[0]}
             </div>
           </div>
         </div>
         <div>
-          {state.isComplete ? (
+          {safeState.isComplete ? (
             <Badge variant="default" className="text-[10px] bg-emerald-500 hover:bg-emerald-600">Mission Complete</Badge>
-          ) : state.error ? (
+          ) : safeState.error ? (
             <Badge variant="destructive" className="text-[10px]">Failed</Badge>
           ) : (
             <Badge variant="outline" className="text-[10px] bg-white dark:bg-gray-950 font-mono">
@@ -85,20 +125,20 @@ export function OodarThoughtStream({ state, className, compact = false }: OodarT
       {/* ── PHASE TRACKER (O.O.D.A.R) ── */}
       <div className="flex items-center justify-between px-4 py-3 bg-white dark:bg-gray-950/30 border-b border-gray-100 dark:border-gray-800">
         {phaseSequence.map((phase, idx) => {
-          const config = PHASE_CONFIG[phase];
+          const config = PHASE_CONFIG[phase] || PHASE_CONFIG.idle;
           const Icon = config.icon;
-          const isActive = idx === currentIndex && !state.isComplete && state.currentPhase !== 'failed';
-          const isPast = idx < currentIndex || state.isComplete;
-          
+          const isActive = idx === currentIndex && !safeState.isComplete && resolvedPhase !== 'failed';
+          const isPast = idx < currentIndex || safeState.isComplete;
+
           return (
             <React.Fragment key={phase}>
               <div className="flex flex-col items-center space-y-1 relative group">
-                <div 
+                <div
                   className={cn(
                     "w-7 h-7 rounded-full flex items-center justify-center transition-all duration-300",
-                    isActive ? cn(config.bg, config.color, "ring-2 ring-offset-1 ring-offset-white dark:ring-offset-gray-900 shadow-sm") 
-                    : isPast ? "bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900" 
-                    : "bg-gray-100 text-gray-400 dark:bg-gray-800/50 dark:text-gray-600"
+                    isActive ? cn(config.bg, config.color, "ring-2 ring-offset-1 ring-offset-white dark:ring-offset-gray-900 shadow-sm")
+                      : isPast ? "bg-gray-800 text-white dark:bg-gray-100 dark:text-gray-900"
+                        : "bg-gray-100 text-gray-400 dark:bg-gray-800/50 dark:text-gray-600"
                   )}
                 >
                   {isPast && !isActive ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Icon className={cn("w-3.5 h-3.5", isActive && "animate-pulse")} />}
@@ -115,8 +155,8 @@ export function OodarThoughtStream({ state, className, compact = false }: OodarT
               {idx < phaseSequence.length - 1 && (
                 <div className="flex-1 h-px mx-1 relative">
                   <div className="absolute inset-0 bg-gray-200 dark:bg-gray-800" />
-                  <div 
-                    className="absolute inset-y-0 left-0 bg-gray-800 dark:bg-gray-200 transition-all duration-500 ease-in-out" 
+                  <div
+                    className="absolute inset-y-0 left-0 bg-gray-800 dark:bg-gray-200 transition-all duration-500 ease-in-out"
                     style={{ width: isPast ? '100%' : '0%' }}
                   />
                 </div>
@@ -128,33 +168,34 @@ export function OodarThoughtStream({ state, className, compact = false }: OodarT
 
       {/* ── THOUGHT LOGS ── */}
       <div className="flex-1 bg-gray-950 p-3 overflow-y-auto max-h-64 font-mono text-xs">
-        {state.logs.length === 0 ? (
+        {safeLogs.length === 0 ? (
           <div className="h-full flex items-center justify-center text-gray-600 italic">
             Waiting for sensory input...
           </div>
         ) : (
           <div className="space-y-2.5">
-            {state.logs.map((log, i) => {
-              const phaseInfo = PHASE_CONFIG[log.phase];
+            {safeLogs.map((log, i) => {
+              const logPhase = normalizePhase(log?.phase);
+              const phaseInfo = PHASE_CONFIG[logPhase] || PHASE_CONFIG.idle;
               return (
                 <div key={i} className="animate-in fade-in slide-in-from-bottom-2 duration-300">
                   <div className="flex items-start space-x-2">
                     {/* Timestamp & Phase Tag */}
                     <div className="flex-shrink-0 mt-0.5 w-16 text-right">
                       <span className="text-[10px] text-gray-600">
-                        {log.timestamp.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        {formatLogTimestamp(log?.timestamp)}
                       </span>
                     </div>
-                    
+
                     {/* Content */}
                     <div className="flex-1">
                       <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded mr-2", phaseInfo.bg, phaseInfo.color)}>
-                        {log.phase.toUpperCase()}
+                        {logPhase.toUpperCase()}
                       </span>
                       <span className="text-gray-300 leading-relaxed">
-                        {log.message}
+                        {log?.message || ''}
                       </span>
-                      {log.details && (
+                      {log?.details && (
                         <div className="mt-1 pl-2 border-l-2 border-gray-800 text-gray-500 text-[10px]">
                           {log.details}
                         </div>
@@ -164,10 +205,10 @@ export function OodarThoughtStream({ state, className, compact = false }: OodarT
                 </div>
               );
             })}
-            {state.error && (
+            {safeState.error && (
               <div className="mt-2 p-2 rounded bg-red-950/50 border border-red-900/50 text-red-400">
                 <AlertCircle className="w-3.5 h-3.5 inline mr-1.5" />
-                CRITICAL FAILURE: {state.error}
+                CRITICAL FAILURE: {safeState.error}
               </div>
             )}
             <div ref={logsEndRef} />
@@ -191,52 +232,52 @@ export function DemoOodarStream() {
     const runSimulation = async () => {
       // Idle -> Observe
       await new Promise(r => setTimeout(r, 1000));
-      setState(s => ({ 
-        ...s, currentPhase: 'observe', 
+      setState(s => ({
+        ...s, currentPhase: 'observe',
         logs: [...s.logs, {
-          timestamp: new Date(), phase: 'observe', 
-          message: 'Searching KB for recent WCAB filings', 
+          timestamp: new Date(), phase: 'observe',
+          message: 'Searching KB for recent WCAB filings',
           details: 'Found 3 documents matching case #993-LAX'
-        }] 
+        }]
       }));
 
       // Observe -> Orient
       await new Promise(r => setTimeout(r, 2000));
-      setState(s => ({ 
-        ...s, currentPhase: 'orient', 
+      setState(s => ({
+        ...s, currentPhase: 'orient',
         logs: [...s.logs, {
-          timestamp: new Date(), phase: 'orient', 
+          timestamp: new Date(), phase: 'orient',
           message: 'Extracting key medical findings',
           details: 'Identifying contradictory QME statements across records'
-        }] 
+        }]
       }));
 
       // Orient -> Decide
       await new Promise(r => setTimeout(r, 3000));
-      setState(s => ({ 
-        ...s, currentPhase: 'decide', 
+      setState(s => ({
+        ...s, currentPhase: 'decide',
         logs: [...s.logs, {
-          timestamp: new Date(), phase: 'decide', 
+          timestamp: new Date(), phase: 'decide',
           message: 'Drafting objection strategy',
           details: 'Selected template: Generic MTUS Objection'
-        }] 
+        }]
       }));
 
       // Decide -> Act
       await new Promise(r => setTimeout(r, 2500));
-      setState(s => ({ 
-        ...s, currentPhase: 'act', 
+      setState(s => ({
+        ...s, currentPhase: 'act',
         logs: [...s.logs, {
-          timestamp: new Date(), phase: 'act', 
+          timestamp: new Date(), phase: 'act',
           message: 'Calling Sentinel to verify drafting safety',
-          details: 'Safety ok. Invoking text-generation model (Claude).' 
-        }] 
+          details: 'Safety ok. Invoking text-generation model (Claude).'
+        }]
       }));
 
       // Act -> Reflect
       await new Promise(r => setTimeout(r, 4000));
-      setState(s => ({ 
-        ...s, currentPhase: 'reflect', 
+      setState(s => ({
+        ...s, currentPhase: 'reflect',
         logs: [...s.logs, {
           timestamp: new Date(), phase: 'reflect',
           message: 'Reviewing generated draft against Guardrails.',
@@ -246,7 +287,7 @@ export function DemoOodarStream() {
 
       // Complete
       await new Promise(r => setTimeout(r, 2000));
-      setState(s => ({ 
+      setState(s => ({
         ...s, currentPhase: 'idle', isComplete: true,
         logs: [...s.logs, {
           timestamp: new Date(), phase: 'reflect',
@@ -261,29 +302,42 @@ export function DemoOodarStream() {
   return <OodarThoughtStream state={state} className="h-full border-0 shadow-none" />;
 }
 
-export function LiveOodarStream({ agentId }: { agentId: string }) {
+export function LiveOodarStream({ agentId = 'sovereign-core' }: { agentId?: string }) {
   const [state, setState] = useState<AgentThoughtState | null>(null);
+  const [useDemoFallback, setUseDemoFallback] = useState(false);
 
   useEffect(() => {
+    let mounted = true;
+    const mapRowToState = (data: any): AgentThoughtState => ({
+      missionId: String(data?.mission_id || 'sovereign-01'),
+      agentName: String(data?.agent_id || agentId || 'Sovereign Swarm Core'),
+      currentPhase: normalizePhase(data?.current_phase),
+      logs: Array.isArray(data?.context_window) ? data.context_window : [],
+      isComplete: data?.status === 'completed',
+      error: data?.last_error,
+    });
+
     // 1. Initial fetch
     const fetchState = async () => {
-      const { data, error } = await supabase
-        .from('agent_state')
-        .select('*')
-        .eq('agent_id', agentId)
-        .order('updated_at', { ascending: false })
-        .limit(1)
-        .single();
-      
-      if (data && !error) {
-        setState({
-          missionId: data.mission_id || 'unknown',
-          agentName: data.agent_id,
-          currentPhase: data.current_phase,
-          logs: data.context_window || [],
-          isComplete: data.status === 'completed',
-          error: data.last_error
-        });
+      try {
+        let query = supabase
+          .from('agent_state')
+          .select('*')
+          .order('updated_at', { ascending: false })
+          .limit(1);
+        if (agentId && agentId !== 'sovereign-core') {
+          query = query.eq('agent_id', agentId);
+        }
+        const { data, error } = await query.maybeSingle();
+
+        if (!mounted) return;
+        if (data && !error) {
+          setState(mapRowToState(data));
+        } else {
+          setUseDemoFallback(true);
+        }
+      } catch {
+        if (mounted) setUseDemoFallback(true);
       }
     };
 
@@ -293,31 +347,32 @@ export function LiveOodarStream({ agentId }: { agentId: string }) {
     const channel = supabase.channel(`agent_state_${agentId}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'agent_state', filter: `agent_id=eq.${agentId}` },
+        { event: '*', schema: 'public', table: 'agent_state' },
         (payload) => {
           const data = payload.new as any;
-          setState({
-            missionId: data.mission_id || 'unknown',
-            agentName: data.agent_id,
-            currentPhase: data.current_phase,
-            logs: data.context_window || [],
-            isComplete: data.status === 'completed',
-            error: data.last_error
-          });
+          if (data && mounted) {
+            setUseDemoFallback(false);
+            setState(mapRowToState(data));
+          }
         }
       )
       .subscribe();
 
     return () => {
+      mounted = false;
       supabase.removeChannel(channel);
     };
   }, [agentId]);
 
+  if (useDemoFallback) {
+    return <DemoOodarStream />;
+  }
+
   if (!state) {
     return (
-      <div className="h-full flex items-center justify-center bg-gray-950 text-gray-500 font-mono text-xs">
+      <div className="h-full flex items-center justify-center bg-gray-950 text-gray-500 font-mono text-xs p-8">
         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-        Awaiting database connection for {agentId}...
+        Connecting OODAR stream ({agentId})...
       </div>
     );
   }

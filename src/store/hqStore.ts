@@ -222,6 +222,47 @@ export const useHQStore = create<HQState>()(
                     }
                 }
                 return persistedState as HQState;
+            },
+            onRehydrateStorage: () => (state) => {
+                // Clean up any stale 'running' trace spinners left over from an interrupted page reload
+                if (!state || !Array.isArray(state.missions)) return;
+                let changed = false;
+                const cleanedMissions = state.missions.map((m) => {
+                    if (!Array.isArray(m.history)) return m;
+                    const hasStale = m.history.some((h: any) => h?.metadata?.traceStatus === 'running');
+                    if (!hasStale) return m;
+                    changed = true;
+                    return {
+                        ...m,
+                        history: m.history.map((h: any) => {
+                            if (h?.metadata?.traceStatus !== 'running') return h;
+                            const existingTrace = Array.isArray(h.metadata.trace) ? h.metadata.trace : [];
+                            return {
+                                ...h,
+                                metadata: {
+                                    ...h.metadata,
+                                    traceStatus: 'complete',
+                                    trace: [
+                                        ...existingTrace,
+                                        {
+                                            id: `T-interrupted-${Date.now()}`,
+                                            turn: 0,
+                                            kind: 'thought',
+                                            text: 'Paused — prior run was interrupted by page reload. Send a follow-up or click + New Chat to continue.',
+                                            at: Date.now()
+                                        }
+                                    ]
+                                }
+                            };
+                        })
+                    };
+                });
+                if (changed) {
+                    state.missions = cleanedMissions;
+                    queueMicrotask(() => {
+                        try { useHQStore.setState({ missions: cleanedMissions }); } catch {}
+                    });
+                }
             }
         }
     )

@@ -58,7 +58,7 @@ export function HQSidebar({
   expandedWorkspaces,
   toggleWorkspaceExpansion,
   assistants,
-  setActiveViewportFile: _setActiveViewportFile,
+  setActiveViewportFile,
   pinItem: _pinItem,
   secureMode,
   setSecureMode,
@@ -515,6 +515,20 @@ export function HQSidebar({
             {sidebarTab === 'knowledge' && (
               <div className="p-1">
                 <GenieDriveTree
+                  onFileSelect={(file) => {
+                    const targetPath = file.path || file.id;
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+                        detail: {
+                          id: targetPath,
+                          title: file.name,
+                          content: file.content ?? '',
+                          type: 'document'
+                        }
+                      }));
+                    }
+                    setActiveViewportFile(targetPath);
+                  }}
                   className="bg-transparent border-0 shadow-none text-xs"
                 />
               </div>

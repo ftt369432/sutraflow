@@ -15,6 +15,9 @@
 
 import { sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
 
+/** Nebius is parked/disconnected by default. Set VITE_ENABLE_NEBIUS=true to re-enable. */
+export const NEBIUS_ENABLED = import.meta.env?.VITE_ENABLE_NEBIUS === 'true';
+
 export interface NebiusCompletionOptions {
   model?: 'ultra' | 'nano' | 'super' | string;
   system?: string;
@@ -46,6 +49,7 @@ export class NebiusTokenFactoryService {
   }
 
   private async initApiKey(): Promise<void> {
+    if (!NEBIUS_ENABLED) return;
     try {
       if (typeof window !== 'undefined' && (window as any).electronBridge?.system?.getSecret) {
         const secret = await (window as any).electronBridge.system.getSecret('NEBIUS_API_KEY');
@@ -69,6 +73,7 @@ export class NebiusTokenFactoryService {
    * Resolves the active Nebius API key from cached IPC secret, localStorage, or environment
    */
   public getApiKey(): string {
+    if (!NEBIUS_ENABLED) return '';
     if (this.cachedApiKey) return this.cachedApiKey;
 
     const fromStorage = typeof localStorage !== 'undefined'
@@ -86,6 +91,7 @@ export class NebiusTokenFactoryService {
    * Asynchronously resolves API key prioritizing Electron IPC
    */
   public async resolveApiKey(): Promise<string> {
+    if (!NEBIUS_ENABLED) return '';
     if (this.cachedApiKey) return this.cachedApiKey;
     if (typeof window !== 'undefined' && (window as any).electronBridge?.system?.getSecret) {
       try {

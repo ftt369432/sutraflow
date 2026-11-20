@@ -26,6 +26,11 @@ export class SkillRegistry {
     private skills: Map<string, SkillDefinition> = new Map();
     private isInitialized: boolean = false;
     private discoveryPromise: Promise<void> | null = null;
+    private customSkillPaths: string[] = [];
+    private customWorkflowPaths: string[] = [];
+    private registeredBrainRoots: Set<string> = new Set();
+
+    private static readonly BRAIN_ROOTS_STORAGE_KEY = 'sutraflow_active_brain_roots_v1';
 
     private readonly LOAD_PATHS = [
         '.agents/skills',
@@ -106,19 +111,107 @@ export class SkillRegistry {
     }
 
     /**
-     * 🔍 Discovery Engine
-     * Scans the known paths for SKILL.md and workflow files.
+     * 🧠 Register a user Brain / Memory Vault root so its unpacked SKILL.md
+     * packages and playbooks are discovered alongside global skills.
      */
-    public async discover(): Promise<void> {
-        if (this.isInitialized && this.skills.size > 0) return;
+    public registerBrainPath(brainRoot: string, persist = true): void {
+        const normalized = brainRoot.trim().replace(/\\/g, '/').replace(/\/+$/, '');
+        if (!normalized) return;
+
+        this.registeredBrainRoots.add(normalized);
+
+        const skillCandidates = [
+            `${normalized}/.agents/skills`,
+            `${normalized}/skills`,
+            `${normalized}/05_SKILLS_AND_MCP`
+        ];
+        for (const p of skillCandidates) {
+            if (!this.customSkillPaths.includes(p)) {
+                this.customSkillPaths.push(p);
+            }
+        }
+
+        const workflowCandidates = [
+            `${normalized}/.agents/workflows`,
+            `${normalized}/03_PLAYBOOKS`
+        ];
+        for (const p of workflowCandidates) {
+            if (!this.customWorkflowPaths.includes(p)) {
+                this.customWorkflowPaths.push(p);
+            }
+        }
+
+        if (persist && typeof localStorage !== 'undefined') {
+            try {
+                localStorage.setItem(
+                    SkillRegistry.BRAIN_ROOTS_STORAGE_KEY,
+                    JSON.stringify(Array.from(this.registeredBrainRoots))
+                );
+            } catch {
+                // ignore storage quota errors
+            }
+        }
+
+        this.isInitialized = false;
+    }
+
+    public getRegisteredBrainPaths(): string[] {
+        return Array.from(this.registeredBrainRoots);
+    }
+
+    private hydrateSavedBrainPaths(): void {
+        if (typeof localStorage === 'undefined') return;
+        try {
+            const rawRoots = localStorage.getItem(SkillRegistry.BRAIN_ROOTS_STORAGE_KEY);
+            if (rawRoots) {
+                const parsed = JSON.parse(rawRoots);
+                if (Array.isArray(parsed)) {
+                    for (const root of parsed) {
+                        if (typeof root === 'string' && root.trim()) {
+                            this.registerBrainPath(root, false);
+                        }
+                    }
+                }
+            }
+            const rawVault = localStorage.getItem('sutraflow_active_memory_vault_v1');
+            if (rawVault) {
+                const vault = JSON.parse(rawVault);
+                if (vault?.rootPath && typeof vault.rootPath === 'string') {
+                    this.registerBrainPath(vault.rootPath, false);
+                }
+            }
+        } catch {
+            // ignore malformed localStorage
+        }
+    }
+
+    /**
+     * 🔍 Discovery Engine
+     * Scans the known paths and registered Brain roots for SKILL.md and workflow files.
+     */
+    public async discover(force = false): Promise<void> {
+        if (!force && this.isInitialized && this.skills.size > 0) return;
         if (this.discoveryPromise) return this.discoveryPromise;
 
         this.discoveryPromise = (async () => {
             console.log('🗺️ SkillRegistry: Starting sovereign discovery...');
+            this.hydrateSavedBrainPaths();
             this.skills.clear();
 
+        const activeEmail = typeof localStorage !== 'undefined'
+            ? (localStorage.getItem('sutraflow_active_account_email') || '').trim().toLowerCase()
+            : '';
+        const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
+
+        // Non-operator users only load their own Brain's unpacked skills/workflows + universal skills_library
+        const baseSkillPaths = isSovereignOperator ? this.LOAD_PATHS : ['skills_library'];
+        const baseWorkflowPaths = isSovereignOperator ? this.WORKFLOW_PATHS : [];
+
+        const skillLoadPaths = Array.from(new Set([...baseSkillPaths, ...this.customSkillPaths]));
+        const workflowLoadPaths = Array.from(new Set([...baseWorkflowPaths, ...this.customWorkflowPaths]));
+
         // 1. Discover SKILL.md bundles
-        for (const basePath of this.LOAD_PATHS) {
+        for (const basePath of skillLoadPaths) {
             try {
                 const items = await this.listDir(basePath);
                 for (const item of items) {
@@ -154,7 +247,7 @@ export class SkillRegistry {
         }
 
         // 2. Discover conformed workflows
-        for (const wfPath of this.WORKFLOW_PATHS) {
+        for (const wfPath of workflowLoadPaths) {
             try {
                 const items = await this.listDir(wfPath);
                 for (const item of items) {

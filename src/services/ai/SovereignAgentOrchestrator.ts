@@ -32,6 +32,8 @@ export interface SovereignAgentOptions {
   maxTurns?: number;
   temperature?: number;
   preferLocal?: boolean;
+  missionId?: string;
+  conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
   onProgress?: (step: AgentStepProgress) => void;
 }
 
@@ -391,7 +393,7 @@ export class SovereignAgentOrchestrator {
                     turn,
                     maxTurns,
                     stage: 'thinking',
-                    thought: liveText.slice(-1200)
+                    thought: liveText.length > 4000 ? `...${liveText.slice(-3800)}` : liveText
                   });
                 }
               }
@@ -493,12 +495,17 @@ BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
   1. Write or update a clean Python script (e.g., in \`scratch/build_doc.py\` using \`python-docx\`, \`pymupdf\`, \`reportlab\`, etc.) via \`write_to_file\` or \`replace_file_content\`.
   2. Execute it via \`run_command\` (\`python scratch/build_doc.py\`).
   3. Inspect stdout/stderr — if anything fails or needs layout tuning (cells, borders, line numbers, spacing), edit the Python script with \`replace_file_content\` and re-run \`run_command\` until it succeeds cleanly.
-- LEGAL PLEADINGS & CASE FILES: The active Google Drive Master Brain is 'G:\\My Drive\\.GENIEFLOW_MASTER\\' (NOT '.genieflowai.brain'), active client folders are in 'G:\\My Drive\\00 ALLEN\\' and 'G:\\My Drive\\.GENIEFLOW_MASTER\\CLIENTS\\', and the active SutraFlow app is 'C:\\00 apps\\sutraflow\\'. Generated deliverables go in 'AI_GENERATED_DOCS/' or the client's folder. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport.
+- WORKSPACE & FILE STORAGE: All newly created plans, specs, reports, and work products go in 'AI_GENERATED_DOCS/' (or the user's active attached Memory Vault / Brain folder if one is grounded in context). Never invent unrelated personal paths or legacy folder names. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport and appears in the left Drive tree.
 
-STRATEGIC EXECUTION & DEEP AUTONOMY:
+STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
 - TOOL CALLING RULE: NEVER write fake Python pseudo-code (e.g. \`list_dir(...)\`, \`view_file(...)\`, \`find_files(...)\`) inside markdown code blocks. Always invoke your registered tools directly via native tool calls.
-- PLAN FIRST FOR BUILDS & PLANS: Whenever the user asks for a plan, roadmap, architecture, or new build, first write a structured \`PLAN.md\` (with numbered phases and \`- [ ]\` checkboxes) using \`write_to_file\` (e.g. \`AI_GENERATED_DOCS/PLAN.md\`) so the plan is filled in on disk and in the Canvas before executing steps.
+- PLAN FIRST FOR BUILDS & PLANS (EXTENSIVE, ZERO-PLACEHOLDER STANDARD): Whenever the user asks for a business plan, project roadmap, architecture, or new build, first write an **exhaustive, practitioner-grade** \`AI_GENERATED_DOCS/PLAN.md\` using \`write_to_file\` before executing downstream steps:
+  1. **Zero Placeholders:** NEVER write \`[Insert ...]\`, \`TBD\`, or instructions like "Calculate break-even hours". Compute actual numbers, tables, unit economics, margins, and realistic defaults.
+  2. **Real Industry Specifics:** Specify commercial-grade equipment/models/software stacks (never consumer toys for commercial operations), exact jurisdiction-specific licensing/tax/permitting/insurance requirements, tiered pricing packages with margins, client acquisition & channel playbooks, and risk/contingency plans.
+  3. **Actionable Execution Phases:** Include numbered implementation phases (Week 1, Month 1, Quarter 1, etc.) with concrete \`- [ ]\` checkboxes, milestones, and deliverables.
+  4. **Clean Markdown Formatting:** Always put a blank line before every \`##\` and \`###\` heading, use Markdown tables for financials/pricing/equipment, and keep sections scannable and complete.
 - ALWAYS inspect real workspace files (\`list_dir\`, \`find_files\`, \`view_file\`, \`grep_search\`) and write complete deliverables (\`write_to_file\`, \`replace_file_content\`) across multiple turns before concluding. Never give a generic 1-turn summary when files, code, research, or deliverables are requested.
+- When continuing an existing conversation or project, ALWAYS review the prior conversation messages and read existing project files (such as \`AI_GENERATED_DOCS/PLAN.md\`) with \`view_file\` before responding — never claim you lack prior context when conversation history or workspace files are available.
 - Work thoroughly until the objective is completely built and verified with zero placeholders.`;
 
     // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval
@@ -533,9 +540,32 @@ STRATEGIC EXECUTION & DEEP AUTONOMY:
       }
     }
 
+    // Hydrate any recently written file paths from sessionStorage so reloads still know created artifacts
+    let recentFilesNote = '';
+    try {
+      const storageKey = options.missionId ? `sutraflow_written_files_${options.missionId}` : 'sutraflow_written_files_latest';
+      const raw = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(storageKey) : null;
+      if (raw) {
+        const parsed: string[] = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          recentFilesNote = `\n\n[FILES ALREADY CREATED IN THIS MISSION]:\n${parsed.map(p => `- ${p}`).join('\n')}\nUse \`view_file\` on any of these files if you need to inspect or expand them.`;
+        }
+      }
+    } catch {}
+
+    const priorTurns = Array.isArray(options.conversationHistory)
+      ? options.conversationHistory.filter(m => m && m.content && m.content.trim().length > 0)
+      : [];
+
+    const effectiveUserMessage =
+      isContinueRequest && !this.pausedSession && priorTurns.length > 0
+        ? 'Continue execution from where we left off in the conversation above. Inspect any existing files (e.g. `AI_GENERATED_DOCS/PLAN.md`) with `view_file` if needed, then execute the next concrete steps and deliverables.'
+        : userObjective;
+
     let messages: any[] = [
-      { role: 'system', content: systemPrompt + (memoryGrounding ? memoryGrounding : '') },
-      { role: 'user', content: userObjective }
+      { role: 'system', content: systemPrompt + (memoryGrounding ? memoryGrounding : '') + recentFilesNote },
+      ...priorTurns,
+      { role: 'user', content: effectiveUserMessage }
     ];
 
     let maxTurns = requestedMaxTurns;
@@ -752,6 +782,15 @@ STRATEGIC EXECUTION & DEEP AUTONOMY:
               } else {
                 writtenFiles.push({ path: filePath, content: fileContent, title });
               }
+              try {
+                if (typeof sessionStorage !== 'undefined') {
+                  const paths = Array.from(new Set(writtenFiles.map(f => f.path)));
+                  if (options.missionId) {
+                    sessionStorage.setItem(`sutraflow_written_files_${options.missionId}`, JSON.stringify(paths));
+                  }
+                  sessionStorage.setItem('sutraflow_written_files_latest', JSON.stringify(paths));
+                }
+              } catch {}
             }
           } else if (fnName === 'compile_pleading_docx') {
             createdFilesCount++;

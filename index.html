@@ -19,7 +19,7 @@
       img-src 'self' data: https: blob:;
       media-src 'self' data: https: blob:;
       connect-src 'self' https: http: wss: ws: https://cloudflareinsights.com https://*.cloudflareinsights.com blob: data:;
-      frame-src 'self' https://accounts.google.com https://www.google.com https://content.googleapis.com https://apis.google.com https://*.googleapis.com https://api.allorigins.win https://*.allorigins.win;
+      frame-src 'self' http://localhost:* http://127.0.0.1:* https://accounts.google.com https://www.google.com https://content.googleapis.com https://apis.google.com https://*.googleapis.com https://api.allorigins.win https://*.allorigins.win;
       child-src 'self' blob:;
       worker-src 'self' blob: data:;
     ">

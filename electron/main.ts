@@ -62,7 +62,7 @@ function loadLocalSecrets() {
             }
           }
         }
-      } catch (_e) {}
+      } catch (_e) { }
     }
   }
 }
@@ -96,10 +96,9 @@ function setupCrashLogging() {
 
 // ─── Configuration ───────────────────────────────────────────
 const IS_DEV = process.env.NODE_ENV !== 'production';
-const DEFAULT_LOCAL_WORKSPACE = fsSync.existsSync('C:\\Users\\Ftt\\genieflowai')
-  ? 'C:\\Users\\Ftt\\genieflowai'
-  : path.resolve(__dirname, '..');
-const WORKSPACE_ROOT = process.env.GENIEFLOW_WORKSPACE || DEFAULT_LOCAL_WORKSPACE;
+// Always anchor SutraFlow relative paths to the SutraFlow app workspace itself (never bleed into genieflowai)
+const DEFAULT_LOCAL_WORKSPACE = path.resolve(__dirname, '..');
+const WORKSPACE_ROOT = process.env.SUTRAFLOW_WORKSPACE || process.env.GENIEFLOW_WORKSPACE || DEFAULT_LOCAL_WORKSPACE;
 
 // Safety: commands and patterns that are strictly blocked
 const BLOCKED_COMMANDS = [
@@ -209,7 +208,7 @@ function createWindow() {
           if (res.ok || res.status < 400) {
             return `http://127.0.0.1:${port}/workbench`;
           }
-        } catch (_) {}
+        } catch (_) { }
       }
       await new Promise((r) => setTimeout(r, 400));
     }
@@ -236,10 +235,10 @@ function createWindow() {
     }
   });
 
-    // Only open DevTools if explicitly requested
-    if (process.env.OPEN_DEVTOOLS === 'true') {
-      mainWindow.webContents.openDevTools({ mode: 'detach' });
-    }
+  // Only open DevTools if explicitly requested
+  if (process.env.OPEN_DEVTOOLS === 'true') {
+    mainWindow.webContents.openDevTools({ mode: 'detach' });
+  }
 
   // Clean Exit on window close
   mainWindow.on('close', () => {
@@ -251,8 +250,29 @@ function createWindow() {
     mainWindow = null;
   });
 
-  // Open external links in the default browser
+  // Allow local SutraFlow pop-out windows (double-screen setup) inside Electron; open external links in browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (
+      url.startsWith('http://127.0.0.1:') ||
+      url.startsWith('http://localhost:') ||
+      url.startsWith('file://')
+    ) {
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          width: 1280,
+          height: 860,
+          autoHideMenuBar: true,
+          title: 'SutraFlow | Secondary Viewport',
+          webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: false
+          }
+        }
+      };
+    }
     shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -283,7 +303,7 @@ function createTray() {
   // Use a simple 16x16 icon (create a placeholder if none exists)
   const iconPath = path.join(__dirname, '..', 'public', 'legal-eagle-icon.png');
   let icon: Electron.NativeImage;
-  
+
   if (fsSync.existsSync(iconPath)) {
     icon = nativeImage.createFromPath(iconPath);
   } else {
@@ -314,7 +334,7 @@ function createTray() {
 
 function updateTrayMenu() {
   if (!tray) return;
-  
+
   const contextMenu = Menu.buildFromTemplate([
     { label: 'GenieFlow Sovereign Legal OS', enabled: false },
     { type: 'separator' },
@@ -362,9 +382,9 @@ function updateTrayMenu() {
 // ─── IPC Handlers (The Hands) ────────────────────────────────
 
 function registerIpcHandlers() {
-  
+
   // ── File System ──────────────────────────────────────────
-  
+
   ipcMain.handle('earth:fs.write_file', async (_event, args: { path: string; content: string; encoding?: string }) => {
     try {
       const targetPath = resolveSafePath(args.path);
@@ -412,7 +432,7 @@ function registerIpcHandlers() {
               size = stat.size;
               lastModified = stat.mtime.toISOString();
             }
-          } catch (_) {}
+          } catch (_) { }
           return {
             name: entry.name,
             isDirectory: entry.isDirectory(),
@@ -485,7 +505,7 @@ function registerIpcHandlers() {
   });
 
   // ── Shell Commands ───────────────────────────────────────
-  
+
   ipcMain.handle('earth:shell.exec', async (_event, args: { command: string; cwd?: string }) => {
     try {
       // Safety check
@@ -514,7 +534,7 @@ function registerIpcHandlers() {
   });
 
   // ── System Info ──────────────────────────────────────────
-  
+
   ipcMain.handle('earth:system.info', async () => {
     return {
       success: true,
@@ -527,8 +547,149 @@ function registerIpcHandlers() {
     };
   });
 
+  // ── Hardware & Local AI Auto-Detection ───────────────────
+
+  ipcMain.handle('earth:hardware.detect', async () => {
+    const os = await import('os');
+    const totalRamGb = Math.round((os.totalmem() / (1024 ** 3)) * 10) / 10;
+    const freeRamGb = Math.round((os.freemem() / (1024 ** 3)) * 10) / 10;
+    const cpus = os.cpus();
+    const cpuModel = cpus?.[0]?.model || 'Unknown CPU';
+    const cpuCores = cpus?.length || 0;
+
+    let gpus: Array<{ name: string; vramTotalMb: number; vramFreeMb: number; vendor: string }> = [];
+
+    try {
+      const { stdout } = await execAsync(
+        'nvidia-smi --query-gpu=name,memory.total,memory.free --format=csv,noheader,nounits',
+        { timeout: 4000 }
+      );
+      if (stdout && stdout.trim()) {
+        gpus = stdout
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => {
+            const parts = line.split(',').map((s) => s.trim());
+            return {
+              name: parts[0] || 'NVIDIA GPU',
+              vramTotalMb: Number(parts[1]) || 0,
+              vramFreeMb: Number(parts[2]) || 0,
+              vendor: 'NVIDIA',
+            };
+          })
+          .filter((g) => g.name);
+      }
+    } catch {
+      // Fallback on Windows for non-NVIDIA or missing nvidia-smi
+      if (process.platform === 'win32') {
+        try {
+          const { stdout } = await execAsync(
+            'powershell -NoProfile -Command "Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM | ConvertTo-Json -Compress"',
+            { timeout: 4000 }
+          );
+          if (stdout && stdout.trim()) {
+            const parsed = JSON.parse(stdout.trim());
+            const list = Array.isArray(parsed) ? parsed : [parsed];
+            gpus = list
+              .filter((g: any) => g && g.Name)
+              .map((g: any) => ({
+                name: String(g.Name),
+                vramTotalMb: g.AdapterRAM ? Math.round(Number(g.AdapterRAM) / (1024 * 1024)) : 0,
+                vramFreeMb: 0,
+                vendor: String(g.Name).toLowerCase().includes('nvidia')
+                  ? 'NVIDIA'
+                  : String(g.Name).toLowerCase().includes('amd') || String(g.Name).toLowerCase().includes('radeon')
+                    ? 'AMD'
+                    : 'Integrated/Other',
+              }));
+          }
+        } catch {}
+      }
+    }
+
+    // Check Ollama (127.0.0.1:11434) & vLLM/LocalAI (127.0.0.1:8000 / 8080)
+    let ollamaRunning = false;
+    let ollamaModels: Array<{ name: string; sizeGb: number }> = [];
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 2000);
+      const res = await fetch('http://127.0.0.1:11434/api/tags', { signal: controller.signal });
+      clearTimeout(t);
+      if (res.ok) {
+        ollamaRunning = true;
+        const json: any = await res.json();
+        ollamaModels = (json?.models || []).map((m: any) => ({
+          name: m.name,
+          sizeGb: m.size ? Math.round((m.size / (1024 ** 3)) * 10) / 10 : 0,
+        }));
+      }
+    } catch {}
+
+    let localServerUrl: string | null = null;
+    for (const port of [8000, 8080, 1234]) {
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 1200);
+        const res = await fetch(`http://127.0.0.1:${port}/v1/models`, { signal: controller.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          localServerUrl = `http://127.0.0.1:${port}/v1`;
+          break;
+        }
+      } catch {}
+    }
+
+    return {
+      success: true,
+      platform: process.platform,
+      cpuModel,
+      cpuCores,
+      totalRamGb,
+      freeRamGb,
+      gpus,
+      ollamaRunning,
+      ollamaModels,
+      localServerUrl,
+    };
+  });
+
+  ipcMain.handle('earth:hardware.searchHf', async (_event, args: { query: string; limit?: number }) => {
+    try {
+      const q = encodeURIComponent(args?.query || 'qwen2.5 gguf');
+      const limit = Math.min(args?.limit || 6, 12);
+      const res = await fetch(`https://huggingface.co/api/models?search=${q}&sort=downloads&direction=-1&limit=${limit}`);
+      if (!res.ok) {
+        return { success: false, error: `Hugging Face API ${res.status}`, models: [] };
+      }
+      const data: any = await res.json();
+      const models = (Array.isArray(data) ? data : []).map((m: any) => ({
+        id: m.id,
+        downloads: m.downloads || 0,
+        likes: m.likes || 0,
+        pipelineTag: m.pipeline_tag || 'text-generation',
+        url: `https://huggingface.co/${m.id}`,
+      }));
+      return { success: true, models };
+    } catch (error: any) {
+      return { success: false, error: error?.message || String(error), models: [] };
+    }
+  });
+
+  ipcMain.handle('earth:hardware.pullOllama', async (_event, args: { model: string }) => {
+    const model = (args?.model || '').trim();
+    if (!model || !/^[a-zA-Z0-9._:/-]+$/.test(model)) {
+      return { success: false, error: 'Invalid model identifier.' };
+    }
+    try {
+      const { stdout, stderr } = await execAsync(`ollama pull ${model}`, { timeout: 600000 });
+      return { success: true, model, stdout, stderr };
+    } catch (error: any) {
+      return { success: false, error: error?.message || String(error), stderr: error?.stderr || '' };
+    }
+  });
+
   ipcMain.handle('earth:system.get_secret', async (_event, key: string) => {
-    const allowed = ['NEBIUS_API_KEY', 'TAVILY_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY'];
+    const allowed = ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY'];
     if (!allowed.includes(key)) {
       return '';
     }
@@ -577,7 +738,7 @@ function registerIpcHandlers() {
   });
 
   // ── Dialog ───────────────────────────────────────────────
-  
+
   ipcMain.handle('earth:dialog.openFile', async () => {
     const result = await dialog.showOpenDialog(mainWindow!, {
       properties: ['openFile', 'multiSelections'],
@@ -589,13 +750,13 @@ function registerIpcHandlers() {
     const win = mainWindow || BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
     const result = win
       ? await dialog.showOpenDialog(win, {
-          title: 'Select Folder or Drive to Attach to GenieFlow',
-          properties: ['openDirectory'],
-        })
+        title: 'Select Folder or Drive to Attach to GenieFlow',
+        properties: ['openDirectory'],
+      })
       : await dialog.showOpenDialog({
-          title: 'Select Folder or Drive to Attach to GenieFlow',
-          properties: ['openDirectory'],
-        });
+        title: 'Select Folder or Drive to Attach to GenieFlow',
+        properties: ['openDirectory'],
+      });
     return { success: !result.canceled, paths: result.filePaths };
   });
 
@@ -630,8 +791,9 @@ const FORBIDDEN_PATH_PREFIXES = [
 function resolveSafePath(inputPath: string): string {
   if (!inputPath) return WORKSPACE_ROOT;
 
-  // 0. If path exists directly on disk, return it immediately
-  if (fsSync.existsSync(inputPath)) {
+  // 0. If an absolute path exists directly on disk, return it immediately.
+  // Relative paths MUST always resolve against WORKSPACE_ROOT so list/read/write stay 100% consistent.
+  if (path.isAbsolute(inputPath) && fsSync.existsSync(inputPath)) {
     return path.resolve(inputPath);
   }
 
@@ -709,7 +871,7 @@ if (!gotSingleInstanceLock) {
 
     // Ensure workspace directory exists
     await fs.mkdir(WORKSPACE_ROOT, { recursive: true });
-    
+
     // Intercept root-relative asset requests (e.g. file:///C:/logos/..., file:///C:/images/...)
     // and resolve them cleanly to local build/ or public/ folders under file:// protocol
     session.defaultSession.webRequest.onBeforeRequest({ urls: ['file:///*'] }, (details, callback) => {
@@ -733,10 +895,10 @@ if (!gotSingleInstanceLock) {
     registerIpcHandlers();
     try {
       await session.defaultSession.clearCache();
-    } catch (_) {}
+    } catch (_) { }
     createWindow();
     createTray();
-    
+
     console.log(`\n🌍 GenieFlow Earth Layer Online`);
     console.log(`   Workspace: ${WORKSPACE_ROOT}`);
     console.log(`   Log file:  ${logFile}`);

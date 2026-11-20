@@ -60,4 +60,5 @@ export interface AttachedDriveState {
   addGeneratedDocument: (title: string, content: string, path?: string) => void;
   autoMountSovereignDrives: () => Promise<void>;
   refreshGeneratedDocs: () => Promise<void>;
+  resetForAccountSwitch?: () => void;
 }

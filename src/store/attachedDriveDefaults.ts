@@ -168,105 +168,30 @@ export function countFilesInNodes(nodes: AttachedFileNode[]): number {
 
 export const defaultGeneratedDocsDrive: AttachedDrive = {
   id: 'drive_ai_generated',
-  name: 'AI Generated Documents & Brain',
+  name: 'AI Generated Documents & Workspace',
   type: 'generated',
   rootPath: 'AI_GENERATED_DOCS',
   isExpanded: true,
-  fileCount: 7,
+  fileCount: 2,
   attachedAt: new Date().toISOString(),
   items: [
     {
-      id: 'gen_folder_ramirez',
-      name: 'RAMIREZ_YOLANDA',
-      isFolder: true,
-      path: 'AI_GENERATED_DOCS/RAMIREZ_YOLANDA',
-      driveId: 'drive_ai_generated',
-      isLoaded: true,
-      children: [
-        {
-          id: 'gen_doc_ramirez_request',
-          name: 'REQUEST_FOR_APPROVAL_TO_ANSWER_WCJ_REPORT_RAMIREZ_ADJ20377197.md',
-          isFolder: false,
-          path: 'AI_GENERATED_DOCS/RAMIREZ_YOLANDA/REQUEST_FOR_APPROVAL_TO_ANSWER_WCJ_REPORT_RAMIREZ_ADJ20377197.md',
-          size: 8044,
-          extension: 'md',
-          mimeType: 'text/markdown',
-          driveId: 'drive_ai_generated',
-          lastModified: new Date().toISOString()
-        },
-        {
-          id: 'gen_doc_ramirez_response',
-          name: 'PROPOSED_RESPONSE_TO_WCJ_REPORT_RAMIREZ_ADJ20377197.md',
-          isFolder: false,
-          path: 'AI_GENERATED_DOCS/RAMIREZ_YOLANDA/PROPOSED_RESPONSE_TO_WCJ_REPORT_RAMIREZ_ADJ20377197.md',
-          size: 25241,
-          extension: 'md',
-          mimeType: 'text/markdown',
-          driveId: 'drive_ai_generated',
-          lastModified: new Date().toISOString()
-        },
-        {
-          id: 'gen_doc_ramirez_log',
-          name: 'PROCESS_AND_AUDIT_LOG_RAMIREZ_ADJ20377197.md',
-          isFolder: false,
-          path: 'AI_GENERATED_DOCS/RAMIREZ_YOLANDA/PROCESS_AND_AUDIT_LOG_RAMIREZ_ADJ20377197.md',
-          size: 12078,
-          extension: 'md',
-          mimeType: 'text/markdown',
-          driveId: 'drive_ai_generated',
-          lastModified: new Date().toISOString()
-        }
-      ]
-    },
-    {
-      id: 'gen_folder_test_cases',
-      name: 'TEST_CASES',
-      isFolder: true,
-      path: 'AI_GENERATED_DOCS/TEST_CASES',
-      driveId: 'drive_ai_generated',
-      isLoaded: true,
-      children: [
-        {
-          id: 'gen_doc_john_doe',
-          name: 'JOHN_DOE_BENCHMARK_MOCK.md',
-          isFolder: false,
-          path: 'AI_GENERATED_DOCS/TEST_CASES/JOHN_DOE_BENCHMARK_MOCK.md',
-          size: 5662,
-          extension: 'md',
-          mimeType: 'text/markdown',
-          driveId: 'drive_ai_generated',
-          lastModified: new Date().toISOString()
-        }
-      ]
-    },
-    {
-      id: 'gen_doc_penalty_tmpl',
-      name: 'Master_Penalty_Petition_Template_LC5814.md',
+      id: 'gen_doc_vault_readme',
+      name: 'WELCOME_TO_MEMORY_VAULT.md',
       isFolder: false,
-      path: 'AI_GENERATED_DOCS/Master_Penalty_Petition_Template_LC5814.md',
-      size: 7043,
+      path: 'AI_GENERATED_DOCS/WELCOME_TO_MEMORY_VAULT.md',
+      size: 1024,
       extension: 'md',
       mimeType: 'text/markdown',
       driveId: 'drive_ai_generated',
       lastModified: new Date().toISOString()
     },
     {
-      id: 'gen_doc_audit_report',
-      name: 'system_audit_and_feature_pruning_report.md',
+      id: 'gen_doc_constantprompt',
+      name: 'CONSTANTPROMPT_PRINCIPLES.md',
       isFolder: false,
-      path: 'AI_GENERATED_DOCS/system_audit_and_feature_pruning_report.md',
-      size: 3655,
-      extension: 'md',
-      mimeType: 'text/markdown',
-      driveId: 'drive_ai_generated',
-      lastModified: new Date().toISOString()
-    },
-    {
-      id: 'gen_doc_recon_precedent',
-      name: 'Precedent_Brief_Reconsideration_8CCR10964.md',
-      isFolder: false,
-      path: 'AI_GENERATED_DOCS/Precedent_Brief_Reconsideration_8CCR10964.md',
-      size: 5120,
+      path: 'AI_GENERATED_DOCS/CONSTANTPROMPT_PRINCIPLES.md',
+      size: 2048,
       extension: 'md',
       mimeType: 'text/markdown',
       driveId: 'drive_ai_generated',
@@ -278,51 +203,22 @@ export const defaultGeneratedDocsDrive: AttachedDrive = {
 export const getPreconfiguredDriveItems = (type: 'travel' | 'gdrive', driveId: string): { name: string; items: AttachedFileNode[] } => {
   if (type === 'travel') {
     return {
-      name: 'Travel Drive (E:\\)',
+      name: 'Portable Vault Drive',
       items: [
         {
-          id: `${driveId}_apex`,
-          name: '00 APEX DOCS',
+          id: `${driveId}_inbox`,
+          name: '00_INBOX',
           isFolder: true,
-          path: '00 APEX DOCS',
+          path: '00_INBOX',
           driveId,
           isLoaded: true,
           children: []
         },
         {
-          id: `${driveId}_clients`,
-          name: 'clients',
+          id: `${driveId}_projects`,
+          name: '01_PROJECTS',
           isFolder: true,
-          path: 'clients',
-          driveId,
-          isLoaded: true,
-          children: []
-        },
-        {
-          id: `${driveId}_brain_e`,
-          name: '.genieflowai.brain',
-          isFolder: true,
-          path: 'E:\\.genieflowai.brain',
-          driveId,
-          isLoaded: true,
-          children: [
-            {
-              id: `${driveId}_manifest_e`,
-              name: 'MASTER_MANIFEST.md',
-              isFolder: false,
-              path: 'E:\\.genieflowai.brain\\MASTER_MANIFEST.md',
-              size: 8900,
-              extension: 'md',
-              mimeType: 'text/markdown',
-              driveId
-            }
-          ]
-        },
-        {
-          id: `${driveId}_cases`,
-          name: 'Clients & Cases',
-          isFolder: true,
-          path: 'E:\\clients',
+          path: '01_PROJECTS',
           driveId,
           isLoaded: true,
           children: []
@@ -332,87 +228,26 @@ export const getPreconfiguredDriveItems = (type: 'travel' | 'gdrive', driveId: s
   }
 
   return {
-    name: 'Google Drive (G:\\My Drive)',
+    name: 'Cloud Synced Vault',
     items: [
       {
-        id: `${driveId}_master`,
-        name: '.GENIEFLOW_MASTER',
-        isFolder: true,
-        path: 'G:\\My Drive\\.GENIEFLOW_MASTER',
-        driveId,
-        isLoaded: true,
-        children: [
-          {
-            id: `${driveId}_manifest`,
-            name: 'MASTER_MANIFEST.md',
-            isFolder: false,
-            path: 'G:\\My Drive\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
-            size: 8900,
-            extension: 'md',
-            mimeType: 'text/markdown',
-            driveId
-          },
-          {
-            id: `${driveId}_templates`,
-            name: '00_TEMPLATES',
-            isFolder: true,
-            path: 'G:\\My Drive\\.GENIEFLOW_MASTER\\00_TEMPLATES',
-            driveId,
-            children: [
-              {
-                id: `${driveId}_recon_tmpl`,
-                name: 'PETITION_FOR_RECONSIDERATION_STANDARD.md',
-                isFolder: false,
-                path: 'G:\\My Drive\\.GENIEFLOW_MASTER\\00_TEMPLATES\\PETITION_FOR_RECONSIDERATION_STANDARD.md',
-                size: 4500,
-                extension: 'md',
-                mimeType: 'text/markdown',
-                driveId,
-                content: `# PETITION FOR RECONSIDERATION (8 CCR § 10964)\n\nConforming California 28-line legal formatting template.`
-              }
-            ]
-          }
-        ]
+        id: `${driveId}_manifest`,
+        name: 'VAULT_MANIFEST.md',
+        isFolder: false,
+        path: 'VAULT_MANIFEST.md',
+        size: 2048,
+        extension: 'md',
+        mimeType: 'text/markdown',
+        driveId
       },
       {
-        id: `${driveId}_allen`,
-        name: '00 ALLEN',
+        id: `${driveId}_playbooks`,
+        name: '03_PLAYBOOKS',
         isFolder: true,
-        path: 'G:\\My Drive\\00 ALLEN',
+        path: '03_PLAYBOOKS',
         driveId,
         isLoaded: true,
-        children: [
-          {
-            id: `${driveId}_ramirez`,
-            name: 'RAMIREZ, YOLANDA',
-            isFolder: true,
-            path: 'G:\\My Drive\\00 ALLEN\\RAMIREZ, YOLANDA',
-            driveId,
-            isLoaded: true,
-            children: [
-              {
-                id: `${driveId}_ramirez_wcj_rep`,
-                name: 'RAMIREZ, YOLANDA - WCJ REPORT AND RECOMMENDATION.docx',
-                isFolder: false,
-                path: 'G:\\My Drive\\00 ALLEN\\RAMIREZ, YOLANDA\\RAMIREZ, YOLANDA - WCJ REPORT AND RECOMMENDATION.docx',
-                size: 15400,
-                extension: 'docx',
-                mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                driveId
-              },
-              {
-                id: `${driveId}_ramirez_recon`,
-                name: 'RAMIREZ, YOLANDA - PETITION FOR RECONSIDERATION (DISC & COMPLAINT).docx',
-                isFolder: false,
-                path: 'G:\\My Drive\\00 ALLEN\\RAMIREZ, YOLANDA\\RAMIREZ, YOLANDA - PETITION FOR RECONSIDERATION (DISC & COMPLAINT).docx',
-                size: 28400,
-                extension: 'docx',
-                mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                driveId
-              }
-            ]
-          }
-        ]
+        children: []
       }
     ]
   };

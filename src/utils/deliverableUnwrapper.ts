@@ -281,14 +281,16 @@ export function unwrapModelDeliverable(raw: string | null | undefined): Unwrappe
 export function cleanNewlines(text: string): string {
   if (!text) return '';
 
+  let normalized = text;
+
   // If the text contains literal '\n' sequences (backslash + n)
-  if (text.includes('\\n') || text.includes('\\r\\n')) {
-    const realNewlines = (text.match(/\n/g) || []).length;
-    const literalNewlines = (text.match(/\\n/g) || []).length;
+  if (normalized.includes('\\n') || normalized.includes('\\r\\n')) {
+    const realNewlines = (normalized.match(/\n/g) || []).length;
+    const literalNewlines = (normalized.match(/\\n/g) || []).length;
 
     // If there are literal \n and either few real newlines or many literal \n
     if (literalNewlines > 2 && (realNewlines < literalNewlines / 2 || realNewlines < 5)) {
-      return text
+      normalized = normalized
         .replace(/\\r\\n/g, '\n')
         .replace(/\\n/g, '\n')
         .replace(/\\r/g, '\n')
@@ -297,7 +299,10 @@ export function cleanNewlines(text: string): string {
     }
   }
 
-  return text;
+  // Repair run-on Markdown headings glued onto the end of a sentence (e.g. "...service. ## 2. Financial Plan")
+  normalized = normalized.replace(/([^\n#])\s+(#{2,4}\s+\S)/g, '$1\n\n$2');
+
+  return normalized;
 }
 
 /**
@@ -353,7 +358,7 @@ export function sanitizeTokenDegeneration(raw: string): string {
           // If the prefix has fewer pipes than a typical row, close it cleanly
           const pipeCount = (prefix.match(/\|/g) || []).length;
           if (pipeCount <= 2) {
-            prefix += ' | Moderate | Request supplemental QME report & depose physician |';
+            prefix += ' | Pending | Verify & complete in follow-up |';
           } else if (!prefix.endsWith('|')) {
             prefix += ' |';
           }

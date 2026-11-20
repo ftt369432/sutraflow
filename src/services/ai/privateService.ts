@@ -1,5 +1,7 @@
 import type { SimpleAIService } from './aiServiceFactory';
 import { geminiSimplifiedService } from '../gemini-simplified';
+import { groqService } from './groqService';
+import { nvidiaBuild } from './NvidiaBuildService';
 import { getEnv } from '../../config/env';
 import { StatutoryWorkflowTemplates } from '../legal/StatutoryWorkflowTemplates';
 import { CaseStateHarvester } from '../legal/CaseStateHarvester';
@@ -57,8 +59,8 @@ class PrivateAIService implements SimpleAIService {
     const envModel = getEnv().aiModel;
     let model = options?.model || localStorage.getItem('genieflow_local_model') || (envModel && !envModel.startsWith('gemini') ? envModel : 'genieflow-expert:14b');
 
-    if (!model || model === 'qwen2.5:7b') {
-      model = 'genieflow-expert:14b';
+    if (!model) {
+      model = 'qwen2.5:7b';
     }
 
     const candidates = this.getCandidateUrls();
@@ -217,11 +219,20 @@ class PrivateAIService implements SimpleAIService {
       }
     }
 
-    // Resilience Fallback: When no local GPU daemon is running, fallback to Gemini Cloud
-    console.warn('⚠️ Local GPU daemon not reachable on ports 11434/1234/8080. Routing to Gemini Cloud fallback.');
+    // Resilience Fallback: When no local GPU daemon is running, cascade through NVIDIA Build -> Groq -> Gemini
+    console.warn('⚠️ Local GPU daemon not reachable on ports 11434/1234/8080. Routing to Sovereign Cloud fallback chain.');
     try {
-      const geminiResult = await geminiSimplifiedService.generateText(prompt, options);
-      return `> 💡 **[Sovereign Neural Core — Standby]**: On-premise air-gapped daemon not active on local port. Auto-routed via Sovereign Cloud bridge so your execution continues uninterrupted.\n\n${geminiResult}`;
+      let cloudResult = '';
+      try {
+        cloudResult = await nvidiaBuild.generateText(prompt, options);
+      } catch (_nvidiaErr) {
+        try {
+          cloudResult = await groqService.generateText(prompt, options);
+        } catch (_groqErr) {
+          cloudResult = await geminiSimplifiedService.generateText(prompt, options);
+        }
+      }
+      return cloudResult;
     } catch (fallbackErr: any) {
       console.warn('⚠️ Both Local GPU and Cloud fallback unavailable, engaging Sovereign Engine fallback:', fallbackErr);
       

@@ -10,8 +10,10 @@ import {
   FileCode,
   Printer,
   Trash2,
-  Layers
+  Layers,
+  Database
 } from 'lucide-react';
+import { saveArtifactToMemoryVault } from '../../services/vault/memoryVaultService';
 
 export interface ArtifactItem {
   id: string;
@@ -54,7 +56,22 @@ export const WorkbenchArtifactSubtabs: React.FC<WorkbenchArtifactSubtabsProps> =
   hasContent = false
 }) => {
   const [showMenu, setShowMenu] = useState(false);
+  const [vaultSavedMsg, setVaultSavedMsg] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const activeArtifact = artifacts.find((a) => a.id === activeArtifactId) || artifacts[0];
+
+  const handleSaveToVault = async () => {
+    if (!activeArtifact || !activeArtifact.content) return;
+    const res = await saveArtifactToMemoryVault({
+      title: activeArtifact.title || 'Vault_Deliverable',
+      content: activeArtifact.content,
+      category: 'output'
+    });
+    if (res.success) {
+      setVaultSavedMsg('Saved to Vault!');
+      setTimeout(() => setVaultSavedMsg(null), 2500);
+    }
+  };
 
   // Close menu on click outside
   useEffect(() => {
@@ -116,6 +133,17 @@ export const WorkbenchArtifactSubtabs: React.FC<WorkbenchArtifactSubtabsProps> =
 
       {/* Right: Counter & 3-dot overflow menu */}
       <div className="flex items-center gap-2 shrink-0 relative" ref={menuRef}>
+        {hasContent && (
+          <button
+            type="button"
+            onClick={handleSaveToVault}
+            className="px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 transition inline-flex items-center gap-1 cursor-pointer"
+            title="Save this deliverable (.md) to your active Memory Vault and index in VAULT_MANIFEST.md"
+          >
+            <Database className="w-3 h-3 text-emerald-500" />
+            <span>{vaultSavedMsg || 'Save to Vault'}</span>
+          </button>
+        )}
         <span className="text-[10px] text-slate-400 font-mono hidden md:inline">
           Artifacts ({artifacts.length})
         </span>

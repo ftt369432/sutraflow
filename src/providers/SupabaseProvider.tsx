@@ -1,12 +1,97 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { SupabaseClient, User, Session } from '@supabase/supabase-js';
 import { registerSupabaseUserSetter } from '../services/auth/authService';
-// GEMINI-ONLY MODE: Google services removed
-// import { GoogleAPIClient } from '../services/google/GoogleAPIClient';
-// import { googleTokenManager } from '../services/GoogleTokenManager';
+import { useUserStore } from '../stores/userStore';
+import { useAttachedDriveStore } from '../store/attachedDriveStore';
+import { useCalendarStore } from '../store/calendarStore';
+import { useTaskStore } from '../store/taskStore';
+import { useKnowledgeBaseStore } from '../store/knowledgeBaseStore';
 import { errorRecoverySystem } from '../services/ErrorRecoverySystem';
 import { supabase } from '../lib/supabase';
-import { useUserStore } from '../stores/userStore';
+
+const ACTIVE_ACCOUNT_EMAIL_KEY = 'sutraflow_active_account_email';
+const ISOLATED_ACCOUNT_V2_KEY = 'sutraflow_isolated_account_v4';
+const USER_SCOPED_STORAGE_KEYS = [
+  'sutraflow-attached-drives',
+  'sutraflow_active_memory_vault_v1',
+  'sutraflow_active_brain_roots_v1',
+  'genieflow_linked_drives',
+  'sutraflow_linked_drives',
+  'genieflow_custom_workflows',
+  'sutraflow_custom_workflows',
+  'sutraflow_workbench_sessions_v1',
+  'genieflow_workbench_sessions_v1',
+  'calendar-storage',
+  'task-storage',
+  'genieflow_tasks',
+  'genieflow_executive_activity_log',
+  'knowledge-base-store',
+  'sutraflow-hq-storage',
+  'chat-store',
+  'legal-storage',
+  'genieflow_projects',
+  'notebook-storage',
+  'sutraflow-nexus-store',
+  'genieflow_demo_workspace_initialized',
+  'sutra_demo_mode_active',
+  'genieflow_demo_mode_active',
+  'sutraflow_demo_mode'
+];
+
+function ensureAccountIsolation(email?: string | null): void {
+  if (!email || typeof localStorage === 'undefined') return;
+  const normalized = email.trim().toLowerCase();
+  try {
+    const previousEmail = localStorage.getItem(ACTIVE_ACCOUNT_EMAIL_KEY)?.trim().toLowerCase();
+    const previousIsolatedV2 = localStorage.getItem(ISOLATED_ACCOUNT_V2_KEY)?.trim().toLowerCase();
+    const isNonOperator = normalized !== 'operator@sutraflow.local';
+
+    const shouldPurgeBleed =
+      (previousEmail && previousEmail !== normalized) ||
+      (isNonOperator && previousIsolatedV2 !== normalized);
+
+    if (shouldPurgeBleed) {
+      for (const k of USER_SCOPED_STORAGE_KEYS) {
+        localStorage.removeItem(k);
+      }
+
+      // Filter local connected email accounts so another user's IMAP/Gmail never bleeds through
+      const rawEmails = localStorage.getItem('genieflow_connected_email_accounts');
+      if (rawEmails) {
+        try {
+          const parsed = JSON.parse(rawEmails);
+          if (Array.isArray(parsed)) {
+            const filtered = parsed.filter(
+              (acc: any) =>
+                acc?.email?.toLowerCase() === normalized ||
+                acc?.ownerEmail?.toLowerCase() === normalized
+            );
+            localStorage.setItem('genieflow_connected_email_accounts', JSON.stringify(filtered));
+          }
+        } catch {
+          localStorage.removeItem('genieflow_connected_email_accounts');
+        }
+      }
+
+      useAttachedDriveStore.getState().resetForAccountSwitch?.();
+      try {
+        useCalendarStore.setState({ events: [] });
+      } catch {}
+      try {
+        useTaskStore.setState({ tasks: [] });
+      } catch {}
+      try {
+        useKnowledgeBaseStore.setState({ documents: [], folders: [] });
+      } catch {}
+      window.dispatchEvent(new CustomEvent('sutraflow:memory-vault-updated', { detail: null }));
+    }
+
+    localStorage.setItem(ACTIVE_ACCOUNT_EMAIL_KEY, normalized);
+    localStorage.setItem(ISOLATED_ACCOUNT_V2_KEY, normalized);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 // Supabase context type definition
 interface SupabaseContextType {
@@ -57,7 +142,9 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
 
     // Store the mock session data in localStorage to persist across page reloads
+    ensureAccountIsolation(userData.email);
     try {
+      localStorage.removeItem('sutraflow_explicit_signout');
       localStorage.setItem('supabase.auth.token', JSON.stringify({
         currentSession: mockSessionObject,
         expiresAt: mockSessionObject.expires_at
@@ -109,6 +196,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         console.log('🚀 Live SupabaseProvider: Initial session check:', session, 'Error:', error);
 
         if (session && session.user) {
+          ensureAccountIsolation(session.user.email);
           setSession(session);
           setUser(session.user);
           try {
@@ -129,6 +217,7 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               const parsed = JSON.parse(raw);
               const fallbackSession = parsed.currentSession || parsed;
               if (fallbackSession?.user) {
+                ensureAccountIsolation(fallbackSession.user.email);
                 setSession(fallbackSession);
                 setUser(fallbackSession.user);
                 useUserStore.getState().setUser(fallbackSession.user);
@@ -138,7 +227,8 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             }
           } catch (_fallbackErr) {}
 
-          if (!restored) {
+          const isExplicitSignOut = localStorage.getItem('sutraflow_explicit_signout') === 'true';
+          if (!restored && !isExplicitSignOut) {
             console.log('🛡️ Auto-provisioning Sovereign Operator session for local sovereign access');
             setMockUser({
               id: 'sovereign-operator-001',
@@ -179,6 +269,12 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (event === 'SIGNED_OUT') {
         clearSession();
       } else if (event === 'USER_UPDATED' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+        ensureAccountIsolation(session?.user?.email);
+        if (event === 'SIGNED_IN' && session?.user) {
+          try {
+            localStorage.removeItem('sutraflow_explicit_signout');
+          } catch {}
+        }
         // Check if the session and user are different before setting state to avoid infinite loops
         setSession(prevSession => {
           if (JSON.stringify(prevSession) !== JSON.stringify(session)) {

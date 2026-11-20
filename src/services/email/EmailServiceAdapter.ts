@@ -43,13 +43,29 @@ export class EmailService {
     return emailService.initialize();
   }
   
-  private getLocalAccounts(): EmailAccount[] {
+  private getLocalAccounts(activeUserEmail?: string | null): EmailAccount[] {
     if (typeof window === 'undefined') return [];
     try {
       const stored = localStorage.getItem('genieflow_connected_email_accounts');
       if (!stored) return [];
       const list = JSON.parse(stored);
-      return list.map((acc: any) => ({
+      const normalizedActive = (
+        activeUserEmail ||
+        localStorage.getItem('sutraflow_active_account_email') ||
+        ''
+      )
+        .trim()
+        .toLowerCase();
+      const isOperator = !normalizedActive || normalizedActive === 'operator@sutraflow.local';
+
+      return list
+        .filter((acc: any) => {
+          if (isOperator) return true;
+          const accEmail = (acc?.email || '').trim().toLowerCase();
+          const ownerEmail = (acc?.ownerEmail || '').trim().toLowerCase();
+          return accEmail === normalizedActive || ownerEmail === normalizedActive;
+        })
+        .map((acc: any) => ({
         id: acc.id,
         email: acc.email,
         name: acc.name || acc.email,
@@ -131,16 +147,22 @@ export class EmailService {
 
     const accounts = Array.from(emailMap.values());
     if (accounts.length === 0) {
-      return [
-        {
-          id: 'sovereign-mailbox-demo',
-          provider: 'gmail',
-          email: 'operator@sutraflow.local',
-          name: 'SutraFlow Sovereign Mailbox',
-          connected: true,
-          lastSynced: new Date(),
-        }
-      ];
+      const isDemoMode =
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('sutraflow_demo_mode') === 'true';
+      if (isDemoMode) {
+        return [
+          {
+            id: 'sovereign-mailbox-demo',
+            provider: 'gmail',
+            email: 'operator@sutraflow.local',
+            name: 'SutraFlow Sovereign Mailbox',
+            connected: true,
+            lastSynced: new Date(),
+          }
+        ];
+      }
+      return [];
     }
     return accounts;
   }

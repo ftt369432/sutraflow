@@ -1454,8 +1454,14 @@ export class EmailService {
     }
 
     if (!await this.isSignedIn()) {
-      console.log('EmailService: User not signed in to Google OAuth - returning rich mock legal emails');
-      return this.getMockEmails(options);
+      const isDemoMode =
+        typeof localStorage !== 'undefined' &&
+        localStorage.getItem('sutraflow_demo_mode') === 'true';
+      if (isDemoMode) {
+        console.log('EmailService: Demo mode active - returning mock emails');
+        return this.getMockEmails(options);
+      }
+      return { messages: [], totalCount: 0, hasMore: false };
     }
 
     try {
