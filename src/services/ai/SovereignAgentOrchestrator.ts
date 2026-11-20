@@ -467,10 +467,10 @@ export class SovereignAgentOrchestrator {
 
     const trimmedObj = userObjective.trim();
     const isContinueRequest =
-      trimmedObj.startsWith('[CONTINUE_EXECUTION]') ||
+      trimmedObj.includes('[CONTINUE_EXECUTION]') ||
       /^(continue|yes|keep going|proceed|go ahead|resume)(\b|$)/i.test(trimmedObj);
     const isSynthesizeNowRequest =
-      trimmedObj.startsWith('[SYNTHESIZE_NOW]') ||
+      trimmedObj.includes('[SYNTHESIZE_NOW]') ||
       /^(summarize now|synthesize now|stop and summarize)(\b|$)/i.test(trimmedObj);
 
     const systemPrompt = `You are the Sovereign Autonomous Agent & Principal Partner (operating like Google Antigravity). You think, act, and verify using your tools: you decide which tool fits the job, inspect the result, and adapt. Never be bound by rigid templates when the user asks you to build, edit, or visualize something new.
@@ -508,32 +508,43 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
 - When continuing an existing conversation or project, ALWAYS review the prior conversation messages and read existing project files (such as \`AI_GENERATED_DOCS/PLAN.md\`) with \`view_file\` before responding — never claim you lack prior context when conversation history or workspace files are available.
 - Work thoroughly until the objective is completely built and verified with zero placeholders.`;
 
-    // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval
+    // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval (topic-filtered so unrelated projects never bleed over)
     let memoryGrounding = '';
-    if (!this.pausedSession || (!isContinueRequest && !isSynthesizeNowRequest)) {
+    if (!this.pausedSession && !isContinueRequest && !isSynthesizeNowRequest) {
       try {
         const memoryRaw = await executeSovereignTool('read_graph', {});
         const graph = typeof memoryRaw === 'string' ? JSON.parse(memoryRaw) : memoryRaw;
         const entities = graph?.entities || [];
         if (entities.length > 0) {
-          const topEntities = entities.slice(0, 10);
-          memoryGrounding = `\n\n[PERSISTENT MEMORY CONTEXT FROM PRIOR SESSIONS]:\n` +
-            topEntities.map((e: any) => `- ${e.name} (${e.entityType || 'entity'}): ${(e.observations || []).slice(0, 2).join('; ')}`).join('\n');
-          
-          onProgress?.({
-            turn: 0,
-            maxTurns: requestedMaxTurns,
-            stage: 'tool_call',
-            toolName: 'read_graph',
-            toolArgs: { query: 'Prior session memory context' }
-          });
-          onProgress?.({
-            turn: 0,
-            maxTurns: requestedMaxTurns,
-            stage: 'tool_result',
-            toolName: 'read_graph',
-            toolOutput: `Loaded ${topEntities.length} persistent memory entities into active cortex context.`
-          });
+          const contextBlob = `${userObjective} ${(options.conversationHistory || []).map(m => m.content).join(' ')}`.toLowerCase();
+          const stopWords = new Set(['about', 'build', 'create', 'draft', 'make', 'need', 'plan', 'project', 'start', 'want', 'with', 'your', 'this', 'that', 'from', 'have', 'into', 'business', 'brain']);
+          const topicWords = Array.from(new Set(
+            contextBlob.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !stopWords.has(w))
+          ));
+          const relevantEntities = entities.filter((e: any) => {
+            const hay = `${e.name || ''} ${(e.observations || []).join(' ')}`.toLowerCase();
+            return topicWords.some(w => hay.includes(w));
+          }).slice(0, 6);
+
+          if (relevantEntities.length > 0) {
+            memoryGrounding = `\n\n[RELEVANT PERSISTENT MEMORY CONTEXT]:\n` +
+              relevantEntities.map((e: any) => `- ${e.name} (${e.entityType || 'entity'}): ${(e.observations || []).slice(0, 2).join('; ')}`).join('\n');
+
+            onProgress?.({
+              turn: 0,
+              maxTurns: requestedMaxTurns,
+              stage: 'tool_call',
+              toolName: 'read_graph',
+              toolArgs: { query: 'Relevant persistent memory context' }
+            });
+            onProgress?.({
+              turn: 0,
+              maxTurns: requestedMaxTurns,
+              stage: 'tool_result',
+              toolName: 'read_graph',
+              toolOutput: `Loaded ${relevantEntities.length} relevant memory entities for this topic.`
+            });
+          }
         }
       } catch (_memErr) {
         console.warn('Memory retrieval bypassed:', _memErr);
@@ -887,21 +898,21 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
           ...messages,
           {
             role: 'user',
-            content: 'Synthesize and present the complete deliverable, Markdown document, or Mermaid diagram requested by the user based on all verified tool results gathered so far. Do NOT call any more tools or return placeholders.'
+            content: 'Synthesize and present the complete deliverable, Markdown document, or Mermaid diagram strictly for the ongoing conversation above. Stay 100% focused on the active topic in this chat—do NOT invent or pull in unrelated businesses. Do NOT call any more tools or return placeholders.'
           }
         ];
         const synthData = await this.executeResilientChatCall(
           {
-            model: 'meta/llama-3.3-70b-instruct',
+            model,
             messages: finalPromptMessages,
             temperature: 0.2,
             max_tokens: 8192
           },
           apiKey,
-          lastCompletedTurn,
-          lastCompletedTurn,
+          lastCompletedTurn + 1,
+          lastCompletedTurn + 1,
           onProgress,
-          Boolean(options.preferLocal)
+          Boolean(options.preferLocal ?? (typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase())))
         );
         const synthText = synthData.choices?.[0]?.message?.content || '';
         const unwrapped = unwrapModelDeliverable(synthText);

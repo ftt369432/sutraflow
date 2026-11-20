@@ -395,11 +395,12 @@ const GenieFlowHQPage: React.FC = () => {
 
         try {
             // 🧠 Antigravity-Style Local Drive Grounding & Direct Execution
-            const currentMission = missions.find((m: any) => m.id === missionIdToUse);
+            const currentMission = useHQStore.getState().missions.find((m: any) => m.id === missionIdToUse);
             const localContext = await gatherHqLocalDiskGrounding(
                 inputToSend,
                 currentMission?.pinnedItems || [],
-                openViewportTab
+                openViewportTab,
+                currentMission?.goal || currentMission?.title
             );
             // Execute using active AI model (Nebius / RTX 4090 / Gemini)
             const aiFactory = AIServiceFactory.getInstance();
@@ -468,18 +469,19 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                     }
                 };
 
-                // Collect prior conversation turns from this mission so follow-ups & post-reload Continue NEVER lose context
+                // Collect prior conversation turns from this mission so follow-ups & post-reload Continue/Synthesize NEVER lose context
                 const latestMission = useHQStore.getState().missions.find((m: any) => m.id === mid);
                 const rawHistory = Array.isArray(latestMission?.history) ? latestMission.history : [];
-                // Exclude the brand-new user message we just added (last user msg) and execution trace cards
+                // Exclude the brand-new trace card and the brand-new user message we just pushed
                 const priorHistory = rawHistory
-                    .slice(0, Math.max(0, rawHistory.length - 2))
                     .filter((m: any) =>
+                        m.id !== traceMsgId &&
                         (m.role === 'user' || m.role === 'assistant') &&
                         m.content &&
                         !m.metadata?.trace &&
                         !String(m.content).startsWith('🔍 Execution trace')
                     )
+                    .slice(0, -1)
                     .slice(-12)
                     .map((m: any) => ({
                         role: m.role as 'user' | 'assistant',
@@ -488,8 +490,14 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                             : String(m.content)
                     }));
 
+                const isControlDirective =
+                    inputToSend.trim().startsWith('[CONTINUE_EXECUTION]') ||
+                    inputToSend.trim().startsWith('[SYNTHESIZE_NOW]');
+
                 response = await sovereignAgentOrchestrator.executeMission(
-                    `${localContext ? `VERIFIED DISK GROUNDING:\n${localContext}\n\n` : ''}${inputToSend}`,
+                    isControlDirective
+                        ? inputToSend.trim()
+                        : `${inputToSend}${localContext ? `\n\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`,
                     {
                         maxTurns: 50,
                         missionId: mid,

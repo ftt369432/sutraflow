@@ -104,15 +104,25 @@ export async function resolveAttachedViewportFile(
 export async function gatherHqLocalDiskGrounding(
     inputToSend: string,
     pinnedItems: Array<{ id?: string; name?: string }>,
-    openViewportTab: (id: string, title?: string, type?: string, content?: string) => void
+    openViewportTab: (id: string, title?: string, type?: string, content?: string) => void,
+    missionGoal?: string
 ): Promise<string> {
+    const trimmedCmd = inputToSend.trim();
+    // Never inject unrelated disk folders on pure continuation/synthesis control directives —
+    // those must operate strictly on the active mission's conversation history & created files.
+    if (trimmedCmd.startsWith('[CONTINUE_EXECUTION]') || trimmedCmd.startsWith('[SYNTHESIZE_NOW]')) {
+        return '';
+    }
+
     const lowerInput = inputToSend.toLowerCase();
+    const combinedTopic = `${missionGoal || ''} ${inputToSend}`.toLowerCase();
     let localContext = '';
 
     const bridge = (window as any).electronBridge;
     if (!bridge?.fs?.readFile) return localContext;
 
-    // 1. Layer the user's own active Brain / Memory Vault Markdown files (BUSINESS.md, AGENTS.md, RULES.md, VAULT_MANIFEST.md)
+    // 1. Layer the user's active Memory Vault Markdown files ONLY if they belong to this mission's domain
+    //    (prevents an older Brain like "MY BUSINESS - Law" from bleeding into a new Photography/SaaS chat).
     const activeEmail = typeof localStorage !== 'undefined'
         ? (localStorage.getItem('sutraflow_active_account_email') || '').trim().toLowerCase()
         : '';
@@ -125,25 +135,40 @@ export async function gatherHqLocalDiskGrounding(
             const vault = JSON.parse(rawVault);
             if (vault?.rootPath) activeBrainRoots.push(vault.rootPath);
         }
-        const rawRoots = localStorage.getItem('sutraflow_active_brain_roots_v1');
-        if (rawRoots) {
-            const parsed = JSON.parse(rawRoots);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-                activeBrainRoots.push(parsed[parsed.length - 1]);
-            }
-        }
     } catch { }
+
+    // Extract topic keywords from the current mission/prompt to verify relevance before injecting a Brain
+    const stopWords = new Set(['about', 'build', 'create', 'draft', 'make', 'need', 'plan', 'project', 'start', 'want', 'with', 'your', 'this', 'that', 'from', 'have', 'into', 'just', 'help', 'business', 'brain', 'new']);
+    const topicKeywords = Array.from(new Set(
+        combinedTopic
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter(w => w.length >= 4 && !stopWords.has(w))
+    ));
 
     const brainCoreFiles = ['VAULT_MANIFEST.md', 'BUSINESS.md', 'AGENTS.md', 'RULES.md', 'CONSTANTPROMPT.md'];
     for (const root of Array.from(new Set(activeBrainRoots))) {
         const cleanRoot = root.replace(/[\\/]+$/, '');
+        const loadedFiles: Array<{ fname: string; content: string }> = [];
         for (const fname of brainCoreFiles) {
             try {
                 const res = await bridge.fs.readFile({ path: `${cleanRoot}/${fname}` });
                 if (res?.success && res.content) {
-                    localContext += `\n\n[ACTIVE BRAIN LAYER — ${fname} (${cleanRoot})]:\n${res.content.slice(0, 8000)}\n`;
+                    loadedFiles.push({ fname, content: res.content });
                 }
             } catch { }
+        }
+        if (loadedFiles.length === 0) continue;
+
+        // Check whether this Brain actually matches the current conversation topic (or was explicitly referenced)
+        const brainBlob = `${cleanRoot} ${loadedFiles.map(f => f.content.slice(0, 1200)).join(' ')}`.toLowerCase();
+        const explicitlyReferenced = lowerInput.includes('my vault') || lowerInput.includes('my brain') || lowerInput.includes('vault manifest');
+        const hasTopicMatch = topicKeywords.length === 0 || topicKeywords.some(kw => brainBlob.includes(kw));
+
+        if (explicitlyReferenced || hasTopicMatch) {
+            for (const f of loadedFiles) {
+                localContext += `\n\n[ACTIVE BRAIN LAYER — ${f.fname} (${cleanRoot})]:\n${f.content.slice(0, 8000)}\n`;
+            }
         }
     }
 
