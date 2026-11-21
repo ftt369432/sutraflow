@@ -631,7 +631,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         <div className="h-8 w-8 bg-gradient-to-br from-blue-600 to-blue-900 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-blue-400/30 shrink-0">
                             <Brain className="h-4 w-4 text-white" />
                         </div>
-                        <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white uppercase">Sovereign HQ</span>
+                        <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white uppercase">Agent HQ</span>
                         {activeMission?.goal && activeMission.goal !== 'INITIALIZED' && (
                             <span className="hidden md:inline-block text-xs font-medium text-slate-400 dark:text-slate-500 truncate max-w-[320px] border-l border-slate-200 dark:border-white/10 pl-3">
                                 {activeMission.goal}

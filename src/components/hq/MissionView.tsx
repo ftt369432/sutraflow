@@ -10,6 +10,7 @@ import { MarkdownMessage } from '../ai/MarkdownMessage';
 import { ExecutionTraceCard } from './ExecutionTraceCard';
 import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
 import { ReceiptChecklistCard, CrossAgentCollaborationCard } from './ReceiptChecklistCard';
+import { AgentHQEmptyLaunchpad } from './AgentHQEmptyLaunchpad';
 
 export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission, isSending = false }: {
     mission: Mission,
@@ -145,7 +146,11 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                         <HQStrategyStatus missionId={mission.id} plan={mission.manifestState.plan} />
                     </div>
                 )}
-                {viewMode === 'swarm' ? (
+                {(!mission.history || mission.history.length === 0) ? (
+                    <AgentHQEmptyLaunchpad
+                        onLaunchPrompt={(prompt) => onContinueMission?.(prompt)}
+                    />
+                ) : viewMode === 'swarm' ? (
                     /* 🛰️ PARALLEL SWARM GRID */
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in duration-700">
                         {Object.entries(swarmGroups).map(([agent, messages]) => (
