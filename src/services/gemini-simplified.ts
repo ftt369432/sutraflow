@@ -5,7 +5,7 @@ import type { Workflow, WorkflowStep } from '../store/workflowStore';
 
 export class GeminiSimplifiedService {
   private client: GoogleGenerativeAI;
-  private defaultModel = 'gemini-3.8-flash';
+  private defaultModel = 'gemini-3-flash-preview';
   private maxRetries = 1; // 🧠 Fail faster to allow provider rotation
   private initialDelayMs = 500;
 
@@ -19,16 +19,16 @@ export class GeminiSimplifiedService {
       }
 
       this.client = apiKey ? new GoogleGenerativeAI(apiKey) : (null as any);
-      // Read active model preference; auto-migrate legacy retired models to gemini-3.8-flash
+      // Read active model preference; auto-migrate legacy/timed-out models to gemini-3-flash-preview
       let storedModel = typeof window !== 'undefined' ? localStorage.getItem('genieflow_gemini_model') : null;
-      if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-1.5-flash' || (storedModel && !storedModel.startsWith('gemini-'))) {
-        storedModel = 'gemini-3.8-flash';
+      if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-1.5-flash' || storedModel === 'gemini-3.8-flash' || (storedModel && !storedModel.startsWith('gemini-'))) {
+        storedModel = 'gemini-3-flash-preview';
         if (typeof window !== 'undefined') {
-          localStorage.setItem('genieflow_gemini_model', 'gemini-3.8-flash');
+          localStorage.setItem('genieflow_gemini_model', 'gemini-3-flash-preview');
         }
       }
       const envModel = env.aiModel || '';
-      const chosenModel = storedModel || (envModel.includes('gemini') ? envModel : '') || 'gemini-3.8-flash';
+      const chosenModel = storedModel || (envModel.includes('gemini') ? envModel : '') || 'gemini-3-flash-preview';
       this.defaultModel = chosenModel;
       console.log(`[GeminiSimplifiedService] Default model set to: ${this.defaultModel}`);
     } catch (error) {
@@ -87,15 +87,15 @@ export class GeminiSimplifiedService {
     image?: string;
     inline?: boolean;
   }): Promise<string> {
-    const rawModel = options?.model || (options?.image ? (getEnv().models.vision.includes('gemini') ? getEnv().models.vision : 'gemini-3.8-flash') : this.defaultModel);
-    const primaryModel = /^(gemini-2\.0|gemini-1\.5)/.test(rawModel) ? 'gemini-3.8-flash' : rawModel;
+    const rawModel = options?.model || (options?.image ? (getEnv().models.vision.includes('gemini') ? getEnv().models.vision : 'gemini-3-flash-preview') : this.defaultModel);
+    const primaryModel = /^(gemini-2\.0|gemini-1\.5|gemini-3\.8-flash)/.test(rawModel) ? 'gemini-3-flash-preview' : rawModel;
     
-    // Model fallback chain: prioritize active modern Gemini models (retired 1.5/2.0 removed)
+    // Model fallback chain: prioritize verified fast live Gemini models
     const candidateModels = [
       primaryModel,
-      'gemini-3.8-flash',
       'gemini-3-flash-preview',
-      'gemini-2.5-flash-lite'
+      'gemini-3.1-flash-lite',
+      'gemini-3.1-pro-preview'
     ].filter((m, i, arr) => arr.indexOf(m) === i && !!m);
 
     let lastError: any = null;

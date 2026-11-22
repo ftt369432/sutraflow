@@ -76,15 +76,15 @@ export interface ModelRegistry {
 // 🔧 DEFAULT MODELS - Override via VITE_* env vars
 const DEFAULT_MODELS: ModelRegistry = {
   // Cloud models (Groq/Gemini)
-  chat: 'gemini-3.8-flash',
-  chatFast: 'llama-3.1-8b-instant',
+  chat: 'gemini-3-flash-preview',
+  chatFast: 'gemini-3.1-flash-lite',
 
   // Embeddings (Google Gemini standard)
   embedding: 'text-embedding-004',
   embeddingDimension: 768, 
 
   // Vision
-  vision: 'gemini-3.8-flash',
+  vision: 'gemini-3-flash-preview',
 
   // Private/Local (Ollama)
   privateChatModel: 'deepseek-r1:1.5b',

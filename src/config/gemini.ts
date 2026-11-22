@@ -7,10 +7,10 @@
 
 export const GEMINI_CONFIG = {
   // AI Model Settings
-  model: 'gemini-2.0-flash-exp',
+  model: 'gemini-3-flash-preview',
   
   // API Configuration
-  apiVersion: 'v1',
+  apiVersion: 'v1beta',
   baseUrl: 'https://generativelanguage.googleapis.com',
   
   // Response Settings
