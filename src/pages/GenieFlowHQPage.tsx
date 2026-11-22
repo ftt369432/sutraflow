@@ -28,6 +28,7 @@ import { BRAND_CONFIG } from '../config/brand';
 import { unwrapModelDeliverable } from '../utils/deliverableUnwrapper';
 import { AnimateViewport } from '../components/hq/HQAnimateViewport';
 import { gatherHqLocalDiskGrounding, resolveAttachedViewportFile } from '../services/hq/hqDiskGrounding';
+import { getEnv } from '../config/env';
 import { useRoutineStore } from '../store/routineStore';
 import { MemoryVaultSetupCard } from '../components/vault/MemoryVaultSetupCard';
 
@@ -418,9 +419,18 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
 
             let response: string;
             const hasNebiusKey = !!nvidiaBuild.getApiKey();
+            const envCfg = getEnv();
+            const hasGeminiKey = !!(
+                (envCfg.geminiApiKey && !envCfg.geminiApiKey.includes('PLACEHOLDER')) ||
+                (typeof localStorage !== 'undefined' && (localStorage.getItem('gemini_api_key') || localStorage.getItem('VITE_GEMINI_API_KEY')))
+            );
+            const activeProv = (typeof localStorage !== 'undefined'
+                ? (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '')
+                : '').toLowerCase();
+            const isLocalProv = activeProv === 'private' || activeProv === 'local' || activeProv === 'ollama';
             const mid = missionIdToUse as string;
 
-            if (hasNebiusKey) {
+            if (hasNebiusKey || hasGeminiKey || isLocalProv) {
                 // 🧠 Antigravity-style ReAct loop: every thought, tool call and result streams live into one trace card
                 const trace: TraceStep[] = [];
                 const traceMsgId: string = addMissionMessage(mid, {
@@ -449,8 +459,10 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         last.turn === step.turn &&
                         !String(step.text || '').startsWith('🏠') &&
                         !String(step.text || '').startsWith('⚡') &&
+                        !String(step.text || '').startsWith('✨') &&
                         !String(last.text || '').startsWith('🏠') &&
-                        !String(last.text || '').startsWith('⚡');
+                        !String(last.text || '').startsWith('⚡') &&
+                        !String(last.text || '').startsWith('✨');
 
                     if (isStreamingUpdate) {
                         trace[trace.length - 1] = { ...last, text: step.text, at: Date.now() };

@@ -13,7 +13,7 @@
 export interface TokenEvent {
   id: string;
   timestamp: number;
-  provider: 'gemini' | 'groq' | 'mock' | 'openai' | 'private';
+  provider: 'gemini' | 'groq' | 'nvidia' | 'mock' | 'openai' | 'private';
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -44,18 +44,25 @@ type Listener = (stats: SessionStats, event: TokenEvent) => void;
 
 // Cost estimates per 1M tokens (USD)
 const COST_TABLE: Record<string, { input: number; output: number }> = {
-  'gemini-3.8-flash':   { input: 0.15,  output: 0.60  },
-  'gemini-2.0-flash':   { input: 0.10,  output: 0.40  },
-  'gemini-2.0-pro':     { input: 1.25,  output: 5.00  },
-  'llama-3.3-70b-versatile': { input: 0.59, output: 0.79 },
-  'llama-3.1-70b-versatile': { input: 0.59, output: 0.79 },
-  'qwen2.5:7b':         { input: 0,     output: 0     },
-  'qwen3.8:27b':        { input: 0,     output: 0     },
-  'deepseek-r1:14b':    { input: 0,     output: 0     },
-  'deepseek-r1:32b':    { input: 0,     output: 0     },
-  'private':            { input: 0,     output: 0     },
-  'mock':               { input: 0,     output: 0     },
-  'default':            { input: 0.10,  output: 0.40  },
+  'gemini-3-flash-preview':               { input: 0.15,  output: 0.60  },
+  'gemini-3.1-flash-lite':                { input: 0.075, output: 0.30  },
+  'gemini-3.1-pro-preview':               { input: 1.25,  output: 5.00  },
+  'gemini-2.5-pro':                       { input: 1.25,  output: 5.00  },
+  'gemini-3.8-flash':                     { input: 0.15,  output: 0.60  },
+  'gemini-2.0-flash':                     { input: 0.10,  output: 0.40  },
+  'gemini-2.0-pro':                       { input: 1.25,  output: 5.00  },
+  'nvidia/nemotron-3-ultra-550b-a55b':    { input: 0.60,  output: 2.40  },
+  'nvidia/nemotron-3.5-lightning-30b-a3b':{ input: 0.15,  output: 0.60  },
+  'nvidia/nemotron-3.5-super-vl-120b-a12b':{ input: 0.35, output: 1.40  },
+  'llama-3.3-70b-versatile':              { input: 0.59,  output: 0.79  },
+  'llama-3.1-70b-versatile':              { input: 0.59,  output: 0.79  },
+  'qwen2.5:7b':                           { input: 0,     output: 0     },
+  'qwen3.8:27b':                          { input: 0,     output: 0     },
+  'deepseek-r1:14b':                      { input: 0,     output: 0     },
+  'deepseek-r1:32b':                      { input: 0,     output: 0     },
+  'private':                              { input: 0,     output: 0     },
+  'mock':                                 { input: 0,     output: 0     },
+  'default':                              { input: 0.10,  output: 0.40  },
 };
 
 /**

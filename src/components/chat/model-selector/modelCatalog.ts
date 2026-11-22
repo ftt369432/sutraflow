@@ -20,10 +20,10 @@ export const NVIDIA_FEATURED_MODELS: FeaturedModelOption[] = [
 ];
 
 export const GEMINI_MODELS: FeaturedModelOption[] = [
-  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', note: 'Active high-speed reasoning & multimodal', badge: 'Default' },
-  { id: 'gemini-3-pro-preview', label: 'Gemini 3 Pro Preview', note: 'Deep complex reasoning & cross-examination', badge: 'Flagship' },
-  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview', note: 'Fast reasoning & live citations', badge: 'Fast' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite', note: 'Lightweight high-volume triage', badge: 'Lite' },
+  { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', note: 'Verified fast agentic tool-calling & streaming (~1.5s)', badge: 'Default' },
+  { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', note: 'Sub-second high-volume tool execution (~0.8s)', badge: 'Fast' },
+  { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview', note: 'Deepest complex reasoning (auto-failover to Flash)', badge: 'Flagship' },
+  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', note: 'Stable long-context reasoning & synthesis', badge: 'Pro' },
 ];
 
 export const SOVEREIGN_LOCAL_MODELS: FeaturedModelOption[] = [

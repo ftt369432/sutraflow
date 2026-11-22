@@ -56,7 +56,11 @@ export const ChatModelSelector: React.FC = () => {
     try { return localStorage.getItem('genieflow_local_model') || 'qwen2.5:7b'; } catch { return 'qwen2.5:7b'; }
   });
   const [selectedGeminiModel, setSelectedGeminiModel] = useState<string>(() => {
-    try { return localStorage.getItem('genieflow_gemini_model') || 'gemini-3-pro-preview'; } catch { return 'gemini-3-pro-preview'; }
+    try {
+      const saved = localStorage.getItem('genieflow_gemini_model');
+      if (!saved || saved === 'gemini-3-pro-preview' || saved === 'gemini-3.8-flash') return 'gemini-3-flash-preview';
+      return saved;
+    } catch { return 'gemini-3-flash-preview'; }
   });
   const [selectedNvidiaModel, setSelectedNvidiaModel] = useState<string>(() => {
     try { return nvidiaBuild.getSelectedModel(); } catch { return 'nvidia/nemotron-3.5-lightning-30b-a3b'; }
@@ -94,7 +98,8 @@ export const ChatModelSelector: React.FC = () => {
       setCurrentProvider(p);
       setSelectedNvidiaModel(nvidiaBuild.getSelectedModel());
       setActiveLocalModel(localStorage.getItem('genieflow_local_model') || 'qwen2.5:7b');
-      setSelectedGeminiModel(localStorage.getItem('genieflow_gemini_model') || 'gemini-3-pro-preview');
+      const gSaved = localStorage.getItem('genieflow_gemini_model');
+      setSelectedGeminiModel(!gSaved || gSaved === 'gemini-3-pro-preview' || gSaved === 'gemini-3.8-flash' ? 'gemini-3-flash-preview' : gSaved);
     };
     handleSync();
     window.addEventListener('genieflow_model_changed', handleSync);

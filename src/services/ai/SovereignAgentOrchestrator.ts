@@ -15,6 +15,7 @@ import { SOVEREIGN_TOOL_DEFINITIONS, executeSovereignTool } from '../mcp/McpTool
 import { nvidiaBuild } from './NvidiaBuildService';
 import { getEnv } from '../../config/env';
 import { unwrapModelDeliverable, sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
+import { TokenTracker, estimateTokens } from './TokenTracker';
 
 export interface AgentStepProgress {
   turn: number;
@@ -174,11 +175,269 @@ export class SovereignAgentOrchestrator {
     }
   }
 
+  private recordTurnTokens(
+    provider: 'gemini' | 'nvidia' | 'groq' | 'private',
+    model: string,
+    messages: any[],
+    result: any,
+    latencyMs: number,
+    turn: number
+  ): void {
+    try {
+      const promptText = messages
+        .map(m => (typeof m?.content === 'string' ? m.content : JSON.stringify(m?.content || '')))
+        .join('\n');
+      const msg = result?.choices?.[0]?.message;
+      const responseText = `${msg?.reasoning_content || ''}${msg?.content || ''}${msg?.tool_calls ? JSON.stringify(msg.tool_calls) : ''}`;
+      const usage = result?.usage;
+      const inputTokens = typeof usage?.prompt_tokens === 'number' ? usage.prompt_tokens : estimateTokens(promptText);
+      const outputTokens = typeof usage?.completion_tokens === 'number' ? usage.completion_tokens : estimateTokens(responseText);
+
+      TokenTracker.record({
+        provider,
+        model,
+        inputTokens,
+        outputTokens,
+        promptText: promptText.slice(-120),
+        responseText: responseText.slice(0, 120),
+        source: `AgentHQ.Turn${turn}`,
+        category: 'agentic',
+        success: true,
+        latencyMs
+      });
+    } catch {}
+  }
+
+  private getActiveGeminiKey(): string {
+    try {
+      const env = getEnv();
+      const fromEnv = (env.geminiApiKey || '').trim();
+      if (fromEnv && !fromEnv.includes('PLACEHOLDER') && fromEnv !== 'your_gemini_key_here') return fromEnv;
+    } catch {}
+    if (typeof localStorage !== 'undefined') {
+      const stored = (localStorage.getItem('gemini_api_key') || localStorage.getItem('VITE_GEMINI_API_KEY') || '').trim();
+      if (stored && !stored.includes('PLACEHOLDER') && stored !== 'your_gemini_key_here') return stored;
+    }
+    return '';
+  }
+
+  private async executeGeminiOpenAICall(
+    payload: any,
+    geminiKey: string,
+    turn: number,
+    maxTurns: number,
+    onProgress?: (progress: AgentStepProgress) => void
+  ): Promise<any> {
+    const rawSaved = typeof localStorage !== 'undefined' ? (localStorage.getItem('genieflow_gemini_model') || '') : '';
+    const primaryGemini =
+      !rawSaved || rawSaved === 'gemini-3.8-flash' || rawSaved === 'gemini-3-pro-preview'
+        ? 'gemini-3-flash-preview'
+        : rawSaved;
+    const candidateModels = Array.from(new Set([
+      primaryGemini,
+      'gemini-3-flash-preview',
+      'gemini-3.1-flash-lite'
+    ]));
+
+    // Sanitize messages for Gemini's OpenAI-compatible endpoint
+    const sanitizedMessages = (payload.messages || []).map((m: any) => {
+      if (m.role === 'tool') {
+        return {
+          role: 'tool',
+          tool_call_id: m.tool_call_id || 'call_0',
+          content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content || '')
+        };
+      }
+      if (m.role === 'assistant' && Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
+        return {
+          role: 'assistant',
+          content: m.content || '',
+          tool_calls: m.tool_calls
+        };
+      }
+      return {
+        role: m.role,
+        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content || '')
+      };
+    });
+
+    let lastErr: any = null;
+    for (const modelId of candidateModels) {
+      if (this.activeAbortController?.signal.aborted) {
+        throw new Error('Paused by user');
+      }
+      const turnStart = Date.now();
+      onProgress?.({
+        turn,
+        maxTurns,
+        stage: 'thinking',
+        thought: `✨ Executing Turn ${turn} on Gemini (${modelId})...`
+      });
+
+      const streamCtrl = new AbortController();
+      const onUserAbort = () => streamCtrl.abort(new Error('Paused by user'));
+      if (this.activeAbortController) {
+        this.activeAbortController.signal.addEventListener('abort', onUserAbort, { once: true });
+      }
+      let idleTimer = setTimeout(() => streamCtrl.abort(), 35000);
+      const resetIdle = () => {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => streamCtrl.abort(), 35000);
+      };
+
+      try {
+        const geminiPayload: any = {
+          model: modelId,
+          messages: sanitizedMessages,
+          temperature: payload.temperature ?? 0.2,
+          max_tokens: payload.max_tokens ?? 8192,
+          stream: true,
+          stream_options: { include_usage: true }
+        };
+        if (payload.tools && payload.tools.length > 0) {
+          geminiPayload.tools = payload.tools;
+        }
+
+        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${geminiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(geminiPayload),
+          signal: streamCtrl.signal
+        });
+        resetIdle();
+
+        if (!res.ok) {
+          clearTimeout(idleTimer);
+          const errText = await res.text().catch(() => '');
+          lastErr = new Error(`Gemini HTTP ${res.status} (${modelId}): ${errText.slice(0, 180)}`);
+          console.warn(`⚠️ ${lastErr.message} — trying next Gemini model...`);
+          continue;
+        }
+
+        const ctype = res.headers.get('content-type') || '';
+        if (ctype.includes('application/json') || !res.body) {
+          clearTimeout(idleTimer);
+          const jsonData = await res.json();
+          const latencyMs = Date.now() - turnStart;
+          this.recordTurnTokens('gemini', modelId, sanitizedMessages, jsonData, latencyMs, turn);
+          console.log(`✨ Turn ${turn} fulfilled by Gemini (${modelId}) in ${latencyMs}ms`);
+          return jsonData;
+        }
+
+        // Stream live SSE deltas from Gemini
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let sseBuffer = '';
+        let fullContent = '';
+        let fullReasoning = '';
+        let finishReason = '';
+        let usageObj: any = null;
+        const toolCallsMap: Record<number, { id: string; type: string; function: { name: string; arguments: string } }> = {};
+        let lastEmit = 0;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          resetIdle();
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split('\n');
+          sseBuffer = lines.pop() || '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith('data:')) continue;
+            const dataStr = line.slice(5).trim();
+            if (dataStr === '[DONE]') continue;
+            try {
+              const chunk = JSON.parse(dataStr);
+              if (chunk.usage) usageObj = chunk.usage;
+              const delta = chunk.choices?.[0]?.delta;
+              if (delta?.reasoning_content) fullReasoning += delta.reasoning_content;
+              if (delta?.reasoning) fullReasoning += delta.reasoning;
+              if (delta?.content) fullContent += delta.content;
+              if (Array.isArray(delta?.tool_calls)) {
+                for (const tc of delta.tool_calls) {
+                  const idx = tc.index ?? 0;
+                  if (!toolCallsMap[idx]) {
+                    toolCallsMap[idx] = {
+                      id: tc.id || `call_gem_${idx}_${Date.now()}`,
+                      type: tc.type || 'function',
+                      function: { name: tc.function?.name || '', arguments: tc.function?.arguments || '' }
+                    };
+                  } else {
+                    if (tc.id) toolCallsMap[idx].id = tc.id;
+                    if (tc.function?.name) toolCallsMap[idx].function.name += tc.function.name;
+                    if (tc.function?.arguments) toolCallsMap[idx].function.arguments += tc.function.arguments;
+                  }
+                }
+              }
+              if (chunk.choices?.[0]?.finish_reason) {
+                finishReason = chunk.choices[0].finish_reason;
+              }
+            } catch {}
+          }
+
+          const now = Date.now();
+          if (now - lastEmit > 220) {
+            lastEmit = now;
+            const liveText = (fullReasoning || fullContent).trim();
+            if (liveText) {
+              onProgress?.({
+                turn,
+                maxTurns,
+                stage: 'thinking',
+                thought: liveText.length > 4000 ? `...${liveText.slice(-3800)}` : liveText
+              });
+            }
+          }
+        }
+        clearTimeout(idleTimer);
+
+        const streamedToolCalls = Object.values(toolCallsMap).filter(tc => tc.function.name);
+        if (!fullContent && !fullReasoning && streamedToolCalls.length === 0) {
+          lastErr = new Error(`Gemini (${modelId}) returned empty stream.`);
+          continue;
+        }
+
+        const latencyMs = Date.now() - turnStart;
+        const resultObj = {
+          choices: [{
+            message: {
+              role: 'assistant',
+              content: fullContent,
+              ...(fullReasoning ? { reasoning_content: fullReasoning } : {}),
+              ...(streamedToolCalls.length > 0 ? { tool_calls: streamedToolCalls } : {})
+            },
+            finish_reason: finishReason || (streamedToolCalls.length > 0 ? 'tool_calls' : 'stop')
+          }],
+          ...(usageObj ? { usage: usageObj } : {})
+        };
+        this.recordTurnTokens('gemini', modelId, sanitizedMessages, resultObj, latencyMs, turn);
+        console.log(`✨ Turn ${turn} streamed by Gemini (${modelId}) in ${latencyMs}ms (${fullContent.length} chars, ${streamedToolCalls.length} tool calls)`);
+        return resultObj;
+      } catch (gemErr: any) {
+        clearTimeout(idleTimer);
+        if (this.activeAbortController?.signal.aborted) {
+          throw new Error('Paused by user');
+        }
+        lastErr = gemErr;
+        console.warn(`⚠️ Gemini (${modelId}) failed: ${gemErr?.message || gemErr}`);
+      }
+    }
+
+    throw lastErr || new Error('All Gemini models failed.');
+  }
+
   /**
    * Resilient Chat Dispatcher:
-   * 1. Attempts Cloud NVIDIA Build NIM (via proxy)
-   * 2. If heavy reasoning model times out, retries on fast high-reliability Cloud NIM (meta/llama-3.3-70b-instruct)
-   * 3. If Cloud is completely offline, seamlessly hands over to local RTX 4090 GPU (Ollama)
+   * 0. If user selected Gemini (google/gemini), executes native streaming + parallel tool-calling directly on Gemini
+   * 1. Attempts Cloud NVIDIA Build NIM (via proxy) with fast failover
+   * 2. If Cloud fails and Gemini key is configured, fails over to Gemini Flash before dropping to local GPU
+   * 3. Seamless graceful takeover by local RTX 4090 GPU (Ollama / vLLM)
+   * Every turn records exact tokens & cost into TokenTracker for TokenUsagePanel.
    */
   private async executeResilientChatCall(
     payload: any,
@@ -190,25 +449,58 @@ export class SovereignAgentOrchestrator {
   ): Promise<any> {
     let res: Response | null = null;
     let cloudError: any = null;
+    const activeProvider = (typeof localStorage !== 'undefined'
+      ? (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '')
+      : '').toLowerCase();
+    const geminiKey = this.getActiveGeminiKey();
+    const preferGemini = !preferLocal && (activeProvider === 'gemini' || activeProvider === 'google') && !!geminiKey;
+
+    // Tier 0: Direct Google Gemini Antigravity-Grade Streaming + Tool-Calling
+    if (preferGemini) {
+      try {
+        return await this.executeGeminiOpenAICall(payload, geminiKey, turn, maxTurns, onProgress);
+      } catch (gemErr: any) {
+        if (this.activeAbortController?.signal.aborted) throw gemErr;
+        cloudError = gemErr;
+        console.warn(`⚡ Gemini failed on Turn ${turn}; failing over to NVIDIA/Local...`, gemErr?.message);
+      }
+    }
+
+    const makeCloudSignal = (ms: number): AbortSignal => {
+      const timeoutSig = AbortSignal.timeout(ms);
+      if (this.activeAbortController && typeof (AbortSignal as any).any === 'function') {
+        return (AbortSignal as any).any([timeoutSig, this.activeAbortController.signal]);
+      }
+      return this.activeAbortController ? this.activeAbortController.signal : timeoutSig;
+    };
 
     if (!preferLocal && apiKey && apiKey !== 'placeholder') {
+      if (this.activeAbortController?.signal.aborted) {
+        throw new Error('Paused by user');
+      }
+      const nvStart = Date.now();
+      let usedNvModel = payload.model;
       try {
         res = await fetch(nvidiaBuild.getChatUrl(), {
           method: 'POST',
           headers: nvidiaBuild.authHeaders(apiKey),
           body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(70000)
+          signal: makeCloudSignal(45000)
         });
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
           throw new Error(`NVIDIA HTTP ${res.status}: ${errText.slice(0, 200)}`);
         }
       } catch (err: any) {
+        if (this.activeAbortController?.signal.aborted) {
+          throw new Error('Paused by user');
+        }
         cloudError = err;
-        // Tier 1B: Fast Cloud NIM Failover before dropping to local GPU
-        const fastFallbackModel = 'meta/llama-3.3-70b-instruct';
+        // Tier 1B: Fast Cloud NIM Failover before dropping to Gemini / local GPU
+        const fastFallbackModel = 'nvidia/nemotron-3.5-lightning-30b-a3b';
         if (payload.model !== fastFallbackModel) {
           try {
+            usedNvModel = fastFallbackModel;
             console.warn(`⚡ Primary model (${payload.model}) timed out or errored; retrying Turn ${turn} on fast Cloud NIM (${fastFallbackModel})...`);
             onProgress?.({
               turn,
@@ -220,7 +512,7 @@ export class SovereignAgentOrchestrator {
               method: 'POST',
               headers: nvidiaBuild.authHeaders(apiKey),
               body: JSON.stringify({ ...payload, model: fastFallbackModel }),
-              signal: AbortSignal.timeout(55000)
+              signal: makeCloudSignal(35000)
             });
             if (res && res.ok) {
               cloudError = null;
@@ -229,13 +521,29 @@ export class SovereignAgentOrchestrator {
               cloudError = new Error(`Fallback NVIDIA HTTP ${res.status}: ${fText.slice(0, 200)}`);
             }
           } catch (fallbackErr: any) {
+            if (this.activeAbortController?.signal.aborted) {
+              throw new Error('Paused by user');
+            }
             cloudError = fallbackErr;
           }
         }
       }
 
       if (res && res.ok && !cloudError) {
-        return await res.json();
+        const nvJson = await res.json();
+        this.recordTurnTokens('nvidia', usedNvModel, payload.messages || [], nvJson, Date.now() - nvStart, turn);
+        return nvJson;
+      }
+    }
+
+    // Tier 1C: If NVIDIA failed/missing and Gemini key is live (and wasn't already tried), fail over to fast Gemini Flash
+    if (!preferLocal && !preferGemini && geminiKey) {
+      try {
+        console.warn(`✨ Cloud NVIDIA unavailable on Turn ${turn}; failing over to Gemini Flash...`);
+        return await this.executeGeminiOpenAICall(payload, geminiKey, turn, maxTurns, onProgress);
+      } catch (gemFallbackErr: any) {
+        if (this.activeAbortController?.signal.aborted) throw gemFallbackErr;
+        cloudError = gemFallbackErr;
       }
     }
 
@@ -405,7 +713,7 @@ export class SovereignAgentOrchestrator {
               continue;
             }
             console.log(`✅ Turn ${turn} streamed by local RTX 4090 (${candidateModel}) via ${localUrl} (${fullContent.length} chars, ${streamedToolCalls.length} tool calls, finish: ${finishReason})`);
-            return {
+            const localResult = {
               choices: [{
                 message: {
                   role: 'assistant',
@@ -416,6 +724,8 @@ export class SovereignAgentOrchestrator {
                 finish_reason: finishReason || 'stop'
               }]
             };
+            this.recordTurnTokens('private', candidateModel, payload.messages || [], localResult, 0, turn);
+            return localResult;
           }
           clearTimeout(idleTimer);
         } catch (localErr: any) {
@@ -456,7 +766,7 @@ export class SovereignAgentOrchestrator {
   ): Promise<string> {
     const requestedMaxTurns = options.maxTurns || 15;
     const model = options.model || nvidiaBuild.getSelectedModel();
-    const temperature = options.temperature ?? 0.15;
+    const temperature = options.temperature ?? 0.25;
     const onProgress = options.onProgress;
 
     const apiKey = nvidiaBuild.getApiKey();
@@ -498,6 +808,7 @@ BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
 - WORKSPACE & FILE STORAGE: All newly created plans, specs, reports, and work products go in 'AI_GENERATED_DOCS/' (or the user's active attached Memory Vault / Brain folder if one is grounded in context). Never invent unrelated personal paths or legacy folder names. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport and appears in the left Drive tree.
 
 STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
+- PARALLEL TOOL BATCHING (ANTIGRAVITY SPEED STANDARD): Every turn re-sends conversation context. Whenever you need to list multiple folders, read multiple files, run multiple searches, or write multiple independent documents, emit ALL independent tool calls in PARALLEL in a SINGLE turn rather than 1 tool per turn!
 - TOOL CALLING RULE: NEVER write fake Python pseudo-code (e.g. \`list_dir(...)\`, \`view_file(...)\`, \`find_files(...)\`) inside markdown code blocks. Always invoke your registered tools directly via native tool calls.
 - PLAN FIRST FOR BUILDS & PLANS (EXTENSIVE, ZERO-PLACEHOLDER STANDARD): Whenever the user asks for a business plan, project roadmap, architecture, or new build, first write an **exhaustive, practitioner-grade** \`AI_GENERATED_DOCS/PLAN.md\` using \`write_to_file\` before executing downstream steps:
   1. **Zero Placeholders:** NEVER write \`[Insert ...]\`, \`TBD\`, or instructions like "Calculate break-even hours". Compute actual numbers, tables, unit economics, margins, and realistic defaults.
@@ -584,6 +895,7 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
     let consecutiveListDirCount = 0;
     let consecutiveWebSearchCount = 0;
     let createdFilesCount = 0;
+    const fileWriteCounts: Record<string, number> = {};
     const writtenFiles: Array<{ path: string; content: string; title: string }> = [];
     const executedToolsLog: string[] = [];
     let baseTurnOffset = 0;
@@ -618,8 +930,6 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
           messages,
           tools: SOVEREIGN_TOOL_DEFINITIONS,
           temperature,
-          frequency_penalty: 0.35,
-          presence_penalty: 0.15,
           max_tokens: 8192
         };
 
@@ -781,9 +1091,40 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
             consecutiveWebSearchCount = 0;
           }
 
+          // Normalize accidental Linux mount paths (e.g. /media/ftt369/Lexar/AI_GENERATED_DOCS/...) onto Windows workspace
+          const normalizePathArg = (p: any) => {
+            if (typeof p !== 'string') return p;
+            if (/^\/(media|mnt|home)\//i.test(p)) {
+              const aiIdx = p.indexOf('AI_GENERATED_DOCS');
+              if (aiIdx !== -1) return p.slice(aiIdx).replace(/\//g, '\\');
+              const base = p.split('/').filter(Boolean).pop() || 'deliverable.md';
+              return `AI_GENERATED_DOCS\\${base}`;
+            }
+            return p;
+          };
+          if (args && typeof args === 'object') {
+            for (const key of ['path', 'filePath', 'targetFile', 'target_file', 'DirectoryPath', 'AbsolutePath']) {
+              if (typeof (args as any)[key] === 'string') {
+                (args as any)[key] = normalizePathArg((args as any)[key]);
+              }
+            }
+            // Strip Nemotron/LLM token repetition loops (e.g. "*see note*see note*...") inside tool payloads
+            for (const cKey of ['content', 'fileContent', 'replacement_content', 'ReplacementContent']) {
+              if (typeof (args as any)[cKey] === 'string') {
+                (args as any)[cKey] = sanitizeTokenDegeneration((args as any)[cKey]).replace(/(.{4,35}?)\1{3,}/g, '$1');
+              }
+            }
+          }
+
+          let repeatedWriteFile = '';
           if (['write_to_file', 'write_file', 'create_file', 'writeFile'].includes(fnName)) {
             createdFilesCount++;
             const filePath = (args as any).path || (args as any).filePath || (args as any).targetFile || (args as any).target_file || (args as any).file || 'document.md';
+            const normKey = filePath.toLowerCase().replace(/\\/g, '/');
+            fileWriteCounts[normKey] = (fileWriteCounts[normKey] || 0) + 1;
+            if (fileWriteCounts[normKey] >= 2) {
+              repeatedWriteFile = filePath;
+            }
             const fileContent = (args as any).content ?? (args as any).fileContent ?? (args as any).data ?? (args as any).code ?? (args as any).text ?? (args as any).body ?? (args as any).markdown ?? '';
             const title = filePath.split(/[/\\]/).pop() || 'Deliverable Document';
             if (fileContent && typeof fileContent === 'string' && fileContent.trim().length > 0) {
@@ -843,6 +1184,10 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
             toolStr += '\n\n[SYSTEM DIRECTIVE]: You have queried multiple external search endpoints. Sufficient authorities have been gathered. Proceed immediately to draft or present your deliverable.';
           }
 
+          if (repeatedWriteFile) {
+            toolStr += `\n\n[SYSTEM DIRECTIVE]: You have already written "${repeatedWriteFile}" multiple times. Do NOT overwrite it again from scratch or repeat Markdown tables. Either use replace_file_content to append ONLY the missing remaining sections (avoiding long inline notes inside tables), or finish and present your concise executive summary now.`;
+          }
+
           onProgress?.({
             turn: baseTurnOffset + turn,
             maxTurns: baseTurnOffset + maxTurns,
@@ -878,13 +1223,18 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
         }
 
       } catch (err: any) {
-        console.error(`❌ SovereignAgentOrchestrator Turn ${turn} failed:`, err);
-        stoppedByError = err.message || 'Cloud inference timeout';
+        const isUserPause = err?.message === 'Paused by user' || this.activeAbortController?.signal.aborted;
+        if (isUserPause) {
+          console.info(`⏸️ SovereignAgentOrchestrator Turn ${turn} paused by user.`);
+        } else {
+          console.error(`❌ SovereignAgentOrchestrator Turn ${turn} failed:`, err);
+        }
+        stoppedByError = isUserPause ? 'Paused by user' : (err.message || 'Cloud inference timeout');
         lastCompletedTurn = baseTurnOffset + turn;
         onProgress?.({
           turn: baseTurnOffset + turn,
           maxTurns: baseTurnOffset + maxTurns,
-          stage: 'error',
+          stage: isUserPause ? 'thinking' : 'error',
           thought: `Paused at Step ${baseTurnOffset + turn}: ${stoppedByError}`
         });
         break;
@@ -962,26 +1312,9 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
 
     this.latestWrittenFiles = [...writtenFiles];
 
-    // Auto-dispatch live canvas mounting event across workspaces for all written files and synthesis
+    // Auto-dispatch live canvas mounting ONLY for pure-text syntheses (writtenFiles are already mounted live by McpToolRegistry.write_to_file, preventing 2x duplicate mounts & KB reloads)
     if (typeof window !== 'undefined') {
       try {
-        // 1. Broadcast each distinct file written by the agent
-        for (let fIdx = 0; fIdx < writtenFiles.length; fIdx++) {
-          const f = writtenFiles[fIdx];
-          window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
-            detail: {
-              id: `canvas_${Date.now()}_${fIdx}`,
-              title: f.title || f.path.split(/[\\/]/).pop() || `Deliverable ${fIdx + 1}`,
-              content: f.content,
-              path: f.path,
-              type: 'document',
-              mimeType: f.path.endsWith('.md') ? 'text/markdown' : 'text/plain'
-            }
-          }));
-        }
-
-        // 2. ONLY broadcast finalContent as a canvas deliverable if NO files were written to disk.
-        // When writtenFiles exist, finalContent is the conversational summary and discussion for the chat feed!
         if (writtenFiles.length === 0 && finalContent && finalContent.length > 250 && !finalContent.includes('<!-- SUTRAFLOW_CONTINUE_PROMPT -->')) {
           const unwrapped = unwrapModelDeliverable(finalContent);
           const cleanFinal = (unwrapped.content || finalContent).trim();

@@ -21,6 +21,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 
 const PROVIDER_LABELS: Record<string, { label: string; color: string }> = {
   gemini: { label: 'Gemini', color: '#4285f4' },
+  nvidia: { label: 'NVIDIA Build', color: '#22c55e' },
   groq:   { label: 'Groq LPU', color: '#f97316' },
   mock:   { label: 'Mock (Offline)', color: '#9ca3af' },
   openai: { label: 'OpenAI', color: '#10a37f' },
