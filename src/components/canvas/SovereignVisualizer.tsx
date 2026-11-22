@@ -68,13 +68,63 @@ export const SovereignVisualizer: React.FC<SovereignVisualizerProps> = ({
   const renderMermaid = async () => {
     if (!mermaidRef.current) return;
     try {
-      const cleanContent = content
-        .replace(/```mermaid/g, '')
-        .replace(/```/g, '')
-        .trim();
-      
-      const { svg } = await mermaid.render(`mermaid-${Date.now()}`, cleanContent);
-      mermaidRef.current.innerHTML = svg;
+      setError(null);
+      // Extract individual fenced ```mermaid ... ``` blocks (supports multi-diagram Markdown docs!)
+      const fencedMatches = Array.from(content.matchAll(/```mermaid\s*\r?\n([\s\S]*?)```/gi));
+      const diagrams: Array<{ title?: string; code: string }> = [];
+
+      if (fencedMatches.length > 0) {
+        for (const m of fencedMatches) {
+          const code = (m[1] || '').trim();
+          if (!code) continue;
+          // Look back up to 240 chars for the nearest Markdown heading as a label
+          const before = content.slice(Math.max(0, (m.index ?? 0) - 240), m.index ?? 0);
+          const headingMatch = Array.from(before.matchAll(/^#{1,4}\s+(.+)$/gm)).pop();
+          diagrams.push({
+            title: headingMatch ? headingMatch[1].trim() : undefined,
+            code
+          });
+        }
+      } else {
+        // Unfenced raw Mermaid: strip any leading Markdown prose before the first Mermaid keyword
+        const stripped = content.replace(/```mermaid/gi, '').replace(/```/g, '');
+        const kwMatch = stripped.match(/^\s*(graph\s+(?:TD|TB|BT|RL|LR)|flowchart\s+(?:TD|TB|BT|RL|LR)|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|gitGraph)\b/m);
+        if (kwMatch && kwMatch.index !== undefined) {
+          // Stop at next markdown horizontal rule or heading if mixed
+          const tail = stripped.slice(kwMatch.index);
+          const stopIdx = tail.search(/\r?\n---\r?\n|\r?\n#{1,3}\s+/);
+          const singleCode = (stopIdx > 0 ? tail.slice(0, stopIdx) : tail).trim();
+          if (singleCode) diagrams.push({ code: singleCode });
+        }
+      }
+
+      if (diagrams.length === 0) {
+        mermaidRef.current.innerHTML = '';
+        return;
+      }
+
+      const renderedBlocks: string[] = [];
+      for (let i = 0; i < diagrams.length; i++) {
+        const d = diagrams[i];
+        // Normalize escaped \n inside labels to <br/> for Mermaid v11 stability
+        const safeCode = d.code.replace(/\\n/g, '<br/>');
+        try {
+          const { svg } = await mermaid.render(`mermaid-${Date.now()}-${i}`, safeCode);
+          const headingHtml = d.title
+            ? `<div style="font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#93c5fd;margin-bottom:12px;">${d.title.replace(/</g, '&lt;')}</div>`
+            : '';
+          renderedBlocks.push(
+            `<div style="width:100%;padding:20px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:rgba(15,23,42,0.55);overflow-x:auto;">${headingHtml}<div style="display:flex;justify-content:center;">${svg}</div></div>`
+          );
+        } catch (innerErr) {
+          console.warn(`⚠️ Mermaid diagram #${i + 1} failed to render:`, innerErr);
+          renderedBlocks.push(
+            `<div style="width:100%;padding:14px;border-radius:10px;border:1px solid rgba(245,158,11,0.3);background:rgba(245,158,11,0.08);color:#fcd34d;font-size:12px;">Diagram #${i + 1}${d.title ? ` (${d.title.replace(/</g, '&lt;')})` : ''} had a syntax issue — switch to <strong>Raw Data</strong> to inspect.</div>`
+          );
+        }
+      }
+
+      mermaidRef.current.innerHTML = `<div style="display:flex;flex-direction:column;gap:20px;width:100%;">${renderedBlocks.join('')}</div>`;
     } catch (err) {
       console.error('❌ Mermaid rendering failed:', err);
       setError('Failed to render diagram. Check syntax.');
