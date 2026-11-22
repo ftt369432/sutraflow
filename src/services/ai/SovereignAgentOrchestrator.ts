@@ -335,7 +335,8 @@ export class SovereignAgentOrchestrator {
         let fullReasoning = '';
         let finishReason = '';
         let usageObj: any = null;
-        const toolCallsMap: Record<number, { id: string; type: string; function: { name: string; arguments: string } }> = {};
+        const toolCallsMap: Record<string, any> = {};
+        let anonymousToolCounter = 0;
         let lastEmit = 0;
 
         while (true) {
@@ -360,17 +361,22 @@ export class SovereignAgentOrchestrator {
               if (delta?.content) fullContent += delta.content;
               if (Array.isArray(delta?.tool_calls)) {
                 for (const tc of delta.tool_calls) {
-                  const idx = tc.index ?? 0;
-                  if (!toolCallsMap[idx]) {
-                    toolCallsMap[idx] = {
-                      id: tc.id || `call_gem_${idx}_${Date.now()}`,
+                  // Gemini 3 omits tc.index and gives each parallel tool call its own unique tc.id + extra_content.google.thought_signature!
+                  const key = tc.id
+                    ? `id:${tc.id}`
+                    : (typeof tc.index === 'number' ? `idx:${tc.index}` : `anon:${anonymousToolCounter++}`);
+                  if (!toolCallsMap[key]) {
+                    toolCallsMap[key] = {
+                      id: tc.id || `call_gem_${Object.keys(toolCallsMap).length}_${Date.now()}`,
                       type: tc.type || 'function',
-                      function: { name: tc.function?.name || '', arguments: tc.function?.arguments || '' }
+                      function: { name: tc.function?.name || '', arguments: tc.function?.arguments || '' },
+                      ...(tc.extra_content ? { extra_content: tc.extra_content } : {})
                     };
                   } else {
-                    if (tc.id) toolCallsMap[idx].id = tc.id;
-                    if (tc.function?.name) toolCallsMap[idx].function.name += tc.function.name;
-                    if (tc.function?.arguments) toolCallsMap[idx].function.arguments += tc.function.arguments;
+                    if (tc.id) toolCallsMap[key].id = tc.id;
+                    if (tc.function?.name) toolCallsMap[key].function.name += tc.function.name;
+                    if (tc.function?.arguments) toolCallsMap[key].function.arguments += tc.function.arguments;
+                    if (tc.extra_content) toolCallsMap[key].extra_content = tc.extra_content;
                   }
                 }
               }
