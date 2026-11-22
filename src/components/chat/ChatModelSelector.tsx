@@ -5,11 +5,12 @@ import { switchAIProvider, getCurrentAIProvider, type AIProvider } from '../../s
 import { nvidiaBuild, NVIDIA_CURATED_MODELS, type NvidiaModelInfo } from '../../services/ai/NvidiaBuildService';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
-import { GEMINI_MODELS, hasEnvOrStoredKey, type LocalModel } from './model-selector/modelCatalog';
+import { GEMINI_MODELS, CLAUDE_MODELS, hasEnvOrStoredKey, type LocalModel } from './model-selector/modelCatalog';
 import {
   SovereignTabPanel,
   NvidiaTabPanel,
   GeminiTabPanel,
+  ClaudeTabPanel,
   AmdCloudTabPanel,
   type SelectorTab,
 } from './model-selector/ModelSelectorSections';
@@ -45,6 +46,7 @@ async function probeLocalGpuOnce(): Promise<{ isOnline: boolean; models: LocalMo
 function getInitialTab(provider: AIProvider): SelectorTab {
   if (provider === 'nvidia') return 'nvidia';
   if (provider === 'gemini' || provider === 'google') return 'gemini';
+  if (provider === 'claude' || (provider as string) === 'anthropic') return 'claude';
   if (provider === 'groq') return 'amd';
   return 'sovereign';
 }
@@ -62,6 +64,9 @@ export const ChatModelSelector: React.FC = () => {
       return saved;
     } catch { return 'gemini-3-flash-preview'; }
   });
+  const [selectedClaudeModel, setSelectedClaudeModel] = useState<string>(() => {
+    try { return localStorage.getItem('genieflow_claude_model') || 'claude-sonnet-4-20250514'; } catch { return 'claude-sonnet-4-20250514'; }
+  });
   const [selectedNvidiaModel, setSelectedNvidiaModel] = useState<string>(() => {
     try { return nvidiaBuild.getSelectedModel(); } catch { return 'nvidia/nemotron-3.5-lightning-30b-a3b'; }
   });
@@ -73,12 +78,15 @@ export const ChatModelSelector: React.FC = () => {
   const [hasGeminiKey, setHasGeminiKey] = useState<boolean>(() =>
     hasEnvOrStoredKey(import.meta.env.VITE_GEMINI_API_KEY, ['gemini_api_key', 'VITE_GEMINI_API_KEY'])
   );
+  const [hasClaudeKey, setHasClaudeKey] = useState<boolean>(() =>
+    hasEnvOrStoredKey(import.meta.env.VITE_ANTHROPIC_API_KEY, ['anthropic_api_key', 'VITE_ANTHROPIC_API_KEY', 'claude_api_key'])
+  );
   const [hasAmdKey, setHasAmdKey] = useState<boolean>(() =>
     hasEnvOrStoredKey(import.meta.env.VITE_AMD_API_KEY, ['amd_api_key', 'VITE_AMD_API_KEY'])
   );
 
   const [open, setOpen] = useState(false);
-  const [editingKeyFor, setEditingKeyFor] = useState<'nvidia' | 'gemini' | 'groq' | 'amd' | null>(null);
+  const [editingKeyFor, setEditingKeyFor] = useState<'nvidia' | 'gemini' | 'claude' | 'groq' | 'amd' | null>(null);
   const [keyInput, setKeyInput] = useState('');
   const [showPullInput, setShowPullInput] = useState(false);
   const [pullModelName, setPullModelName] = useState('');
@@ -140,6 +148,18 @@ export const ChatModelSelector: React.FC = () => {
     setOpen(false);
   };
 
+  const handleSelectClaudeModel = (modelId: string) => {
+    localStorage.setItem('genieflow_claude_model', modelId);
+    setSelectedClaudeModel(modelId);
+    switchAIProvider('claude');
+    setCurrentProvider('claude');
+    localStorage.setItem('genieflow_ai_provider', 'claude');
+    window.dispatchEvent(new CustomEvent('genieflow_model_changed', { detail: { provider: 'claude', model: modelId } }));
+    const label = CLAUDE_MODELS.find((m) => m.id === modelId)?.label || modelId;
+    toast.success(`Switched model to ${label}`);
+    setOpen(false);
+  };
+
   const handleSelectProvider = (provider: AIProvider, localModelName?: string) => {
     if (provider === 'nvidia') {
       handleSelectNvidiaModel(selectedNvidiaModel);
@@ -157,7 +177,7 @@ export const ChatModelSelector: React.FC = () => {
     setOpen(false);
   };
 
-  const handleSaveKey = (target: 'nvidia' | 'gemini' | 'groq' | 'amd') => {
+  const handleSaveKey = (target: 'nvidia' | 'gemini' | 'claude' | 'groq' | 'amd') => {
     const trimmed = keyInput.trim();
     if (!trimmed) return;
     if (target === 'nvidia') {
@@ -177,6 +197,17 @@ export const ChatModelSelector: React.FC = () => {
       setKeyInput('');
       toast.success('Gemini API key saved');
       handleSelectGeminiModel(selectedGeminiModel);
+      return;
+    }
+    if (target === 'claude') {
+      localStorage.setItem('anthropic_api_key', trimmed);
+      localStorage.setItem('VITE_ANTHROPIC_API_KEY', trimmed);
+      localStorage.setItem('claude_api_key', trimmed);
+      setHasClaudeKey(true);
+      setEditingKeyFor(null);
+      setKeyInput('');
+      toast.success('Anthropic Claude API key saved');
+      handleSelectClaudeModel(selectedClaudeModel);
       return;
     }
     if (target === 'amd') {
@@ -231,6 +262,9 @@ export const ChatModelSelector: React.FC = () => {
     if (currentProvider === 'gemini' || currentProvider === 'google') {
       return GEMINI_MODELS.find((m) => m.id === selectedGeminiModel)?.label || selectedGeminiModel;
     }
+    if (currentProvider === 'claude' || (currentProvider as string) === 'anthropic') {
+      return CLAUDE_MODELS.find((m) => m.id === selectedClaudeModel)?.label || selectedClaudeModel;
+    }
     if (currentProvider === 'private') return isLocalGpuOnline ? `Local · ${activeLocalModel}` : 'Local GPU (Standby)';
     if (currentProvider === 'groq') return 'Groq Llama 3.3';
     if (currentProvider === 'hybrid') return 'Symphony Swarm';
@@ -238,10 +272,11 @@ export const ChatModelSelector: React.FC = () => {
   };
 
   const tabs: { id: SelectorTab; label: string }[] = [
-    { id: 'sovereign', label: 'Sovereign' },
+    { id: 'sovereign', label: 'Local' },
     { id: 'nvidia', label: 'NVIDIA' },
     { id: 'gemini', label: 'Gemini' },
-    { id: 'amd', label: 'AMD / Cloud' },
+    { id: 'claude', label: 'Claude' },
+    { id: 'amd', label: 'Cloud' },
   ];
 
   return (
@@ -258,13 +293,15 @@ export const ChatModelSelector: React.FC = () => {
             <Cpu className={cn('w-3.5 h-3.5', isLocalGpuOnline ? 'text-emerald-500' : 'text-amber-500')} />
           ) : currentProvider === 'gemini' || currentProvider === 'google' ? (
             <Brain className="w-3.5 h-3.5 text-blue-500" />
+          ) : currentProvider === 'claude' || (currentProvider as string) === 'anthropic' ? (
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
           ) : currentProvider === 'groq' ? (
             <Zap className="w-3.5 h-3.5 text-amber-500" />
           ) : (
             <Music className="w-3.5 h-3.5 text-purple-500" />
           )}
           <span className="truncate max-w-[150px]">{getPillLabel()}</span>
-          <span className={cn('w-1.5 h-1.5 rounded-full', (currentProvider === 'nvidia' && hasNvidiaKey) || (isLocalGpuOnline && currentProvider === 'private') ? 'bg-emerald-500 animate-pulse' : 'bg-muted-foreground/50')} />
+          <span className={cn('w-1.5 h-1.5 rounded-full', (currentProvider === 'nvidia' && hasNvidiaKey) || ((currentProvider === 'gemini' || currentProvider === 'google') && hasGeminiKey) || ((currentProvider === 'claude' || (currentProvider as string) === 'anthropic') && hasClaudeKey) || (isLocalGpuOnline && currentProvider === 'private') ? 'bg-emerald-500 animate-pulse' : 'bg-muted-foreground/50')} />
           <ChevronUp className="w-3 h-3 opacity-60" />
         </button>
       </PopoverTrigger>
@@ -286,8 +323,8 @@ export const ChatModelSelector: React.FC = () => {
             </span>
           </div>
 
-          {/* 4-Tab Bar */}
-          <div className="grid grid-cols-4 gap-1 p-1 bg-muted/50 rounded-lg border border-border/40">
+          {/* 5-Tab Bar */}
+          <div className="grid grid-cols-5 gap-1 p-1 bg-muted/50 rounded-lg border border-border/40">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -347,6 +384,20 @@ export const ChatModelSelector: React.FC = () => {
               setKeyInput={setKeyInput}
               onSelectGeminiModel={handleSelectGeminiModel}
               onSaveKey={() => handleSaveKey('gemini')}
+            />
+          )}
+
+          {activeTab === 'claude' && (
+            <ClaudeTabPanel
+              currentProvider={currentProvider}
+              selectedClaudeModel={selectedClaudeModel}
+              hasClaudeKey={hasClaudeKey}
+              editingKey={editingKeyFor === 'claude'}
+              setEditingKey={(v) => setEditingKeyFor(v ? 'claude' : null)}
+              keyInput={keyInput}
+              setKeyInput={setKeyInput}
+              onSelectClaudeModel={handleSelectClaudeModel}
+              onSaveKey={() => handleSaveKey('claude')}
             />
           )}
 

@@ -29,6 +29,7 @@ import { unwrapModelDeliverable } from '../utils/deliverableUnwrapper';
 import { AnimateViewport } from '../components/hq/HQAnimateViewport';
 import { gatherHqLocalDiskGrounding, resolveAttachedViewportFile } from '../services/hq/hqDiskGrounding';
 import { getEnv } from '../config/env';
+import { resolveAnthropicApiKey } from '../services/ai/ClaudeAgentEngine';
 import { useRoutineStore } from '../store/routineStore';
 import { MemoryVaultSetupCard } from '../components/vault/MemoryVaultSetupCard';
 
@@ -109,10 +110,19 @@ const GenieFlowHQPage: React.FC = () => {
     const [expandedWorkspaces, setExpandedWorkspaces] = useState<string[]>(['General']);
     const [isResourceMonitorOpen, setIsResourceMonitorOpen] = useState(false);
 
+    const [pendingImages, setPendingImages] = useState<Array<{ name: string; mimeType: string; dataUrl: string }>>([]);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const handleUploadClick = () => {
         fileInputRef.current?.click();
+    };
+
+    const handleAddPendingImage = (img: { name: string; mimeType: string; dataUrl: string }) => {
+        setPendingImages(prev => [...prev.slice(-3), img]);
+    };
+
+    const handleRemovePendingImage = (idx: number) => {
+        setPendingImages(prev => prev.filter((_, i) => i !== idx));
     };
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -120,7 +130,19 @@ const GenieFlowHQPage: React.FC = () => {
         if (files && files.length > 0) {
             console.log(`📁 HQ Upload: Processing ${files.length} files...`);
             for (let i = 0; i < files.length; i++) {
-                await fileHandlingService.processFile(files[i]);
+                const f = files[i];
+                if (f.type && f.type.startsWith('image/')) {
+                    const dataUrl = await new Promise<string>((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || ''));
+                        reader.readAsDataURL(f);
+                    });
+                    if (dataUrl) {
+                        handleAddPendingImage({ name: f.name, mimeType: f.type, dataUrl });
+                    }
+                } else {
+                    await fileHandlingService.processFile(f);
+                }
             }
             e.target.value = '';
         }
@@ -424,13 +446,16 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 (envCfg.geminiApiKey && !envCfg.geminiApiKey.includes('PLACEHOLDER')) ||
                 (typeof localStorage !== 'undefined' && (localStorage.getItem('gemini_api_key') || localStorage.getItem('VITE_GEMINI_API_KEY')))
             );
+            const hasClaudeKey = !!resolveAnthropicApiKey();
             const activeProv = (typeof localStorage !== 'undefined'
                 ? (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '')
                 : '').toLowerCase();
             const isLocalProv = activeProv === 'private' || activeProv === 'local' || activeProv === 'ollama';
             const mid = missionIdToUse as string;
+            const imagesToSend = pendingImages.length > 0 ? [...pendingImages] : undefined;
+            if (pendingImages.length > 0) setPendingImages([]);
 
-            if (hasNebiusKey || hasGeminiKey || isLocalProv) {
+            if (hasNebiusKey || hasGeminiKey || hasClaudeKey || isLocalProv) {
                 // 🧠 Antigravity-style ReAct loop: every thought, tool call and result streams live into one trace card
                 const trace: TraceStep[] = [];
                 const traceMsgId: string = addMissionMessage(mid, {
@@ -460,9 +485,11 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         !String(step.text || '').startsWith('🏠') &&
                         !String(step.text || '').startsWith('⚡') &&
                         !String(step.text || '').startsWith('✨') &&
+                        !String(step.text || '').startsWith('🟠') &&
                         !String(last.text || '').startsWith('🏠') &&
                         !String(last.text || '').startsWith('⚡') &&
-                        !String(last.text || '').startsWith('✨');
+                        !String(last.text || '').startsWith('✨') &&
+                        !String(last.text || '').startsWith('🟠');
 
                     if (isStreamingUpdate) {
                         trace[trace.length - 1] = { ...last, text: step.text, at: Date.now() };
@@ -514,6 +541,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         maxTurns: 50,
                         missionId: mid,
                         conversationHistory: priorHistory,
+                        attachments: imagesToSend,
                         onProgress: (p: AgentStepProgress) => {
                             if (p.stage === 'thinking' && p.thought && !p.thought.startsWith('Evaluating objective')) {
                                 push({ turn: p.turn, kind: 'thought', text: p.thought });
@@ -833,6 +861,9 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                             isSending={isSending}
                             onStopMission={handleStopHqMission}
                             activeAssistant={activeAssistant}
+                            pendingImages={pendingImages}
+                            onAddPendingImage={handleAddPendingImage}
+                            onRemovePendingImage={handleRemovePendingImage}
                             onOpenDrivesVaults={() => {
                                 setIsSidebarMinimized(false);
                                 setSidebarTab('knowledge');

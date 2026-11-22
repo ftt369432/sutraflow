@@ -11,11 +11,12 @@
  * ============================================================================
  */
 
-import { SOVEREIGN_TOOL_DEFINITIONS, executeSovereignTool } from '../mcp/McpToolRegistry';
+import { SOVEREIGN_TOOL_DEFINITIONS, getScopedToolDefinitions, executeSovereignTool } from '../mcp/McpToolRegistry';
 import { nvidiaBuild } from './NvidiaBuildService';
 import { getEnv } from '../../config/env';
 import { unwrapModelDeliverable, sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
 import { TokenTracker, estimateTokens } from './TokenTracker';
+import { executeClaudeAgentCall, resolveAnthropicApiKey } from './ClaudeAgentEngine';
 
 export interface AgentStepProgress {
   turn: number;
@@ -35,6 +36,8 @@ export interface SovereignAgentOptions {
   preferLocal?: boolean;
   missionId?: string;
   conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  attachments?: Array<{ name: string; mimeType: string; dataUrl: string }>;
+  disableSubagents?: boolean;
   onProgress?: (step: AgentStepProgress) => void;
 }
 
@@ -257,7 +260,9 @@ export class SovereignAgentOrchestrator {
       }
       return {
         role: m.role,
-        content: typeof m.content === 'string' ? m.content : JSON.stringify(m.content || '')
+        content: Array.isArray(m.content)
+          ? m.content
+          : (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''))
       };
     });
 
@@ -459,9 +464,29 @@ export class SovereignAgentOrchestrator {
       ? (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '')
       : '').toLowerCase();
     const geminiKey = this.getActiveGeminiKey();
+    const claudeKey = resolveAnthropicApiKey();
     const preferGemini = !preferLocal && (activeProvider === 'gemini' || activeProvider === 'google') && !!geminiKey;
+    const preferClaude = !preferLocal && (activeProvider === 'claude' || activeProvider === 'anthropic') && !!claudeKey;
 
-    // Tier 0: Direct Google Gemini Antigravity-Grade Streaming + Tool-Calling
+    // Tier 0A: Direct Anthropic Claude Native Tool-Use + Prompt Caching + Streaming
+    if (preferClaude) {
+      try {
+        return await executeClaudeAgentCall({
+          payload,
+          apiKey: claudeKey,
+          turn,
+          maxTurns,
+          onProgress,
+          abortSignal: this.activeAbortController?.signal
+        });
+      } catch (claudeErr: any) {
+        if (this.activeAbortController?.signal.aborted) throw claudeErr;
+        cloudError = claudeErr;
+        console.warn(`⚡ Claude failed on Turn ${turn}; failing over to Gemini/NVIDIA/Local...`, claudeErr?.message);
+      }
+    }
+
+    // Tier 0B: Direct Google Gemini Antigravity-Grade Streaming + Tool-Calling
     if (preferGemini) {
       try {
         return await this.executeGeminiOpenAICall(payload, geminiKey, turn, maxTurns, onProgress);
@@ -750,6 +775,68 @@ export class SovereignAgentOrchestrator {
   }
 
   /**
+   * Run an isolated specialist subagent (Antigravity / Claude Code delegation pattern).
+   * Executes with its own clean message array and returns a concise deliverable report.
+   */
+  public async runSubagent(role: string, task: string, maxTurns = 6): Promise<string> {
+    const model = nvidiaBuild.getSelectedModel();
+    const apiKey = nvidiaBuild.getApiKey();
+    const tools = getScopedToolDefinitions(`${role} ${task}`, { allowSubagents: false });
+    const messages: any[] = [
+      {
+        role: 'system',
+        content: `You are a focused specialist subagent acting as: ${role}.
+Complete the delegated task thoroughly using your native tools (batch independent tool calls in parallel).
+Do NOT ask the user follow-up questions; return a concise, verified, zero-placeholder report with exact file paths, numbers, or findings.`
+      },
+      { role: 'user', content: task }
+    ];
+
+    const isLocalPreferred =
+      typeof localStorage !== 'undefined' &&
+      ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || '').toLowerCase());
+
+    let lastAnswer = '';
+    for (let turn = 1; turn <= maxTurns; turn++) {
+      const data = await this.executeResilientChatCall(
+        { model, messages, tools, temperature: 0.15, max_tokens: 4096 },
+        apiKey,
+        turn,
+        maxTurns,
+        undefined,
+        isLocalPreferred
+      );
+      const msg = data?.choices?.[0]?.message;
+      if (!msg) break;
+      messages.push(msg);
+      const toolCalls = msg.tool_calls;
+      if (!toolCalls || toolCalls.length === 0) {
+        lastAnswer = msg.content || '';
+        break;
+      }
+      const results = await Promise.all(
+        toolCalls.map(async (tc: any) => {
+          let parsedArgs: any = {};
+          try {
+            parsedArgs = typeof tc.function.arguments === 'string'
+              ? JSON.parse(tc.function.arguments || '{}')
+              : (tc.function.arguments || {});
+          } catch {}
+          const output = await executeSovereignTool(tc.function.name, parsedArgs);
+          return {
+            role: 'tool',
+            tool_call_id: tc.id,
+            content: typeof output === 'string' ? output.slice(0, 12000) : JSON.stringify(output).slice(0, 12000)
+          };
+        })
+      );
+      messages.push(...results);
+    }
+
+    return lastAnswer || 'Subagent completed tool actions without a final text summary.';
+  }
+
+  /**
    * Run an autonomous multi-turn ReAct mission with full tool parity.
    */
   public async executeMission(
@@ -800,7 +887,10 @@ YOUR TOOLS:
 - replace_file_content: surgically edit an existing file on disk (such as updating an existing .md routine, skill, or case document).
 - compile_pleading_docx: compile a California 28-line legal pleading markdown document into a conformed .docx Word document when drafting court pleadings.
 - run_command: execute Python/PowerShell for verified calculations, ratings, scripts, and audits.
-- lookup_california_labor_code / crosswalk_8ccr_rule / lookup_med_legal_case: verified statutory and regulatory text.
+- search_web: live Google Search grounding with verified URL citations (use for current pricing, laws, vendors, competitors, or live facts).
+- generate_image: generate logos, marketing flyers, mockups, or diagrams natively with Gemini Image and display them immediately in the Viewport.
+- analyze_image: inspect local screenshots, photos, or scanned PDF pages with Gemini multimodal vision.
+- invoke_subagent: delegate independent research, modeling, or drafting slices to parallel specialist subagents (call multiple in parallel to fan out work).
 
 BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
 - ROUTINES & WORKFLOWS (.agents/workflows/): Whenever the user asks to create, add, or edit an autonomous routine or workflow, use 'list_dir' / 'view_file' to inspect '.agents/workflows', and use 'write_to_file' or 'replace_file_content' on '.agents/workflows/<snake_case_name>.md'. Start routine files with '# ROUTINE: <NAME>.md' on line 1 and 'Trigger: <Schedule>' on line 2 so the UI automatically syncs it as a live routine card.
@@ -890,11 +980,27 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
         ? 'Continue execution from where we left off in the conversation above. Inspect any existing files (e.g. `AI_GENERATED_DOCS/PLAN.md`) with `view_file` if needed, then execute the next concrete steps and deliverables.'
         : userObjective;
 
+    const userContentPayload: any =
+      Array.isArray(options.attachments) && options.attachments.length > 0
+        ? [
+            { type: 'text', text: effectiveUserMessage },
+            ...options.attachments.map((att) => ({
+              type: 'image_url',
+              image_url: { url: att.dataUrl }
+            }))
+          ]
+        : effectiveUserMessage;
+
     let messages: any[] = [
       { role: 'system', content: systemPrompt + (memoryGrounding ? memoryGrounding : '') + recentFilesNote },
       ...priorTurns,
-      { role: 'user', content: effectiveUserMessage }
+      { role: 'user', content: userContentPayload }
     ];
+
+    const scopedTools = getScopedToolDefinitions(
+      `${userObjective} ${priorTurns.map((t) => t.content).join(' ').slice(-2000)}`,
+      { allowSubagents: !options.disableSubagents }
+    );
 
     let maxTurns = requestedMaxTurns;
     let finalContent = '';
@@ -934,7 +1040,7 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
         const payload: any = {
           model,
           messages,
-          tools: SOVEREIGN_TOOL_DEFINITIONS,
+          tools: scopedTools,
           temperature,
           max_tokens: 8192
         };

@@ -27,6 +27,9 @@ interface HQCommandFooterProps {
   onStopMission?: () => void;
   activeAssistant?: AIAssistant;
   onOpenDrivesVaults?: () => void;
+  pendingImages?: Array<{ name: string; mimeType: string; dataUrl: string }>;
+  onAddPendingImage?: (img: { name: string; mimeType: string; dataUrl: string }) => void;
+  onRemovePendingImage?: (idx: number) => void;
 }
 
 const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
@@ -47,6 +50,9 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
   onStopMission,
   activeAssistant,
   onOpenDrivesVaults,
+  pendingImages = [],
+  onAddPendingImage,
+  onRemovePendingImage,
 }) => {
   const quickActions = activeAssistant?.quickActions || [];
   const pinnedItems = activeMission?.pinnedItems || [];
@@ -139,7 +145,28 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
               isSending && 'ring-1 ring-blue-500/25'
             )}
           >
-            {/* Clean Borderless Textarea */}
+            {/* Attached Multimodal Image Thumbnails (Vision Input for Gemini & Claude) */}
+            {pendingImages.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-2 px-1">
+                {pendingImages.map((img, idx) => (
+                  <div key={`${img.name}-${idx}`} className="relative group/img rounded-lg overflow-hidden border border-slate-200 dark:border-white/15 h-14 w-14 bg-slate-100 dark:bg-slate-900">
+                    <img src={img.dataUrl} alt={img.name} className="h-full w-full object-cover" />
+                    {onRemovePendingImage && (
+                      <button
+                        type="button"
+                        onClick={() => onRemovePendingImage(idx)}
+                        className="absolute top-0.5 right-0.5 h-4 w-4 rounded-full bg-black/75 text-white text-[10px] leading-none flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition cursor-pointer"
+                        title="Remove image"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Clean Borderless Textarea (Supports Ctrl+V Screenshot Paste) */}
             <textarea
               rows={2}
               value={hqChatInput}
@@ -147,13 +174,36 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
               disabled={isSending}
               placeholder={
                 isSending
-                  ? 'Agent HQ is working on RTX 4090... click Stop to pause anytime.'
-                  : 'Message Agent HQ... (Shift+Enter for new line)'
+                  ? 'Agent HQ is executing... click Stop to pause anytime.'
+                  : 'Message Agent HQ... (Shift+Enter for new line, Ctrl+V to paste screenshots)'
               }
               className={cn(
                 'w-full max-h-36 min-h-[44px] px-1.5 py-0.5 bg-transparent border-0 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-0 resize-none font-medium leading-relaxed',
                 isSending && 'opacity-65 cursor-wait'
               )}
+              onPaste={(e) => {
+                if (!onAddPendingImage) return;
+                const items = Array.from(e.clipboardData?.items || []);
+                for (const item of items) {
+                  if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    if (file) {
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const dataUrl = String(reader.result || '');
+                        if (dataUrl) {
+                          onAddPendingImage({
+                            name: file.name || `screenshot_${Date.now()}.png`,
+                            mimeType: file.type,
+                            dataUrl
+                          });
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }
+                  }
+                }
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();

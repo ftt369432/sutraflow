@@ -6,12 +6,13 @@ import { cn } from '../../../lib/utils';
 import {
   NVIDIA_FEATURED_MODELS,
   GEMINI_MODELS,
+  CLAUDE_MODELS,
   SOVEREIGN_LOCAL_MODELS,
   AMD_CURATED_MODELS,
   type LocalModel,
 } from './modelCatalog';
 
-export type SelectorTab = 'sovereign' | 'nvidia' | 'gemini' | 'amd';
+export type SelectorTab = 'sovereign' | 'nvidia' | 'gemini' | 'claude' | 'amd';
 
 interface KeyEditorProps {
   placeholder: string;
@@ -365,6 +366,88 @@ export const GeminiTabPanel: React.FC<GeminiTabProps> = ({
           </div>
         </div>
         {currentProvider === 'gemini' && selectedGeminiModel === m.id && <Check className="w-3.5 h-3.5 text-blue-500 shrink-0" />}
+      </button>
+    ))}
+  </div>
+);
+
+interface ClaudeTabProps {
+  currentProvider: AIProvider;
+  selectedClaudeModel: string;
+  hasClaudeKey: boolean;
+  editingKey: boolean;
+  setEditingKey: (v: boolean) => void;
+  keyInput: string;
+  setKeyInput: (v: string) => void;
+  onSelectClaudeModel: (id: string) => void;
+  onSaveKey: () => void;
+}
+
+export const ClaudeTabPanel: React.FC<ClaudeTabProps> = ({
+  currentProvider,
+  selectedClaudeModel,
+  hasClaudeKey,
+  editingKey,
+  setEditingKey,
+  keyInput,
+  setKeyInput,
+  onSelectClaudeModel,
+  onSaveKey,
+}) => (
+  <div className="space-y-1.5">
+    <div className="flex items-center justify-between px-1">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+        <Sparkles className="w-3 h-3 text-amber-500" />
+        <span>Anthropic Claude ({CLAUDE_MODELS.length} Models)</span>
+      </span>
+      <button
+        type="button"
+        onClick={() => setEditingKey(!editingKey)}
+        className="text-[10px] text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-0.5 cursor-pointer font-medium"
+      >
+        <Key className="w-3 h-3" /> {hasClaudeKey ? 'Key Active' : 'Set Key'}
+      </button>
+    </div>
+
+    {editingKey && (
+      <InlineKeyEditor
+        placeholder="Paste Anthropic API Key (sk-ant-...)"
+        keyInput={keyInput}
+        setKeyInput={setKeyInput}
+        onSave={onSaveKey}
+        accentClass="bg-amber-600 text-white hover:bg-amber-700"
+      />
+    )}
+
+    {CLAUDE_MODELS.map((m) => (
+      <button
+        key={m.id}
+        type="button"
+        onClick={() => onSelectClaudeModel(m.id)}
+        className={cn(
+          'w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors border',
+          (currentProvider === 'claude' || (currentProvider as string) === 'anthropic') && selectedClaudeModel === m.id
+            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium border-amber-500/30 ring-1 ring-amber-500/20'
+            : 'hover:bg-muted/60 border-transparent text-muted-foreground hover:text-foreground'
+        )}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+          <div className="text-left min-w-0 truncate">
+            <div className="font-semibold text-foreground truncate flex items-center gap-1.5">
+              <span>{m.label}</span>
+              {m.badge && (
+                <span className="text-[9px] px-1 py-0.2 rounded bg-amber-500/10 text-amber-500 font-mono">
+                  {m.badge}
+                </span>
+              )}
+            </div>
+            <div className="text-[10px] text-muted-foreground truncate">{m.note}</div>
+          </div>
+        </div>
+        {(currentProvider === 'claude' || (currentProvider as string) === 'anthropic') && selectedClaudeModel === m.id && (
+          <Check className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+        )}
       </button>
     ))}
   </div>

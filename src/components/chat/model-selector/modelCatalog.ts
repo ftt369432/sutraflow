@@ -26,6 +26,13 @@ export const GEMINI_MODELS: FeaturedModelOption[] = [
   { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', note: 'Stable long-context reasoning & synthesis', badge: 'Pro' },
 ];
 
+export const CLAUDE_MODELS: FeaturedModelOption[] = [
+  { id: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4', note: 'Frontier coding, tool-use & 90% prompt caching', badge: 'Default' },
+  { id: 'claude-opus-4-20250514', label: 'Claude Opus 4', note: 'Maximum reasoning depth & complex architecture', badge: 'Flagship' },
+  { id: 'claude-3-7-sonnet-20250219', label: 'Claude 3.7 Sonnet', note: 'Hybrid extended thinking & surgical drafting', badge: 'Thinking' },
+  { id: 'claude-3-5-haiku-20241022', label: 'Claude 3.5 Haiku', note: 'Ultra-fast, low-cost subagent execution', badge: 'Fast' },
+];
+
 export const SOVEREIGN_LOCAL_MODELS: FeaturedModelOption[] = [
   { id: 'qwen3.8:27b', label: 'Qwen 3.8 27B', badge: '52 GB Samsung SSD', note: 'Heavy Pleadings & Briefs • NVMe Partition', accent: 'text-amber-500' },
   { id: 'qwen2.5:7b', label: 'Qwen 2.5 7B', badge: '140 tok/s', note: 'Ultra-Fast Local • Instant Legal QA', accent: 'text-emerald-500' },

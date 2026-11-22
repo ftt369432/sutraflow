@@ -539,8 +539,94 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['action']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'generate_image',
+      description: 'Generate a high-resolution image (logo, marketing flyer, UI mockup, diagram, illustration) using Gemini native image generation, save it to AI_GENERATED_DOCS/images/, and display it in the Viewport.',
+      parameters: {
+        type: 'object',
+        properties: {
+          prompt: { type: 'string', description: 'Detailed visual description of the image to generate' },
+          file_name: { type: 'string', description: 'Short descriptive filename without extension (e.g. snapspot_logo)' },
+          aspect_ratio: { type: 'string', description: 'Optional aspect ratio (e.g. 1:1, 16:9, 4:3, 9:16)' }
+        },
+        required: ['prompt']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'analyze_image',
+      description: 'Inspect a local image or screenshot (.png, .jpg, .webp) or scanned PDF page using Gemini multimodal vision and extract text, layout details, or answers.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'Local path to the image or PDF file to inspect' },
+          question: { type: 'string', description: 'What to analyze or extract from the visual file' }
+        },
+        required: ['path']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'invoke_subagent',
+      description: 'Delegate a focused, independent sub-task (e.g. deep research, financial modeling, code review, drafting a separate file) to a parallel specialist subagent with its own clean context window. Call multiple invoke_subagent tools in parallel to fan out work.',
+      parameters: {
+        type: 'object',
+        properties: {
+          role: { type: 'string', description: 'Specialist role title (e.g. Market Researcher, Financial Modeler, Code Auditor)' },
+          task: { type: 'string', description: 'Clear, self-contained instructions and expected deliverable for the subagent' },
+          max_turns: { type: 'integer', description: 'Max reasoning/tool turns for the subagent (default: 6, max: 10)' }
+        },
+        required: ['role', 'task']
+      }
+    }
   }
 ];
+
+const LEGAL_DOMAIN_TOOL_NAMES = new Set([
+  'compile_pleading_docx',
+  'lookup_california_labor_code',
+  'crosswalk_8ccr_rule',
+  'lookup_med_legal_case',
+  'search_courtlistener',
+  'calculate_ccp_deadlines',
+  'calculate_pqme_timeline',
+  'calculate_howell_damages',
+  'verify_pleading_citations',
+  'audit_case_chess_strategy',
+  'query_med_legal_cortex',
+  'read_master_division_chapter',
+  'depo_phone_transcript_analyze'
+]);
+
+/**
+ * Dynamic Domain-Scoped Tool Filtering:
+ * Keeps universal OS, web, multimodal, memory, and subagent tools always active,
+ * while only attaching the 13 California WCAB/Civil legal tools when the mission
+ * actually involves legal/court/litigation work (saving ~2,200 tokens per turn).
+ */
+export function getScopedToolDefinitions(
+  contextText: string,
+  options: { allowSubagents?: boolean } = {}
+): ToolDefinition[] {
+  const allowSubagents = options.allowSubagents !== false;
+  const isLegalContext = /\b(wcab|qme|pqme|ame|labor code|lc\s*§|8\s*ccr|ccp\s*§|pleading|petition|motion to compel|howell|subpoena|deposition|lien|eams|adj\d+|courtlistener|litigation|trial brief|attorney|law firm|personal injury|workers'? comp|statutory penalty|mtus|ur\s+denial|utilization review|medical-legal|med-legal|settlement demand)\b/i.test(contextText || '');
+
+  return SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
+    const name = tool.function.name;
+    // Skip alias duplicate write_file so schema stays lean
+    if (name === 'write_file') return false;
+    if (!allowSubagents && name === 'invoke_subagent') return false;
+    if (!isLegalContext && LEGAL_DOMAIN_TOOL_NAMES.has(name)) return false;
+    return true;
+  });
+}
 
 // Quick in-memory statutory knowledge dictionary
 const STATUTE_MAP: Record<string, string> = {
@@ -967,9 +1053,23 @@ export async function executeSovereignTool(toolName: string, args: Record<string
 
     case 'search_web': {
       const q = args.query || '';
+      if (!q.trim()) return 'Error: search query is required.';
+
+      // 1. Primary: Native Gemini Live Google Search Grounding (works with zero Tavily key!)
+      try {
+        const { geminiGoogleSearch } = await import('../ai/GeminiSuperTools');
+        const gRes = await geminiGoogleSearch(q);
+        if (gRes.success && gRes.answer) {
+          const cites = gRes.citations.length > 0
+            ? `\n\n**Verified Sources:**\n${gRes.citations.slice(0, 8).map((c) => `- [${c.title}](${c.url})`).join('\n')}`
+            : '';
+          return `### Live Google Search Results for '${q}':\n${gRes.answer}${cites}`;
+        }
+      } catch {}
+
+      // 2. Fallback: Local Vite server-side search proxy
       try {
         const query = encodeURIComponent(q);
-        // 1. Try local Vite server-side search proxy (Node.js — zero CORS)
         const res = await fetch(`/api/web/search?q=${query}`);
         if (res.ok) {
           const data = await res.json();
@@ -980,12 +1080,78 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }
       } catch {}
 
-      // Fallback: Return grounded authority summary so open-weight models don't enter endless retry loops
-      return `### Search Authority Grounding for '${q}':
-- California Labor Code §§ 4060, 4061, 4062, 4062.1, 4062.2, 5710, 5814, 4622.
-- 8 CCR § 31.5 (Replacement / Additional QME panels).
-- Controlling En Banc Authorities: Batten v. WCAB (2015), Navarro v. City of Montebello (2014), Colamonico v. Secure Transportation (2019).
-- Proceed directly to draft deliverable using verified statutory authorities.`;
+      return `Live web search returned no results for '${q}'. Verify VITE_GEMINI_API_KEY is active in .env or try refining the search query.`;
+    }
+
+    case 'generate_image': {
+      const prompt = String(args.prompt || '').trim();
+      if (!prompt) return 'Error: prompt is required for generate_image.';
+      try {
+        const { geminiGenerateImage } = await import('../ai/GeminiSuperTools');
+        const imgRes = await geminiGenerateImage({
+          prompt,
+          fileName: args.file_name || args.fileName,
+          aspectRatio: args.aspect_ratio || args.aspectRatio
+        });
+        if (imgRes.success) {
+          return `Successfully generated image via ${imgRes.modelUsed} and mounted it in the Artifact Viewport.\nSaved Path: ${imgRes.savedPath}${imgRes.caption ? `\nNotes: ${imgRes.caption}` : ''}`;
+        }
+        return `Image generation error: ${imgRes.error || 'Unknown error'}`;
+      } catch (e: any) {
+        return `Image generation error: ${e?.message || String(e)}`;
+      }
+    }
+
+    case 'analyze_image': {
+      const targetPath = String(args.path || args.file_path || '').trim();
+      if (!targetPath) return 'Error: path is required for analyze_image.';
+      const lower = targetPath.toLowerCase();
+      const mimeType = lower.endsWith('.jpg') || lower.endsWith('.jpeg')
+        ? 'image/jpeg'
+        : lower.endsWith('.webp')
+          ? 'image/webp'
+          : lower.endsWith('.pdf')
+            ? 'application/pdf'
+            : 'image/png';
+      try {
+        let base64Data = '';
+        if (electron?.fs?.readFile) {
+          const readRes: any = await electron.fs.readFile({ path: targetPath, encoding: 'base64' });
+          if (readRes?.success && readRes.content) {
+            base64Data = readRes.content;
+          }
+        }
+        if (!base64Data) {
+          return `Error: Could not read binary image/PDF file at '${targetPath}'. Ensure Electron bridge is active and path exists.`;
+        }
+        const { geminiAnalyzeMedia } = await import('../ai/GeminiSuperTools');
+        const res = await geminiAnalyzeMedia({
+          base64Data,
+          mimeType,
+          question: String(args.question || 'Inspect this file thoroughly and extract all visible text, figures, and key details.'),
+          label: targetPath.split(/[\\/]/).pop() || targetPath
+        });
+        if (res.success) {
+          return `### Multimodal Vision Analysis (${targetPath}):\n${res.analysis}`;
+        }
+        return `Vision analysis error: ${res.error || 'Unknown error'}`;
+      } catch (e: any) {
+        return `Vision analysis error: ${e?.message || String(e)}`;
+      }
+    }
+
+    case 'invoke_subagent': {
+      const role = String(args.role || 'Specialist Subagent').trim();
+      const task = String(args.task || '').trim();
+      if (!task) return 'Error: task is required for invoke_subagent.';
+      const maxTurns = Math.min(Math.max(Number(args.max_turns) || 6, 2), 10);
+      try {
+        const { sovereignAgentOrchestrator } = await import('../ai/SovereignAgentOrchestrator');
+        const subResult = await sovereignAgentOrchestrator.runSubagent(role, task, maxTurns);
+        return `### Subagent Report (${role}):\n${subResult}`;
+      } catch (e: any) {
+        return `Subagent (${role}) execution error: ${e?.message || String(e)}`;
+      }
     }
 
     case 'read_url_content': {

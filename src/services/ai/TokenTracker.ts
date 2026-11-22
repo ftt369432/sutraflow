@@ -13,7 +13,7 @@
 export interface TokenEvent {
   id: string;
   timestamp: number;
-  provider: 'gemini' | 'groq' | 'nvidia' | 'mock' | 'openai' | 'private';
+  provider: 'gemini' | 'claude' | 'groq' | 'nvidia' | 'mock' | 'openai' | 'private';
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -48,6 +48,12 @@ const COST_TABLE: Record<string, { input: number; output: number }> = {
   'gemini-3.1-flash-lite':                { input: 0.075, output: 0.30  },
   'gemini-3.1-pro-preview':               { input: 1.25,  output: 5.00  },
   'gemini-2.5-pro':                       { input: 1.25,  output: 5.00  },
+  'gemini-3.1-flash-image':               { input: 0.15,  output: 0.60  },
+  'gemini-3-pro-image':                   { input: 1.25,  output: 5.00  },
+  'claude-sonnet-4-20250514':             { input: 3.00,  output: 15.00 },
+  'claude-opus-4-20250514':               { input: 15.00, output: 75.00 },
+  'claude-3-7-sonnet-20250219':           { input: 3.00,  output: 15.00 },
+  'claude-3-5-haiku-20241022':            { input: 0.80,  output: 4.00  },
   'gemini-3.8-flash':                     { input: 0.15,  output: 0.60  },
   'gemini-2.0-flash':                     { input: 0.10,  output: 0.40  },
   'gemini-2.0-pro':                       { input: 1.25,  output: 5.00  },
