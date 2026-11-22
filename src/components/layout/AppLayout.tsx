@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
-import { CleanAssistantSidebar } from '../conscious/CleanAssistantSidebar';
 import { RightToolbar } from './RightToolbar';
 import { SutraSidePanel } from './SutraSidePanel';
 import { useLocation } from 'react-router-dom';
@@ -20,6 +19,49 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { settingsModalOpen, setSettingsModalOpen } = useUIStore();
+
+  // Persist active route across refreshes and Electron restarts
+  useEffect(() => {
+    try {
+      const current = `${location.pathname}${location.search || ''}`;
+      const pendingRestore = sessionStorage.getItem('sutraflow_restore_route');
+      if (pendingRestore) {
+        sessionStorage.removeItem('sutraflow_restore_route');
+        if (pendingRestore !== current && pendingRestore.startsWith('/')) {
+          navigate(pendingRestore, { replace: true });
+          return;
+        }
+      }
+
+      // On first Electron boot landing at default /workbench, restore last active page
+      if (!sessionStorage.getItem('sutraflow_session_booted')) {
+        sessionStorage.setItem('sutraflow_session_booted', '1');
+        const savedRoute = localStorage.getItem('sutraflow_last_route');
+        if (savedRoute && savedRoute !== current && current === '/workbench' && savedRoute.startsWith('/')) {
+          navigate(savedRoute, { replace: true });
+          return;
+        }
+      }
+
+      if (location.pathname && location.pathname !== '/' && !location.pathname.startsWith('/auth')) {
+        localStorage.setItem('sutraflow_last_route', current);
+      }
+    } catch {}
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const saveBeforeReload = () => {
+      try {
+        const current = `${window.location.pathname}${window.location.search || ''}`;
+        if (current && current !== '/' && !current.startsWith('/auth')) {
+          sessionStorage.setItem('sutraflow_restore_route', current);
+          localStorage.setItem('sutraflow_last_route', current);
+        }
+      } catch {}
+    };
+    window.addEventListener('beforeunload', saveBeforeReload);
+    return () => window.removeEventListener('beforeunload', saveBeforeReload);
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
@@ -101,11 +143,8 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </div>
 
-      {/* Global Right Toolbar - Quick Tools and AI Assistant integration */}
-      <RightToolbar className="border-l border-gray-200/50 dark:border-gray-700/50" />
-
-      {/* Global Conscious Assistant Controls - includes floating button */}
-      <CleanAssistantSidebar />
+      {/* Global Right Toolbar - Dynamic Tools & MCP Dock */}
+      <RightToolbar className="border-l border-slate-200/70 dark:border-white/[0.06]" />
 
       {/* Unified Settings Modal */}
       <SettingsModal 

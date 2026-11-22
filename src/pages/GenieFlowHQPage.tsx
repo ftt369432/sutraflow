@@ -624,7 +624,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
             />
 
             {/* Main Application Intelligence Layer */}
-            <main className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden bg-white dark:bg-[#0a0a0f] relative transition-colors duration-500">
+            <main className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden bg-[#F3F5F8] dark:bg-[#090B11] relative transition-colors duration-500">
                 {/* 🛰️ UNIFIED SINGLE-BAR COMMAND HEADER */}
                 <header className="h-12 shrink-0 px-5 flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.05] bg-white/90 dark:bg-black/40 backdrop-blur-2xl sticky top-0 z-40">
                     <div className="flex items-center gap-3 min-w-0">

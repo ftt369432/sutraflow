@@ -224,12 +224,13 @@ export function createEmailApp() {
       return res.status(400).json({ error: 'Email address, password, and IMAP host are required.' });
     }
 
+    const cleanEmail = email.trim();
     // Google App Passwords are 16 characters often copied with spaces (e.g. "abcd efgh ijkl mnop")
     const cleanPassword = (imapHost.toLowerCase().includes('gmail') || imapHost.toLowerCase().includes('google'))
       ? password.replace(/\s+/g, '')
       : password.trim();
 
-    console.log(`[EmailBackend] Testing IMAP connection for ${email} @ ${imapHost}:${imapPort || 993}`);
+    console.log(`[EmailBackend] Testing IMAP connection for ${cleanEmail} @ ${imapHost}:${imapPort || 993}`);
 
     try {
       // 1. Verify IMAP Credentials & Connection
@@ -237,7 +238,7 @@ export function createEmailApp() {
       const isSsl = useSSL !== false;
 
       const imap = new Imap({
-        user: email,
+        user: cleanEmail,
         password: cleanPassword,
         host: imapHost,
         port: portNum,

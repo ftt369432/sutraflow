@@ -227,9 +227,12 @@ function createWindow() {
     failCount++;
     console.log(`[SutraFlow] Load failed (${errorCode}: ${description}) on ${validatedURL}. Retrying...`);
     if (failCount < 5) {
+      const retryUrl = validatedURL && validatedURL.startsWith('http://127.0.0.1:')
+        ? validatedURL
+        : 'http://127.0.0.1:3000/workbench';
       setTimeout(() => {
         if (!mainWindow?.isDestroyed()) {
-          mainWindow?.loadURL('http://127.0.0.1:3000/workbench');
+          mainWindow?.loadURL(retryUrl);
         }
       }, 1000);
     }

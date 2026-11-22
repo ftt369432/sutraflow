@@ -185,15 +185,23 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                     </div>
                 ) : (
                     /* 📜 CHRONOLOGICAL FEED (TIMELINE CONNECTED WORKING TREE) */
-                    <div className="relative max-w-4xl mx-auto pl-10 space-y-6 pb-20">
-                        {/* Vertical connecting line */}
-                        <div className="absolute left-[9px] top-6 bottom-6 w-0.5 bg-gradient-to-b from-blue-500/40 via-slate-200 dark:via-white/10 to-blue-500/40" />
+                    <div className="relative max-w-4xl mx-auto pl-9 space-y-5 pb-10">
+                        {/* Vertical connecting rail + live light pulse while executing */}
+                        <div className="absolute left-[9px] top-6 bottom-6 w-[2px] bg-gradient-to-b from-blue-500/40 via-slate-300/60 dark:via-white/10 to-blue-500/30 overflow-hidden">
+                            {isSending && <div aria-hidden="true" className="sutra-rail-pulse" />}
+                        </div>
                         
                          {mission.history?.map((msg: any, idx: number) => {
                              if (msg.metadata?.trace) {
+                                 const traceRunning = msg.metadata.traceStatus === 'running' && isSending;
                                  return (
-                                     <div key={msg.id} className="relative">
-                                         <div className="absolute left-[-35px] top-6 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-[#0f0f15] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)] z-10" />
+                                     <div key={msg.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                         <div className={cn(
+                                             "absolute left-[-31px] top-4 h-2.5 w-2.5 rounded-full border-2 border-[#F3F5F8] dark:border-[#090B11] z-10",
+                                             traceRunning
+                                                 ? "bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.9)] animate-pulse"
+                                                 : "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
+                                         )} />
                                          <ExecutionTraceCard
                                              steps={msg.metadata.trace}
                                              status={msg.metadata.traceStatus === 'running' && !isSending ? 'complete' : (msg.metadata.traceStatus || 'complete')}
@@ -210,7 +218,7 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
 
                              // Small dot indicator on the vertical line for each message block
                              const indicatorDot = (
-                                 <div className="absolute left-[-35px] top-6.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-[#0f0f15] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)] z-10" />
+                                 <div className="absolute left-[-31px] top-5 h-2.5 w-2.5 rounded-full border-2 border-[#F3F5F8] dark:border-[#090B11] bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)] z-10" />
                              );
 
                              if (isActionCell) {
@@ -252,13 +260,14 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                                                 )}
                                             </div>
 
-                                            {/* Quick Action Toolbar: Copy, Pin, Pop Out into Viewport */}
-                                            <div className="flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
+                                            {/* Quick Action Toolbar: Only on Assistant Deliverables */}
+                                            {msg.role !== 'user' && (
+                                            <div className="flex items-center gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
                                                 <button
                                                     onClick={() => handleCopy(cleanContent || msg.content, msg.id)}
                                                     title="Quick Copy output to clipboard"
                                                     className={cn(
-                                                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold transition-all border shadow-sm",
+                                                        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all border shadow-sm",
                                                         copiedId === msg.id
                                                             ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
                                                             : "bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white"
@@ -281,7 +290,7 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                                                     onClick={() => handlePin(msg)}
                                                     title="Pin output to Workspace"
                                                     className={cn(
-                                                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold transition-all border shadow-sm",
+                                                        "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold transition-all border shadow-sm",
                                                         pinnedId === msg.id
                                                             ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
                                                             : "bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 hover:border-amber-500/20"
@@ -293,20 +302,20 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
 
                                                 <button
                                                     onClick={() => handlePopOut(msg)}
-                                                    title="Pop out into Viewport (Side-by-side 28-Line Document Viewer)"
-                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all shadow-sm"
+                                                    title="Pop out into Viewport"
+                                                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-600 hover:text-white dark:hover:bg-blue-600 dark:hover:text-white transition-all shadow-sm"
                                                 >
                                                     <Maximize2 className="h-3 w-3" />
                                                     <span>Pop Out</span>
                                                 </button>
                                             </div>
+                                            )}
                                         </div>
 
                                         {msg.role === 'user' ? (
-                                            <div className="flex justify-end w-full mb-2">
-                                                <div className="max-w-[80%] rounded-2xl bg-neutral-900 dark:bg-neutral-800 text-white px-5 py-3 text-sm leading-relaxed shadow-sm font-medium whitespace-pre-wrap flex items-end gap-2.5">
-                                                    <span className="flex-1">{msg.content}</span>
-                                                    <span className="text-xs opacity-75 select-none" title="Dispatched">🔥</span>
+                                            <div className="flex justify-end w-full">
+                                                <div className="max-w-[82%] rounded-[20px] rounded-tr-md bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-700 text-white px-5 py-3.5 text-sm leading-relaxed shadow-[0_10px_24px_-8px_rgba(37,99,235,0.45),inset_0_1px_0_rgba(255,255,255,0.28)] font-medium whitespace-pre-wrap">
+                                                    {msg.content}
                                                 </div>
                                             </div>
                                         ) : (() => {
@@ -322,7 +331,7 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                                             const crossAgents = crossMatch ? crossMatch[1].split(/,| and /i).map((s: string) => s.trim()).filter(Boolean) : [];
 
                                             return (
-                                                <div className="w-full text-sm leading-relaxed text-slate-800 dark:text-slate-200 pl-1">
+                                                <div className="sutra-bento-tray w-full rounded-[20px] p-5 text-sm leading-relaxed text-slate-800 dark:text-slate-200">
                                                     {internalMonologue && (
                                                         <details className="mb-3 text-xs bg-slate-50 dark:bg-white/[0.03] p-3 rounded-xl border border-slate-200/50 dark:border-white/5">
                                                             <summary className="cursor-pointer select-none font-mono text-[10px] font-bold text-slate-500 hover:text-blue-500 transition-colors flex items-center gap-1.5">

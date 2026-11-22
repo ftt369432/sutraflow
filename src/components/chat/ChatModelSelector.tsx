@@ -226,7 +226,7 @@ export const ChatModelSelector: React.FC = () => {
     if (currentProvider === 'gemini' || currentProvider === 'google') {
       return GEMINI_MODELS.find((m) => m.id === selectedGeminiModel)?.label || selectedGeminiModel;
     }
-    if (currentProvider === 'private') return isLocalGpuOnline ? `Sovereign: ${activeLocalModel}` : 'Sovereign (Standby)';
+    if (currentProvider === 'private') return isLocalGpuOnline ? `Local · ${activeLocalModel}` : 'Local GPU (Standby)';
     if (currentProvider === 'groq') return 'Groq Llama 3.3';
     if (currentProvider === 'hybrid') return 'Symphony Swarm';
     return currentProvider.toUpperCase();

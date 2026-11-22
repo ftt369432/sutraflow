@@ -31,6 +31,134 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/* Tactile Sculpted Bento Surfaces (Physical Elevation & Micro-Texture) */
+.sutra-bento-tray {
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 2px 4px -1px rgba(15, 23, 42, 0.05),
+    0 14px 32px -10px rgba(15, 23, 42, 0.11),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.98);
+}
+
+.dark .sutra-bento-tray {
+  background: rgba(17, 22, 34, 0.88);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 4px 10px -2px rgba(0, 0, 0, 0.45),
+    0 18px 40px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.sutra-sculpted-card {
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 6px 16px -6px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.92);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 220ms ease;
+}
+
+.sutra-sculpted-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.sutra-sculpted-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.07),
+    0 16px 30px -10px rgba(37, 99, 235, 0.16),
+    inset 0 1px 0 0 rgba(255, 255, 255, 1);
+}
+
+.dark .sutra-sculpted-card {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.35),
+    0 10px 24px -8px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
+}
+
+.dark .sutra-sculpted-card:hover {
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    0 18px 34px -10px rgba(59, 130, 246, 0.25),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Living Execution Animations (Subtle, Hardware-Accelerated) */
+@keyframes sutra-beam-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+.sutra-shimmer-beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.9), rgba(56, 189, 248, 0.95), transparent);
+  animation: sutra-beam-sweep 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes sutra-text-glint {
+  0% { background-position: 120% 50%; }
+  100% { background-position: -120% 50%; }
+}
+
+.sutra-text-shimmer {
+  background: linear-gradient(90deg, #64748b 0%, #64748b 35%, #3b82f6 50%, #64748b 65%, #64748b 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sutra-text-glint 2.2s linear infinite;
+}
+
+.dark .sutra-text-shimmer {
+  background: linear-gradient(90deg, #94a3b8 0%, #94a3b8 35%, #60a5fa 50%, #94a3b8 65%, #94a3b8 100%);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes sutra-eq-bar {
+  0%, 100% { transform: scaleY(0.35); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.sutra-eq-bar {
+  transform-origin: bottom;
+  animation: sutra-eq-bar 0.9s ease-in-out infinite;
+}
+
+@keyframes sutra-rail-flow {
+  0% { top: 0%; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { top: 96%; opacity: 0; }
+}
+
+.sutra-rail-pulse {
+  position: absolute;
+  left: -1px;
+  width: 4px;
+  height: 44px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, transparent, #3b82f6, #38bdf8, transparent);
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.75);
+  animation: sutra-rail-flow 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 .app-skin-canvas {
   background-color: var(--bg-canvas, #070a12) !important;
   color: var(--text-main, #f8fafc) !important;
