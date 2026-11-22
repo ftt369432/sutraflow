@@ -273,12 +273,12 @@ export function createEmailApp() {
           let msg = err.message || 'IMAP connection failed';
           const errMsg = (err.message || '').toLowerCase();
           if (errMsg.includes('application-specific password required') || err.textCode === 'ALERT') {
-            msg = 'Google requires a 16-character App Password (not your standard account password). Please generate one at https://myaccount.google.com/apppasswords and paste it here.';
+            msg = `Google requires a 16-character App Password (not your standard account password). Generate one at https://myaccount.google.com/apppasswords [Server: ${err.message}]`;
           } else if (err.textCode === 'AUTHENTICATIONFAILED' || errMsg.includes('invalid credentials')) {
             if (imapHost.toLowerCase().includes('gmail') || imapHost.toLowerCase().includes('google')) {
-              msg = 'Google authentication failed. Please generate a fresh 16-character App Password at https://myaccount.google.com/apppasswords (ensure 2-Step Verification is ON) and try again.';
+              msg = `Google authentication failed (${cleanEmail} @ ${imapHost}:${portNum}, ${cleanPassword.length} chars). Ensure the App Password was generated for THIS exact Google account and IMAP is enabled in Gmail settings. [Server: ${err.message}]`;
             } else {
-              msg = 'Authentication failed. Please verify your email and password.';
+              msg = `Authentication failed. Please verify your email and password. [Server: ${err.message}]`;
             }
           }
           reject(new Error(msg));

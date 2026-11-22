@@ -4,6 +4,7 @@ const electron = require('electron');
 const path = require('path');
 
 const PORT = 3000;
+const OLLAMA_PORT = 11434;
 process.env.VITE_DEV_SERVER_URL = `http://127.0.0.1:${PORT}`;
 process.env.VITE_START_URL = `http://127.0.0.1:${PORT}/workbench`;
 
@@ -25,6 +26,30 @@ async function waitForPort(port, timeoutMs = 60000) {
 }
 
 (async () => {
+  // Auto-start headless Ollama server on port 11434 if not already running
+  if (!(await isPortOpen(OLLAMA_PORT))) {
+    console.log(`🧠 Ollama not running on :${OLLAMA_PORT} — auto-starting ollama serve...`);
+    try {
+      const ollamaProc = spawn('ollama', ['serve'], {
+        detached: true,
+        stdio: 'ignore',
+        shell: true,
+        windowsHide: true,
+      });
+      ollamaProc.unref();
+      const ready = await waitForPort(OLLAMA_PORT, 10000);
+      if (ready) {
+        console.log(`✅ Ollama server is live on 127.0.0.1:${OLLAMA_PORT}`);
+      } else {
+        console.warn(`⚠️ Ollama did not open :${OLLAMA_PORT} within 10s (continuing launch)...`);
+      }
+    } catch (e) {
+      console.warn('⚠️ Could not auto-start Ollama:', e.message);
+    }
+  } else {
+    console.log(`✅ Ollama already running on 127.0.0.1:${OLLAMA_PORT}`);
+  }
+
   let vite = null;
   if (!(await isPortOpen(PORT))) {
     console.log(`⚡ Vite not running on :${PORT} — starting it...`);

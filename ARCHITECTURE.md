@@ -32,8 +32,8 @@ flowchart LR
 
     subgraph Inference["3-Tier Resilient Inference"]
         NIM1["Tier 1A: NVIDIA Build NIM\n(Nemotron-3-Ultra-550B / Super-120B)"]
-        NIM2["Tier 1B: Fast Cloud Failover\n(meta/llama-3.3-70b-instruct)"]
-        GPU["Tier 2: Local RTX 4090\n(Ollama :11434 / vLLM :8000)"]
+        NIM2["Tier 1B: Fast Cloud Failover\n(nvidia/nemotron-3.5-lightning-30b-a3b)"]
+        GPU["Tier 2: Local RTX 4090\n(Ollama :11434 — qwen3.8:27b)"]
     end
 
     Chat --> ReAct
@@ -78,4 +78,41 @@ flowchart LR
 
 ### D. System Config Modal (`src/components/settings/SettingsModal.tsx`)
 * Full **Light Mode & Dark Mode** high-contrast legibility across all 7 tabs (`General Preferences`, `AI Capabilities`, `Connectors & APIs`, `Skills & MCP Stack`, `Privacy & Security`, `Billing & Tiers`, `Diagnostics & SDK`).
-* `SkillStackPanel.tsx` displays all **25 Core Sovereign MCP Tools** and **54+ Local `.agents/` Skills & Workflows** with live `Sync Disk` support.
+* `SkillStackPanel.tsx` displays all **29 Core Unified MCP Tools** and **54+ Local `.agents/` Skills & Workflows** with live `Sync Disk` support.
+
+---
+
+## 3. November 18–21, 2026 Upgrades (Agent HQ, Tactile Bento UI & Orchestrator Hardening)
+
+### A. Agent HQ & Tactile Sculpted Bento Design System
+* **Renamed & Redesigned (`src/pages/GenieFlowHQPage.tsx`, `src/components/hq/AgentHQEmptyLaunchpad.tsx`):**
+  * Replaced blank empty state with a 2-tray lifted **Agent HQ** Launchpad featuring MIT-licensed Microsoft Fluent 3D icons (`src/assets/icons/3d/`), 4 primary workflow cards (**Run Parallel Agents**, **Create Skill or Playbook**, **Organize & Upgrade Brain**, **Build Plan & Stay on Track**), 2 secondary chips (**Draft Deliverable**, **Deep Research & Audit**), and a live **Studio / Classic** switcher.
+* **Reusable Tactile Surfaces & Living Animations (`src/index.css`):**
+  * Added `.sutra-bento-tray` and `.sutra-sculpted-card` (tinted `#F3F5F8` / `#090B11` canvas behind lifted `#FFFFFF` / dark-glass trays, 4-layer physical shadows, top specular bevels, and inline SVG matte grain).
+  * Added GPU-accelerated execution animations (`.sutra-shimmer-beam`, `.sutra-text-shimmer`, `.sutra-eq-bar`, `.sutra-rail-pulse`) in `ExecutionTraceCard.tsx` and `MissionView.tsx`.
+* **Unified Floating Composer (`src/pages/HQCommandFooter.tsx`):**
+  * Removed full-width footer slab/border and unified the borderless textarea, `+` menu, `ChatModelSelector` (`Local · qwen3.8:27b`), conditional Workflow/Pinned badges, Mic, and live **Stop / Pause** button into one floating `.sutra-bento-tray` composer.
+* **Dynamic Right Dock & De-Cluttering (`src/components/layout/RightToolbar.tsx`, `AppLayout.tsx`):**
+  * Removed redundant floating `CleanAssistantSidebar` popup.
+  * Rebuilt `RightToolbar.tsx` as a theme-matched, collapsible **Tools & MCP Dock** with a **Workspace | Legal / WCAB** switcher and custom workflow pinning.
+
+### B. Fullscreen Layout, Route Persistence & Electron Auto-Boot
+* **Fullscreen & Zoom Stability (`src/components/layout/AppLayout.tsx`, `UniversalWorkbenchPage.tsx`, `ZoomControls.tsx`, `src/index.css`):**
+  * Pinned `AppLayout` to `fixed inset-0` and normalized `html, body, #root` to `height: 100%` so fullscreen mode and `70%–100%` zoom never clip the chat composer or leave bottom gaps.
+* **Route Persistence (`AppLayout.tsx`, `electron/main.ts`):**
+  * Persists active route (`sutraflow_last_route` & `beforeunload` `sutraflow_restore_route`) across `Ctrl+R`, header Refresh, and Electron restarts, and preserves `validatedURL` on `did-fail-load`.
+* **Zero-Friction Startup (`scripts/electron-dev.cjs`, `src/services/ai/aiService.ts`):**
+  * `electron-dev.cjs` automatically spawns headless `ollama serve` on `127.0.0.1:11434` if not running.
+  * Downgraded missing-Gemini-key log to `console.info` for 0-error local GPU boots.
+
+### C. Hardened Multi-Model Orchestrator (`src/services/ai/SovereignAgentOrchestrator.ts`, `src/cortex/Heartbeat.ts`)
+* **Local RTX 4090 SSE Streaming:** `stream: true` with `delta.tool_calls` accumulation, live `<think>` progress updates, 90s idle-only watchdog, and offline proxy stub rejection.
+* **Seamless Cloud ↔ Local Switching:** Replaced retired `meta/llama-3.3-70b-instruct` (`410 Gone`) with active `nvidia/nemotron-3.5-lightning-30b-a3b`, wired `abortMission()` into both Cloud and Local `fetch` calls, and preserved full session history (`conversationHistory` + `pausedSession`) across model switches.
+* **Anti-Loop & Cross-OS Path Guards:** Removed Nemotron-destabilizing frequency/presence penalties, scrubbed token repetition loops inside tool payloads, added a duplicate-write loop breaker (`fileWriteCounts`), and normalized stray Linux `/media/...` paths to Windows `AI_GENERATED_DOCS\...`.
+* **GPU Contention Eliminated:** `Heartbeat` starts in **PAUSED** mode (`Autonomy: DISABLED`) and yields whenever `__sutraflowOrchestratorBusy` is active.
+
+### D. Unified 29-Tool MCP Stack (`src/mcp_servers/sutra_mcp_unified.py`, `src/mcp_servers/web_mcp.py`, `mcp.json`)
+* Created `web_mcp.py` (`web_search_duckduckgo`, `perplexity_research`, `web_fetch_markdown`, `playwright_browse`) and merged it into `sutra_mcp_unified.py` (**29 total tools** verified via `--list-tools-json`).
+* Registered `sutra-web`, `playwright`, `web-fetch`, and `memory` in `mcp.json`.
+* Added email `.trim()` and raw server diagnostics to `src/server/emailBackend.ts`.
+

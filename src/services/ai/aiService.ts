@@ -53,7 +53,7 @@ export class AIService {
       const safeKey = `${key.substring(0, 4)}...${key.substring(key.length - 4)}`;
       console.log(`[AIService] _initializeService: Validation - Primary Key present. Format: ${safeKey}, Length: ${key.length}`);
     } else {
-      console.error('[AIService] _initializeService: Validation - NO PRIMARY KEY FOUND');
+      console.info('[AIService] _initializeService: No Gemini API key configured (using active local/other provider).');
     }
 
     if (key2 && key2.length > 5) {
