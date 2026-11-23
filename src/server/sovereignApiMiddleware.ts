@@ -335,7 +335,8 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
         };
         scanDir(path.join(workspaceRoot, 'AI_GENERATED_DOCS'), 1);
         scanDir(path.join(workspaceRoot, 'public', 'dashboards'), 1);
-        const medLegalIndex = path.join(workspaceRoot, 'public', 'med-legal', 'index.html');
+        const medLegalDir = path.join(workspaceRoot, 'public', 'med-legal');
+        const medLegalIndex = path.join(medLegalDir, 'index.html');
         if (fs.existsSync(medLegalIndex)) {
           let modifiedAt = '';
           try { modifiedAt = fs.statSync(medLegalIndex).mtime.toISOString(); } catch {}
@@ -346,6 +347,25 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
             url: '/med-legal/index.html',
             modifiedAt
           });
+        }
+        if (fs.existsSync(medLegalDir)) {
+          try {
+            for (const entry of fs.readdirSync(medLegalDir, { withFileTypes: true })) {
+              if (!entry.isFile()) continue;
+              if (!/\.html?$/i.test(entry.name)) continue;
+              if (entry.name === 'index.html' || entry.name === 'index_template.html') continue;
+              const full = path.join(medLegalDir, entry.name);
+              let modifiedAt = '';
+              try { modifiedAt = fs.statSync(full).mtime.toISOString(); } catch {}
+              apps.push({
+                name: `med-legal/${entry.name}`,
+                title: entry.name.replace(/\.html?$/i, '').replace(/[_-]+/g, ' '),
+                path: full,
+                url: `/med-legal/${encodeURIComponent(entry.name)}`,
+                modifiedAt
+              });
+            }
+          } catch {}
         }
         apps.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
         sendJson(res, 200, { success: true, count: apps.length, apps: apps.slice(0, 40) });
