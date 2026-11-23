@@ -649,6 +649,31 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'update_task_steps',
+      description: 'Update the live contained task checklist shown to the user with checkmarks as you progress through a multi-step task (3 to 8 concise imperative steps). Send the full ordered list each time you advance a step.',
+      parameters: {
+        type: 'object',
+        properties: {
+          steps: {
+            type: 'array',
+            description: 'Ordered list of task steps',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string', description: 'Short 2-6 word imperative step title' },
+                status: { type: 'string', enum: ['pending', 'in_progress', 'done', 'failed', 'skipped'] }
+              },
+              required: ['title', 'status']
+            }
+          }
+        },
+        required: ['steps']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'call_mcp_tool',
       description: 'Invoke any tool registered on SutraFlow Unified Python MCP server (sutra_mcp_unified.py), including web_search_duckduckgo, perplexity_research, web_fetch_markdown, playwright_browse, calculate_omfs_med_legal, lookup_icd10_code, calculate_lien_penalties_and_interest, calculate_entity_tax_optimization, query_brain_knowledge, and save_brain_memory.',
       parameters: {
@@ -1599,6 +1624,25 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }
       }
       return sections.join('\n\n');
+    }
+
+    case 'update_task_steps': {
+      const rawSteps = Array.isArray(args.steps) ? args.steps : [];
+      const normalized = rawSteps
+        .filter((s: any) => s && typeof s.title === 'string' && s.title.trim())
+        .slice(0, 12)
+        .map((s: any) => ({
+          title: String(s.title).trim(),
+          status: (['pending', 'in_progress', 'done', 'failed', 'skipped'].includes(s.status) ? s.status : 'pending')
+        }));
+
+      if (typeof window !== 'undefined' && normalized.length > 0) {
+        window.dispatchEvent(new CustomEvent('sutraflow:task-steps', {
+          detail: { steps: normalized, at: Date.now() }
+        }));
+      }
+      const done = normalized.filter((s: any) => s.status === 'done').length;
+      return `Checklist updated (${done}/${normalized.length} done).`;
     }
 
     case 'call_mcp_tool': {

@@ -138,6 +138,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
   });
   const [activeNvidiaModel, setActiveNvidiaModel] = useState<string>(() => nvidiaBuild.getSelectedModel());
   const [deepLoop, setDeepLoop] = useState<boolean>(true);
+  const pinnedFiles = useAttachedDriveStore((s) => s.pinnedFiles || []);
 
   useEffect(() => {
     const syncModel = (e: Event) => {
@@ -669,9 +670,12 @@ export const UniversalWorkbenchPage: React.FC = () => {
                 setChatInput(SYNTHETIC_DEMO_OBJECTIVE);
                 toast.success('Loaded synthetic demo case!');
               }}
-              pinnedFiles={useAttachedDriveStore.getState().pinnedFiles || []}
+              pinnedFiles={pinnedFiles}
               onUnpinFile={(id) => useAttachedDriveStore.getState().togglePinFile({ id } as any)}
-              onClearAllPinned={() => useAttachedDriveStore.getState().clearPinnedFiles()}
+              onClearAllPinned={() => {
+                useAttachedDriveStore.getState().clearPinnedFiles();
+                toast.success('Cleared all pinned files from context');
+              }}
             />
           </div>
         )}

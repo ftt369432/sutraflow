@@ -168,10 +168,10 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
               <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300 text-[11px] truncate">
                 <Pin className="w-3 h-3 text-amber-500 shrink-0" />
                 <span className="font-semibold">
-                  {cleanPinnedFiles.length} files in active context
+                  {cleanPinnedFiles.length} pinned files indexed
                 </span>
                 <span className="text-slate-400 text-[10px] hidden sm:inline truncate">
-                  (Auto-loaded into reasoning cortex)
+                  (Loaded on demand only · Drive readable directly)
                 </span>
               </div>
             )}

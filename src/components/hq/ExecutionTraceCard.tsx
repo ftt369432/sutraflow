@@ -10,6 +10,7 @@ import {
     Clock,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { LiveTaskChecklistCard, type LiveTaskStep } from '../ui/LiveTaskChecklistCard';
 
 export interface TraceStep {
     id: string;
@@ -72,6 +73,14 @@ const describe = (name: string, a: any = {}): { verb: string; target: string } =
         case 'create_entities': return { verb: 'Saved memory entities', target: `${Array.isArray(a.entities) ? a.entities.length : ''} records` };
         case 'create_relations': return { verb: 'Linked memory relations', target: `${Array.isArray(a.relations) ? a.relations.length : ''} links` };
         case 'add_observations': return { verb: 'Recorded observations', target: `${Array.isArray(a.observations) ? a.observations.length : ''} notes` };
+        case 'get_workspace_tree': return { verb: 'Mapped workspace tree', target: base(a.root) || 'AI_GENERATED_DOCS' };
+        case 'create_custom_tool': return { verb: 'Created custom tool', target: String(a.name || '') };
+        case 'list_custom_tools': return { verb: 'Listed custom & MCP tools', target: '' };
+        case 'call_mcp_tool': return { verb: 'Called MCP tool', target: String(a.tool_name || a.tool || '') };
+        case 'generate_image': return { verb: 'Generated image', target: String(a.file_name || '') };
+        case 'analyze_image': return { verb: 'Analyzed visual file', target: base(a.path) };
+        case 'invoke_subagent': return { verb: 'Delegated subagent', target: String(a.role || '') };
+        case 'update_task_steps': return { verb: 'Updated task checklist', target: `${Array.isArray(a.steps) ? a.steps.length : 0} steps` };
         default: return { verb: 'Completed', target: name };
     }
 };
@@ -133,9 +142,57 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
         prevAt = s.at;
     }
 
-    const toolCount = items.filter(i => i.type === 'tool').length;
+    const toolCount = items.filter(i => i.type === 'tool' && i.name !== 'update_task_steps').length;
+
+    // Resolve actual active engine label instead of hardcoding RTX 4090
+    const activeEngineLabel = (() => {
+        try {
+            const p = (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || 'gemini').toLowerCase();
+            if (p === 'gemini' || p === 'google') return `Gemini (${localStorage.getItem('genieflow_gemini_model') || 'gemini-3-flash-preview'})`;
+            if (p === 'claude' || p === 'anthropic') return `Claude (${localStorage.getItem('genieflow_claude_model') || 'claude-sonnet-4'})`;
+            if (p === 'nvidia') return 'NVIDIA Cloud NIM';
+            if (p === 'private' || p === 'local' || p === 'ollama') return `Local RTX 4090 (${localStorage.getItem('genieflow_local_model') || 'qwen3.8:27b'})`;
+            return p.toUpperCase();
+        } catch {
+            return 'Agent Engine';
+        }
+    })();
+
+    // Extract explicit checklist from update_task_steps, or derive clean step list from tool actions
+    const liveChecklistSteps: LiveTaskStep[] = (() => {
+        for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            if (it.type === 'tool' && it.name === 'update_task_steps' && Array.isArray(it.args?.steps)) {
+                return it.args.steps
+                    .filter((s: any) => s && typeof s.title === 'string')
+                    .map((s: any) => ({
+                        title: String(s.title),
+                        status: status === 'complete' && s.status === 'in_progress' ? 'done' : (s.status || 'pending')
+                    }));
+            }
+        }
+        const toolItems = items.filter((i): i is Extract<Item, { type: 'tool' }> => i.type === 'tool' && i.name !== 'update_task_steps');
+        if (toolItems.length === 0) return [];
+        const seen = new Set<string>();
+        const derived: LiveTaskStep[] = [];
+        for (const t of toolItems) {
+            const { verb, target } = describe(t.name, t.args);
+            const label = target ? `${verb} ${target}` : verb;
+            if (seen.has(label)) continue;
+            seen.add(label);
+            derived.push({
+                title: label,
+                status: t.done || status === 'complete' ? 'done' : 'in_progress'
+            });
+        }
+        return derived.slice(-8);
+    })();
 
     return (
+        <div className="w-full space-y-2.5">
+        {liveChecklistSteps.length > 0 && (
+            <LiveTaskChecklistCard steps={liveChecklistSteps} />
+        )}
         <div
             className={cn(
                 'sutra-sculpted-card w-full rounded-[18px] border transition-all duration-300',
@@ -179,7 +236,7 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
                         )}
                     >
                         {status === 'running'
-                            ? 'Reasoning & executing on local RTX 4090...'
+                            ? `Working on ${activeEngineLabel}...`
                             : status === 'error'
                                 ? 'Execution paused with error'
                                 : `Completed trace${toolCount > 0 ? ` · ${toolCount} tool ${toolCount === 1 ? 'action' : 'actions'}` : ''}`}
@@ -307,6 +364,7 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
                     })}
                 </div>
             )}
+        </div>
         </div>
     );
 };

@@ -135,6 +135,80 @@ Provide a concise 4-bullet executive deconstruction summary.`;
   }
 
   /**
+   * Integrate a newly created domain pack into the ONE central Unified Brain Manifest
+   * (`SOVEREIGN_BRAINS/MASTER_MANIFEST.md`) so every business/vertical lives under one brain.
+   */
+  private async upsertUnifiedMasterManifest(params: {
+    storageRoot: string;
+    bizName: string;
+    bizType: string;
+    jurisdiction: string;
+    standards: string;
+    domainDir: string;
+    unpackedSkills: string[];
+  }): Promise<string | null> {
+    const manifestPath = `${params.storageRoot}\\MASTER_MANIFEST.md`;
+    const rowKey = `| **${params.bizName}** |`;
+    const skillsCell = params.unpackedSkills.length > 0 ? params.unpackedSkills.map(s => `\`${s}\``).join(', ') : '`core`';
+    const newRow = `| **${params.bizName}** | ${params.bizType} | ${params.jurisdiction} | \`${params.domainDir}\` | ${skillsCell} | ${new Date().toISOString().slice(0, 10)} |`;
+
+    let existing = '';
+    try {
+      const readRes = await sovereignFs.readFile({ path: manifestPath });
+      if (readRes?.success && typeof readRes.content === 'string') {
+        existing = readRes.content;
+      }
+    } catch {}
+
+    let nextContent = '';
+    if (!existing.trim()) {
+      nextContent = `# 🧠 SUTRAFLOW UNIFIED MASTER BRAIN MANIFEST
+
+> **Single-Brain Architecture:** All business verticals, practice areas, skills, workflows, and custom tools are integrated under this single unified brain root (\`${params.storageRoot}\`).
+
+## 1. Integrated Domain Packs
+
+| Domain / Business | Vertical | Jurisdiction | Pack Folder | Skills | Updated |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+${newRow}
+
+## 2. Shared Brain Spine
+- **Skills Library:** \`.agents/skills/\` (auto-discovered by \`SkillRegistry\`)
+- **Autonomous Workflows:** \`.agents/workflows/\`
+- **Custom Reusable Tools:** \`.agents/tools/\` (hot-registered via \`create_custom_tool\`)
+- **Generated Deliverables & Apps:** \`AI_GENERATED_DOCS/\`
+`;
+    } else {
+      const lines = existing.split('\n');
+      const existingIdx = lines.findIndex((l) => l.trim().startsWith(rowKey));
+      if (existingIdx >= 0) {
+        lines[existingIdx] = newRow;
+        nextContent = lines.join('\n');
+      } else {
+        const tableHeaderIdx = lines.findIndex((l) => l.includes('| Domain / Business |'));
+        if (tableHeaderIdx >= 0) {
+          // Insert right after the separator row
+          let insertAt = tableHeaderIdx + 2;
+          while (insertAt < lines.length && lines[insertAt].trim().startsWith('|')) {
+            insertAt++;
+          }
+          lines.splice(insertAt, 0, newRow);
+          nextContent = lines.join('\n');
+        } else {
+          nextContent = `${existing.trimEnd()}\n\n## Integrated Domain Packs\n\n| Domain / Business | Vertical | Jurisdiction | Pack Folder | Skills | Updated |\n| :--- | :--- | :--- | :--- | :--- | :---: |\n${newRow}\n`;
+        }
+      }
+    }
+
+    try {
+      const writeRes = await sovereignFs.writeFile({ path: manifestPath, content: nextContent });
+      return writeRes?.success ? manifestPath : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Race an AI call against a timeout so Brain synthesis never hangs indefinitely
    * when a local GPU model is cold-starting or offline.
    */
@@ -298,14 +372,31 @@ Output a JSON object with:
     };
     saveCustomWorkflow(workflowItem);
 
-    // 6. Persist Base Markdown Files & Unpack Per-Brain SKILL.md Stack
+    // 6. Persist Domain Pack under ONE Unified Brain Root & Sync MASTER_MANIFEST.md
     const createdFiles: string[] = [];
     const unpackedSkills: string[] = [];
     const sanitizedBizFolder = bizName.replace(/[^a-zA-Z0-9_-]/g, '_');
     const brainSlug = bizName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'sovereign-brain';
     const storageRoot = await this.getBrainStorageRoot();
-    const baseDir = `${storageRoot}\\${sanitizedBizFolder}`;
+    const baseDir = `${storageRoot}\\domains\\${sanitizedBizFolder}`;
     const skillsRoot = `${baseDir}\\.agents\\skills`;
+
+    const planMd = `# ${bizName} — Execution & Architecture Plan
+
+**Vertical:** ${bizType} | **Jurisdiction:** ${jurisdiction}  
+**Governing Standards:** ${standards}  
+**Unified Brain Pack:** \`${baseDir}\`
+
+## Phase 1: Operational Foundation
+- [x] Initialize \`BUSINESS.md\`, \`AGENTS.md\`, and \`RULES.md\`
+- [x] Register domain pack inside central \`MASTER_MANIFEST.md\`
+- [x] Unpack core & primary workflow \`SKILL.md\` modules
+
+## Phase 2: Primary Deliverable Pipeline
+- [ ] Run **${workflowItem.title}** against live client/project inputs
+- [ ] Verify all financials, deadlines, and statutory citations via Python / MCP tools
+- [ ] Publish client-ready deliverables and interactive dashboards to \`AI_GENERATED_DOCS/\`
+`;
 
     const coreSkillMd = `---
 name: ${brainSlug}-core
@@ -316,13 +407,13 @@ brain: ${bizName}
 
 # ${bizName} — Core Operating Skill
 
-Use this skill whenever operating inside the **${bizName}** Brain (${bizType}, ${jurisdiction}).
+Use this skill whenever operating inside the **${bizName}** domain pack (${bizType}, ${jurisdiction}).
 
 ## Governing Standards
 ${standards}
 
 ## Standing Execution Rules
-1. Ground all outputs in \`BUSINESS.md\`, \`AGENTS.md\`, and \`RULES.md\` inside \`${baseDir}\`.
+1. Ground all outputs in \`BUSINESS.md\`, \`AGENTS.md\`, \`RULES.md\`, and \`PLAN.md\` inside \`${baseDir}\`.
 2. Draft deliverables in Markdown first and verify all citations/numbers before finalizing.
 3. Never alter read-only source evidence; write drafts and outputs only to permitted workspace folders.
 `;
@@ -340,6 +431,7 @@ ${workflowItem.prompt}
 `;
 
     try {
+      await sovereignFs.mkdir({ path: `${storageRoot}\\domains` });
       await sovereignFs.mkdir({ path: baseDir });
       await sovereignFs.mkdir({ path: `${skillsRoot}\\brain-core` });
       await sovereignFs.mkdir({ path: `${skillsRoot}\\${workflowItem.name}` });
@@ -348,6 +440,7 @@ ${workflowItem.prompt}
         { path: `${baseDir}\\BUSINESS.md`, content: businessMd, isSkill: false, skillName: '' },
         { path: `${baseDir}\\AGENTS.md`, content: agentsMd, isSkill: false, skillName: '' },
         { path: `${baseDir}\\RULES.md`, content: rulesMd, isSkill: false, skillName: '' },
+        { path: `${baseDir}\\PLAN.md`, content: planMd, isSkill: false, skillName: '' },
         { path: `${baseDir}\\WORKFLOW_${workflowItem.name}.md`, content: `# 🚀 ${workflowItem.title}\n\n${workflowItem.prompt}`, isSkill: false, skillName: '' },
         { path: `${skillsRoot}\\brain-core\\SKILL.md`, content: coreSkillMd, isSkill: true, skillName: `${brainSlug}-core` },
         { path: `${skillsRoot}\\${workflowItem.name}\\SKILL.md`, content: workflowSkillMd, isSkill: true, skillName: workflowItem.name }
@@ -361,8 +454,27 @@ ${workflowItem.prompt}
         }
       }
 
+      const manifestPath = await this.upsertUnifiedMasterManifest({
+        storageRoot,
+        bizName,
+        bizType,
+        jurisdiction,
+        standards,
+        domainDir: baseDir,
+        unpackedSkills
+      });
+      if (manifestPath) {
+        createdFiles.unshift(manifestPath);
+      }
+
+      skillRegistry.registerBrainPath(storageRoot);
       skillRegistry.registerBrainPath(baseDir);
       await skillRegistry.discover(true);
+
+      try {
+        const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
+        void useAttachedDriveStore.getState().refreshGeneratedDocs();
+      } catch {}
     } catch (fsErr) {
       console.warn('Could not write genesis files to disk via bridge:', fsErr);
     }
@@ -371,7 +483,7 @@ ${workflowItem.prompt}
       `Assemble 3 core workflows for ${bizName}`,
       `Define ideal client avatar and intake checklist for ${bizName}`,
       `Audit standard contract terms against ${standards}`,
-      `Commit complete brain structure to sovereign workspace`
+      `Review unified MASTER_MANIFEST.md and expand ${bizName} PLAN.md`
     ];
 
     return {
@@ -385,7 +497,7 @@ ${workflowItem.prompt}
       createdFiles,
       unpackedSkills,
       suggestedPrompts,
-      superpowerSummary: `Sovereign Brain synthesized for ${bizName}. Deconstructed into BUSINESS.md, AGENTS.md, RULES.md, workflow "${workflowItem.title}", and ${unpackedSkills.length} unpacked SKILL.md module(s) in ${baseDir}.`
+      superpowerSummary: `Integrated ${bizName} into your Unified Brain (MASTER_MANIFEST.md) with BUSINESS.md, AGENTS.md, RULES.md, PLAN.md, workflow "${workflowItem.title}", and ${unpackedSkills.length} unpacked SKILL.md module(s) in ${baseDir}.`
     };
   }
 }

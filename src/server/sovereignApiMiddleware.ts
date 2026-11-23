@@ -267,6 +267,83 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
     }
 
     // =========================================================================
+    // 2a. /api/fs/serve & /api/fs/apps — Live Built-App Serving & Discovery
+    // =========================================================================
+    if (rawUrl.startsWith('/api/fs/serve')) {
+      try {
+        const parsed = new URL(rawUrl, 'http://localhost:3000');
+        const reqPath = (parsed.searchParams.get('path') || '').trim();
+        if (!reqPath) {
+          sendJson(res, 400, { error: 'Missing path parameter' });
+          return;
+        }
+        const resolved = path.isAbsolute(reqPath) ? reqPath : path.resolve(workspaceRoot, reqPath);
+        if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+          sendJson(res, 404, { error: `File not found: ${resolved}` });
+          return;
+        }
+        const ext = path.extname(resolved).toLowerCase();
+        const mimeMap: Record<string, string> = {
+          '.html': 'text/html; charset=utf-8',
+          '.htm': 'text/html; charset=utf-8',
+          '.css': 'text/css; charset=utf-8',
+          '.js': 'application/javascript; charset=utf-8',
+          '.mjs': 'application/javascript; charset=utf-8',
+          '.json': 'application/json; charset=utf-8',
+          '.svg': 'image/svg+xml',
+          '.png': 'image/png',
+          '.jpg': 'image/jpeg',
+          '.jpeg': 'image/jpeg',
+          '.webp': 'image/webp',
+          '.md': 'text/markdown; charset=utf-8',
+          '.txt': 'text/plain; charset=utf-8'
+        };
+        res.statusCode = 200;
+        res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-cache');
+        fs.createReadStream(resolved).pipe(res);
+      } catch (err: any) {
+        sendJson(res, 500, { error: err?.message || String(err) });
+      }
+      return;
+    }
+
+    if (rawUrl.startsWith('/api/fs/apps')) {
+      try {
+        const apps: Array<{ name: string; title: string; path: string; url: string; modifiedAt: string }> = [];
+        const scanDir = (dir: string, depth: number) => {
+          if (depth > 3 || !fs.existsSync(dir)) return;
+          let entries: fs.Dirent[] = [];
+          try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+          for (const e of entries) {
+            if (e.isDirectory()) {
+              if (IGNORED_TREE_DIRS.has(e.name) || e.name === 'missions') continue;
+              scanDir(path.join(dir, e.name), depth + 1);
+            } else if (/\.html?$/i.test(e.name)) {
+              const full = path.join(dir, e.name);
+              let modifiedAt = '';
+              try { modifiedAt = fs.statSync(full).mtime.toISOString(); } catch {}
+              apps.push({
+                name: e.name,
+                title: e.name.replace(/\.html?$/i, '').replace(/[_-]+/g, ' '),
+                path: full,
+                url: `/api/fs/serve?path=${encodeURIComponent(full)}`,
+                modifiedAt
+              });
+            }
+          }
+        };
+        scanDir(path.join(workspaceRoot, 'AI_GENERATED_DOCS'), 1);
+        scanDir(path.join(workspaceRoot, 'public', 'dashboards'), 1);
+        apps.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+        sendJson(res, 200, { success: true, count: apps.length, apps: apps.slice(0, 40) });
+      } catch (err: any) {
+        sendJson(res, 500, { success: false, error: err?.message || String(err), apps: [] });
+      }
+      return;
+    }
+
+    // =========================================================================
     // 2. /api/fs/tree — Fast 1-Call Workspace Tree Snapshot
     // =========================================================================
     if (rawUrl.startsWith('/api/fs/tree')) {

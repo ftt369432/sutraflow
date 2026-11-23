@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
   Maximize2,
@@ -50,13 +50,80 @@ export function SutraSidePanel() {
   const [dashboardView, setDashboardView] = useState<'app' | 'master'>('master');
   const [showAddMenu, setShowAddMenu] = useState(false);
 
+  // Built Apps Live Preview state (auto-synced with /api/fs/apps & sutraflow:open-app-preview)
+  const [builtApps, setBuiltApps] = useState<Array<{ name: string; title: string; path: string; url: string; modifiedAt: string }>>([]);
+  const [activeAppUrl, setActiveAppUrl] = useState<string>('');
+  const [activeAppHtml, setActiveAppHtml] = useState<string>('');
+  const [activeAppTitle, setActiveAppTitle] = useState<string>('Built Apps Preview');
+  const [appPreviewTick, setAppPreviewTick] = useState(0);
+
+  const refreshBuiltApps = useCallback(async () => {
+    try {
+      const res = await fetch('/api/fs/apps', { signal: AbortSignal.timeout(5000) });
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.apps)) {
+        setBuiltApps(data.apps);
+        setActiveAppUrl((prev) => prev || data.apps[0]?.url || '');
+        setActiveAppTitle((prev) => (prev === 'Built Apps Preview' && data.apps[0]?.title ? data.apps[0].title : prev));
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (sidePanelOpen) {
+      void refreshBuiltApps();
+    }
+  }, [sidePanelOpen, refreshBuiltApps]);
+
+  useEffect(() => {
+    const onOpenAppPreview = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail || {};
+      if (detail.url) {
+        setActiveAppUrl(detail.url);
+        setActiveAppHtml('');
+      } else if (detail.path) {
+        setActiveAppUrl(`/api/fs/serve?path=${encodeURIComponent(detail.path)}`);
+        setActiveAppHtml('');
+      } else if (detail.html) {
+        setActiveAppUrl('');
+        setActiveAppHtml(detail.html);
+      }
+      if (detail.title) setActiveAppTitle(detail.title);
+      setAppPreviewTick((t) => t + 1);
+      setSidePanelTab('app-preview' as any);
+      if (!useUIStore.getState().sidePanelOpen) {
+        useUIStore.getState().toggleSidePanel();
+      }
+      void refreshBuiltApps();
+    };
+
+    const onFileWritten = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail || {};
+      const p = String(detail.path || '');
+      if (/\.html?$/i.test(p)) {
+        setActiveAppUrl(`/api/fs/serve?path=${encodeURIComponent(p)}`);
+        setActiveAppHtml('');
+        setActiveAppTitle(p.split(/[\\/]/).pop() || 'Live App');
+        setAppPreviewTick((t) => t + 1);
+        void refreshBuiltApps();
+      }
+    };
+
+    window.addEventListener('sutraflow:open-app-preview', onOpenAppPreview as EventListener);
+    window.addEventListener('sutraflow:file-written', onFileWritten as EventListener);
+    return () => {
+      window.removeEventListener('sutraflow:open-app-preview', onOpenAppPreview as EventListener);
+      window.removeEventListener('sutraflow:file-written', onFileWritten as EventListener);
+    };
+  }, [refreshBuiltApps, setSidePanelTab]);
+
   // Dynamic tabs mirroring Antigravity double-screen setup
   const originHost = typeof window !== 'undefined' ? window.location.host : '127.0.0.1:3000';
   const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3000';
 
   const [tabs, setTabs] = useState<SideTab[]>([
-    { id: 'dashboard', label: 'Dashboard Panel', icon: Home, isCodeIcon: true },
-    { id: 'sutraflow' as any, label: 'Sutraflow Panel', icon: Code2, isCodeIcon: true },
+    { id: 'app-preview' as any, label: 'App Preview', icon: LayoutGrid },
+    { id: 'dashboard', label: 'Dashboard', icon: Home, isCodeIcon: true },
     { id: 'browser', label: originHost, icon: Globe },
     { id: 'tasks' as any, label: 'Terminal', icon: TerminalIcon },
     { id: 'files', label: 'Files', icon: Folder },
@@ -239,6 +306,83 @@ export function SutraSidePanel() {
 
       {/* 📱 TAB CONTENT VIEWPORTS */}
       <div className="flex-1 w-full h-full min-h-0 overflow-hidden relative">
+
+        {/* 0. BUILT APPS LIVE PREVIEW TAB */}
+        {((sidePanelTab as string) === 'app-preview' || (sidePanelTab as string).startsWith('app-preview')) && (
+          <div className="w-full h-full flex flex-col overflow-hidden bg-slate-950">
+            <div className="h-9 px-3 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between gap-2 text-[11px] shrink-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                {builtApps.length > 0 ? (
+                  <select
+                    value={activeAppUrl}
+                    onChange={(e) => {
+                      const nextUrl = e.target.value;
+                      setActiveAppUrl(nextUrl);
+                      setActiveAppHtml('');
+                      const found = builtApps.find((a) => a.url === nextUrl);
+                      if (found) setActiveAppTitle(found.title);
+                      setAppPreviewTick((t) => t + 1);
+                    }}
+                    className="bg-slate-950 border border-slate-700 text-slate-200 rounded-md px-2 py-0.5 text-[11px] font-medium max-w-[260px] truncate focus:outline-none focus:border-indigo-500"
+                  >
+                    {builtApps.map((app) => (
+                      <option key={app.path} value={app.url}>
+                        {app.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="text-slate-300 font-semibold truncate">{activeAppTitle}</span>
+                )}
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  onClick={() => {
+                    void refreshBuiltApps();
+                    setAppPreviewTick((t) => t + 1);
+                  }}
+                  className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+                  title="Reload Built App & Scan Workspace"
+                >
+                  <RotateCcw size={12} />
+                </button>
+                {activeAppUrl && (
+                  <a
+                    href={activeAppUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                    title="Open App in New Tab"
+                  >
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            <div className="flex-1 w-full h-full relative bg-white">
+              {activeAppUrl || activeAppHtml ? (
+                <iframe
+                  key={`${activeAppUrl || 'inline'}-${appPreviewTick}`}
+                  src={activeAppUrl ? `${activeAppUrl}${activeAppUrl.includes('?') ? '&' : '?'}t=${appPreviewTick}` : undefined}
+                  srcDoc={!activeAppUrl ? activeAppHtml : undefined}
+                  title={activeAppTitle}
+                  sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+                  className="w-full h-full border-0 bg-white"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-slate-300 gap-2">
+                  <LayoutGrid size={28} className="text-indigo-400 opacity-80" />
+                  <div className="text-xs font-bold">No Built HTML Apps Yet</div>
+                  <p className="text-[11px] text-slate-400 max-w-xs">
+                    Ask Agent HQ or Workbench to build any interactive HTML dashboard, calculator, or web app — it will automatically appear and run live here.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* 1. DASHBOARD PANEL */}
         {(sidePanelTab === 'dashboard' || (sidePanelTab as string).startsWith('dashboard')) && (

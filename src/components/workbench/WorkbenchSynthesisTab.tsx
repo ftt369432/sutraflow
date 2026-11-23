@@ -27,10 +27,17 @@ export const WorkbenchSynthesisTab: React.FC<WorkbenchSynthesisTabProps> = ({
   const [docxHtml, setDocxHtml] = useState<string | null>(null);
   const [binaryError, setBinaryError] = useState<string | null>(null);
   const [previewTick, setPreviewTick] = useState(0);
+  const [htmlViewMode, setHtmlViewMode] = useState<'preview' | 'code'>('preview');
 
   const lowerDisk = (diskPath || '').toLowerCase();
   const isPdfFile = lowerDisk.endsWith('.pdf');
   const isDocxFile = lowerDisk.endsWith('.docx');
+  const trimmedActive = (activeContent || '').trim();
+  const isHtmlApp =
+    lowerDisk.endsWith('.html') ||
+    lowerDisk.endsWith('.htm') ||
+    /^<!doctype html/i.test(trimmedActive) ||
+    (/^<html[\s>]/i.test(trimmedActive) && /<\/html>/i.test(trimmedActive));
 
   useEffect(() => {
     setDocxHtml(null);
@@ -53,6 +60,108 @@ export const WorkbenchSynthesisTab: React.FC<WorkbenchSynthesisTabProps> = ({
 
   const auditScore = auditReport ? (auditReport.overallScore ?? auditReport.score ?? 90) : 0;
   const isConformant = auditReport ? (auditReport.overallStatus === 'PASS' || auditScore >= 80) : false;
+
+  if (isHtmlApp) {
+    const serveUrl = diskPath
+      ? `/api/fs/serve?path=${encodeURIComponent(diskPath)}&t=${previewTick}`
+      : '';
+    const appLabel = diskPath ? diskPath.split(/[\\/]/).pop() : 'Live App Preview';
+
+    return (
+      <div className="min-h-full flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+              Live App
+            </span>
+            <span className="text-xs font-mono text-slate-600 dark:text-slate-300 truncate" title={diskPath || appLabel}>
+              {appLabel}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => setHtmlViewMode('preview')}
+                className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition ${
+                  htmlViewMode === 'preview'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                Preview
+              </button>
+              <button
+                type="button"
+                onClick={() => setHtmlViewMode('code')}
+                className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer transition ${
+                  htmlViewMode === 'code'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                Code
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPreviewTick((t) => t + 1)}
+              className="px-2 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1 cursor-pointer"
+              title="Reload Live App Preview"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('sutraflow:open-app-preview', {
+                  detail: {
+                    path: diskPath,
+                    url: serveUrl,
+                    html: !serveUrl ? activeContent : undefined,
+                    title: appLabel
+                  }
+                }));
+              }}
+              className="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1 cursor-pointer"
+            >
+              <Eye className="w-3.5 h-3.5" /> Split Panel
+            </button>
+
+            {serveUrl && (
+              <a
+                href={serveUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-2 py-1 rounded-md text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1"
+                title="Open in New Window"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+          </div>
+        </div>
+
+        {htmlViewMode === 'preview' ? (
+          <iframe
+            key={`${diskPath || 'inline'}-${previewTick}`}
+            src={serveUrl || undefined}
+            srcDoc={!serveUrl ? activeContent : undefined}
+            title={appLabel || 'Live App Preview'}
+            sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+            className="w-full flex-1 min-h-[620px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white shadow-xs"
+          />
+        ) : (
+          <pre className="w-full flex-1 min-h-[540px] p-4 rounded-xl bg-slate-950 text-slate-200 font-mono text-xs overflow-auto border border-slate-800">
+            {activeContent}
+          </pre>
+        )}
+      </div>
+    );
+  }
 
   if (isPdfFile && diskPath) {
     const pdfUrl = `/api/fs/read-binary?path=${encodeURIComponent(diskPath)}&t=${previewTick}`;

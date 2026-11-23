@@ -51,15 +51,30 @@ function getInitialTab(provider: AIProvider): SelectorTab {
   return 'sovereign';
 }
 
+function sanitizeLocalModelId(raw?: string | null): string {
+  const v = (raw || '').trim();
+  if (!v || /^(amd|nvidia|gemini|claude|anthropic|groq|openai)\//i.test(v) || /^(gemini-|claude-)/i.test(v)) {
+    return 'qwen3.8:27b';
+  }
+  return v;
+}
+
 export const ChatModelSelector: React.FC = () => {
   const [currentProvider, setCurrentProvider] = useState<AIProvider>(() => getCurrentAIProvider());
   const [activeTab, setActiveTab] = useState<SelectorTab>(() => getInitialTab(getCurrentAIProvider()));
   const [activeLocalModel, setActiveLocalModel] = useState<string>(() => {
-    try { return localStorage.getItem('genieflow_local_model') || 'qwen2.5:7b'; } catch { return 'qwen2.5:7b'; }
+    try {
+      const cleaned = sanitizeLocalModelId(localStorage.getItem('genieflow_local_model'));
+      if (localStorage.getItem('genieflow_local_model') !== cleaned) {
+        localStorage.setItem('genieflow_local_model', cleaned);
+      }
+      return cleaned;
+    } catch { return 'qwen3.8:27b'; }
   });
   const [selectedGeminiModel, setSelectedGeminiModel] = useState<string>(() => {
     try {
       const saved = localStorage.getItem('genieflow_gemini_model');
+      if (saved === 'gemini-2.5-pro') return 'gemini-3.1-pro-preview';
       if (!saved || saved === 'gemini-3-pro-preview' || saved === 'gemini-3.8-flash') return 'gemini-3-flash-preview';
       return saved;
     } catch { return 'gemini-3-flash-preview'; }
@@ -105,9 +120,13 @@ export const ChatModelSelector: React.FC = () => {
       const p = getCurrentAIProvider();
       setCurrentProvider(p);
       setSelectedNvidiaModel(nvidiaBuild.getSelectedModel());
-      setActiveLocalModel(localStorage.getItem('genieflow_local_model') || 'qwen2.5:7b');
+      setActiveLocalModel(sanitizeLocalModelId(localStorage.getItem('genieflow_local_model')));
       const gSaved = localStorage.getItem('genieflow_gemini_model');
-      setSelectedGeminiModel(!gSaved || gSaved === 'gemini-3-pro-preview' || gSaved === 'gemini-3.8-flash' ? 'gemini-3-flash-preview' : gSaved);
+      setSelectedGeminiModel(
+        gSaved === 'gemini-2.5-pro'
+          ? 'gemini-3.1-pro-preview'
+          : (!gSaved || gSaved === 'gemini-3-pro-preview' || gSaved === 'gemini-3.8-flash' ? 'gemini-3-flash-preview' : gSaved)
+      );
     };
     handleSync();
     window.addEventListener('genieflow_model_changed', handleSync);

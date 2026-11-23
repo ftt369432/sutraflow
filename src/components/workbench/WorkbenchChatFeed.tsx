@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -26,6 +26,7 @@ import { MarkdownMessage } from '../ai/MarkdownMessage';
 import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
 import { WorkbenchIntroPanel } from './WorkbenchIntroPanel';
 import type { WorkbenchSession } from './WorkbenchSessionHistoryDrawer';
+import { LiveTaskChecklistCard, type LiveTaskStep } from '../ui/LiveTaskChecklistCard';
 
 /**
  * Safely extracts or parses work product artifact badges from a message.
@@ -52,7 +53,7 @@ function extractArtifactBadges(msg: StudioMessage): ArtifactBadge[] {
   const content = msg.content || '';
   if (content) {
     // Match [Title](path/to/file.ext)
-    const mdLinkRegex = /\[([^\]]+)\]\(([^)]+\.(?:md|docx|pdf|txt))\)/gi;
+    const mdLinkRegex = /\[([^\]]+)\]\(([^)]+\.(?:md|docx|pdf|txt|html|htm))\)/gi;
     let match: RegExpExecArray | null;
     while ((match = mdLinkRegex.exec(content)) !== null) {
       const title = match[1].trim();
@@ -64,13 +65,13 @@ function extractArtifactBadges(msg: StudioMessage): ArtifactBadge[] {
           id: `art-link-${result.length}`,
           name: title || path.split(/[\\/]/).pop() || 'Work Product',
           path,
-          type: ext === 'docx' ? 'docx' : ext === 'md' ? 'md' : 'text'
+          type: ext === 'docx' ? 'docx' : ext === 'md' ? 'md' : ext === 'html' || ext === 'htm' ? 'html' : 'text'
         });
       }
     }
 
-    // Match backtick or raw paths like `AI_GENERATED_DOCS/filename.md` or `02_OUTPUT/filename.docx`
-    const pathRegex = /`?((?:[A-Za-z]:[\\/][^\s"'`]+|(?:AI_GENERATED_DOCS|02_OUTPUT)[\\/][^\s"'`]+)\.(?:md|docx|pdf|txt))`?/gi;
+    // Match backtick or raw paths like `AI_GENERATED_DOCS/filename.md` or `AI_GENERATED_DOCS/apps/app.html`
+    const pathRegex = /`?((?:[A-Za-z]:[\\/][^\s"'`]+|(?:AI_GENERATED_DOCS|02_OUTPUT)[\\/][^\s"'`]+)\.(?:md|docx|pdf|txt|html|htm))`?/gi;
     while ((match = pathRegex.exec(content)) !== null) {
       const rawPath = match[1].trim();
       if (!seenPaths.has(rawPath)) {
@@ -81,7 +82,7 @@ function extractArtifactBadges(msg: StudioMessage): ArtifactBadge[] {
           id: `art-path-${result.length}`,
           name: fileName,
           path: rawPath,
-          type: ext === 'docx' ? 'docx' : ext === 'md' ? 'md' : 'text'
+          type: ext === 'docx' ? 'docx' : ext === 'md' ? 'md' : ext === 'html' || ext === 'htm' ? 'html' : 'text'
         });
       }
     }
@@ -128,6 +129,42 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
   const isFreshSession = messages.length === 0 || messages.every((m) => m.role !== 'user');
   // Individual step expansion map (for behind-the-scenes deep inspection)
   const [expandedStepIds, setExpandedStepIds] = useState<Record<string, boolean>>({});
+  const [explicitTaskSteps, setExplicitTaskSteps] = useState<LiveTaskStep[]>([]);
+
+  useEffect(() => {
+    const onTaskSteps = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (Array.isArray(detail?.steps)) {
+        setExplicitTaskSteps(detail.steps);
+      }
+    };
+    window.addEventListener('sutraflow:task-steps', onTaskSteps as EventListener);
+    return () => window.removeEventListener('sutraflow:task-steps', onTaskSteps as EventListener);
+  }, []);
+
+  useEffect(() => {
+    if (isProcessing && liveThoughtSteps.length === 0) {
+      setExplicitTaskSteps([]);
+    }
+  }, [isProcessing, liveThoughtSteps.length]);
+
+  const deriveChecklistFromThoughts = (steps: ThoughtTraceStep[], finished: boolean): LiveTaskStep[] => {
+    const seen = new Set<string>();
+    const out: LiveTaskStep[] = [];
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      const title = (s.title || '').replace(/^Executing Tool:\s*/i, 'Run ').replace(/^Tool Completed:\s*/i, 'Completed ').trim();
+      if (!title || /^Reasoning Process/i.test(title)) continue;
+      if (seen.has(title)) continue;
+      seen.add(title);
+      const isLast = i === steps.length - 1;
+      out.push({
+        title,
+        status: finished || !isLast || s.status === 'completed' ? 'done' : 'in_progress'
+      });
+    }
+    return out.slice(-8);
+  };
   const [internalExpandedThoughtIds, setInternalExpandedThoughtIds] = useState<Record<string, boolean>>({});
   const internalChatScrollRef = React.useRef<HTMLDivElement | null>(null);
   const activeChatScrollRef = chatScrollRef || internalChatScrollRef;
@@ -507,24 +544,33 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
         );
       })}
 
-      {/* Live Streaming Processing Indicator with Interactive Live Trace */}
+      {/* Live Streaming Processing Indicator with Antigravity-Style Contained Checklist */}
       {isProcessing && (
-        <div className="space-y-2 pt-2 animate-in fade-in duration-150">
+        <div className="space-y-2.5 pt-2 animate-in fade-in duration-150">
+          {(() => {
+            const checklist = explicitTaskSteps.length > 0
+              ? explicitTaskSteps
+              : deriveChecklistFromThoughts(liveThoughtSteps, false);
+            return checklist.length > 0 ? (
+              <LiveTaskChecklistCard steps={checklist} />
+            ) : null;
+          })()}
+
           <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
             <Sparkles className="w-3.5 h-3.5 animate-spin text-blue-500" />
-            <span className="font-semibold">{progressStep || 'Executing Swarm Pipeline...'}</span>
+            <span className="font-semibold">{progressStep || 'Working...'}</span>
           </div>
 
           {liveThoughtSteps.length > 0 && (
-            <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
-                <span>Live Behind-the-Scenes Pipeline ({liveThoughtSteps.length} steps)</span>
-                <span className="text-blue-500 font-mono animate-pulse">● Streaming</span>
+            <details className="group rounded-xl border border-slate-200/70 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30 px-3 py-2">
+              <summary className="cursor-pointer select-none flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200">
+                <span>Behind-the-scenes trace ({liveThoughtSteps.length} steps)</span>
+                <span className="text-blue-500 font-mono text-[10px] animate-pulse">● Live</span>
+              </summary>
+              <div className="space-y-1.5 mt-2">
+                {liveThoughtSteps.map((step) => renderInteractiveStep(step))}
               </div>
-              <div className="space-y-1.5">
-                {liveThoughtSteps.map((step) => renderInteractiveStep(step, true))}
-              </div>
-            </div>
+            </details>
           )}
         </div>
       )}
