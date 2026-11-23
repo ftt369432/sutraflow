@@ -514,7 +514,13 @@ export const AmdCloudTabPanel: React.FC<AmdCloudTabProps> = ({
         <button
           key={m.id}
           type="button"
-          onClick={() => onSelectProvider('private', m.id)}
+          onClick={() => {
+            if (!hasAmdKey) {
+              setEditingAmdKey(true);
+              return;
+            }
+            onSelectProvider('private', m.id);
+          }}
           className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors border border-transparent hover:bg-muted/60 text-muted-foreground hover:text-foreground"
         >
           <div className="flex items-center gap-2 min-w-0">

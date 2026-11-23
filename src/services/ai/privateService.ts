@@ -57,10 +57,11 @@ class PrivateAIService implements SimpleAIService {
 
   async generateText(prompt: string, options?: any): Promise<string> {
     const envModel = getEnv().aiModel;
-    let model = options?.model || localStorage.getItem('genieflow_local_model') || (envModel && !envModel.startsWith('gemini') ? envModel : 'genieflow-expert:14b');
-
-    if (!model) {
+    const rawLocal = options?.model || localStorage.getItem('genieflow_local_model') || (envModel && !envModel.startsWith('gemini') ? envModel : 'qwen2.5:7b');
+    let model = rawLocal;
+    if (!model || /^(amd|nvidia|gemini|claude|anthropic|groq|openai)\//i.test(model) || /^(gemini-|claude-)/i.test(model)) {
       model = 'qwen2.5:7b';
+      try { localStorage.setItem('genieflow_local_model', model); } catch {}
     }
 
     const candidates = this.getCandidateUrls();
