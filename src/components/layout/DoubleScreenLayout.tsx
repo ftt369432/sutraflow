@@ -124,49 +124,90 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
         }
     };
 
-    const navTabs = [
-        { id: 'dashboard', label: 'Dashboard Panel', icon: Home, isCode: true },
-        { id: 'sutraflow', label: 'Sutraflow Panel', icon: Code2, isCode: true },
-        { id: 'browser', label: 'Browser', icon: Globe },
-        { id: 'terminal', label: 'Terminal', icon: TerminalIcon },
-        { id: 'files', label: 'Files', icon: FolderOpen },
-        { id: 'missions', label: 'Live Swarm', icon: Activity },
+    const [showAddMenu, setShowAddMenu] = useState(false);
+    const [builtApps, setBuiltApps] = useState<Array<{ name: string; title: string; path: string; url: string; modifiedAt: string }>>([]);
+    const [activeAppUrl, setActiveAppUrl] = useState('');
+    const [appTick, setAppTick] = useState(0);
+
+    const normalizePanelId = (raw: string) => {
+        if (raw === 'tasks') return 'terminal';
+        if (raw === 'ai-drive') return 'files';
+        if (raw === 'orchestrator') return 'missions';
+        if (raw === 'sutraflow') return 'app-preview';
+        return raw || 'app-preview';
+    };
+
+    const ALL_DETACHED_TABS = [
+        { id: 'app-preview', label: 'App Preview', icon: Layout, isCode: false },
+        { id: 'dashboard', label: 'Dashboard', icon: Home, isCode: true },
+        { id: 'browser', label: 'Browser', icon: Globe, isCode: false },
+        { id: 'terminal', label: 'Terminal', icon: TerminalIcon, isCode: false },
+        { id: 'files', label: 'Files', icon: FolderOpen, isCode: false },
+        { id: 'missions', label: 'Live Swarm', icon: Activity, isCode: false },
     ];
+
+    const [openTabIds, setOpenTabIds] = useState<string[]>(() => {
+        const initial = normalizePanelId(panelType || 'app-preview');
+        return [initial];
+    });
+
+    useEffect(() => {
+        const norm = normalizePanelId(activePanel);
+        setOpenTabIds((prev) => (prev.includes(norm) ? prev : [...prev, norm]));
+    }, [activePanel]);
+
+    useEffect(() => {
+        fetch('/api/fs/apps')
+            .then((r) => r.json())
+            .then((d) => {
+                if (d?.success && Array.isArray(d.apps)) {
+                    setBuiltApps(d.apps);
+                    setActiveAppUrl((prev) => prev || d.apps[0]?.url || '');
+                }
+            })
+            .catch(() => {});
+    }, []);
+
+    const navTabs = ALL_DETACHED_TABS.filter((t) => openTabIds.includes(t.id));
+
+    const closeDetachedTab = (e: React.MouseEvent, tabId: string) => {
+        e.stopPropagation();
+        const remaining = openTabIds.filter((id) => id !== tabId);
+        if (remaining.length === 0) {
+            window.close();
+            return;
+        }
+        setOpenTabIds(remaining);
+        if (normalizePanelId(activePanel) === tabId) {
+            setActivePanel(remaining[remaining.length - 1]);
+        }
+    };
 
     return (
         <div className="h-screen w-screen bg-[#0a0a0f] text-slate-100 flex flex-col overflow-hidden font-sans antialiased">
-            {/* 🖥️ PREMIUM GLASSMORPHIC DETACHED HEADER */}
-            <div className="h-12 bg-slate-950/90 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-4 flex-shrink-0 select-none">
-                <div className="flex items-center gap-3 shrink-0">
-                    <div className="h-7 w-7 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                        <Bot size={15} className="text-white" />
+            {/* 🖥️ COMPACT ANTIGRAVITY-STYLE SECOND SCREEN HEADER */}
+            <div className="h-10 bg-slate-950/95 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-3 flex-shrink-0 select-none gap-2">
+                <div className="flex items-center gap-2 shrink-0">
+                    <div className="h-6 w-6 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/20">
+                        <Bot size={13} className="text-white" />
                     </div>
-                    <div className="flex flex-col">
-                        <span className="text-[10px] text-blue-400 font-bold uppercase tracking-widest leading-none">
-                            SutraFlow Second Screen
-                        </span>
-                        <span className="text-xs font-semibold text-slate-200 mt-0.5">
-                            {getPanelTitle()}
-                        </span>
-                    </div>
+                    <span className="text-xs font-semibold text-slate-200 hidden sm:inline truncate max-w-[180px]">
+                        {getPanelTitle()}
+                    </span>
                 </div>
 
-                {/* 🧭 SECOND SCREEN MULTI-TAB SWITCHER */}
-                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar px-3">
+                {/* 🧭 COMPACT CLOSABLE TAB BAR + '+' MENU */}
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0 px-1">
                     {navTabs.map((t) => {
                         const Icon = t.icon;
-                        const isCurrent =
-                            activePanel === t.id ||
-                            (t.id === 'terminal' && activePanel === 'tasks') ||
-                            (t.id === 'files' && activePanel === 'ai-drive') ||
-                            (t.id === 'missions' && activePanel === 'orchestrator');
+                        const isCurrent = normalizePanelId(activePanel) === t.id;
                         return (
-                            <button
+                            <div
                                 key={t.id}
                                 onClick={() => setActivePanel(t.id)}
-                                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer border ${
+                                className={`group flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer border shrink-0 ${
                                     isCurrent
-                                        ? 'bg-indigo-600/25 text-indigo-300 border-indigo-500/40 shadow-sm'
+                                        ? 'bg-white/10 text-white border-white/15 shadow-2xs font-semibold'
                                         : 'text-slate-400 border-transparent hover:text-slate-200 hover:bg-white/[0.04]'
                                 }`}
                             >
@@ -176,42 +217,117 @@ export const DoubleScreenLayout: React.FC<DoubleScreenLayoutProps> = ({ panelTyp
                                     <Icon size={12} className={isCurrent ? 'text-indigo-400' : 'text-slate-500'} />
                                 )}
                                 <span>{t.label}</span>
-                            </button>
+                                <button
+                                    onClick={(e) => closeDetachedTab(e, t.id)}
+                                    className={`p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-rose-400 transition-opacity cursor-pointer ${
+                                        isCurrent ? 'opacity-75 hover:opacity-100' : 'opacity-0 group-hover:opacity-80'
+                                    }`}
+                                    title={`Close ${t.label}`}
+                                >
+                                    <X size={10} />
+                                </button>
+                            </div>
                         );
                     })}
+
+                    <div className="relative shrink-0">
+                        <button
+                            onClick={() => setShowAddMenu((v) => !v)}
+                            className="px-1.5 py-0.5 rounded-md text-slate-400 hover:text-white hover:bg-white/[0.06] text-xs font-bold cursor-pointer"
+                            title="Open Tab"
+                        >
+                            +
+                        </button>
+                        {showAddMenu && (
+                            <div className="absolute left-0 top-7 w-44 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-1 z-50 text-xs">
+                                {ALL_DETACHED_TABS.map((opt) => {
+                                    const OptIcon = opt.icon;
+                                    return (
+                                        <button
+                                            key={opt.id}
+                                            onClick={() => {
+                                                setOpenTabIds((prev) => (prev.includes(opt.id) ? prev : [...prev, opt.id]));
+                                                setActivePanel(opt.id);
+                                                setShowAddMenu(false);
+                                            }}
+                                            className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-800 flex items-center gap-2 text-slate-200 cursor-pointer"
+                                        >
+                                            <OptIcon size={12} className="text-indigo-400" />
+                                            <span>{opt.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                    {/* Synchronized status badge */}
-                    <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="hidden md:flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
                         <div className="h-1.5 w-1.5 bg-emerald-500 rounded-full animate-pulse" />
-                        <span className="text-[9px] text-emerald-400 font-bold tracking-widest uppercase">Synced</span>
+                        <span className="text-[9px] text-emerald-400 font-bold tracking-wider uppercase">Synced</span>
                     </div>
-
-                    <div className="h-4 w-[1px] bg-white/[0.08]" />
 
                     <button
                         onClick={() => {
                             displayManager.syncState({ type: 'REATTACH_PANEL', panel: activePanel });
                             window.close();
                         }}
-                        className="p-2 hover:bg-white/[0.05] active:bg-white/[0.1] rounded-xl transition text-slate-400 hover:text-slate-200"
+                        className="p-1.5 hover:bg-white/[0.06] rounded-lg transition text-slate-400 hover:text-slate-200 cursor-pointer"
                         title="Reattach to Main Window"
                     >
-                        <Maximize2 size={14} />
+                        <Maximize2 size={13} />
                     </button>
                     <button
                         onClick={() => window.close()}
-                        className="p-2 hover:bg-red-500/20 active:bg-red-500/30 rounded-xl transition text-slate-400 hover:text-red-400"
+                        className="p-1.5 hover:bg-red-500/20 rounded-lg transition text-slate-400 hover:text-red-400 cursor-pointer"
                         title="Close Window"
                     >
-                        <X size={14} />
+                        <X size={13} />
                     </button>
                 </div>
             </div>
 
             {/* 📺 IMMERSIVE LIVE PANEL CONTENT AREA */}
             <div className="flex-1 overflow-hidden relative bg-[#060609] flex flex-col">
+                {/* 📱 APP PREVIEW PANEL */}
+                {normalizePanelId(activePanel) === 'app-preview' && (
+                    <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">
+                        <div className="h-9 px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                                <select
+                                    value={activeAppUrl}
+                                    onChange={(e) => { setActiveAppUrl(e.target.value); setAppTick((t) => t + 1); }}
+                                    className="bg-slate-950 border border-slate-700 text-slate-200 rounded-md px-2 py-0.5 text-[11px] max-w-[300px] truncate"
+                                >
+                                    {builtApps.map((app) => (
+                                        <option key={app.path} value={app.url}>{app.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <button
+                                onClick={() => setAppTick((t) => t + 1)}
+                                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold cursor-pointer"
+                            >
+                                Reload
+                            </button>
+                        </div>
+                        {activeAppUrl ? (
+                            <iframe
+                                key={`${activeAppUrl}-${appTick}`}
+                                src={`${activeAppUrl}${activeAppUrl.includes('?') ? '&' : '?'}t=${appTick}`}
+                                title="Built App Preview"
+                                sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+                                className="w-full h-full border-0 bg-white flex-1"
+                            />
+                        ) : (
+                            <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
+                                No HTML apps found in workspace yet.
+                            </div>
+                        )}
+                    </div>
+                )}
                 {/* 🧭 DASHBOARD PANEL */}
                 {activePanel === 'dashboard' && (
                     <div className="flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950">

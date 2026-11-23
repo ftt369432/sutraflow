@@ -117,18 +117,66 @@ export function SutraSidePanel() {
     };
   }, [refreshBuiltApps, setSidePanelTab]);
 
-  // Dynamic tabs mirroring Antigravity double-screen setup
+  // Dynamic Antigravity-style compact tabs: minimal default footprint, every tab closable, + menu to open on demand
   const originHost = typeof window !== 'undefined' ? window.location.host : '127.0.0.1:3000';
   const baseOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:3000';
 
-  const [tabs, setTabs] = useState<SideTab[]>([
-    { id: 'app-preview' as any, label: 'App Preview', icon: LayoutGrid },
-    { id: 'dashboard', label: 'Dashboard', icon: Home, isCodeIcon: true },
-    { id: 'browser', label: originHost, icon: Globe },
-    { id: 'tasks' as any, label: 'Terminal', icon: TerminalIcon },
-    { id: 'files', label: 'Files', icon: Folder },
-    { id: 'missions', label: 'Live Swarm', icon: Activity },
-  ]);
+  const [tabs, setTabs] = useState<SideTab[]>(() => {
+    try {
+      const saved = localStorage.getItem('sutraflow_sidepanel_tabs_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved) as Array<{ id: string; label: string; kind: string }>;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const iconMap: Record<string, React.ElementType> = {
+            'app-preview': LayoutGrid,
+            dashboard: Home,
+            browser: Globe,
+            tasks: TerminalIcon,
+            files: Folder,
+            missions: Activity
+          };
+          return parsed.map((t) => ({
+            id: t.id as SidePanelTabType,
+            label: t.label,
+            icon: iconMap[t.kind] || LayoutGrid,
+            isCodeIcon: t.kind === 'dashboard',
+            closable: true
+          }));
+        }
+      }
+    } catch {}
+    return [
+      { id: 'app-preview' as any, label: 'App Preview', icon: LayoutGrid, closable: true },
+      { id: 'files', label: 'Files', icon: Folder, closable: true },
+    ];
+  });
+
+  useEffect(() => {
+    try {
+      const serializable = tabs.map((t) => ({
+        id: t.id,
+        label: t.label,
+        kind: String(t.id).split('-')[0] === 'app' ? 'app-preview' : String(t.id).split('-')[0]
+      }));
+      localStorage.setItem('sutraflow_sidepanel_tabs_v2', JSON.stringify(serializable));
+    } catch {}
+  }, [tabs]);
+
+  // Ensure any externally activated tab exists in the compact tab bar
+  useEffect(() => {
+    if (!sidePanelTab) return;
+    setTabs((prev) => {
+      if (prev.some((t) => t.id === sidePanelTab)) return prev;
+      const s = String(sidePanelTab);
+      if (s.startsWith('app-preview')) return [...prev, { id: sidePanelTab, label: 'App Preview', icon: LayoutGrid, closable: true }];
+      if (s.startsWith('dashboard')) return [...prev, { id: sidePanelTab, label: 'Dashboard', icon: Home, isCodeIcon: true, closable: true }];
+      if (s.startsWith('browser')) return [...prev, { id: sidePanelTab, label: originHost, icon: Globe, closable: true }];
+      if (s.startsWith('tasks') || s.startsWith('terminal')) return [...prev, { id: sidePanelTab, label: 'Terminal', icon: TerminalIcon, closable: true }];
+      if (s.startsWith('files')) return [...prev, { id: sidePanelTab, label: 'Files', icon: Folder, closable: true }];
+      if (s.startsWith('missions')) return [...prev, { id: sidePanelTab, label: 'Live Swarm', icon: Activity, closable: true }];
+      return prev;
+    });
+  }, [sidePanelTab, originHost]);
 
   if (!sidePanelOpen) return null;
 
@@ -139,10 +187,12 @@ export function SutraSidePanel() {
     const left = Math.max(window.screen.availWidth - width - 40, 20);
     const top = 40;
 
-    const tabStr = String(sidePanelTab || 'dashboard');
-    let panelRoute = 'dashboard';
-    if (tabStr.startsWith('sutraflow')) {
-      panelRoute = 'sutraflow';
+    const tabStr = String(sidePanelTab || 'app-preview');
+    let panelRoute = 'app-preview';
+    if (tabStr.startsWith('app-preview')) {
+      panelRoute = 'app-preview';
+    } else if (tabStr.startsWith('sutraflow')) {
+      panelRoute = 'app-preview';
     } else if (tabStr.startsWith('browser')) {
       panelRoute = 'browser';
     } else if (tabStr.startsWith('tasks') || tabStr.startsWith('terminal')) {
@@ -169,11 +219,27 @@ export function SutraSidePanel() {
     }
   };
 
-  const addNewTab = (type: SidePanelTabType, label: string, icon: React.ElementType) => {
-    const newId = `${type}-${Date.now()}` as SidePanelTabType;
-    setTabs(prev => [...prev, { id: newId, label, icon, closable: true }]);
-    setSidePanelTab(newId);
+  const addNewTab = (type: SidePanelTabType, label: string, icon: React.ElementType, isCodeIcon = false) => {
+    const existing = tabs.find((t) => String(t.id) === String(type));
+    if (existing) {
+      setSidePanelTab(existing.id);
+      setShowAddMenu(false);
+      return;
+    }
+    setTabs(prev => [...prev, { id: type, label, icon, isCodeIcon, closable: true }]);
+    setSidePanelTab(type);
     setShowAddMenu(false);
+  };
+
+  const closeTab = (e: React.MouseEvent, tabId: SidePanelTabType) => {
+    e.stopPropagation();
+    const remaining = tabs.filter((t) => t.id !== tabId);
+    setTabs(remaining);
+    if (remaining.length === 0) {
+      toggleSidePanel();
+    } else if (sidePanelTab === tabId) {
+      setSidePanelTab(remaining[remaining.length - 1].id);
+    }
   };
 
   return (
@@ -183,11 +249,10 @@ export function SutraSidePanel() {
         isExpanded ? "w-full md:w-[760px] lg:w-[940px]" : "w-full md:w-[500px] lg:w-[580px]"
       )}
     >
-      {/* 🧭 ANTIGRAVITY DOUBLE-SCREEN TOP TAB BAR */}
-      <div className="h-11 border-b border-slate-200/90 dark:border-slate-800/90 px-2 flex items-center justify-between bg-slate-100/70 dark:bg-slate-900/80 shrink-0">
+      {/* 🧭 COMPACT ANTIGRAVITY-STYLE TAB BAR */}
+      <div className="h-9 border-b border-slate-200/90 dark:border-slate-800/90 px-2 flex items-center justify-between bg-slate-100/70 dark:bg-slate-900/80 shrink-0">
 
-        {/* Navigation Tabs (Dashboard Panel | Sutraflow Panel | localhost:3001 | Terminal | +) */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-1 flex-1 min-w-0 pr-2">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0 pr-1.5">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = sidePanelTab === tab.id;
@@ -196,31 +261,29 @@ export function SutraSidePanel() {
                 key={tab.id}
                 onClick={() => setSidePanelTab(tab.id)}
                 className={cn(
-                  "flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer shrink-0 border",
+                  "group flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium transition-all cursor-pointer shrink-0 border",
                   isActive
-                    ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 border-slate-300 dark:border-slate-700 shadow-sm"
-                    : "text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40"
+                    ? "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border-slate-300/90 dark:border-slate-700 shadow-2xs font-semibold"
+                    : "text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/40"
                 )}
                 title={tab.label}
               >
                 {tab.isCodeIcon ? (
                   <span className="text-[10px] font-mono text-indigo-500 dark:text-indigo-400 font-bold">&lt;/&gt;</span>
                 ) : (
-                  <Icon size={12} className={isActive ? "text-indigo-500 dark:text-indigo-400" : "text-slate-500"} />
+                  <Icon size={12} className={isActive ? "text-indigo-500 dark:text-indigo-400" : "text-slate-400"} />
                 )}
-                <span className="truncate max-w-[120px]">{tab.label}</span>
-                {tab.closable && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setTabs(prev => prev.filter(t => t.id !== tab.id));
-                      if (sidePanelTab === tab.id) setSidePanelTab('dashboard');
-                    }}
-                    className="p-0.5 rounded hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-400 hover:text-rose-400 ml-0.5"
-                  >
-                    <X size={10} />
-                  </button>
-                )}
+                <span className="truncate max-w-[115px]">{tab.label}</span>
+                <button
+                  onClick={(e) => closeTab(e, tab.id)}
+                  className={cn(
+                    "p-0.5 rounded hover:bg-slate-300/70 dark:hover:bg-slate-700 text-slate-400 hover:text-rose-500 ml-0.5 transition-opacity cursor-pointer",
+                    isActive ? "opacity-75 hover:opacity-100" : "opacity-0 group-hover:opacity-80"
+                  )}
+                  title={`Close ${tab.label}`}
+                >
+                  <X size={10} />
+                </button>
               </div>
             );
           })}
@@ -229,44 +292,58 @@ export function SutraSidePanel() {
           <div className="relative shrink-0">
             <button
               onClick={() => setShowAddMenu(!showAddMenu)}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition"
-              title="Add Panel / Viewport"
+              className="p-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition cursor-pointer"
+              title="Open Panel Tab"
             >
               <Plus size={13} />
             </button>
 
             {showAddMenu && (
-              <div className="absolute left-0 top-8 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 text-xs">
+              <div className="absolute left-0 top-7 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 text-xs">
                 <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 mb-1">
-                  Open Panel View
+                  Open Tab
                 </div>
                 <button
-                  onClick={() => addNewTab('dashboard', 'Master Dashboard', Home)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                  onClick={() => addNewTab('app-preview' as any, 'App Preview', LayoutGrid)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <LayoutGrid size={13} className="text-emerald-500" />
+                  <span>App Preview</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('dashboard', 'Dashboard', Home, true)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
                 >
                   <Home size={13} className="text-indigo-400" />
-                  <span>Master Operations</span>
+                  <span>Master Dashboard</span>
                 </button>
                 <button
-                  onClick={() => addNewTab('browser', 'Legal Browser', Globe)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                  onClick={() => addNewTab('browser', originHost, Globe)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
                 >
                   <Globe size={13} className="text-cyan-400" />
-                  <span>EAMS / WCAB Browser</span>
+                  <span>Browser</span>
                 </button>
                 <button
-                  onClick={() => addNewTab('tasks', 'Terminal Session', TerminalIcon)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                  onClick={() => addNewTab('tasks' as any, 'Terminal', TerminalIcon)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
                 >
                   <TerminalIcon size={13} className="text-emerald-400" />
-                  <span>Interactive Terminal</span>
+                  <span>Terminal</span>
                 </button>
                 <button
-                  onClick={() => addNewTab('files', 'Drive Vaults', Folder)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2"
+                  onClick={() => addNewTab('files', 'Files', Folder)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
                 >
                   <Folder size={13} className="text-amber-400" />
-                  <span>Client File Vaults</span>
+                  <span>Files</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('missions', 'Live Swarm', Activity)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <Activity size={13} className="text-purple-400" />
+                  <span>Live Swarm</span>
                 </button>
               </div>
             )}
