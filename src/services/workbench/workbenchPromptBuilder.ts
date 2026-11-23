@@ -27,6 +27,51 @@ export function isBinaryFile(name: string, content?: string): boolean {
 }
 
 /**
+ * Lightweight 1-line-per-file index of pinned files (no content dump, zero bleed-over).
+ */
+export function formatPinnedFilesIndex(pinnedFiles: Array<{ name: string; content?: string; path?: string }> = []): string {
+  if (!pinnedFiles || pinnedFiles.length === 0) return '';
+  return pinnedFiles
+    .slice(0, 25)
+    .map((p) => `- ${p.name}${p.path ? ` (${p.path})` : ''}`)
+    .join('\n');
+}
+
+/**
+ * Selects only pinned files that are actually relevant to the user's current prompt
+ * so unrelated HQ/previous-project pinned files never bleed into new questions.
+ */
+export function selectRelevantPinnedFiles(
+  userPrompt: string,
+  pinnedFiles: Array<{ name: string; content?: string; path?: string }> = []
+): Array<{ name: string; content?: string; path?: string }> {
+  if (!pinnedFiles || pinnedFiles.length === 0) return [];
+  const promptLower = (userPrompt || '').toLowerCase();
+
+  // Explicit reference to pinned/attached context includes all pinned files
+  if (/\b(pinned|attached|these files|my pinned|all pinned|the attached|uploaded)\b/i.test(promptLower)) {
+    return pinnedFiles;
+  }
+
+  const stopWords = new Set([
+    'about', 'after', 'again', 'could', 'create', 'draft', 'files', 'folder', 'from',
+    'have', 'help', 'into', 'make', 'more', 'need', 'plan', 'please', 'project',
+    'read', 'should', 'show', 'some', 'tell', 'that', 'their', 'them', 'there',
+    'these', 'they', 'this', 'want', 'what', 'when', 'where', 'which', 'with', 'would', 'your'
+  ]);
+  const promptTokens = Array.from(new Set(
+    promptLower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !stopWords.has(w))
+  ));
+  if (promptTokens.length === 0) return [];
+
+  return pinnedFiles.filter((p) => {
+    const hay = `${p.name} ${p.path || ''} ${(p.content || '').slice(0, 400)}`.toLowerCase();
+    const matches = promptTokens.filter((tok) => hay.includes(tok));
+    return matches.length >= 1 && (matches.length >= 2 || `${p.name} ${p.path || ''}`.toLowerCase().includes(matches[0]));
+  });
+}
+
+/**
  * Budgets and formats pinned files into concise prompt sections without token bloat.
  */
 export function formatPinnedFilesContext(pinnedFiles: Array<{ name: string; content?: string; path?: string }> = []): string {
@@ -56,7 +101,7 @@ export function formatPinnedFilesContext(pinnedFiles: Array<{ name: string; cont
 }
 
 /**
- * Assembles composite evidentiary context from active attachments, pinned files, and auto-discovered records.
+ * Assembles composite evidentiary context from active attachments, topic-relevant pinned files, and auto-discovered records.
  */
 export function assembleEvidentiaryBlocks(options: PromptContextOptions): string {
   const blocks: string[] = [];
@@ -65,7 +110,8 @@ export function assembleEvidentiaryBlocks(options: PromptContextOptions): string
     blocks.push(`### ACTIVE ATTACHED EVIDENCE (${options.attachedFileName || 'Attached File'}):\n${options.evidenceText.slice(0, 32000)}`);
   }
 
-  const pinnedContext = formatPinnedFilesContext(options.pinnedFiles);
+  const relevantPinned = selectRelevantPinnedFiles(options.textToSend, options.pinnedFiles);
+  const pinnedContext = formatPinnedFilesContext(relevantPinned);
   if (pinnedContext) {
     blocks.push(pinnedContext);
   }
@@ -86,15 +132,14 @@ export function assembleEvidentiaryBlocks(options: PromptContextOptions): string
  */
 export function buildConversationalPrompt(options: PromptContextOptions): string {
   const compositeEvidence = assembleEvidentiaryBlocks(options);
-  const storePinned = options.pinnedFiles || [];
+  const relevantPinned = selectRelevantPinnedFiles(options.textToSend, options.pinnedFiles);
 
   return `${options.activeProfile.systemPrompt}
 
-### SOVEREIGN STORAGE & ATTACHED ENVIRONMENT:
-- You operate with full visibility into the user's sovereign storage fabric and active workspace.
-- Pinned Records in Active Context: ${storePinned.length > 0 ? storePinned.map((p) => `"${p.name}"`).join(', ') : 'None explicitly pinned (Auto-discovery active)'}
+### WORKSPACE CONTEXT & STRICT RELEVANCE RULE:
+- Topic-Relevant Pinned Records Loaded: ${relevantPinned.length > 0 ? relevantPinned.map((p) => `"${p.name}"`).join(', ') : 'None relevant to this prompt'}
 - Auto-Discovered Records: ${options.autoDiscoveredName || 'None'}
-- Direct Directive: NEVER claim you cannot access Google Drive or local directories. If records are provided below, audit and cite them directly.
+- STRICT RELEVANCE RULE: Answer ONLY the user's current request below. NEVER bring up, audit, or bleed unrelated pinned files or prior HQ projects into your answer unless the user explicitly asks about them.
 
 ${compositeEvidence ? `${compositeEvidence}\n` : ''}
 

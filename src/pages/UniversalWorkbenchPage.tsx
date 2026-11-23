@@ -321,6 +321,12 @@ export const UniversalWorkbenchPage: React.FC = () => {
       setProgressStep(step);
     };
 
+    const driveStoreState = useAttachedDriveStore.getState();
+    const recentHistory = messages
+      .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content && m.content.trim().length > 0)
+      .slice(-10)
+      .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+
     const intentCtx: IntentContext = {
       trimmed: textToSend.trim(),
       lower: textToSend.trim().toLowerCase(),
@@ -334,7 +340,13 @@ export const UniversalWorkbenchPage: React.FC = () => {
       deepLoop,
       activeEngine,
       activeNvidiaModel,
-      pinnedFiles: useAttachedDriveStore.getState().pinnedFiles || [],
+      pinnedFiles: driveStoreState.pinnedFiles || [],
+      attachedDrives: (driveStoreState.drives || []).map((d: any) => ({
+        name: d.name,
+        rootPath: d.rootPath || d.path,
+        fileCount: d.fileCount
+      })),
+      conversationHistory: recentHistory,
       startTime,
       onThoughtStep: handleThought,
       onSessionArtifacts: (arts) => {
@@ -371,16 +383,21 @@ export const UniversalWorkbenchPage: React.FC = () => {
         return;
       }
 
-      // 4. Sovereign ReAct vs Quick Conversational QA
-      const isExplicitAction = /\b(draft|prepare|generate|create|build|scaffold|automate|init|petition|brief|rating|edit|script|python|run|fix|modify|update|docx|pdf|pleading|table|cells|compile|format|inspect|analyze|diagram|workflow|routine|write|audit|check)\b/i.test(intentCtx.trimmed);
-      if (!isExplicitAction) {
+      // 4. Tool-Enabled Agentic Mode (Antigravity-style on-demand Drive access) vs Quick Single-Shot QA
+      // When Deep Loop is ON (default), OR whenever the user asks about files/drives/tools/actions,
+      // route through Sovereign ReAct so Workbench can search & read ANY file on demand without pinning.
+      const needsToolsOrDriveAccess =
+        deepLoop ||
+        /\b(draft|prepare|generate|create|build|scaffold|automate|init|petition|brief|rating|edit|script|python|run|fix|modify|update|docx|pdf|pleading|table|cells|compile|format|inspect|analyze|diagram|workflow|routine|write|audit|check|file|files|folder|drive|brain|vault|search|find|list|read|open|look|tool|mcp|image)\b/i.test(intentCtx.trimmed);
+
+      if (!needsToolsOrDriveAccess) {
         const qaRes = await handleConversationalQA(intentCtx);
         finishExecution(assistantMsgId, qaRes.replyContent || '', startTime, thoughtTraceSteps);
         return;
       }
 
-      // 5. Sovereign ReAct Engine
-      const reactRes = await handleSovereignReActExecution(intentCtx);
+      // 5. Sovereign ReAct Engine (full tools + on-demand Drive read + custom tools)
+      const reactRes = await handleSovereignReActExecution({ ...intentCtx, deepLoop: true });
       finishExecution(
         assistantMsgId,
         reactRes.replyContent || '',

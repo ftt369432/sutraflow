@@ -16,7 +16,7 @@ import { agentRunner } from '../swarm/engine/AgentRunner';
 import { DomainProfile, DomainType } from '../ai/UniversalDomainOperator';
 import { StudioMessage, ThoughtTraceStep, ArtifactBadge } from '../../components/workbench/types';
 import { partitionDiscussionAndWorkProduct, unwrapModelDeliverable, isConversationalDiscussion } from '../../utils/deliverableUnwrapper';
-import { buildConversationalPrompt, formatPinnedFilesContext } from './workbenchPromptBuilder';
+import { buildConversationalPrompt, formatPinnedFilesIndex } from './workbenchPromptBuilder';
 
 export interface IntentContext {
   trimmed: string;
@@ -32,6 +32,8 @@ export interface IntentContext {
   activeEngine: string;
   activeNvidiaModel: string;
   pinnedFiles: Array<{ name: string; content?: string; path?: string }>;
+  attachedDrives?: Array<{ name: string; rootPath?: string; fileCount?: number }>;
+  conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
   startTime: number;
   onThoughtStep: (step: string, detail?: string) => void;
   onSessionArtifacts: (artifacts: Array<{ id: string; title: string; content: string; timestamp: string; diskPath?: string }>) => void;
@@ -293,21 +295,53 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
  * INTENT 3: 24-Tool Sovereign ReAct Loop & Agent Engine
  */
 export async function handleSovereignReActExecution(ctx: IntentContext): Promise<IntentResult> {
-  const nvidiaKey = nvidiaBuild.getApiKey();
-  const isLocalEngine = ctx.activeEngine === 'private' || ctx.activeEngine === 'sovereign' || !nvidiaKey;
+  const engineLower = (ctx.activeEngine || '').toLowerCase();
+  const isLocalEngine = ['private', 'sovereign', 'local', 'ollama'].includes(engineLower);
   const useSovereignReAct = ctx.deepLoop !== false;
 
   if (useSovereignReAct) {
-    ctx.onThoughtStep(`Engaging Sovereign ReAct Cognitive Loop (24 Tools — ${isLocalEngine ? 'Local RTX 4090 / Ollama' : 'Cloud NIM'}) for ${ctx.activeProfile.title}...`);
+    const engineLabel = isLocalEngine
+      ? 'Local RTX 4090 / Ollama'
+      : engineLower === 'gemini' || engineLower === 'google'
+        ? 'Gemini 3'
+        : engineLower === 'claude' || engineLower === 'anthropic'
+          ? 'Claude'
+          : 'Cloud NIM';
+    ctx.onThoughtStep(`Engaging Agentic Tool Loop (${engineLabel} · Live Drive Access) for ${ctx.activeProfile.title}...`);
     try {
-      const pinnedContent = formatPinnedFilesContext(ctx.pinnedFiles);
-      const activeContext = [ctx.evidenceText, pinnedContent, ctx.notepadText].filter(Boolean).join('\n\n');
-      const objectiveWithContext = ctx.trimmed + (activeContext ? `\n\n### ACTIVE EVIDENTIARY RECORD (${ctx.attachedFileName || 'Case Evidence'}):\n${activeContext.slice(0, 32000)}` : '');
+      // Build clean, non-bleeding workspace context:
+      // 1. Explicitly attached evidence in THIS Workbench session (always relevant)
+      // 2. Attached Drive roots (so agent can explore ANY file on demand via get_workspace_tree/find_files/view_file)
+      // 3. Lightweight pinned file index ONLY (names + paths — never force-dumping unrelated HQ docs!)
+      const contextParts: string[] = [];
+
+      if (ctx.evidenceText) {
+        contextParts.push(`### ATTACHED EVIDENCE IN THIS WORKBENCH (${ctx.attachedFileName || 'Attached File'}):\n${ctx.evidenceText.slice(0, 28000)}`);
+      }
+      if (ctx.notepadText && !ctx.evidenceText) {
+        contextParts.push(`### WORKBENCH SCRATCHPAD:\n${ctx.notepadText.slice(0, 6000)}`);
+      }
+
+      const driveList = (ctx.attachedDrives || [])
+        .map((d) => `- ${d.name}${d.rootPath ? ` (\`${d.rootPath}\`)` : ''}${d.fileCount ? ` — ${d.fileCount} files` : ''}`)
+        .join('\n');
+      const pinnedIdx = formatPinnedFilesIndex(ctx.pinnedFiles);
+
+      contextParts.push([
+        `### WORKBENCH ENVIRONMENT (ON-DEMAND DRIVE ACCESS · ZERO BLEED-OVER):`,
+        `- Active Domain Profile: ${ctx.activeProfile.title}`,
+        driveList ? `- Connected Drives (use \`get_workspace_tree\`, \`find_files\`, \`list_dir\`, \`view_file\`, or \`grep_search\` to read ANY file on demand):\n${driveList}` : `- Local Workspace Docs: \`AI_GENERATED_DOCS\` (use \`get_workspace_tree\`, \`find_files\`, \`view_file\` to explore on demand).`,
+        pinnedIdx ? `- Pinned Files Index (OPTIONAL — DO NOT discuss or quote these unless directly relevant to the user's request; call \`view_file\` ONLY if needed):\n${pinnedIdx}` : `- Pinned Files: None.`,
+        `- STRICT FOCUS RULE: Answer ONLY what the user asked. Never bleed unrelated pinned files or prior HQ projects into your response.`
+      ].join('\n'));
+
+      const objectiveWithContext = `${ctx.trimmed}\n\n${contextParts.join('\n\n')}`;
 
       const resultText = await sovereignAgentOrchestrator.executeMission(objectiveWithContext, {
-        maxTurns: 50,
+        maxTurns: 30,
         preferLocal: isLocalEngine,
         model: ctx.activeNvidiaModel || nvidiaBuild.getSelectedModel(),
+        conversationHistory: ctx.conversationHistory,
         onProgress: (step) => {
           if (step.stage === 'thinking' && step.thought) {
             ctx.onThoughtStep('Reasoning Process...', step.thought.slice(0, 4000));
@@ -330,7 +364,7 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
           id: `doc-${Date.now()}-${idx}`,
           title: wf.title || wf.path.split(/[\\/]/).pop() || `Deliverable ${idx + 1}`,
           content: wf.content,
-          timestamp: wf.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: (wf as any).timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           diskPath: wf.path
         }));
         ctx.onSessionArtifacts(newArtifacts);
@@ -345,8 +379,6 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
         const partitioned = partitionDiscussionAndWorkProduct(resultText);
         if (partitioned.workProduct) {
           ctx.onDeliverableOutput(partitioned.workProduct, partitioned.diskPath);
-        } else if (resultText && resultText.length > 200) {
-          ctx.onDeliverableOutput(resultText);
         }
       }
 
@@ -357,18 +389,9 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
             : `The requested deliverable has been synthesized and mounted in the **Synthesis Output** viewport on the right.`)
         : resultText;
 
-      const sovereignSummary = `### Sovereign Autonomous Execution Complete
-- **Domain:** ${ctx.activeProfile.title}
-- **Engine:** Sovereign Multi-Turn ReAct Cortex (24 Native Tools)
-
-${chatFeedSummaryText}
-
----
-**Next Action & Suggested Output:** The full verified work product is loaded in the **Synthesis Output** viewport on the right.`;
-
       return {
         handled: true,
-        replyContent: sovereignSummary,
+        replyContent: chatFeedSummaryText,
         artifactBadges: artifactBadges.length > 0 ? artifactBadges : undefined
       };
     } catch (err: any) {
