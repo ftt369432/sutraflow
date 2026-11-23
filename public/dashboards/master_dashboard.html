@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SutraFlow | Sovereign Master Operations & Memory Vault</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0f172a;
+      --panel-hover: #1e293b;
+      --border: #1e293b;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.2);
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --cyan: #06b6d4;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 18px; min-height: 100vh; overflow-x: hidden; }
+    .hero {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.7), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .badge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 3px 9px; border-radius: 999px;
+      background: var(--accent-glow); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .sub { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .vault-box {
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .vault-meta { font-size: 11px; color: #cbd5e1; }
+    .vault-path { font-family: monospace; font-size: 11px; color: var(--cyan); margin-top: 2px; word-break: break-all; }
+    .btn {
+      background: var(--accent); color: white; border: none; border-radius: 8px;
+      padding: 7px 12px; font-size: 11px; font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+    .btn-outline {
+      background: rgba(255,255,255,0.05); color: #e2e8f0; border: 1px solid #334155;
+    }
+    .section-title {
+      font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+      color: var(--muted); margin: 16px 0 10px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; transition: all 0.15s ease; cursor: pointer; text-decoration: none; color: inherit; display: block;
+    }
+    .card:hover { background: var(--panel-hover); border-color: rgba(99, 102, 241, 0.5); transform: translateY(-1px); }
+    .card-tag { font-size: 9px; font-family: monospace; text-transform: uppercase; color: var(--emerald); font-weight: 700; }
+    .card h3 { font-size: 13px; font-weight: 700; margin: 5px 0 4px; color: #f1f5f9; }
+    .card p { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat-label { font-size: 10px; color: var(--muted); font-family: monospace; text-transform: uppercase; }
+    .stat-val { font-size: 15px; font-weight: 800; color: var(--text); margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <div class="badge-row">
+      <span class="pill"><span class="dot"></span> Sovereign Command &amp; Memory Vault Hub</span>
+      <span style="font-size:10px;font-family:monospace;color:var(--muted);" id="origin-badge">LOCAL ENCLAVE</span>
+    </div>
+    <h1 id="vault-title">🧠 Personal Memory Vault Hub</h1>
+    <p class="sub" id="vault-desc">
+      Real-time command viewport for your local Markdown brain, on-site RAG database, MCP tools, and interactive HTML dashboards.
+    </p>
+    <div class="vault-box">
+      <div>
+        <div class="vault-meta" id="vault-owner">Status: <strong>Ready to Unpack or Connect Vault</strong></div>
+        <div class="vault-path" id="vault-path">Select a track in HQ or Workbench to initialize VAULT_MANIFEST.md</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <a class="btn" href="/workbench" target="_top">⚡ Open Workbench</a>
+        <a class="btn btn-outline" href="/hq" target="_top">🏛️ Open HQ</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Core MCP Tools</div>
+      <div class="stat-val" style="color:#60a5fa;">36 Active</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Skills &amp; Playbooks</div>
+      <div class="stat-val" style="color:#34d399;">60 Loaded</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Data Residency</div>
+      <div class="stat-val" style="color:#c084fc;">100% Local</div>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span>📊 Interactive Dashboards &amp; Modules</span>
+    <span style="font-family:monospace;font-size:10px;">Click to Launch</span>
+  </div>
+  <div class="grid">
+    <a class="card" href="/workbench">
+      <div class="card-tag">3-Pane Studio</div>
+      <h3>Universal Workbench</h3>
+      <p>Cross-reference documents, execute ConstantPrompt builds, and save deliverables to your Memory Vault.</p>
+    </a>
+    <a class="card" href="/med-legal/index.html">
+      <div class="card-tag">Reference Suite</div>
+      <h3>Med-Legal Master Suite</h3>
+      <p>Interactive statutory calculators, rating references, and forensic timeline builders.</p>
+    </a>
+    <a class="card" href="/dashboards/09.04.2026_WITNESS_DEPOSITION_DASHBOARD.html">
+      <div class="card-tag">Live HUD</div>
+      <h3>Witness Deposition HUD</h3>
+      <p>Real-time cross-examination matrix, impeachment tracker, and live transcript radar.</p>
+    </a>
+    <a class="card" href="/dashboards/cal_eprocure_bid_radar.html">
+      <div class="card-tag">Procurement</div>
+      <h3>State Bid &amp; RFP Radar</h3>
+      <p>Automated solicitation tracking, scoring matrix analysis, and proposal checklist.</p>
+    </a>
+  </div>
+
+  <div class="section-title" style="margin-top:18px;">
+    <span>🗂️ Memory Vault Architecture Blueprint</span>
+  </div>
+  <div class="grid" id="folder-grid">
+    <div class="card">
+      <div class="card-tag">Router</div>
+      <h3>📄 VAULT_MANIFEST.md</h3>
+      <p>Your &lt;500-line single source of truth indexing every project, book, skill, and dashboard.</p>
+    </div>
+    <div class="card">
+      <div class="card-tag">Principles</div>
+      <h3>⚡ CONSTANTPROMPT.md</h3>
+      <p>Enforces zero-hallucination, modular files, source protection, and prove-it-works gates.</p>
+    </div>
+    <div class="card">
+      <div class="card-tag">Drop Zone</div>
+      <h3>📥 00_INBOX/</h3>
+      <p>Drop textbooks, PDFs, code, or case files here for automatic synthesis and RAG indexing.</p>
+    </div>
+    <div class="card">
+      <div class="card-tag">Deliverables</div>
+      <h3>🚀 02_OUTPUT/ &amp; 04_DASHBOARDS/</h3>
+      <p>Generated study guides, apps, pleadings, and custom HTML visualizations.</p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('origin-badge').textContent = window.location.host;
+      function syncVault() {
+        try {
+          var raw = localStorage.getItem('sutraflow_active_memory_vault_v1');
+          if (!raw) return;
+          var vault = JSON.parse(raw);
+          if (vault && vault.vaultName) {
+            document.getElementById('vault-title').textContent = '🧠 ' + vault.vaultName;
+            document.getElementById('vault-desc').textContent = vault.primaryGoal || 'Active Personal Memory Vault connected and indexed locally.';
+            document.getElementById('vault-owner').innerHTML = 'Operator: <strong>' + (vault.userName || 'Sovereign Operator') + '</strong> • Track: <strong>' + (vault.trackId || 'universal').toUpperCase() + '</strong>';
+            document.getElementById('vault-path').textContent = vault.rootPath || '';
+          }
+        } catch (e) {}
+      }
+      syncVault();
+      window.addEventListener('storage', syncVault);
+    })();
+  </script>
+</body>
+</html>
+

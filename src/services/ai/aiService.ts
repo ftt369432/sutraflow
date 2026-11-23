@@ -69,7 +69,7 @@ export class AIService {
       const envModel = import.meta.env.VITE_AI_MODEL || '';
       const geminiModel = import.meta.env.VITE_GEMINI_MODEL || '';
       // 🔬 Note: using -latest suffix to avoid 404s on some API versions
-      const modelName = (envModel.includes('gemini') ? envModel : geminiModel) || 'gemini-1.5-flash';
+      const modelName = (envModel.includes('gemini') ? envModel : geminiModel) || 'gemini-3-flash-preview';
 
       console.log(`[AIService] _initializeService: Using model: ${modelName}`);
       this._generativeModel = this._genAI.getGenerativeModel({ model: modelName });
@@ -80,7 +80,7 @@ export class AIService {
       this._genAI2 = new GoogleGenerativeAI(key2);
       const envModel = import.meta.env.VITE_AI_MODEL || '';
       const geminiModel = import.meta.env.VITE_GEMINI_MODEL || '';
-      const modelName = (envModel.includes('gemini') ? envModel : geminiModel) || 'gemini-1.5-flash';
+      const modelName = (envModel.includes('gemini') ? envModel : geminiModel) || 'gemini-3-flash-preview';
       this._generativeModel2 = this._genAI2.getGenerativeModel({ model: modelName });
     }
 

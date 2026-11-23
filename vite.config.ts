@@ -8,6 +8,7 @@ import envCompatible from 'vite-plugin-env-compatible';
 import checker from 'vite-plugin-checker'; // Import the checker plugin
 import { visualizer } from 'rollup-plugin-visualizer';
 import { emailApp } from './src/server/emailBackend';
+import { createSovereignApiMiddleware } from './src/server/sovereignApiMiddleware';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -40,6 +41,12 @@ export default defineConfig(({ mode }) => {
             console.log('📧 [Vite] Sovereign Email & IMAP Backend mounted on /api/email');
           } catch (err) {
             console.error('⚠️ [Vite] Could not load emailBackend:', err);
+          }
+          try {
+            server.middlewares.use(createSovereignApiMiddleware(env, process.cwd()));
+            console.log('⚡ [Vite] Sovereign API Middleware mounted (/api/gemini, /api/custom-tools, /api/mcp, /api/fs/tree)');
+          } catch (err) {
+            console.error('⚠️ [Vite] Could not load sovereignApiMiddleware:', err);
           }
           // 🔎 READ-ONLY recursive file finder for the legal agent engine (never writes, never deletes)
           server.middlewares.use((req, res, next) => {

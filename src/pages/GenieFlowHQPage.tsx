@@ -217,14 +217,36 @@ const GenieFlowHQPage: React.FC = () => {
 
     // 🔬 LISTEN FOR EXTERNAL CANVAS CREATION EVENTS (Bridge from Agent System)
     useEffect(() => {
+        let kbRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+        let driveSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+        const scheduleKbRefresh = () => {
+            if (kbRefreshTimer) clearTimeout(kbRefreshTimer);
+            kbRefreshTimer = setTimeout(() => {
+                kbRefreshTimer = null;
+                void loadDocuments();
+            }, 350);
+        };
+
+        const scheduleDriveSync = () => {
+            if (driveSyncTimer) clearTimeout(driveSyncTimer);
+            driveSyncTimer = setTimeout(() => {
+                driveSyncTimer = null;
+                void useRoutineStore.getState().syncFromDisk();
+                import('../store/attachedDriveStore')
+                    .then(({ useAttachedDriveStore }) => useAttachedDriveStore.getState().refreshGeneratedDocs())
+                    .catch(() => {});
+            }, 350);
+        };
+
         const handleCreateCanvas = async (event: Event) => {
             const customEvent = event as CustomEvent;
             if (customEvent.detail) {
                 console.log('📡 HQ UI received canvas creation event:', customEvent.detail);
                 const detail = customEvent.detail;
 
-                // 1. Refresh knowledge base to pick up the new file from ai_drive_files
-                await loadDocuments();
+                // 1. Debounced KB refresh (batches parallel write_to_file bursts into 1 load)
+                scheduleKbRefresh();
 
                 // 2. Automatically open the new document in the viewer tab dock (ignore empty echoes of user prompt)
                 const isEchoOfUserGoal = activeMission?.goal && detail.content && detail.content.trim() === activeMission.goal.trim();
@@ -237,15 +259,12 @@ const GenieFlowHQPage: React.FC = () => {
 
         const handleUpdateCanvas = async (_event: Event) => {
             console.log('📡 HQ UI received canvas update event');
-            await loadDocuments();
-            void useRoutineStore.getState().syncFromDisk();
+            scheduleKbRefresh();
+            scheduleDriveSync();
         };
 
         const handleFileSync = () => {
-            void useRoutineStore.getState().syncFromDisk();
-            import('../store/attachedDriveStore')
-                .then(({ useAttachedDriveStore }) => useAttachedDriveStore.getState().refreshGeneratedDocs())
-                .catch(() => {});
+            scheduleDriveSync();
         };
 
         const handleOpenArtifact = async (event: Event) => {
@@ -308,6 +327,8 @@ const GenieFlowHQPage: React.FC = () => {
         window.addEventListener('sutraflow:open-artifact', handleOpenArtifact as EventListener);
 
         return () => {
+            if (kbRefreshTimer) clearTimeout(kbRefreshTimer);
+            if (driveSyncTimer) clearTimeout(driveSyncTimer);
             window.removeEventListener('sutraflow:create-canvas', handleCreateCanvas as EventListener);
             window.removeEventListener('genieflow:create-canvas', handleCreateCanvas as EventListener);
             window.removeEventListener('sutraflow:update-canvas', handleUpdateCanvas as EventListener);

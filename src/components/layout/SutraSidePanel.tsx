@@ -271,14 +271,29 @@ export function SutraSidePanel() {
               </div>
             </div>
 
-            {/* Embedded Iframe Dashboard */}
+            {/* Embedded Iframe Dashboard (static HTML only — never nest a duplicate SPA instance) */}
             <div className="flex-1 w-full h-full relative">
-              <iframe
-                src={dashboardView === 'master' ? `${baseOrigin}/dashboards/master_dashboard.html` : `${baseOrigin}/dashboard`}
-                title="SutraFlow Integrated Dashboard"
-                className="w-full h-full border-0 bg-transparent"
-                sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
-              />
+              {dashboardView === 'master' ? (
+                <iframe
+                  src={`${baseOrigin}/dashboards/master_dashboard.html`}
+                  title="SutraFlow Integrated Dashboard"
+                  className="w-full h-full border-0 bg-transparent"
+                  sandbox="allow-scripts allow-forms allow-popups allow-top-navigation-by-user-activation"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-950 text-slate-200 gap-3">
+                  <div className="text-sm font-semibold">Life In Action Dashboard</div>
+                  <p className="text-xs text-slate-400 max-w-xs">
+                    Opens directly in the main workspace window to avoid booting a duplicate background app instance.
+                  </p>
+                  <button
+                    onClick={() => { window.location.assign(`${baseOrigin}/dashboard`); }}
+                    className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Open Dashboard View
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -289,19 +304,31 @@ export function SutraSidePanel() {
             <div className="h-8 px-3 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[11px] shrink-0">
               <div className="flex items-center gap-2">
                 <span className="text-indigo-400 font-mono text-[10px]">&lt;/&gt;</span>
-                <span className="text-slate-300 font-bold text-[10px]">SutraFlow Auxiliary Enclave</span>
+                <span className="text-slate-300 font-bold text-[10px]">Workbench Quick Switch</span>
               </div>
               <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                Live {originHost}/workbench
+                Zero-Duplicate Mode
               </span>
             </div>
-            <div className="flex-1 w-full h-full relative">
-              <iframe
-                src={`${baseOrigin}/workbench`}
-                title="SutraFlow Side Workspace"
-                className="w-full h-full border-0 bg-transparent"
-                sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
-              />
+            <div className="flex-1 w-full h-full flex flex-col items-center justify-center p-6 text-center gap-3 text-slate-200">
+              <div className="text-sm font-semibold">Universal Workbench</div>
+              <p className="text-xs text-slate-400 max-w-xs">
+                Switch directly to Workbench or Agent HQ in the main window without spawning a redundant embedded React instance.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { window.location.assign(`${baseOrigin}/workbench`); }}
+                  className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+                >
+                  Open Workbench
+                </button>
+                <button
+                  onClick={() => { window.location.assign(`${baseOrigin}/hq`); }}
+                  className="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"
+                >
+                  Open Agent HQ
+                </button>
+              </div>
             </div>
           </div>
         )}

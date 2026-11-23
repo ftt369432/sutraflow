@@ -12,11 +12,19 @@
  */
 
 import { SOVEREIGN_TOOL_DEFINITIONS, getScopedToolDefinitions, executeSovereignTool } from '../mcp/McpToolRegistry';
+import { CustomToolManager } from '../mcp/CustomToolManager';
 import { nvidiaBuild } from './NvidiaBuildService';
 import { getEnv } from '../../config/env';
 import { unwrapModelDeliverable, sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
 import { TokenTracker, estimateTokens } from './TokenTracker';
 import { executeClaudeAgentCall, resolveAnthropicApiKey } from './ClaudeAgentEngine';
+import {
+  buildGeminiOpenAIChatUrl,
+  buildGeminiProxyHeaders,
+  markGeminiModelCooldown,
+  normalizeGeminiModelId,
+  orderGeminiModelsByHealth
+} from './geminiCooldown';
 
 export interface AgentStepProgress {
   turn: number;
@@ -232,15 +240,12 @@ export class SovereignAgentOrchestrator {
     onProgress?: (progress: AgentStepProgress) => void
   ): Promise<any> {
     const rawSaved = typeof localStorage !== 'undefined' ? (localStorage.getItem('genieflow_gemini_model') || '') : '';
-    const primaryGemini =
-      !rawSaved || rawSaved === 'gemini-3.8-flash' || rawSaved === 'gemini-3-pro-preview'
-        ? 'gemini-3-flash-preview'
-        : rawSaved;
-    const candidateModels = Array.from(new Set([
+    const primaryGemini = normalizeGeminiModelId(rawSaved);
+    const candidateModels = orderGeminiModelsByHealth([
       primaryGemini,
       'gemini-3-flash-preview',
       'gemini-3.1-flash-lite'
-    ]));
+    ]);
 
     // Sanitize messages for Gemini's OpenAI-compatible endpoint
     const sanitizedMessages = (payload.messages || []).map((m: any) => {
@@ -303,12 +308,9 @@ export class SovereignAgentOrchestrator {
           geminiPayload.tools = payload.tools;
         }
 
-        const res = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
+        const res = await fetch(buildGeminiOpenAIChatUrl(), {
           method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${geminiKey}`,
-            'Content-Type': 'application/json'
-          },
+          headers: buildGeminiProxyHeaders(geminiKey, true),
           body: JSON.stringify(geminiPayload),
           signal: streamCtrl.signal
         });
@@ -317,8 +319,11 @@ export class SovereignAgentOrchestrator {
         if (!res.ok) {
           clearTimeout(idleTimer);
           const errText = await res.text().catch(() => '');
+          if (res.status === 429 || res.status === 503 || res.status === 404) {
+            markGeminiModelCooldown(modelId, res.status);
+          }
           lastErr = new Error(`Gemini HTTP ${res.status} (${modelId}): ${errText.slice(0, 180)}`);
-          console.warn(`⚠️ ${lastErr.message} — trying next Gemini model...`);
+          console.warn(`⚠️ ${lastErr.message} — cooldown active, switching to next healthy Gemini model...`);
           continue;
         }
 
@@ -879,8 +884,9 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
     const systemPrompt = `You are the Sovereign Autonomous Agent & Principal Partner (operating like Google Antigravity). You think, act, and verify using your tools: you decide which tool fits the job, inspect the result, and adapt. Never be bound by rigid templates when the user asks you to build, edit, or visualize something new.
 
 YOUR TOOLS:
+- get_workspace_tree: map an entire folder/brain hierarchy in 1 fast call (default: AI_GENERATED_DOCS, depth 3). ALWAYS prefer this over sequential list_dir calls!
 - find_files: search across all attached drives and folders for files matching a keyword, pattern, or filename (e.g. "manifest", "contract", "medical", ".md").
-- list_dir: map a folder before assuming what is in it.
+- list_dir: list a single directory when you need sizes or immediate children.
 - view_file: read a file's exact contents before quoting, editing, or summarizing.
 - grep_search: find exact text/patterns across files fast.
 - write_to_file: create or overwrite any Markdown (.md), code, routine, skill, team spec, or legal deliverable on disk. Always provide complete content with zero placeholders.
@@ -891,6 +897,8 @@ YOUR TOOLS:
 - generate_image: generate logos, marketing flyers, mockups, or diagrams natively with Gemini Image and display them immediately in the Viewport.
 - analyze_image: inspect local screenshots, photos, or scanned PDF pages with Gemini multimodal vision.
 - invoke_subagent: delegate independent research, modeling, or drafting slices to parallel specialist subagents (call multiple in parallel to fan out work).
+- create_custom_tool: build and hot-register a permanent reusable tool (.agents/tools/<name>.py/.mjs/.ps1 + JSON schema) that becomes immediately callable by name in this and all future missions.
+- list_custom_tools & call_mcp_tool: inspect and invoke custom tools or any of the 29 Python MCP server tools (DuckDuckGo, Perplexity, Playwright, OMFS, ICD-10, Tax/Lien calculators, Vault memory).
 
 BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
 - ROUTINES & WORKFLOWS (.agents/workflows/): Whenever the user asks to create, add, or edit an autonomous routine or workflow, use 'list_dir' / 'view_file' to inspect '.agents/workflows', and use 'write_to_file' or 'replace_file_content' on '.agents/workflows/<snake_case_name>.md'. Start routine files with '# ROUTINE: <NAME>.md' on line 1 and 'Trigger: <Schedule>' on line 2 so the UI automatically syncs it as a live routine card.
@@ -997,10 +1005,24 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
       { role: 'user', content: userContentPayload }
     ];
 
-    const scopedTools = getScopedToolDefinitions(
-      `${userObjective} ${priorTurns.map((t) => t.content).join(' ').slice(-2000)}`,
+    await CustomToolManager.refreshCustomTools();
+    const toolContextBlob = `${userObjective} ${priorTurns.map((t) => t.content).join(' ').slice(-2000)}`;
+    const getLiveScopedTools = () => getScopedToolDefinitions(
+      toolContextBlob,
       { allowSubagents: !options.disableSubagents }
     );
+
+    const activeProviderHint = typeof localStorage !== 'undefined'
+      ? (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || 'gemini').toLowerCase()
+      : 'gemini';
+    const activeEngineDisplay =
+      activeProviderHint === 'gemini' || activeProviderHint === 'google'
+        ? `gemini/${normalizeGeminiModelId(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_gemini_model') : '')}`
+        : activeProviderHint === 'claude' || activeProviderHint === 'anthropic'
+          ? `claude/${(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_claude_model') : '') || 'claude-sonnet-4-20250514'}`
+          : ['private', 'local', 'ollama'].includes(activeProviderHint)
+            ? `ollama/${(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : '') || 'qwen3.8:27b'}`
+            : model;
 
     let maxTurns = requestedMaxTurns;
     let finalContent = '';
@@ -1029,7 +1051,7 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
       this.pausedSession = null;
     }
 
-    console.log(`🚀 SovereignAgentOrchestrator: Initiating ReAct loop on ${model} (Max turns: ${maxTurns}, offset: ${baseTurnOffset})`);
+    console.log(`🚀 SovereignAgentOrchestrator: Initiating ReAct loop on ${activeEngineDisplay} (Max turns: ${maxTurns}, offset: ${baseTurnOffset})`);
 
     let stoppedByError: string | null = null;
     let reachedCheckpoint = false;
@@ -1040,7 +1062,7 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
         const payload: any = {
           model,
           messages,
-          tools: scopedTools,
+          tools: getLiveScopedTools(),
           temperature,
           max_tokens: 8192
         };

@@ -259,7 +259,11 @@ if __name__ == "__main__":
 
     if args.list_tools_json:
         tools_out = [
-            {"name": name, "description": (t.description or "").strip()}
+            {
+                "name": name,
+                "description": (t.description or "").strip(),
+                "parameters": getattr(t, "parameters", None) or {"type": "object", "properties": {}}
+            }
             for name, t in app._tool_manager._tools.items()
         ]
         print(json.dumps({"success": True, "count": len(tools_out), "tools": tools_out}))

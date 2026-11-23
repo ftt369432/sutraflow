@@ -60,10 +60,8 @@ export async function handleManifestIntent(ctx: IntentContext): Promise<IntentRe
 
   ctx.onThoughtStep('Inspecting sovereign storage fabric across nodes for MASTER_MANIFEST.md...');
   const manifestCandidates = [
-    '/media/ftt369/Lexar/.genieflowai.brain/MASTER_MANIFEST.md',
-    '/media/ftt369/Lexar/.GENIEFLOW_MASTER/MASTER_MANIFEST.md',
-    '/media/ftt369/Lexar/.sutraflow/MASTER_MANIFEST.md',
     'G:\\My Drive\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
+    'AI_GENERATED_DOCS\\MASTER_MANIFEST.md',
     'E:\\.genieflowai.brain\\MASTER_MANIFEST.md',
     'E:\\.GENIEFLOW_MASTER\\MASTER_MANIFEST.md',
     'E:\\MASTER_MANIFEST.md',
@@ -87,15 +85,6 @@ export async function handleManifestIntent(ctx: IntentContext): Promise<IntentRe
 
   if (loadedManifest) {
     ctx.onDeliverableOutput(loadedManifest);
-
-    // Keep nodes synchronized across drives in background
-    for (const cand of manifestCandidates) {
-      if (cand !== resolvedPath) {
-        try {
-          await sovereignFs.writeFile({ path: cand, content: loadedManifest });
-        } catch (_e) {}
-      }
-    }
 
     const lineCount = loadedManifest.split('\n').length;
     const kbSize = (loadedManifest.length / 1024).toFixed(1);
@@ -263,6 +252,8 @@ export async function handleConversationalQA(ctx: IntentContext): Promise<Intent
     try {
       answer = await ai.generateText(conversationalPrompt, {
         temperature: 0.2,
+        source: 'Workbench.QA',
+        category: 'chat',
         ...(ctx.activeEngine === 'gemini' && selectedGeminiModel ? { model: selectedGeminiModel } : {})
       });
     } catch (err: any) {

@@ -165,8 +165,10 @@ export class AIServiceFactory {
         try {
           console.log('🚀 AIServiceFactory: Attempting to generate text with', provider);
           const result = await service.generateText(prompt, options);
-          const trackedModel = options?.model || (provider === 'private' ? (localStorage.getItem('genieflow_local_model') || 'qwen2.5:7b') : 'gemini-3.8-flash');
-          TokenTracker.record({ provider: provider as any || 'gemini', model: trackedModel, promptText: prompt, responseText: result, source, category: category as any, success: true, latencyMs: Date.now() - callStart });
+          const resolvedActualModel = (provider === 'gemini' && (service as any)?.lastUsedModel)
+            ? (service as any).lastUsedModel
+            : (options?.model || (provider === 'private' ? (localStorage.getItem('genieflow_local_model') || 'qwen2.5:7b') : 'gemini-3-flash-preview'));
+          TokenTracker.record({ provider: provider as any || 'gemini', model: resolvedActualModel, promptText: prompt, responseText: result, source, category: category as any, success: true, latencyMs: Date.now() - callStart });
           return result;
         } catch (error) {
           console.error('❌ AIServiceFactory: Error generating text:', error);

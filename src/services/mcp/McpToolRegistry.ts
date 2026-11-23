@@ -11,6 +11,19 @@
  * ============================================================================
  */
 
+import { CustomToolManager } from './CustomToolManager';
+
+let _driveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleDebouncedDriveRefresh(): void {
+  if (_driveRefreshTimer) clearTimeout(_driveRefreshTimer);
+  _driveRefreshTimer = setTimeout(() => {
+    _driveRefreshTimer = null;
+    import('../../store/attachedDriveStore')
+      .then(({ useAttachedDriveStore }) => useAttachedDriveStore.getState().refreshGeneratedDocs())
+      .catch(() => {});
+  }, 300);
+}
+
 export interface ToolDefinition {
   type: 'function';
   function: {
@@ -30,7 +43,7 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         type: 'object',
         properties: {
           query: { type: 'string', description: 'Search query or partial filename to locate' },
-          root: { type: 'string', description: 'Root directory to search (defaults to /media/ftt369/Lexar)' },
+          root: { type: 'string', description: 'Root directory to search (defaults to AI_GENERATED_DOCS)' },
           limit: { type: 'integer', description: 'Max matching files to return (default: 25)' }
         },
         required: ['query']
@@ -586,6 +599,67 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['role', 'task']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_workspace_tree',
+      description: 'Return the complete directory & file tree of a workspace/brain folder in a single fast call (default: AI_GENERATED_DOCS, depth 3). Prefer this over calling list_dir repeatedly.',
+      parameters: {
+        type: 'object',
+        properties: {
+          root: { type: 'string', description: 'Directory path to map (default: AI_GENERATED_DOCS)' },
+          depth: { type: 'integer', description: 'Max folder recursion depth (1-6, default: 3)' },
+          limit: { type: 'integer', description: 'Max entries to return (default: 200)' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_custom_tool',
+      description: 'Create and hot-register a reusable custom tool persisted in .agents/tools/ (Python, Node, or PowerShell). The tool becomes immediately callable by name in this mission and all future missions with zero restart. Script reads JSON arguments from sys.stdin (or SUTRA_TOOL_ARGS env var) and prints results to stdout.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'snake_case tool name (2-49 chars, e.g. snapspot_quote_calc)' },
+          description: { type: 'string', description: 'Clear description of what the tool does and when to call it' },
+          runtime: { type: 'string', enum: ['python', 'node', 'powershell'], description: 'Execution runtime (default: python)' },
+          parameters: { type: 'object', description: 'JSON Schema object describing the tool input parameters' },
+          code: { type: 'string', description: 'Complete runnable script source code reading JSON args from stdin and printing output to stdout' }
+        },
+        required: ['name', 'description', 'code']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_custom_tools',
+      description: 'List all registered user/agent custom tools in .agents/tools/ as well as all 29 Python MCP server tools available via call_mcp_tool.',
+      parameters: {
+        type: 'object',
+        properties: {
+          include_mcp: { type: 'boolean', description: 'Whether to also list the 29 Python Unified MCP tools (default: true)' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'call_mcp_tool',
+      description: 'Invoke any tool registered on SutraFlow Unified Python MCP server (sutra_mcp_unified.py), including web_search_duckduckgo, perplexity_research, web_fetch_markdown, playwright_browse, calculate_omfs_med_legal, lookup_icd10_code, calculate_lien_penalties_and_interest, calculate_entity_tax_optimization, query_brain_knowledge, and save_brain_memory.',
+      parameters: {
+        type: 'object',
+        properties: {
+          tool_name: { type: 'string', description: 'Exact Python MCP tool name (call list_custom_tools to discover all 29)' },
+          arguments: { type: 'object', description: 'Key-value JSON arguments object for the MCP tool' }
+        },
+        required: ['tool_name']
+      }
+    }
   }
 ];
 
@@ -618,7 +692,7 @@ export function getScopedToolDefinitions(
   const allowSubagents = options.allowSubagents !== false;
   const isLegalContext = /\b(wcab|qme|pqme|ame|labor code|lc\s*§|8\s*ccr|ccp\s*§|pleading|petition|motion to compel|howell|subpoena|deposition|lien|eams|adj\d+|courtlistener|litigation|trial brief|attorney|law firm|personal injury|workers'? comp|statutory penalty|mtus|ur\s+denial|utilization review|medical-legal|med-legal|settlement demand)\b/i.test(contextText || '');
 
-  return SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
+  const builtIns = SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
     const name = tool.function.name;
     // Skip alias duplicate write_file so schema stays lean
     if (name === 'write_file') return false;
@@ -626,6 +700,13 @@ export function getScopedToolDefinitions(
     if (!isLegalContext && LEGAL_DOMAIN_TOOL_NAMES.has(name)) return false;
     return true;
   });
+
+  // Append dynamically registered user/agent custom tools from .agents/tools/
+  const existingNames = new Set(builtIns.map((t) => t.function.name));
+  const customDefs = CustomToolManager.getDynamicToolDefinitions().filter(
+    (t) => !existingNames.has(t.function.name)
+  );
+  return [...builtIns, ...customDefs];
 }
 
 // Quick in-memory statutory knowledge dictionary
@@ -842,13 +923,10 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         } catch (_wErr) {}
       }
 
-      // Broadcast live canvas creation event & refresh Drive tree so newly written files appear immediately
+      // Broadcast live canvas creation event & debounced Drive tree refresh
       if (typeof window !== 'undefined' && fileContent && fileContent.trim().length > 0) {
         const title = resolvedWrittenPath.split(/[/\\]/).pop() || 'Untitled Document';
-        try {
-          const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
-          void useAttachedDriveStore.getState().refreshGeneratedDocs();
-        } catch {}
+        scheduleDebouncedDriveRefresh();
         window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
           detail: {
             id: resolvedWrittenPath,
@@ -1030,7 +1108,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
     case 'search_files':
     case 'findFiles': {
       const q = args.query || args.q || args.name || args.keyword || '';
-      const root = args.root || '/media/ftt369/Lexar';
+      const root = args.root || 'AI_GENERATED_DOCS';
       const limit = args.limit || 25;
       try {
         const { sovereignFs } = await import('../fs/sovereignFsBridge');
@@ -1466,13 +1544,88 @@ export async function executeSovereignTool(toolName: string, args: Record<string
 - Status: Operating normally in sovereign runtime context.`;
     }
 
-    default:
-      return `[TOOL_DISPATCH_ALERT: UNREGISTERED_TOOL] Tool '${toolName}' is not in the native built-in list.
-JIT Toolsmithing Protocol MANDATORY:
-1. Do NOT hallucinate tool results or provide synthetic answers.
-2. Use 'write_to_file' to create a specialized Python script in 'scratch/jit_${toolName}.py' (e.g. for dynamic math, web scraping, PDF parsing, or data transforms).
-3. Execute the script with 'run_command' (e.g., 'python scratch/jit_${toolName}.py').
-4. Read and evaluate the real terminal output.`;
+    case 'get_workspace_tree': {
+      const root = String(args.root || 'AI_GENERATED_DOCS').trim();
+      const depth = Math.min(Math.max(Number(args.depth) || 3, 1), 6);
+      const limit = Math.min(Math.max(Number(args.limit) || 200, 20), 500);
+      try {
+        const qs = new URLSearchParams({ root, depth: String(depth), limit: String(limit) });
+        const res = await fetch(`/api/fs/tree?${qs.toString()}`, { signal: AbortSignal.timeout(10_000) });
+        const data = await res.json();
+        if (data?.success) {
+          return `### Workspace Tree: \`${data.root}\` (${data.count} items, depth <= ${depth})\n\`\`\`text\n${data.tree || '(empty directory)'}\n\`\`\``;
+        }
+        return `Workspace tree lookup failed: ${data?.error || 'Directory not found'}`;
+      } catch (err: any) {
+        return `Error reading workspace tree: ${err?.message || String(err)}`;
+      }
+    }
+
+    case 'create_custom_tool': {
+      const name = String(args.name || '').trim();
+      const description = String(args.description || '').trim();
+      const code = String(args.code || '');
+      const runtime = (['python', 'node', 'powershell'].includes(args.runtime) ? args.runtime : 'python') as 'python' | 'node' | 'powershell';
+      const parameters = (args.parameters && typeof args.parameters === 'object')
+        ? args.parameters
+        : { type: 'object', properties: {} };
+
+      const saved = await CustomToolManager.saveCustomTool({ name, description, runtime, parameters, code });
+      if (saved.success && saved.manifest) {
+        return `✅ Custom tool \`${saved.manifest.name}\` created and hot-registered!\n- **Runtime:** ${saved.manifest.runtime}\n- **Script:** \`${saved.scriptPath}\`\n- **Status:** Immediately callable by name (\`${saved.manifest.name}\`) in this and all future missions.`;
+      }
+      return `❌ Failed to create custom tool '${name}': ${saved.error || 'Unknown error'}`;
+    }
+
+    case 'list_custom_tools': {
+      const includeMcp = args.include_mcp !== false;
+      const custom = await CustomToolManager.refreshCustomTools(true);
+      const sections: string[] = [];
+      if (custom.length > 0) {
+        sections.push(
+          `### 🛠️ Installed Custom Tools (.agents/tools/ — ${custom.length}):\n` +
+          custom.map((t) => `- **\`${t.name}\`** (${t.runtime}): ${t.description}`).join('\n')
+        );
+      } else {
+        sections.push(`### 🛠️ Installed Custom Tools (.agents/tools/ — 0):\nNone created yet. Use \`create_custom_tool\` to build and hot-register one anytime.`);
+      }
+      if (includeMcp) {
+        const mcp = await CustomToolManager.refreshUnifiedMcpTools();
+        if (mcp.length > 0) {
+          sections.push(
+            `### 🐍 Unified Python MCP Tools (invoke via \`call_mcp_tool\` — ${mcp.length}):\n` +
+            mcp.map((t) => `- **\`${t.name}\`**: ${t.description.split('\n')[0]}`).join('\n')
+          );
+        }
+      }
+      return sections.join('\n\n');
+    }
+
+    case 'call_mcp_tool': {
+      const targetName = String(args.tool_name || args.tool || args.name || '').trim();
+      if (!targetName) return 'Error: tool_name is required for call_mcp_tool.';
+      const targetArgs = (args.arguments && typeof args.arguments === 'object')
+        ? args.arguments
+        : (args.args && typeof args.args === 'object' ? args.args : {});
+      return CustomToolManager.callUnifiedMcpTool(targetName, targetArgs);
+    }
+
+    default: {
+      // 1. Check dynamically hot-registered user/agent custom tools (.agents/tools/)
+      await CustomToolManager.refreshCustomTools();
+      if (CustomToolManager.hasCustomTool(toolName)) {
+        return CustomToolManager.runCustomTool(toolName, args || {});
+      }
+      // 2. Check Unified Python MCP server tools (29 tools)
+      await CustomToolManager.refreshUnifiedMcpTools();
+      if (CustomToolManager.hasMcpTool(toolName)) {
+        return CustomToolManager.callUnifiedMcpTool(toolName, args || {});
+      }
+      return `[TOOL_DISPATCH_ALERT: UNREGISTERED_TOOL] Tool '${toolName}' is not registered yet.
+Options:
+1. To make this a permanent reusable tool, call 'create_custom_tool' with name='${toolName}', description, parameters schema, and runnable Python/Node/PowerShell code.
+2. Or for a one-off script, use 'write_to_file' to create 'scratch/jit_${toolName}.py' and execute it with 'run_command'.`;
+    }
   }
 }
 

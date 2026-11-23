@@ -11,6 +11,12 @@
 
 import { getEnv } from '../../config/env';
 import { TokenTracker, estimateTokens } from './TokenTracker';
+import {
+  buildGeminiNativeGenerateUrl,
+  buildGeminiProxyHeaders,
+  markGeminiModelCooldown,
+  orderGeminiModelsByHealth
+} from './geminiCooldown';
 
 export function resolveGeminiApiKey(): string {
   try {
@@ -44,71 +50,79 @@ export async function geminiGoogleSearch(query: string): Promise<{
   }
 
   const t0 = Date.now();
-  const model = 'gemini-3-flash-preview';
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                {
-                  text: `Search the live web and provide a concise, factual, up-to-date summary with concrete numbers, dates, and official sources for: ${query}`
-                }
-              ]
-            }
-          ],
-          tools: [{ google_search: {} }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 2048 }
-        }),
-        signal: AbortSignal.timeout(25000)
+  const candidates = orderGeminiModelsByHealth(['gemini-3-flash-preview', 'gemini-3.1-flash-lite']);
+  let lastError = '';
+  for (const model of candidates) {
+    try {
+      const res = await fetch(
+        buildGeminiNativeGenerateUrl(model, apiKey),
+        {
+          method: 'POST',
+          headers: buildGeminiProxyHeaders(apiKey),
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  {
+                    text: `Search the live web and provide a concise, factual, up-to-date summary with concrete numbers, dates, and official sources for: ${query}`
+                  }
+                ]
+              }
+            ],
+            tools: [{ google_search: {} }],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 2048 }
+          }),
+          signal: AbortSignal.timeout(25000)
+        }
+      );
+
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        if (res.status === 429 || res.status === 503 || res.status === 404) {
+          markGeminiModelCooldown(model, res.status);
+        }
+        lastError = `${model} HTTP ${res.status}: ${errTxt.slice(0, 200)}`;
+        continue;
       }
-    );
 
-    if (!res.ok) {
-      const errTxt = await res.text().catch(() => '');
-      return { success: false, answer: '', citations: [], error: `HTTP ${res.status}: ${errTxt.slice(0, 200)}` };
-    }
+      const data = await res.json();
+      const candidate = data?.candidates?.[0];
+      const parts = candidate?.content?.parts || [];
+      const answer = parts.map((p: any) => p.text || '').join('\n').trim();
 
-    const data = await res.json();
-    const candidate = data?.candidates?.[0];
-    const parts = candidate?.content?.parts || [];
-    const answer = parts.map((p: any) => p.text || '').join('\n').trim();
-
-    const chunks = candidate?.groundingMetadata?.groundingChunks || [];
-    const citations: Array<{ title: string; url: string }> = [];
-    const seen = new Set<string>();
-    for (const ch of chunks) {
-      const url = ch?.web?.uri;
-      const title = ch?.web?.title || url;
-      if (url && !seen.has(url)) {
-        seen.add(url);
-        citations.push({ title, url });
+      const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+      const citations: Array<{ title: string; url: string }> = [];
+      const seen = new Set<string>();
+      for (const ch of chunks) {
+        const url = ch?.web?.uri;
+        const title = ch?.web?.title || url;
+        if (url && !seen.has(url)) {
+          seen.add(url);
+          citations.push({ title, url });
+        }
       }
+
+      const usage = data?.usageMetadata;
+      TokenTracker.record({
+        provider: 'gemini',
+        model,
+        inputTokens: usage?.promptTokenCount ?? estimateTokens(query),
+        outputTokens: usage?.candidatesTokenCount ?? estimateTokens(answer),
+        promptText: `[GoogleSearch] ${query}`,
+        responseText: answer.slice(0, 120),
+        source: 'Tool.search_web(GoogleSearch)',
+        category: 'agentic',
+        success: true,
+        latencyMs: Date.now() - t0
+      });
+
+      return { success: true, answer, citations };
+    } catch (err: any) {
+      lastError = `${model}: ${err?.message || String(err)}`;
     }
-
-    const usage = data?.usageMetadata;
-    TokenTracker.record({
-      provider: 'gemini',
-      model,
-      inputTokens: usage?.promptTokenCount ?? estimateTokens(query),
-      outputTokens: usage?.candidatesTokenCount ?? estimateTokens(answer),
-      promptText: `[GoogleSearch] ${query}`,
-      responseText: answer.slice(0, 120),
-      source: 'Tool.search_web(GoogleSearch)',
-      category: 'agentic',
-      success: true,
-      latencyMs: Date.now() - t0
-    });
-
-    return { success: true, answer, citations };
-  } catch (err: any) {
-    return { success: false, answer: '', citations: [], error: err?.message || String(err) };
   }
+  return { success: false, answer: '', citations: [], error: lastError || 'Google Search failed.' };
 }
 
 /**
@@ -132,21 +146,21 @@ export async function geminiGenerateImage(params: {
     return { success: false, error: 'No Gemini API key configured.' };
   }
 
-  const candidateModels = [
+  const candidateModels = orderGeminiModelsByHealth([
     'gemini-3.1-flash-image',
     'gemini-2.5-flash-image',
     'gemini-3-pro-image'
-  ];
+  ]);
 
   let lastErr = '';
   for (const model of candidateModels) {
     const t0 = Date.now();
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        buildGeminiNativeGenerateUrl(model, apiKey),
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: buildGeminiProxyHeaders(apiKey),
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: params.prompt }] }],
             generationConfig: {
@@ -160,6 +174,9 @@ export async function geminiGenerateImage(params: {
 
       if (!res.ok) {
         const errText = await res.text().catch(() => '');
+        if (res.status === 429 || res.status === 503 || res.status === 404) {
+          markGeminiModelCooldown(model, res.status, res.status === 429 ? 120_000 : undefined);
+        }
         lastErr = `${model} HTTP ${res.status}: ${errText.slice(0, 160)}`;
         continue;
       }
@@ -265,56 +282,64 @@ export async function geminiAnalyzeMedia(params: {
   }
 
   const t0 = Date.now();
-  const model = 'gemini-3-flash-preview';
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { inline_data: { mime_type: params.mimeType, data: params.base64Data } },
-                { text: params.question || 'Analyze this image/document thoroughly and extract all key text, layout, numbers, and actionable details.' }
-              ]
-            }
-          ],
-          generationConfig: { temperature: 0.15, maxOutputTokens: 4096 }
-        }),
-        signal: AbortSignal.timeout(35000)
+  const candidates = orderGeminiModelsByHealth(['gemini-3-flash-preview', 'gemini-3.1-flash-lite']);
+  let lastErr = '';
+  for (const model of candidates) {
+    try {
+      const res = await fetch(
+        buildGeminiNativeGenerateUrl(model, apiKey),
+        {
+          method: 'POST',
+          headers: buildGeminiProxyHeaders(apiKey),
+          body: JSON.stringify({
+            contents: [
+              {
+                role: 'user',
+                parts: [
+                  { inline_data: { mime_type: params.mimeType, data: params.base64Data } },
+                  { text: params.question || 'Analyze this image/document thoroughly and extract all key text, layout, numbers, and actionable details.' }
+                ]
+              }
+            ],
+            generationConfig: { temperature: 0.15, maxOutputTokens: 4096 }
+          }),
+          signal: AbortSignal.timeout(35000)
+        }
+      );
+
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        if (res.status === 429 || res.status === 503 || res.status === 404) {
+          markGeminiModelCooldown(model, res.status);
+        }
+        lastErr = `${model} HTTP ${res.status}: ${errTxt.slice(0, 200)}`;
+        continue;
       }
-    );
 
-    if (!res.ok) {
-      const errTxt = await res.text().catch(() => '');
-      return { success: false, analysis: '', error: `HTTP ${res.status}: ${errTxt.slice(0, 200)}` };
+      const data = await res.json();
+      const analysis = (data?.candidates?.[0]?.content?.parts || [])
+        .map((p: any) => p.text || '')
+        .join('\n')
+        .trim();
+
+      const usage = data?.usageMetadata;
+      TokenTracker.record({
+        provider: 'gemini',
+        model,
+        inputTokens: usage?.promptTokenCount ?? 512,
+        outputTokens: usage?.candidatesTokenCount ?? estimateTokens(analysis),
+        promptText: `[AnalyzeMedia:${params.label || params.mimeType}] ${params.question}`,
+        responseText: analysis.slice(0, 120),
+        source: 'Tool.analyze_image',
+        category: 'agentic',
+        success: true,
+        latencyMs: Date.now() - t0
+      });
+
+      return { success: true, analysis };
+    } catch (err: any) {
+      lastErr = `${model}: ${err?.message || String(err)}`;
     }
-
-    const data = await res.json();
-    const analysis = (data?.candidates?.[0]?.content?.parts || [])
-      .map((p: any) => p.text || '')
-      .join('\n')
-      .trim();
-
-    const usage = data?.usageMetadata;
-    TokenTracker.record({
-      provider: 'gemini',
-      model,
-      inputTokens: usage?.promptTokenCount ?? 512,
-      outputTokens: usage?.candidatesTokenCount ?? estimateTokens(analysis),
-      promptText: `[AnalyzeMedia:${params.label || params.mimeType}] ${params.question}`,
-      responseText: analysis.slice(0, 120),
-      source: 'Tool.analyze_image',
-      category: 'agentic',
-      success: true,
-      latencyMs: Date.now() - t0
-    });
-
-    return { success: true, analysis };
-  } catch (err: any) {
-    return { success: false, analysis: '', error: err?.message || String(err) };
   }
+  return { success: false, analysis: '', error: lastErr || 'Media analysis failed.' };
 }

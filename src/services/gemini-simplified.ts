@@ -2,10 +2,16 @@ import { GoogleGenerativeAI, GoogleGenerativeAIFetchError } from '@google/genera
 import { getEnv } from '../config/env';
 import { EmailMessage, EmailAnalysis, EmailAnalysisMeetingDetails } from './email/types';
 import type { Workflow, WorkflowStep } from '../store/workflowStore';
+import {
+  markGeminiModelCooldown,
+  normalizeGeminiModelId,
+  orderGeminiModelsByHealth
+} from './ai/geminiCooldown';
 
 export class GeminiSimplifiedService {
   private client: GoogleGenerativeAI;
   private defaultModel = 'gemini-3-flash-preview';
+  public lastUsedModel = 'gemini-3-flash-preview';
   private maxRetries = 1; // 🧠 Fail faster to allow provider rotation
   private initialDelayMs = 500;
 
@@ -19,9 +25,14 @@ export class GeminiSimplifiedService {
       }
 
       this.client = apiKey ? new GoogleGenerativeAI(apiKey) : (null as any);
-      // Read active model preference; auto-migrate legacy/timed-out models to gemini-3-flash-preview
+      // Read active model preference; auto-migrate retired/legacy models to active Gemini 3.x models
       let storedModel = typeof window !== 'undefined' ? localStorage.getItem('genieflow_gemini_model') : null;
-      if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-1.5-flash' || storedModel === 'gemini-3.8-flash' || (storedModel && !storedModel.startsWith('gemini-'))) {
+      if (storedModel === 'gemini-2.5-pro') {
+        storedModel = 'gemini-3.1-pro-preview';
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('genieflow_gemini_model', storedModel);
+        }
+      } else if (storedModel === 'gemini-2.0-flash' || storedModel === 'gemini-1.5-flash' || storedModel === 'gemini-3.8-flash' || (storedModel && !storedModel.startsWith('gemini-'))) {
         storedModel = 'gemini-3-flash-preview';
         if (typeof window !== 'undefined') {
           localStorage.setItem('genieflow_gemini_model', 'gemini-3-flash-preview');
@@ -30,6 +41,7 @@ export class GeminiSimplifiedService {
       const envModel = env.aiModel || '';
       const chosenModel = storedModel || (envModel.includes('gemini') ? envModel : '') || 'gemini-3-flash-preview';
       this.defaultModel = chosenModel;
+      this.lastUsedModel = chosenModel;
       console.log(`[GeminiSimplifiedService] Default model set to: ${this.defaultModel}`);
     } catch (error) {
       console.error('[GeminiSimplifiedService] Error initializing GeminiSimplifiedService:', error);
@@ -79,24 +91,24 @@ export class GeminiSimplifiedService {
     }
   }
 
-  async generateText(prompt: string, options?: { 
-    apiKey?: string; 
-    temperature?: number; 
+  async generateText(prompt: string, options?: {
+    apiKey?: string;
+    temperature?: number;
     maxTokens?: number;
     model?: string;
     image?: string;
     inline?: boolean;
   }): Promise<string> {
     const rawModel = options?.model || (options?.image ? (getEnv().models.vision.includes('gemini') ? getEnv().models.vision : 'gemini-3-flash-preview') : this.defaultModel);
-    const primaryModel = /^(gemini-2\.0|gemini-1\.5|gemini-3\.8-flash)/.test(rawModel) ? 'gemini-3-flash-preview' : rawModel;
-    
-    // Model fallback chain: prioritize verified fast live Gemini models
-    const candidateModels = [
+    const primaryModel = normalizeGeminiModelId(rawModel);
+
+    // Model fallback chain: healthy (non-cooling-down) verified Gemini 3.x models first
+    const candidateModels = orderGeminiModelsByHealth([
       primaryModel,
       'gemini-3-flash-preview',
       'gemini-3.1-flash-lite',
       'gemini-3.1-pro-preview'
-    ].filter((m, i, arr) => arr.indexOf(m) === i && !!m);
+    ]);
 
     let lastError: any = null;
 
@@ -149,24 +161,28 @@ export class GeminiSimplifiedService {
       };
 
       try {
-        return await this.exponentialBackoffRetry(apiCall);
+        const text = await this.exponentialBackoffRetry(apiCall);
+        this.lastUsedModel = modelToUse;
+        return text;
       } catch (err: any) {
         lastError = err;
+        const msg = String(err?.message || '');
+        const statusCode = err?.status || (msg.includes('429') ? 429 : msg.includes('404') ? 404 : msg.includes('503') ? 503 : 0);
+        if (statusCode === 429 || statusCode === 404 || statusCode === 503) {
+          markGeminiModelCooldown(modelToUse, statusCode);
+        }
         const isTemporaryOrNotFound = (
-          err?.status === 503 ||
-          err?.status === 404 ||
-          err?.status === 429 ||
-          (err?.message && (
-            err.message.includes('503') ||
-            err.message.includes('high demand') ||
-            err.message.includes('Service Unavailable') ||
-            err.message.includes('not found') ||
-            err.message.includes('404')
-          ))
+          statusCode === 503 ||
+          statusCode === 404 ||
+          statusCode === 429 ||
+          msg.includes('high demand') ||
+          msg.includes('Service Unavailable') ||
+          msg.includes('not found') ||
+          msg.includes('Quota exceeded')
         );
 
         if (isTemporaryOrNotFound && modelToUse !== candidateModels[candidateModels.length - 1]) {
-          console.warn(`[GeminiSimplifiedService] Model ${modelToUse} failed (${err.message || 'temporary issue'}). Cascading to fallback model...`);
+          console.warn(`[GeminiSimplifiedService] Model ${modelToUse} failed (${statusCode || 'temporary'}). Cooldown set; cascading to fallback model...`);
           continue;
         }
         break;
@@ -589,8 +605,8 @@ Begin your thinking process with "THINKING:" and your final response with "RESPO
       const result = await this.generateText('test');
       return !!result;
     } catch (error) {
-       console.error('Connection test failed:', error);
-       return false;
+      console.error('Connection test failed:', error);
+      return false;
     }
   }
 }

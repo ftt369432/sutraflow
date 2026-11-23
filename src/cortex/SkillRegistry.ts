@@ -34,6 +34,7 @@ export class SkillRegistry {
 
     private readonly LOAD_PATHS = [
         '.agents/skills',
+        'G:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
         'G:/.genieflowai.brain/.agents/skills',
         'I:/.genieflowai.brain/.agents/skills',
         'H:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
@@ -43,6 +44,7 @@ export class SkillRegistry {
 
     private readonly WORKFLOW_PATHS = [
         '.agents/workflows',
+        'G:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
         'G:/.genieflowai.brain/.agents/workflows',
         'I:/.genieflowai.brain/.agents/workflows',
         'H:/My Drive/.GENIEFLOW_MASTER/.agents/workflows',
@@ -203,9 +205,9 @@ export class SkillRegistry {
             : '';
         const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
 
-        // Non-operator users only load their own Brain's unpacked skills/workflows + universal skills_library
-        const baseSkillPaths = isSovereignOperator ? this.LOAD_PATHS : ['skills_library'];
-        const baseWorkflowPaths = isSovereignOperator ? this.WORKFLOW_PATHS : [];
+        // Always include local workspace .agents/skills & .agents/workflows alongside universal skills_library
+        const baseSkillPaths = isSovereignOperator ? this.LOAD_PATHS : ['.agents/skills', 'skills_library'];
+        const baseWorkflowPaths = isSovereignOperator ? this.WORKFLOW_PATHS : ['.agents/workflows'];
 
         const skillLoadPaths = Array.from(new Set([...baseSkillPaths, ...this.customSkillPaths]));
         const workflowLoadPaths = Array.from(new Set([...baseWorkflowPaths, ...this.customWorkflowPaths]));

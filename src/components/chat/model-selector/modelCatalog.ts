@@ -23,7 +23,6 @@ export const GEMINI_MODELS: FeaturedModelOption[] = [
   { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash', note: 'Verified fast agentic tool-calling & streaming (~1.5s)', badge: 'Default' },
   { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash Lite', note: 'Sub-second high-volume tool execution (~0.8s)', badge: 'Fast' },
   { id: 'gemini-3.1-pro-preview', label: 'Gemini 3.1 Pro Preview', note: 'Deepest complex reasoning (auto-failover to Flash)', badge: 'Flagship' },
-  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', note: 'Stable long-context reasoning & synthesis', badge: 'Pro' },
 ];
 
 export const CLAUDE_MODELS: FeaturedModelOption[] = [
