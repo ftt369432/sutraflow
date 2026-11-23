@@ -674,6 +674,21 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'open_app_preview',
+      description: 'Open an HTML dashboard or built web app (such as public/med-legal/index.html, public/dashboards/master_dashboard.html, or AI_GENERATED_DOCS/apps/*.html) live in the SutraFlow Split Panel App Preview.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'File path or URL to the HTML app (e.g. public/med-legal/index.html or AI_GENERATED_DOCS/apps/my_app.html)' },
+          title: { type: 'string', description: 'Display title for the Split Panel preview' }
+        },
+        required: ['path']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'call_mcp_tool',
       description: 'Invoke any tool registered on SutraFlow Unified Python MCP server (sutra_mcp_unified.py), including web_search_duckduckgo, perplexity_research, web_fetch_markdown, playwright_browse, calculate_omfs_med_legal, lookup_icd10_code, calculate_lien_penalties_and_interest, calculate_entity_tax_optimization, query_brain_knowledge, and save_brain_memory.',
       parameters: {
@@ -1643,6 +1658,26 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
       const done = normalized.filter((s: any) => s.status === 'done').length;
       return `Checklist updated (${done}/${normalized.length} done).`;
+    }
+
+    case 'open_app_preview': {
+      const rawPath = String(args.path || '').trim();
+      if (!rawPath) return 'Error: path is required for open_app_preview.';
+      const title = String(args.title || rawPath.split(/[\\/]/).pop() || 'Live App Preview').trim();
+      const norm = rawPath.replace(/\\/g, '/');
+      const isPublicMedLegal = /public\/med-legal\/index\.html$/i.test(norm) || /^\/?med-legal/i.test(norm);
+      const url = isPublicMedLegal
+        ? '/med-legal/index.html'
+        : rawPath.startsWith('http') || rawPath.startsWith('/')
+          ? rawPath
+          : `/api/fs/serve?path=${encodeURIComponent(rawPath)}`;
+
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('sutraflow:open-app-preview', {
+          detail: { path: rawPath, url, title }
+        }));
+      }
+      return `Opened "${title}" live in the Split Panel App Preview (${url}).`;
     }
 
     case 'call_mcp_tool': {

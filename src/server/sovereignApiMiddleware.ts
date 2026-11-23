@@ -335,6 +335,18 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
         };
         scanDir(path.join(workspaceRoot, 'AI_GENERATED_DOCS'), 1);
         scanDir(path.join(workspaceRoot, 'public', 'dashboards'), 1);
+        const medLegalIndex = path.join(workspaceRoot, 'public', 'med-legal', 'index.html');
+        if (fs.existsSync(medLegalIndex)) {
+          let modifiedAt = '';
+          try { modifiedAt = fs.statSync(medLegalIndex).mtime.toISOString(); } catch {}
+          apps.push({
+            name: 'med-legal/index.html',
+            title: 'Med-Legal Trial & WCAB Suite',
+            path: medLegalIndex,
+            url: '/med-legal/index.html',
+            modifiedAt
+          });
+        }
         apps.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
         sendJson(res, 200, { success: true, count: apps.length, apps: apps.slice(0, 40) });
       } catch (err: any) {

@@ -898,6 +898,7 @@ YOUR TOOLS:
 - analyze_image: inspect local screenshots, photos, or scanned PDF pages with Gemini multimodal vision.
 - invoke_subagent: delegate independent research, modeling, or drafting slices to parallel specialist subagents (call multiple in parallel to fan out work).
 - update_task_steps: maintain a live contained task checklist with checkmarks shown to the user during multi-step tasks (3-8 short imperative steps; call when starting and each time a step completes).
+- open_app_preview: open any HTML app or dashboard (e.g. public/med-legal/index.html, public/dashboards/master_dashboard.html, or AI_GENERATED_DOCS/apps/*.html) live in the Split Panel App Preview.
 - create_custom_tool: build and hot-register a permanent reusable tool (.agents/tools/<name>.py/.mjs/.ps1 + JSON schema) that becomes immediately callable by name in this and all future missions.
 - list_custom_tools & call_mcp_tool: inspect and invoke custom tools or any of the 29 Python MCP server tools (DuckDuckGo, Perplexity, Playwright, OMFS, ICD-10, Tax/Lien calculators, Vault memory).
 
