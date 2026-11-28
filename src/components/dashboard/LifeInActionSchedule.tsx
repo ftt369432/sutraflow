@@ -15,10 +15,17 @@ import {
   Check,
   CheckSquare,
   Compass,
-  Plus
+  Plus,
+  Play,
+  Mail,
+  Clock,
+  Trash2
 } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
 import { useCalendarStore } from '../../store/calendarStore';
+import { useRoutineStore } from '../../store/routineStore';
+import { useEmail } from '../../contexts/EmailContext';
+import { analyzeEmailRow } from '../email/InboxTriageBar';
 import { toast } from 'sonner';
 
 export interface ScheduleEventItem {
@@ -67,6 +74,49 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   const [commandInput, setCommandInput] = useState('');
   const { tasks } = useTaskStore();
   const { events: allCalendarEvents, addEvent, updateEvent } = useCalendarStore();
+  const { routines } = useRoutineStore();
+  const { messages: inboxMessages, folders: inboxFolders } = useEmail();
+
+  const inboxPulse = useMemo(() => {
+    const list = inboxMessages || [];
+    let actionCount = 0;
+    let noiseCount = 0;
+    let topSubject = '';
+    for (const m of list) {
+      const intel = analyzeEmailRow(m, inboxFolders || []);
+      if (intel.category === 'action') {
+        actionCount++;
+        if (!topSubject) topSubject = m.subject || '';
+      } else if (intel.category === 'noise') {
+        noiseCount++;
+      }
+    }
+    return { total: list.length, actionCount, noiseCount, topSubject };
+  }, [inboxMessages, inboxFolders]);
+
+  const handleLaunchRoutineOnDashboard = (routine: any) => {
+    const prompt = `[AUTONOMOUS ROUTINE TRIGGER: ${routine.title}]\n${routine.instructionsMarkdown}`;
+    try {
+      sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
+    } catch {}
+    window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+    navigate('/hq');
+  };
+
+  const handleRealScanCalendarAndEmails = () => {
+    const list = inboxMessages || [];
+    let datesFound = 0;
+    for (const m of list) {
+      const intel = analyzeEmailRow(m, inboxFolders || []);
+      if (intel.detectedDateIso) datesFound++;
+    }
+    const msg =
+      list.length > 0
+        ? `Scanned ${list.length} emails (${inboxPulse.actionCount} priority, ${datesFound} with dates, ${inboxPulse.noiseCount} noise) and ${allCalendarEvents.length} calendar events.`
+        : `Scanned ${allCalendarEvents.length} calendar events. Connect/refresh Email to include inbox scanning.`;
+    onAddLog(msg);
+    toast.success(msg);
+  };
 
   const activeEngineLabel = useMemo(() => {
     try {
@@ -496,14 +546,77 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           </div>
 
           <button
-            onClick={() => {
-              onAddLog('Scanned calendar for new incoming email attachments and verified routine buffers.');
-            }}
+            onClick={handleRealScanCalendarAndEmails}
             className="w-full mt-4 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-750 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="h-3 w-3" />
             <span>Scan Calendar & Emails</span>
           </button>
+        </div>
+
+        {/* Active Routines & Inbox Pulse — Quick View & 1-Click Launch */}
+        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5 space-y-4">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Clock className="h-4 w-4 text-blue-500" />
+              <span>Routines & Inbox Pulse</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => navigate('/hq')}
+              className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+            >
+              Manage →
+            </button>
+          </div>
+
+          {/* Live Inbox Pulse Row */}
+          <div
+            onClick={() => navigate('/email')}
+            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 transition cursor-pointer"
+          >
+            <div className="flex items-center justify-between text-xs mb-1">
+              <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <Mail className="h-3.5 w-3.5 text-blue-500" />
+                Inbox ({inboxPulse.total})
+              </span>
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold">
+                <span className="px-1.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300">
+                  {inboxPulse.actionCount} Action
+                </span>
+                <span className="px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  {inboxPulse.noiseCount} Noise
+                </span>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {inboxPulse.topSubject ? `Top: ${inboxPulse.topSubject}` : 'Click to open inbox & triage'}
+            </p>
+          </div>
+
+          {/* Active Routines Quick Launch */}
+          <div className="space-y-2">
+            {(routines || []).filter((r) => r.isActive).slice(0, 3).map((routine) => (
+              <div
+                key={routine.id}
+                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/70"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{routine.title}</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{routine.schedule}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleLaunchRoutineOnDashboard(routine)}
+                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1 shrink-0 cursor-pointer hover:brightness-105"
+                  title="Launch routine in Agent HQ"
+                >
+                  <Play className="h-2.5 w-2.5 text-blue-600" />
+                  <span>Run</span>
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Pending Conflicts */}

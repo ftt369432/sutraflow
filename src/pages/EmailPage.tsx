@@ -164,6 +164,20 @@ function EmailPage() {
   });
   const [triageCategory, setTriageCategory] = useState<TriageCategory>('all');
   const [isSweepingNoise, setIsSweepingNoise] = useState(false);
+  const [isToolbarExpanded, setIsToolbarExpanded] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('email_filter_bar_collapsed') !== 'true';
+    } catch {
+      return true;
+    }
+  });
+  const toggleToolbarExpanded = () => {
+    setIsToolbarExpanded((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('email_filter_bar_collapsed', String(!next)); } catch {}
+      return next;
+    });
+  };
   const { addEvent: addCalendarEvent } = useCalendarStore();
 
   useEffect(() => {
@@ -868,6 +882,7 @@ function EmailPage() {
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <EmailListToolbar
             messages={filteredMessages}
+            allMessages={messages || []}
             selectedEmails={selectedEmails}
             accountId={selectedAccountId || routeAccountId || accounts[0]?.id}
             accountName={accounts.find((a) => a.id === selectedAccountId)?.name}
@@ -877,6 +892,12 @@ function EmailPage() {
             currentIndustry={currentIndustry}
             labels={labels}
             folders={folders || []}
+            triageCategory={triageCategory}
+            onSelectTriageCategory={setTriageCategory}
+            onSweepNoise={handleSweepNoise}
+            isSweepingNoise={isSweepingNoise}
+            isExpanded={isToolbarExpanded}
+            onToggleExpanded={toggleToolbarExpanded}
             onSearch={handleSearch}
             onQuickFilter={handleQuickFilter}
             onSelectAll={(checked) => {
@@ -896,15 +917,6 @@ function EmailPage() {
             onMove={handleBulkMove}
             onMarkAsRead={handleBulkMarkAsRead}
             onMarkAsUnread={handleBulkMarkAsUnread}
-          />
-
-          <InboxTriageBar
-            messages={messages || []}
-            folders={folders || []}
-            activeCategory={triageCategory}
-            onSelectCategory={setTriageCategory}
-            onSweepNoise={handleSweepNoise}
-            isSweeping={isSweepingNoise}
           />
 
           <div className="flex-1 overflow-y-auto">

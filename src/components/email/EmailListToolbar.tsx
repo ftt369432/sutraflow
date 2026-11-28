@@ -15,6 +15,7 @@ import {
   Star,
   Tag,
   Clock,
+  Trash2,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -27,10 +28,12 @@ import { EmailMessage } from '../../services/email/types';
 import emailServiceAdapter from '../../services/email/EmailServiceAdapter';
 import { sovereignFs } from '../../services/fs/sovereignFsBridge';
 import { debugCalendar } from '../../utils/calendarDebugger';
+import { analyzeEmailRow, TriageCategory } from './InboxTriageBar';
 import { toast } from 'sonner';
 
 interface EmailListToolbarProps {
   messages: EmailMessage[];
+  allMessages?: EmailMessage[];
   selectedEmails: string[];
   accountId?: string;
   accountName?: string;
@@ -40,6 +43,12 @@ interface EmailListToolbarProps {
   currentIndustry: string;
   labels: any[];
   folders: any[];
+  triageCategory?: TriageCategory;
+  onSelectTriageCategory?: (cat: TriageCategory) => void;
+  onSweepNoise?: (noiseIds: string[]) => Promise<void>;
+  isSweepingNoise?: boolean;
+  isExpanded?: boolean;
+  onToggleExpanded?: () => void;
   onSearch: (query: string) => void;
   onQuickFilter: (filter: any) => void;
   onSelectAll: (checked: boolean) => void;
@@ -54,6 +63,7 @@ interface EmailListToolbarProps {
 
 export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   messages,
+  allMessages,
   selectedEmails,
   accountId,
   accountName,
@@ -63,6 +73,12 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   currentIndustry,
   labels,
   folders,
+  triageCategory = 'all',
+  onSelectTriageCategory,
+  onSweepNoise,
+  isSweepingNoise = false,
+  isExpanded = true,
+  onToggleExpanded,
   onSearch,
   onQuickFilter,
   onSelectAll,
@@ -78,25 +94,23 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   const [showWorkbenchMenu, setShowWorkbenchMenu] = useState(false);
   const [isHydrating, setIsHydrating] = useState(false);
   const [activeFilterId, setActiveFilterId] = useState<string | null>(null);
-  const [isFilterBarCollapsed, setIsFilterBarCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('email_filter_bar_collapsed') === 'true';
-    } catch {
-      return false;
-    }
-  });
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const toggleFilterBar = () => {
-    setIsFilterBarCollapsed((prev) => {
-      const next = !prev;
-      try { localStorage.setItem('email_filter_bar_collapsed', String(next)); } catch {}
-      return next;
-    });
-  };
+  const sourceList = allMessages || messages || [];
+  const triageBuckets = React.useMemo(() => {
+    const action: EmailMessage[] = [];
+    const update: EmailMessage[] = [];
+    const noise: EmailMessage[] = [];
+    for (const m of sourceList) {
+      const intel = analyzeEmailRow(m, folders || []);
+      if (intel.category === 'action') action.push(m);
+      else if (intel.category === 'noise') noise.push(m);
+      else update.push(m);
+    }
+    return { action, update, noise };
+  }, [sourceList, folders]);
 
   const quickFilters = [
-    { id: 'priority', label: 'Priority', icon: <Star className="h-3 w-3 text-rose-500" />, query: 'filter:priority' },
     { id: 'calendar', label: 'Has Dates', icon: <Calendar className="h-3 w-3 text-emerald-500" />, query: 'filter:dates' },
     { id: 'unread', label: 'Unread', icon: <Tag className="h-3 w-3 text-blue-500" />, query: 'is:unread' },
     { id: 'attachments', label: 'Has Files', icon: <FileText className="h-3 w-3 text-violet-500" />, query: 'has:attachment' },
@@ -215,8 +229,8 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   };
 
   return (
-    <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 space-y-2.5">
-      {/* Search row + Collapse Chevron for unified controls bar */}
+    <div className="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 space-y-2">
+      {/* Search row + Master Collapse Chevron (hides entire controls & triage bar cleanly) */}
       <div className="flex items-center gap-2">
         <EnhancedEmailSearch
           onSearch={onSearch}
@@ -225,72 +239,153 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
           hideQuickFilters={true}
           className="flex-1"
         />
-        <button
-          type="button"
-          onClick={toggleFilterBar}
-          title={isFilterBarCollapsed ? 'Show filters & controls' : 'Collapse filters & controls'}
-          className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
-        >
-          {isFilterBarCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-        </button>
+        {onToggleExpanded && (
+          <button
+            type="button"
+            onClick={onToggleExpanded}
+            title={isExpanded ? 'Collapse triage & filter bar' : 'Expand triage & filter bar'}
+            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+          >
+            {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+        )}
       </div>
 
-      {/* Unified Collapsible Bar: Select All | Quick Filters | Workbench/HQ Actions | Auto-Calendar */}
-      {(!isFilterBarCollapsed || selectedEmails.length > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          {/* Left: Select All + Filter Pills */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {messages && messages.length > 0 && (
-              <div className="flex items-center gap-1.5 pr-2 border-r border-slate-200 dark:border-slate-700">
-                <Input
-                  type="checkbox"
-                  id="select-all-emails"
-                  checked={messages.length > 0 && selectedEmails.length === messages.length}
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    onSelectAll(e.target.checked);
-                  }}
-                  disabled={messages.length === 0}
-                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <label
-                  htmlFor="select-all-emails"
-                  className="text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap"
-                >
-                  {selectedEmails.length === messages.length && messages.length > 0
-                    ? 'Deselect'
-                    : 'Select All'}
-                </label>
-              </div>
-            )}
+      {/* Unified Collapsible Triage + Filter + Action Bar */}
+      {isExpanded && (
+        <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-gradient-to-r from-slate-50 via-blue-50/50 to-slate-50 dark:from-slate-900 dark:via-[#0f1f4b] dark:to-slate-900 px-3 py-2 space-y-2">
+          {/* Row 1: Select All | Triage Buckets | Sweep Noise | Auto-Calendar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              {messages && messages.length > 0 && (
+                <div className="flex items-center gap-1.5 pr-2 border-r border-slate-200 dark:border-white/15">
+                  <Input
+                    type="checkbox"
+                    id="select-all-emails"
+                    checked={messages.length > 0 && selectedEmails.length === messages.length}
+                    onChange={(e) => {
+                      e.stopPropagation();
+                      onSelectAll(e.target.checked);
+                    }}
+                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  />
+                  <label
+                    htmlFor="select-all-emails"
+                    className="text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none whitespace-nowrap"
+                  >
+                    {selectedEmails.length === messages.length && messages.length > 0 ? 'Deselect' : 'Select All'}
+                  </label>
+                </div>
+              )}
 
-            {!isFilterBarCollapsed && (
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {quickFilters.map((filter) => {
-                  const isActive = activeFilterId === filter.id;
-                  return (
-                    <button
-                      key={filter.id}
-                      type="button"
-                      onClick={() => {
-                        const next = isActive ? null : filter.id;
-                        setActiveFilterId(next);
-                        onQuickFilter(filter);
-                      }}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                          : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/60 dark:hover:bg-slate-700/80 shadow-2xs'
-                      }`}
-                    >
-                      {filter.icon}
-                      <span>{filter.label}</span>
-                    </button>
-                  );
-                })}
+              {onSelectTriageCategory && sourceList.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => onSelectTriageCategory('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                      triageCategory === 'all'
+                        ? 'bg-blue-600 text-white shadow-xs dark:bg-white/20'
+                        : 'bg-white/80 text-slate-600 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-300'
+                    }`}
+                  >
+                    All ({sourceList.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTriageCategory(triageCategory === 'action' ? 'all' : 'action')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                      triageCategory === 'action'
+                        ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-300 dark:bg-rose-500/30 dark:text-rose-100'
+                        : 'bg-white/80 text-slate-700 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-200'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                    Needs Action ({triageBuckets.action.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTriageCategory(triageCategory === 'update' ? 'all' : 'update')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                      triageCategory === 'update'
+                        ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-300 dark:bg-amber-500/30 dark:text-amber-100'
+                        : 'bg-white/80 text-slate-700 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-200'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    Updates ({triageBuckets.update.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onSelectTriageCategory(triageCategory === 'noise' ? 'all' : 'noise')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
+                      triageCategory === 'noise'
+                        ? 'bg-slate-200 text-slate-900 ring-1 ring-slate-300 dark:bg-slate-500/40 dark:text-white'
+                        : 'bg-white/80 text-slate-600 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                    Promo & Noise ({triageBuckets.noise.length})
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {onSweepNoise && triageBuckets.noise.length > 0 && (
+                <button
+                  type="button"
+                  disabled={isSweepingNoise}
+                  onClick={() => onSweepNoise(triageBuckets.noise.map((m) => m.id))}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-rose-600 text-slate-700 hover:text-white border border-slate-200 hover:border-rose-600 dark:bg-white/10 dark:hover:bg-rose-500/80 dark:text-slate-100 dark:border-white/15 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isSweepingNoise ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
+                  <span>Sweep Noise ({triageBuckets.noise.length})</span>
+                </button>
+              )}
+
+              <div className="flex items-center space-x-1.5">
+                <Switch
+                  id="auto-calendar-toggle"
+                  checked={isAutoCalendarEnabled}
+                  onCheckedChange={onAutoCalendarToggle}
+                />
+                <Label
+                  htmlFor="auto-calendar-toggle"
+                  className="text-[11px] font-medium text-slate-600 dark:text-slate-300 select-none cursor-pointer whitespace-nowrap"
+                >
+                  Auto-Calendar
+                </Label>
               </div>
-            )}
+            </div>
           </div>
+
+          {/* Row 2: Quick Filters + Selection Actions (Workbench / Agent HQ / Calendar) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60 dark:border-white/10">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {quickFilters.map((filter) => {
+                const isActive = activeFilterId === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    onClick={() => {
+                      const next = isActive ? null : filter.id;
+                      setActiveFilterId(next);
+                      onQuickFilter(filter);
+                    }}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                        : 'bg-white/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-400 shadow-2xs'
+                    }`}
+                  >
+                    {filter.icon}
+                    <span>{filter.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
           <div className="flex items-center gap-3">
             {selectedEmails.length > 0 && (
@@ -385,26 +480,36 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
                 </Button>
               </div>
             )}
+          </div>
+          </div>
+        </div>
+      )}
 
-            {/* Auto-Calendar Toggle */}
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="auto-calendar-toggle"
-                checked={isAutoCalendarEnabled}
-                onCheckedChange={onAutoCalendarToggle}
-              />
-              <Label
-                htmlFor="auto-calendar-toggle"
-                className="text-xs font-medium text-slate-600 dark:text-slate-300 select-none cursor-pointer flex items-center gap-1.5"
-              >
-                Auto-Calendar
-                {isAutoCalendarEnabled && (
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                    {isAutoProcessing ? 'Scanning…' : 'Active'}
-                  </span>
-                )}
-              </Label>
-            </div>
+      {/* Compact Selection Bar when Toolbar is Collapsed */}
+      {!isExpanded && selectedEmails.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60">
+          <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">
+            {selectedEmails.length} selected
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={isHydrating}
+              onClick={() => handleWorkbenchAction('brief')}
+              className="px-2.5 py-1 rounded-lg text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="h-3 w-3 text-purple-600" />
+              <span>Workbench ({selectedEmails.length})</span>
+            </button>
+            <button
+              type="button"
+              disabled={isHydrating}
+              onClick={handleSendSelectedToHQ}
+              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white flex items-center gap-1 cursor-pointer"
+            >
+              <Zap className="h-3 w-3 text-sky-400" />
+              <span>Agent HQ ({selectedEmails.length})</span>
+            </button>
           </div>
         </div>
       )}
