@@ -4,6 +4,7 @@ import {
   Bot,
   Calendar,
   CheckCircle,
+  ChevronRight,
   Mail,
   Plus,
   RefreshCw,
@@ -150,7 +151,24 @@ function EmailPage() {
     wcabHearingsScheduled: 6,
   });
 
-  const [showAgentPanel, setShowAgentPanel] = useState(true);
+  // Right Workflow Processing panel defaults CLOSED (remembers user toggle)
+  const [showAgentPanel, setShowAgentPanel] = useState<boolean>(() => {
+    return localStorage.getItem('email_agent_panel_open') === 'true';
+  });
+  // Left Folders sidebar toggleable via chevron
+  const [showLeftSidebar, setShowLeftSidebar] = useState<boolean>(() => {
+    const saved = localStorage.getItem('email_left_sidebar_open');
+    return saved === null ? true : saved === 'true';
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('email_agent_panel_open', String(showAgentPanel)); } catch {}
+  }, [showAgentPanel]);
+
+  useEffect(() => {
+    try { localStorage.setItem('email_left_sidebar_open', String(showLeftSidebar)); } catch {}
+  }, [showLeftSidebar]);
+
   const taskProgressPanel = useTaskProgressPanel();
 
   // Resizable panels state
@@ -703,41 +721,57 @@ function EmailPage() {
       </div>
 
       <div className="flex flex-1 overflow-hidden select-none">
-        <EmailPageSidebar
-          accounts={accounts}
-          selectedAccountId={selectedAccountId}
-          folders={folders || []}
-          currentFolderId={currentFolderId}
-          labels={labels}
-          width={sidebarWidth}
-          onSelectFolder={(folderId) => {
-            setCurrentFolderId(folderId);
-            if (selectedAccountId) {
-              navigate(`/email/folder/${selectedAccountId}/${encodeURIComponent(folderId)}`);
-            }
-          }}
-          onCreateFolder={() => setShowCreateFolderDialog(true)}
-          onOpenCompose={() => {
-            setComposerReplyData(undefined);
-            setComposerForwardData(undefined);
-            setComposerReplyAllData(undefined);
-            setShowCompose(true);
-          }}
-          onDropEmailsToFolder={handleDropEmailsToFolder}
-        />
+        {showLeftSidebar ? (
+          <>
+            <EmailPageSidebar
+              accounts={accounts}
+              selectedAccountId={selectedAccountId}
+              folders={folders || []}
+              currentFolderId={currentFolderId}
+              labels={labels}
+              width={sidebarWidth}
+              onCollapse={() => setShowLeftSidebar(false)}
+              onSelectFolder={(folderId) => {
+                setCurrentFolderId(folderId);
+                if (selectedAccountId) {
+                  navigate(`/email/folder/${selectedAccountId}/${encodeURIComponent(folderId)}`);
+                }
+              }}
+              onCreateFolder={() => setShowCreateFolderDialog(true)}
+              onOpenCompose={() => {
+                setComposerReplyData(undefined);
+                setComposerForwardData(undefined);
+                setComposerReplyAllData(undefined);
+                setShowCompose(true);
+              }}
+              onDropEmailsToFolder={handleDropEmailsToFolder}
+            />
 
-        {/* Draggable Divider for Email Sidebar */}
-        <div
-          onMouseDown={(e) => {
-            e.preventDefault();
-            setIsResizingSidebar(true);
-          }}
-          onDoubleClick={() => setSidebarWidth(256)}
-          title="Drag to resize Email Sidebar (double-click to reset)"
-          className="w-1.5 hover:w-2 bg-transparent hover:bg-indigo-500/40 cursor-col-resize z-20 flex items-center justify-center transition-all group shrink-0"
-        >
-          <div className="w-0.5 h-8 bg-slate-300 dark:bg-slate-700 rounded-full group-hover:bg-indigo-400 group-hover:h-12 transition-all" />
-        </div>
+            {/* Draggable Divider for Email Sidebar */}
+            <div
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setIsResizingSidebar(true);
+              }}
+              onDoubleClick={() => setSidebarWidth(256)}
+              title="Drag to resize Email Sidebar (double-click to reset)"
+              className="w-1.5 hover:w-2 bg-transparent hover:bg-indigo-500/40 cursor-col-resize z-20 flex items-center justify-center transition-all group shrink-0"
+            >
+              <div className="w-0.5 h-8 bg-slate-300 dark:bg-slate-700 rounded-full group-hover:bg-indigo-400 group-hover:h-12 transition-all" />
+            </div>
+          </>
+        ) : (
+          <div className="w-9 border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex flex-col items-center py-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowLeftSidebar(true)}
+              title="Expand Email Folders panel"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <EmailListToolbar

@@ -146,4 +146,34 @@ export class IMAPService {
       throw new Error('Failed to send message');
     }
   }
-} 
+
+  async markAsRead(messageId: string, isRead: boolean = true, folderId: string = 'INBOX'): Promise<void> {
+    if (!this.accountId) {
+      throw new Error('Not connected to email server');
+    }
+    const response = await fetch(`${API_BASE_URL}/${this.accountId}/messages/${encodeURIComponent(messageId)}/read`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ folderId, isRead }),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to update read status');
+    }
+  }
+
+  async deleteMessage(messageId: string, folderId: string = 'INBOX'): Promise<void> {
+    if (!this.accountId) {
+      throw new Error('Not connected to email server');
+    }
+    const params = new URLSearchParams({ folderId });
+    const response = await fetch(`${API_BASE_URL}/${this.accountId}/messages/${encodeURIComponent(messageId)}?${params}`, {
+      method: 'DELETE',
+      headers: this.getHeaders(),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to delete message');
+    }
+  }
+}

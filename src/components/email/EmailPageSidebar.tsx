@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mail, Plus, Tag } from 'lucide-react';
+import { ChevronLeft, Mail, Plus, Tag } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { EmailFolders } from './EmailFolders';
 import { GmailLabel } from './GoogleTagsManager';
@@ -17,6 +17,7 @@ interface EmailPageSidebarProps {
   onCreateFolder: () => void;
   onOpenCompose: () => void;
   onDropEmailsToFolder: (folderId: string, emailIds: string[]) => void;
+  onCollapse?: () => void;
   width?: number;
 }
 
@@ -30,6 +31,7 @@ export const EmailPageSidebar: React.FC<EmailPageSidebarProps> = ({
   onCreateFolder,
   onOpenCompose,
   onDropEmailsToFolder,
+  onCollapse,
   width,
 }) => {
   const currentAccount = accounts.find((acc) => acc.id === selectedAccountId);
@@ -42,15 +44,25 @@ export const EmailPageSidebar: React.FC<EmailPageSidebarProps> = ({
         !width && "w-64"
       )}
     >
-      <div className="p-3">
+      <div className="p-3 flex items-center gap-2">
         <Button
           variant="primary"
-          className="w-full gap-2 text-sm py-2"
+          className="flex-1 gap-2 text-sm py-2"
           onClick={onOpenCompose}
         >
           <Plus className="h-4 w-4" />
           Compose
         </Button>
+        {onCollapse && (
+          <button
+            type="button"
+            onClick={onCollapse}
+            title="Collapse Email Folders panel"
+            className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
       {/* Folders Section */}

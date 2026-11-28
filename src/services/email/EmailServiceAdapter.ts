@@ -520,11 +520,21 @@ export class EmailService {
   // Message actions
   async markAsRead(accountId: string, messageId: string): Promise<void> {
     console.log(`📧 Marking message ${messageId} as read in account ${accountId}`);
+    try {
+      const imapClient = await this.getIMAPClient(accountId);
+      await imapClient.markAsRead(messageId, true);
+      return;
+    } catch (_notImap) {}
     await emailService.markAsRead(messageId);
   }
   
   async markAsUnread(accountId: string, messageId: string): Promise<void> {
     console.log(`📧 Marking message ${messageId} as unread in account ${accountId}`);
+    try {
+      const imapClient = await this.getIMAPClient(accountId);
+      await imapClient.markAsRead(messageId, false);
+      return;
+    } catch (_notImap) {}
     await emailService.markAsUnread(messageId);
   }
   
@@ -547,6 +557,11 @@ export class EmailService {
   
   async deleteMessage(accountId: string, messageId: string): Promise<void> {
     console.log(`📧 Deleting message ${messageId} in account ${accountId}`);
+    try {
+      const imapClient = await this.getIMAPClient(accountId);
+      await imapClient.deleteMessage(messageId);
+      return;
+    } catch (_notImap) {}
     await emailService.deleteMessage(messageId);
   }
 
