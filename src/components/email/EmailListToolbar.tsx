@@ -89,7 +89,7 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
             />
             <label
               htmlFor="select-all-emails"
-              className="text-sm text-muted-foreground cursor-pointer select-none"
+              className="text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap"
             >
               {selectedEmails.length === messages.length && messages.length > 0
                 ? 'Deselect All'

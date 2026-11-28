@@ -54,42 +54,44 @@ export function EnhancedEmailSearch({
   const [frequentSearches, setFrequentSearches] = useState<SearchSuggestion[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Quick filter presets — clean, domain-neutral executive pills
+  const [activeFilterId, setActiveFilterId] = useState<string | null>(null);
+
+  // Quick filter presets — clean, domain-neutral executive pills with crisp Light & Dark contrast
   const quickFilters: QuickFilter[] = [
     {
       id: 'priority',
       label: 'Priority',
       icon: <Star className="h-3 w-3 text-rose-500" />,
       query: 'filter:priority',
-      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
+      color: ''
     },
     {
       id: 'calendar',
       label: 'Has Dates',
       icon: <Calendar className="h-3 w-3 text-emerald-500" />,
       query: 'filter:dates',
-      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
+      color: ''
     },
     {
       id: 'unread',
       label: 'Unread',
       icon: <Tag className="h-3 w-3 text-blue-500" />,
       query: 'is:unread',
-      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
+      color: ''
     },
     {
       id: 'attachments',
       label: 'Has Files',
       icon: <FileText className="h-3 w-3 text-violet-500" />,
       query: 'has:attachment',
-      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
+      color: ''
     },
     {
       id: 'today',
       label: 'Today',
       icon: <Clock className="h-3 w-3 text-sky-500" />,
       query: 'newer_than:1d',
-      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
+      color: ''
     }
   ];
 
@@ -215,23 +217,28 @@ export function EnhancedEmailSearch({
     <div className={`relative ${className}`}>
       {/* Search Input */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500" />
         <Input
           ref={inputRef}
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value;
+            setQuery(val);
+            setActiveFilterId(null);
+            onSearch(val);
+          }}
           onKeyDown={handleKeyPress}
           onFocus={() => setShowSuggestions(true)}
           placeholder={placeholder}
-          className="pl-10 pr-10 bg-blue-dark-metallic-800 border-blue-dark-metallic-600 text-white placeholder-gray-400"
+          className="pl-10 pr-10 bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-blue-500"
         />
         {query && (
           <Button
             variant="ghost"
             size="sm"
             onClick={clearSearch}
-            className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 h-auto"
+            className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 h-auto text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -239,39 +246,49 @@ export function EnhancedEmailSearch({
       </div>
 
       {/* Quick Filters */}
-      <div className="flex flex-wrap gap-2 mt-3">
-        {quickFilters.map((filter) => (
-          <Button
-            key={filter.id}
-            size="sm"
-            variant="outline"
-            onClick={() => onQuickFilter(filter)}
-            className={`${filter.color} border-none text-white hover:opacity-80 text-xs`}
-          >
-            {filter.icon}
-            <span className="ml-1">{filter.label}</span>
-          </Button>
-        ))}
+      <div className="flex flex-wrap gap-2 mt-2.5">
+        {quickFilters.map((filter) => {
+          const isActive = activeFilterId === filter.id;
+          return (
+            <button
+              key={filter.id}
+              type="button"
+              onClick={() => {
+                const next = isActive ? null : filter.id;
+                setActiveFilterId(next);
+                onQuickFilter(filter);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                  : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/60 dark:hover:bg-slate-700/80 shadow-2xs'
+              }`}
+            >
+              {filter.icon}
+              <span>{filter.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Search Suggestions Dropdown */}
       {showSuggestions && allSuggestions.length > 0 && (
-        <Card className="absolute top-full left-0 right-0 mt-1 z-50 card-metallic border-blue-dark-metallic-600">
+        <Card className="absolute top-full left-0 right-0 mt-1 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg">
           <CardContent className="p-0">
             <div className="max-h-64 overflow-y-auto">
               {/* Recent Searches */}
               {recentSearches.length > 0 && (
-                <div className="p-3 border-b border-blue-dark-metallic-700">
+                <div className="p-3 border-b border-slate-100 dark:border-slate-800">
                   <div className="flex items-center gap-2 mb-2">
-                    <Clock className="h-3 w-3 text-gray-400" />
-                    <span className="text-xs font-medium text-gray-400">Recent</span>
+                    <Clock className="h-3 w-3 text-slate-400" />
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">Recent</span>
                   </div>
                   <div className="space-y-1">
                     {recentSearches.slice(0, 3).map((search, index) => (
                       <button
                         key={`recent_${index}`}
                         onClick={() => handleSearch(search)}
-                        className="w-full text-left px-2 py-1 text-sm text-gray-300 hover:bg-blue-dark-metallic-700 rounded"
+                        className="w-full text-left px-2 py-1 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded"
                       >
                         {search}
                       </button>
