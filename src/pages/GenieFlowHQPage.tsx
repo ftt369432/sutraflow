@@ -722,66 +722,27 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
             {/* Main Application Intelligence Layer */}
             <main className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden bg-[#F3F5F8] dark:bg-[#090B11] relative transition-colors duration-500">
                 {/* 🛰️ UNIFIED SINGLE-BAR COMMAND HEADER */}
-                <header className="h-12 shrink-0 px-5 flex items-center justify-between border-b border-slate-200/70 dark:border-white/[0.05] bg-white/90 dark:bg-black/40 backdrop-blur-2xl sticky top-0 z-40">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="h-8 w-8 bg-gradient-to-br from-blue-600 to-blue-900 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-blue-400/30 shrink-0">
+                <header className="h-12 shrink-0 px-4 flex items-center justify-between gap-2 border-b border-slate-200/70 dark:border-white/[0.05] bg-white/90 dark:bg-black/40 backdrop-blur-2xl sticky top-0 z-40">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="h-7 w-7 bg-gradient-to-br from-blue-600 to-blue-900 rounded-lg flex items-center justify-center shadow-sm ring-1 ring-blue-400/30 shrink-0">
                             <Brain className="h-4 w-4 text-white" />
                         </div>
-                        <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white uppercase">Agent HQ</span>
+                        <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white uppercase whitespace-nowrap shrink-0">Agent HQ</span>
                         {activeMission?.goal && activeMission.goal !== 'INITIALIZED' && (
-                            <span className="hidden md:inline-block text-xs font-medium text-slate-400 dark:text-slate-500 truncate max-w-[320px] border-l border-slate-200 dark:border-white/10 pl-3">
+                            <span className="hidden lg:inline-block text-xs font-medium text-slate-400 dark:text-slate-500 truncate max-w-[320px] border-l border-slate-200 dark:border-white/10 pl-3">
                                 {activeMission.goal}
                             </span>
                         )}
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 p-1 bg-slate-100/50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.05] rounded-xl">
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleStartNewMission()}
-                                className="h-7 text-xs font-bold px-2.5 gap-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5 transition-all"
-                            >
-                                <Plus className="h-3 w-3" /> New Chat
-                            </Button>
-                            <div className="w-[1px] h-4 bg-slate-200 dark:bg-white/10" />
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className={cn(
-                                    "h-8 text-[10px] font-bold px-4 transition-all rounded-lg",
-                                    activeViewportFile
-                                        ? "text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-500/10 shadow-[0_0_15px_rgba(59,130,246,0.3)] ring-1 ring-blue-500/30 font-bold"
-                                        : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5"
-                                )}
-                                onClick={() => {
-                                    if (activeViewportFile) {
-                                        setActiveViewportFile(null);
-                                    } else {
-                                        if (viewportTabs.length > 0) {
-                                            const lastTab = viewportTabs[viewportTabs.length - 1];
-                                            setActiveViewportFile(lastTab.id);
-                                            if (lastTab.content) setActiveCanvasData(lastTab);
-                                        } else {
-                                            const lastPinned = activeMission?.pinnedItems?.[activeMission.pinnedItems.length - 1];
-                                            if (lastPinned) {
-                                                openViewportTab(lastPinned.id, lastPinned.name);
-                                            } else {
-                                                const lastAssistantMsg = [...(activeMission?.history || [])].reverse().find(m => m.role === 'assistant' && m.content && !m.content.startsWith('⚡'));
-                                                if (lastAssistantMsg) {
-                                                    const unwrapped = unwrapModelDeliverable(lastAssistantMsg.content);
-                                                    const docId = `msg_${lastAssistantMsg.id}`;
-                                                    const title = unwrapped.suggestedFileName || activeMission?.title || 'Deliverable Document';
-                                                    openViewportTab(docId, title, 'document', unwrapped.content || lastAssistantMsg.content);
-                                                }
-                                            }
-                                        }
-                                    }
-                                }}
-                            >
-                                <Maximize2 className="h-3 w-3 mr-2" /> Viewport
-                            </Button>
-                        </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleStartNewMission()}
+                            className="h-7 text-xs font-bold px-2.5 gap-1.5 whitespace-nowrap rounded-lg bg-slate-100/80 dark:bg-white/[0.05] border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/10 transition-all cursor-pointer"
+                        >
+                            <Plus className="h-3 w-3" /> New Chat
+                        </Button>
                     </div>
                 </header>
 
