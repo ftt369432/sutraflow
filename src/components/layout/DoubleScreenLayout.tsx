@@ -13,7 +13,8 @@ import {
     Home,
     Code2,
     Terminal as TerminalIcon,
-    Activity
+    Activity,
+    LayoutGrid as Layout
 } from 'lucide-react';
 import UnifiedCanvasSystem from '../canvas/UnifiedCanvasSystem';
 import SovereignDocViewer from '../canvas/SovereignDocViewer';
