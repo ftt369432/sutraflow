@@ -30,7 +30,7 @@ import { LiveTaskChecklistCard, type LiveTaskStep } from '../ui/LiveTaskChecklis
 import { TurnTimelineScrubber } from '../ui/TurnTimelineScrubber';
 import { saveCustomWorkflow, WorkflowItem } from './workflowData';
 import { toast } from 'sonner';
-import { Pin, Play } from 'lucide-react';
+import { Pin, Play, ThumbsUp } from 'lucide-react';
 
 /**
  * Safely extracts or parses work product artifact badges from a message.
@@ -366,6 +366,32 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
   };
 
   const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
+  const [goldenSavedIds, setGoldenSavedIds] = useState<Record<string, boolean>>({});
+
+  const handleSaveGoldenExample = async (msgId: string, promptText: string, responseText: string) => {
+    try {
+      const res = await fetch('/api/training/golden', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source: 'workbench',
+          domain: activeDomainType || 'general',
+          model: localStorage.getItem('genieflow_local_model') || 'local',
+          prompt: promptText,
+          response: responseText,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setGoldenSavedIds((prev) => ({ ...prev, [msgId]: true }));
+        toast.success(`Saved to Golden Training Dataset (${data.count} total examples)`);
+      } else {
+        toast.error(data.error || 'Could not save golden example');
+      }
+    } catch {
+      toast.error('Restart Vite once to activate /api/training/golden');
+    }
+  };
 
   const handlePinPromptAsWorkflow = (id: string, title: string, prompt: string, description?: string) => {
     const cleanTitle = title.trim().slice(0, 48) || 'Pinned Workflow';
@@ -632,18 +658,38 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
               );
             })()}
 
-            {/* Quality Audit Badge */}
-            {msg.auditScore !== undefined && (
-              <div className="pt-2 flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
-                  <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>Quality Audit Score: {msg.auditScore}/100</span>
+            {/* Quality Audit Badge + Save Golden Example */}
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+              {msg.auditScore !== undefined ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 shadow-2xs">
+                    <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>Quality Audit Score: {msg.auditScore}/100</span>
+                  </div>
                 </div>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                  • Quote Guard Verified • 28-Line Conformed • Zero-PHI Shield Active
-                </span>
-              </div>
-            )}
+              ) : <div />}
+
+              {cleanContent && cleanContent.length > 40 && (
+                <button
+                  type="button"
+                  disabled={Boolean(goldenSavedIds[msg.id])}
+                  onClick={() => {
+                    const idx = messages.findIndex((m) => m.id === msg.id);
+                    const prevUser = idx > 0 ? [...messages.slice(0, idx)].reverse().find((m) => m.role === 'user') : null;
+                    handleSaveGoldenExample(msg.id, prevUser?.content || '', cleanContent);
+                  }}
+                  title="Save this prompt + response pair to local golden_pairs.jsonl for future LoRA training"
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition cursor-pointer ${
+                    goldenSavedIds[msg.id]
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 hover:text-blue-600 hover:border-blue-300 dark:hover:text-blue-400'
+                  }`}
+                >
+                  <ThumbsUp className="w-2.5 h-2.5" />
+                  <span>{goldenSavedIds[msg.id] ? 'Saved to Training Set' : 'Save Golden Example'}</span>
+                </button>
+              )}
+            </div>
 
             {/* Interactive Workflow Ready / 1-Click Pin Card */}
             {proposedWorkflow && (

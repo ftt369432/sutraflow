@@ -633,6 +633,55 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
       return;
     }
 
+    // =========================================================================
+    // 6. /api/training/golden — Local Golden Example Collector (JSONL for future LoRA)
+    // =========================================================================
+    if (rawUrl.startsWith('/api/training/golden') && req.method === 'GET') {
+      try {
+        const trainFile = path.join(workspaceRoot, 'AI_GENERATED_DOCS', 'training', 'golden_pairs.jsonl');
+        if (!fs.existsSync(trainFile)) {
+          sendJson(res, 200, { success: true, count: 0, path: trainFile });
+          return;
+        }
+        const lines = fs.readFileSync(trainFile, 'utf-8').split('\n').filter((l) => l.trim());
+        sendJson(res, 200, { success: true, count: lines.length, path: trainFile });
+      } catch (err: any) {
+        sendJson(res, 500, { success: false, error: err?.message || String(err) });
+      }
+      return;
+    }
+
+    if (rawUrl.startsWith('/api/training/golden') && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const prompt = String(body.prompt || '').trim();
+        const responseText = String(body.response || '').trim();
+        if (!responseText) {
+          sendJson(res, 400, { success: false, error: 'response text is required.' });
+          return;
+        }
+        const trainDir = path.join(workspaceRoot, 'AI_GENERATED_DOCS', 'training');
+        fs.mkdirSync(trainDir, { recursive: true });
+        const trainFile = path.join(trainDir, 'golden_pairs.jsonl');
+        const entry = {
+          timestamp: new Date().toISOString(),
+          source: String(body.source || 'sutraflow'),
+          domain: String(body.domain || 'general'),
+          model: String(body.model || 'local'),
+          messages: [
+            { role: 'user', content: prompt || '(context)' },
+            { role: 'assistant', content: responseText },
+          ],
+        };
+        fs.appendFileSync(trainFile, JSON.stringify(entry) + '\n', 'utf-8');
+        const count = fs.readFileSync(trainFile, 'utf-8').split('\n').filter((l) => l.trim()).length;
+        sendJson(res, 200, { success: true, count, path: trainFile });
+      } catch (err: any) {
+        sendJson(res, 500, { success: false, error: err?.message || String(err) });
+      }
+      return;
+    }
+
     next();
   };
 }
