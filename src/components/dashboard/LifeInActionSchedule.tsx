@@ -18,6 +18,8 @@ import {
   Plus
 } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
+import { useCalendarStore } from '../../store/calendarStore';
+import { toast } from 'sonner';
 
 export interface ScheduleEventItem {
   id: string;
@@ -64,6 +66,23 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   const [agendaView, setAgendaView] = useState<'day' | 'week'>('day');
   const [commandInput, setCommandInput] = useState('');
   const { tasks } = useTaskStore();
+  const { events: allCalendarEvents, addEvent, updateEvent } = useCalendarStore();
+
+  const activeEngineLabel = useMemo(() => {
+    try {
+      const provider = (localStorage.getItem('genieflow_ai_provider') || 'private').toLowerCase();
+      if (provider === 'private' || provider === 'local' || provider === 'ollama') {
+        const localModel = localStorage.getItem('genieflow_local_model') || 'qwen3.8:27b';
+        return `Local · ${localModel}`;
+      }
+      if (provider === 'google' || provider === 'gemini') {
+        return localStorage.getItem('genieflow_gemini_model') || 'Gemini 3.1 Pro';
+      }
+      return provider.toUpperCase();
+    } catch {
+      return 'Local · Sovereign Engine';
+    }
+  }, []);
 
   const activeTasks = useMemo(() => {
     const pending = (tasks || []).filter(t => !t.completed);
@@ -75,41 +94,138 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
     ];
   }, [tasks]);
 
-  // Compute live 5-day work week dynamically from current date
+  // Compute live 7-day timeline from real calendarStore events
   const weekEvents = useMemo(() => {
     const today = new Date();
-    const dayOfWeek = today.getDay();
-    const distanceToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const monday = new Date(today);
-    monday.setDate(today.getDate() + distanceToMonday);
-
     const days = [];
-    for (let i = 0; i < 5; i++) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      const isToday = d.toDateString() === today.toDateString();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const isToday = i === 0;
+      const dayStr = d.toDateString();
       const dayLabel = d.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
-      const dayEvents = isToday && scheduleEvents.length > 0
-        ? scheduleEvents
-        : [
-            { time: '09:30 AM', title: 'Autonomous Sensor & Email Triage', type: 'focus' },
-            { time: '02:00 PM', title: 'Document Synthesis & Evidence Review', type: 'prep' }
-          ];
+      const realDayEvents = (allCalendarEvents || [])
+        .filter((e) => {
+          const st = e.start || e.startDate;
+          return st && new Date(st).toDateString() === dayStr;
+        })
+        .sort((a, b) => new Date(a.start || a.startDate || 0).getTime() - new Date(b.start || b.startDate || 0).getTime())
+        .map((e) => {
+          const st = new Date(e.start || e.startDate || Date.now());
+          const lower = (e.title || '').toLowerCase();
+          const type =
+            e.eventType === 'court-date' || e.eventType === 'hearing' || lower.includes('hearing') || lower.includes('wcab')
+              ? 'hearing'
+              : e.eventType === 'transit' || lower.includes('travel')
+                ? 'transit'
+                : e.eventType === 'preparation' || e.eventType === 'prep' || lower.includes('prep')
+                  ? 'prep'
+                  : 'focus';
+          return {
+            time: e.allDay ? 'All Day' : st.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            title: e.title,
+            type,
+          };
+        });
 
       days.push({
         day: dayLabel,
         isToday,
-        events: dayEvents
+        events: realDayEvents
       });
     }
     return days;
-  }, [scheduleEvents]);
+  }, [allCalendarEvents]);
 
   const handleCommandSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commandInput.trim()) return;
-    onAddLog(`Processed schedule command: "${commandInput.trim()}"`);
+    const raw = commandInput.trim();
+    if (!raw) return;
+
+    const lower = raw.toLowerCase();
+
+    // Pattern 1: "Push <keyword> back <N> mins/hours"
+    const pushMatch = /push\s+(.+?)\s+back\s+(\d+)\s*(min|mins|minute|minutes|hr|hrs|hour|hours)/i.exec(raw);
+    if (pushMatch) {
+      const keyword = pushMatch[1].trim().toLowerCase();
+      const amount = parseInt(pushMatch[2], 10);
+      const isHours = pushMatch[3].toLowerCase().startsWith('h');
+      const deltaMs = amount * (isHours ? 3600000 : 60000);
+      const target = allCalendarEvents.find((ev) => ev.title.toLowerCase().includes(keyword));
+      if (target) {
+        const newStart = new Date(new Date(target.start).getTime() + deltaMs);
+        const newEnd = new Date(new Date(target.end).getTime() + deltaMs);
+        updateEvent(target.id, { start: newStart, end: newEnd });
+        const msg = `Rescheduled "${target.title}" to ${newStart.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        onAddLog(msg);
+        toast.success(msg);
+        setCommandInput('');
+        return;
+      }
+    }
+
+    // Pattern 2: Create a real event from natural language (date + time + duration)
+    const start = new Date();
+    start.setSeconds(0, 0);
+    if (lower.includes('tomorrow')) {
+      start.setDate(start.getDate() + 1);
+    }
+    const timeMatch = /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i.exec(raw);
+    if (timeMatch) {
+      let hr = parseInt(timeMatch[1], 10);
+      const min = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+      const mer = (timeMatch[3] || '').toLowerCase();
+      if (mer === 'pm' && hr < 12) hr += 12;
+      if (mer === 'am' && hr === 12) hr = 0;
+      start.setHours(hr, min, 0, 0);
+    } else {
+      // Round up to next half hour
+      start.setMinutes(start.getMinutes() < 30 ? 30 : 60);
+    }
+
+    const durMatch = /(\d+(?:\.\d+)?)\s*(hour|hours|hr|hrs|min|mins|minute|minutes)/i.exec(raw);
+    let durationMs = 60 * 60000;
+    if (durMatch) {
+      const val = parseFloat(durMatch[1]);
+      durationMs = durMatch[2].toLowerCase().startsWith('h') ? val * 3600000 : val * 60000;
+    }
+    const end = new Date(start.getTime() + durationMs);
+
+    const eventType = /\b(wcab|msc|trial|hearing|court)\b/i.test(raw)
+      ? 'court-date'
+      : /\b(depo|deposition)\b/i.test(raw)
+        ? 'deposition'
+        : /\b(qme|pqme|ame|exam)\b/i.test(raw)
+          ? 'qme'
+          : /\b(travel|drive|transit)\b/i.test(raw)
+            ? 'transit'
+            : /\b(prep|brief|draft)\b/i.test(raw)
+              ? 'preparation'
+              : 'deep_work';
+
+    const cleanTitle = raw
+      .replace(/^(block|schedule|add|create)\s+/i, '')
+      .replace(/\bfor\s+\d+(?:\.\d+)?\s*(hours?|hrs?|mins?|minutes?)\b/i, '')
+      .replace(/\b\d+(?:\.\d+)?\s*(hours?|hrs?|mins?|minutes?)\s+(for|of)\s+/i, '')
+      .replace(/\b(today|tomorrow)\b/gi, '')
+      .replace(/\bat\s+\d{1,2}(?::\d{2})?\s*(am|pm)?\b/gi, '')
+      .trim() || raw;
+
+    addEvent({
+      title: cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1),
+      description: `Scheduled via Dashboard Command: "${raw}"`,
+      start,
+      end,
+      allDay: false,
+      sourceId: 'primary',
+      eventType,
+      tags: [eventType, 'ai-scheduled'],
+    });
+
+    const msg = `Added "${cleanTitle}" (${start.toLocaleDateString([], { month: 'short', day: 'numeric' })} at ${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+    onAddLog(msg);
+    toast.success(msg);
     setCommandInput('');
   };
 
@@ -429,7 +545,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
               <span className="text-[9px] font-bold tracking-widest uppercase bg-blue-600 px-2 py-0.5 rounded text-white">
                 Core Engine
               </span>
-              <span className="text-xs font-mono text-slate-400">NVIDIA Build</span>
+              <span className="text-xs font-mono text-slate-300 truncate">{activeEngineLabel}</span>
             </div>
             <h3 className="text-sm font-black">Executive Reasoning Hub</h3>
             <p className="text-xs text-slate-300 leading-relaxed">

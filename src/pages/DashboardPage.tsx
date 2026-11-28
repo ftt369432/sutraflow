@@ -58,21 +58,33 @@ export function DashboardPage() {
   });
   const formattedTime = currentTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // Dynamically map real calendar events to the LifeInAction schedule timeline
-  const scheduleEvents: ScheduleEventItem[] = calendarEvents.map((evt) => {
-    const start = new Date(evt.start);
-    const end = new Date(evt.end);
-    const timeStr = `${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+  // Dynamically map TODAY's real calendar events to the LifeInAction schedule timeline
+  const todayStr = currentTime.toDateString();
+  const todayCalendarEvents = calendarEvents
+    .filter((evt) => {
+      const start = evt.start || evt.startDate;
+      if (!start) return false;
+      return new Date(start).toDateString() === todayStr;
+    })
+    .sort((a, b) => new Date(a.start || a.startDate || 0).getTime() - new Date(b.start || b.startDate || 0).getTime());
+
+  const scheduleEvents: ScheduleEventItem[] = todayCalendarEvents.map((evt) => {
+    const start = new Date(evt.start || evt.startDate || Date.now());
+    const end = new Date(evt.end || evt.endDate || start.getTime() + 3600000);
+    const timeStr = evt.allDay
+      ? 'All Day'
+      : `${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
     let type = evt.eventType || 'focus';
     let color = 'border-l-4 border-indigo-500 bg-indigo-500/5 text-indigo-700 dark:text-indigo-400';
-    if (type === 'hearing' || evt.title.toLowerCase().includes('court') || evt.title.toLowerCase().includes('hearing')) {
+    if (type === 'hearing' || type === 'court-date' || evt.title.toLowerCase().includes('court') || evt.title.toLowerCase().includes('hearing') || evt.title.toLowerCase().includes('wcab')) {
       type = 'hearing';
       color = 'border-l-4 border-rose-500 bg-rose-500/5 text-rose-700 dark:text-rose-400';
     } else if (type === 'transit' || evt.title.toLowerCase().includes('transit') || evt.title.toLowerCase().includes('travel')) {
       type = 'transit';
       color = 'border-l-4 border-amber-500 bg-amber-500/5 text-amber-700 dark:text-amber-400';
-    } else if (type === 'prep') {
+    } else if (type === 'prep' || type === 'preparation') {
+      type = 'prep';
       color = 'border-l-4 border-sky-500 bg-sky-500/5 text-sky-700 dark:text-sky-400';
     }
 

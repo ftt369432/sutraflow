@@ -63,6 +63,8 @@ export class EmailService {
           if (isOperator) return true;
           const accEmail = (acc?.email || '').trim().toLowerCase();
           const ownerEmail = (acc?.ownerEmail || '').trim().toLowerCase();
+          // Include legacy locally-saved IMAP accounts that have no ownerEmail set
+          if (!ownerEmail) return true;
           return accEmail === normalizedActive || ownerEmail === normalizedActive;
         })
         .map((acc: any) => ({

@@ -597,6 +597,42 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
       return;
     }
 
+    // =========================================================================
+    // 5. /api/calendar/ics — Server-side ICS feed fetcher (Zero-OAuth Google/Outlook Sync)
+    // =========================================================================
+    if (rawUrl.startsWith('/api/calendar/ics') && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const feedUrl = String(body.url || '').trim();
+        if (!feedUrl || !/^https?:\/\//i.test(feedUrl)) {
+          sendJson(res, 400, { success: false, error: 'A valid http(s):// .ics calendar URL is required.' });
+          return;
+        }
+        const upstream = await fetch(feedUrl, {
+          headers: { 'User-Agent': 'SutraFlow-Calendar/1.0', Accept: 'text/calendar, text/plain, */*' },
+        });
+        if (!upstream.ok) {
+          sendJson(res, upstream.status, {
+            success: false,
+            error: `Calendar feed returned HTTP ${upstream.status} ${upstream.statusText}`,
+          });
+          return;
+        }
+        const text = await upstream.text();
+        if (!text.includes('BEGIN:VCALENDAR')) {
+          sendJson(res, 400, {
+            success: false,
+            error: 'URL did not return a valid iCalendar (.ics) feed.',
+          });
+          return;
+        }
+        sendJson(res, 200, { success: true, ics: text, bytes: text.length });
+      } catch (err: any) {
+        sendJson(res, 500, { success: false, error: err?.message || String(err) });
+      }
+      return;
+    }
+
     next();
   };
 }

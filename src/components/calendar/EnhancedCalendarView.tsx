@@ -6,9 +6,16 @@ import {
   Calendar as CalendarIcon, ChevronLeft, ChevronRight,
   Plus, Search, Settings, X, Clock, MapPin, Users,
   Zap, List, LayoutGrid, Trash2, CheckSquare, Square, Sparkles,
-  RefreshCw, Layers
+  RefreshCw, Layers, Link2, Download
 } from 'lucide-react';
 import { useCalendarStore, CalendarEvent } from '../../store/calendarStore';
+import {
+  loadSavedIcsFeeds,
+  saveIcsFeeds,
+  syncIcsFeed,
+  exportCalendarToIcs,
+  SavedIcsFeed,
+} from '../../services/calendar/icsSyncService';
 import { EnhancedCalendarEventModal } from './EnhancedCalendarEventModal';
 import { CalendarEventPill, getEventColors } from './CalendarEventPill';
 import { TaskDefinition } from '../../services/calendar/EmailEventAnalyzer';
@@ -39,6 +46,11 @@ export function EnhancedCalendarView({ className = '' }: Props) {
     return saved ? Math.max(240, Math.min(650, parseInt(saved, 10))) : 320;
   });
   const [isResizingPanel, setIsResizingPanel] = useState(false);
+  const [icsFeeds, setIcsFeeds] = useState<SavedIcsFeed[]>(() => loadSavedIcsFeeds());
+  const [showIcsInput, setShowIcsInput] = useState(false);
+  const [icsName, setIcsName] = useState('');
+  const [icsUrl, setIcsUrl] = useState('');
+  const [syncingFeedId, setSyncingFeedId] = useState<string | null>(null);
 
   const { events, addEvent, updateEvent, deleteEvent, deleteMultipleEvents, deduplicateEvents, syncTasksToCalendar } = useCalendarStore();
   const { isDark } = useTheme();
@@ -160,6 +172,64 @@ export function EnhancedCalendarView({ className = '' }: Props) {
     toast.success('Active practice tasks and statutory deadlines synced to calendar');
   };
 
+  const handleAddAndSyncIcs = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanUrl = icsUrl.trim();
+    if (!cleanUrl) return;
+    const feed: SavedIcsFeed = {
+      id: `ics-${Date.now()}`,
+      name: icsName.trim() || 'External Calendar',
+      url: cleanUrl,
+      color: '#0ea5e9',
+    };
+    setSyncingFeedId(feed.id);
+    try {
+      const { imported } = await syncIcsFeed(feed);
+      const updatedFeed: SavedIcsFeed = {
+        ...feed,
+        lastSynced: new Date().toISOString(),
+        eventCount: imported,
+      };
+      const next = [...icsFeeds, updatedFeed];
+      setIcsFeeds(next);
+      saveIcsFeeds(next);
+      setIcsName('');
+      setIcsUrl('');
+      setShowIcsInput(false);
+      toast.success(`Synced ${imported} events from "${updatedFeed.name}"`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to sync .ics calendar URL');
+    } finally {
+      setSyncingFeedId(null);
+    }
+  };
+
+  const handleRefreshIcsFeed = async (feed: SavedIcsFeed) => {
+    setSyncingFeedId(feed.id);
+    try {
+      const { imported } = await syncIcsFeed(feed);
+      const next = icsFeeds.map((f) =>
+        f.id === feed.id ? { ...f, lastSynced: new Date().toISOString(), eventCount: imported } : f
+      );
+      setIcsFeeds(next);
+      saveIcsFeeds(next);
+      toast.success(`Refreshed "${feed.name}" (${imported} events)`);
+    } catch (err: any) {
+      toast.error(err?.message || `Failed to refresh "${feed.name}"`);
+    } finally {
+      setSyncingFeedId(null);
+    }
+  };
+
+  const handleRemoveIcsFeed = (feedId: string) => {
+    const oldIds = events.filter((e) => e.sourceId === feedId).map((e) => e.id);
+    if (oldIds.length > 0) deleteMultipleEvents(oldIds);
+    const next = icsFeeds.filter((f) => f.id !== feedId);
+    setIcsFeeds(next);
+    saveIcsFeeds(next);
+    toast.info('Disconnected external calendar feed');
+  };
+
   // ─── Theme-Specific Styles ───────────────────────────────────────────────
   const outerBg = isDark
     ? 'linear-gradient(135deg, #0a0b1a 0%, #111228 60%, #0d0e20 100%)'
@@ -225,44 +295,44 @@ export function EnhancedCalendarView({ className = '' }: Props) {
       <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
 
         {/* ── Header ── */}
-        <div className={cn('flex items-center justify-between px-5 py-3 border-b shrink-0', headerBg, borderClass)}>
+        <div className={cn('flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b shrink-0', headerBg, borderClass)}>
           {/* Left: title + nav */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <div className={cn('p-1.5 rounded-lg border',
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className={cn('p-1.5 rounded-lg border shrink-0',
                 isDark ? 'bg-blue-600/10 border-blue-500/20' : 'bg-blue-50 border-blue-100'
               )}>
                 <CalendarIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              <span className="font-bold text-sm tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-white/70 bg-clip-text text-transparent">
+              <span className="font-bold text-sm tracking-tight whitespace-nowrap bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-white/70 bg-clip-text text-transparent">
                 Sovereign Calendar
               </span>
             </div>
 
-            <div className="flex items-center gap-1 ml-3">
+            <div className="flex items-center gap-0.5 ml-1 shrink-0">
               <button className={ghostBtn} onClick={() => setDate(new Date(date.getFullYear(), date.getMonth() - 1, 1))}>
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-              <span className="text-sm font-semibold min-w-[140px] text-center select-none">
+              <span className="text-sm font-semibold min-w-[126px] text-center select-none whitespace-nowrap">
                 {MONTHS[date.getMonth()]} {date.getFullYear()}
               </span>
               <button className={ghostBtn} onClick={() => setDate(new Date(date.getFullYear(), date.getMonth() + 1, 1))}>
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
-              <button className={ghostBtn} onClick={() => setDate(new Date())}>
+              <button className={cn(ghostBtn, 'whitespace-nowrap')} onClick={() => setDate(new Date())}>
                 Today
               </button>
             </div>
           </div>
 
           {/* Right: view toggles + search + actions */}
-          <div className="flex items-center gap-2">
-            <div className={cn('flex items-center rounded-lg border overflow-hidden',
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className={cn('flex items-center rounded-lg border overflow-hidden shrink-0',
               isDark ? 'border-white/[0.08] bg-white/[0.03]' : 'border-slate-200 bg-slate-50'
             )}>
               {(['month','week','agenda'] as ViewMode[]).map(m => (
                 <button key={m} onClick={() => setView(m)}
-                  className={cn('px-3 py-1.5 text-xs font-semibold capitalize transition-all duration-150',
+                  className={cn('px-2.5 py-1.5 text-xs font-semibold capitalize whitespace-nowrap shrink-0 transition-all duration-150',
                     view === m
                       ? (isDark ? 'bg-blue-600/20 text-blue-300 border-x border-blue-500/20' : 'bg-white text-blue-600 shadow-sm border-x border-slate-200')
                       : (isDark ? 'text-white/50 hover:text-white/80' : 'text-slate-500 hover:text-slate-800')
@@ -272,7 +342,7 @@ export function EnhancedCalendarView({ className = '' }: Props) {
               ))}
             </div>
 
-            <div className="relative">
+            <div className="relative shrink-0">
               <Search className={cn('absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5',
                 isDark ? 'text-white/30' : 'text-slate-400'
               )} />
@@ -280,38 +350,38 @@ export function EnhancedCalendarView({ className = '' }: Props) {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Search events…"
-                className={cn('pl-8 pr-3 py-1.5 text-xs rounded-lg border focus:outline-none w-52 transition-all', inputClass)}
+                className={cn('pl-8 pr-3 py-1.5 text-xs rounded-lg border focus:outline-none w-36 xl:w-48 transition-all', inputClass)}
               />
             </div>
 
             <button
               onClick={handleDeduplicate}
-              className={ghostBtn}
+              className={cn(ghostBtn, 'whitespace-nowrap shrink-0')}
               title="Detect and remove duplicate calendar entries"
             >
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              <span className="hidden sm:inline">Deduplicate</span>
+              <span className="hidden xl:inline">Deduplicate</span>
             </button>
 
             <button
               onClick={handleSyncTasks}
-              className={ghostBtn}
+              className={cn(ghostBtn, 'whitespace-nowrap shrink-0')}
               title="Sync active tasks and deadlines to calendar"
             >
               <Zap className="h-3.5 w-3.5 text-emerald-500" />
-              <span className="hidden sm:inline">Sync Tasks</span>
+              <span className="hidden xl:inline">Sync Tasks</span>
             </button>
 
             <motion.button
               whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
               onClick={() => { setSelected(null); setShowModal(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white transition-all shadow-lg shadow-blue-500/20"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white transition-all shadow-lg shadow-blue-500/20"
             >
               <Plus className="h-3.5 w-3.5" />
               New Event
             </motion.button>
 
-            <button onClick={() => setPanelOpen(p => !p)} className={ghostBtn}>
+            <button onClick={() => setPanelOpen(p => !p)} className={cn(ghostBtn, 'shrink-0')} title="Toggle Smart Panel">
               <Settings className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -584,9 +654,17 @@ export function EnhancedCalendarView({ className = '' }: Props) {
                     { icon: Sparkles, label: 'Clean & Deduplicate', action: handleDeduplicate },
                     { icon: Zap, label: 'Sync Tasks & Deadlines', action: handleSyncTasks },
                     { icon: List, label: 'Bulk Manager & Merge', action: () => navigate('/calendar/bulk') },
+                    {
+                      icon: Download,
+                      label: `Export Calendar (.ics)`,
+                      action: () => {
+                        exportCalendarToIcs(events);
+                        toast.success(`Exported ${events.length} calendar events to .ics`);
+                      },
+                    },
                   ].map(({ icon: Icon, label, action }) => (
                     <button key={label} onClick={action}
-                      className={cn('w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition-all',
+                      className={cn('w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition-all cursor-pointer',
                         isDark
                           ? 'text-white/50 hover:text-white hover:bg-white/[0.06] border-transparent hover:border-white/[0.08]'
                           : 'text-slate-600 hover:text-slate-800 hover:bg-slate-50 border-transparent hover:border-slate-200 shadow-sm bg-white'
@@ -596,6 +674,95 @@ export function EnhancedCalendarView({ className = '' }: Props) {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* External Calendar Sync (.ics — Zero-OAuth Google/Outlook) */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <p className={cn('text-[10px] font-bold uppercase tracking-widest', mutedTextClass)}>
+                    External Sync (.ics)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowIcsInput((v) => !v)}
+                    className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Link2 className="h-3 w-3" />
+                    {showIcsInput ? 'Cancel' : '+ Add Feed'}
+                  </button>
+                </div>
+
+                {showIcsInput && (
+                  <form onSubmit={handleAddAndSyncIcs} className={cn('p-2.5 rounded-lg border mb-2 space-y-2', isDark ? 'bg-white/[0.03] border-white/[0.08]' : 'bg-slate-50 border-slate-200')}>
+                    <input
+                      value={icsName}
+                      onChange={(e) => setIcsName(e.target.value)}
+                      placeholder="Label (e.g. Google Calendar)"
+                      className={cn('w-full px-2.5 py-1.5 text-xs rounded-md border focus:outline-none', inputClass)}
+                    />
+                    <input
+                      value={icsUrl}
+                      onChange={(e) => setIcsUrl(e.target.value)}
+                      placeholder="Paste private .ics URL..."
+                      required
+                      className={cn('w-full px-2.5 py-1.5 text-xs rounded-md border focus:outline-none', inputClass)}
+                    />
+                    <button
+                      type="submit"
+                      disabled={!!syncingFeedId}
+                      className="w-full py-1.5 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer disabled:opacity-50"
+                    >
+                      {syncingFeedId ? 'Syncing feed...' : 'Subscribe & Sync Now'}
+                    </button>
+                    <p className="text-[10px] opacity-60 leading-snug">
+                      Google Calendar → Settings → Secret address in iCal format (.ics)
+                    </p>
+                  </form>
+                )}
+
+                {icsFeeds.length === 0 ? (
+                  <p className="text-[11px] opacity-50 leading-snug">
+                    No external feeds yet. Paste a Google/Outlook `.ics` link to sync without OAuth.
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {icsFeeds.map((feed) => (
+                      <div
+                        key={feed.id}
+                        className={cn(
+                          'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs',
+                          isDark ? 'bg-white/[0.03] border-white/[0.08]' : 'bg-slate-50 border-slate-200'
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{feed.name}</p>
+                          <p className="text-[10px] opacity-50 truncate">
+                            {feed.eventCount ?? 0} events
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleRefreshIcsFeed(feed)}
+                            disabled={syncingFeedId === feed.id}
+                            title="Refresh ICS feed"
+                            className="p-1 rounded hover:bg-blue-500/15 text-blue-500 cursor-pointer"
+                          >
+                            <RefreshCw className={cn('h-3 w-3', syncingFeedId === feed.id && 'animate-spin')} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveIcsFeed(feed.id)}
+                            title="Remove feed"
+                            className="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Calendar legend */}

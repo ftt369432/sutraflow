@@ -732,6 +732,43 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['tool_name']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_calendar_events',
+      description: 'List scheduled events from SutraFlow Sovereign Calendar within an optional date window (defaults to today through next 14 days).',
+      parameters: {
+        type: 'object',
+        properties: {
+          start_date: { type: 'string', description: 'Optional ISO date (YYYY-MM-DD) for start of range' },
+          end_date: { type: 'string', description: 'Optional ISO date (YYYY-MM-DD) for end of range' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_calendar_event',
+      description: 'Add a real event, WCAB hearing, deposition, PQME deadline, or focus/prep block directly onto SutraFlow Sovereign Calendar.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Clear event title (e.g. "WCAB MSC Hearing — Lopez v. ABC")' },
+          start_iso: { type: 'string', description: 'Start date/time in ISO format (e.g. "2026-12-03T09:00:00")' },
+          end_iso: { type: 'string', description: 'Optional end date/time in ISO format (defaults to +1 hour)' },
+          description: { type: 'string', description: 'Event notes, case number, or prep details' },
+          location: { type: 'string', description: 'Venue, courtroom, Zoom link, or office' },
+          event_type: {
+            type: 'string',
+            description: 'Category: court-date, deposition, qme, transit, preparation, or deep_work',
+          },
+          all_day: { type: 'boolean', description: 'True if all-day deadline/event' },
+        },
+        required: ['title', 'start_iso'],
+      },
+    },
   }
 ];
 
@@ -1770,6 +1807,56 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }));
       }
       return `Opened "${title}" live in the Split Panel App Preview (${url}).`;
+    }
+
+    case 'list_calendar_events': {
+      const { useCalendarStore } = await import('../../store/calendarStore');
+      const events = useCalendarStore.getState().events || [];
+      const startBound = args.start_date ? new Date(args.start_date) : new Date(Date.now() - 86400000);
+      const endBound = args.end_date ? new Date(args.end_date) : new Date(Date.now() + 14 * 86400000);
+      const matches = events
+        .filter((e) => {
+          const st = new Date(e.start || e.startDate || 0);
+          return st >= startBound && st <= endBound;
+        })
+        .sort((a, b) => new Date(a.start || 0).getTime() - new Date(b.start || 0).getTime());
+
+      if (matches.length === 0) {
+        return `No calendar events scheduled between ${startBound.toDateString()} and ${endBound.toDateString()}.`;
+      }
+      return matches
+        .map(
+          (e) =>
+            `- **${e.title}** | ${new Date(e.start).toLocaleString()} → ${new Date(e.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${e.location ? ` @ ${e.location}` : ''} [${e.eventType || 'event'}]`
+        )
+        .join('\n');
+    }
+
+    case 'create_calendar_event': {
+      const title = String(args.title || '').trim();
+      const startIso = String(args.start_iso || args.start || '').trim();
+      if (!title || !startIso) {
+        return 'Error: title and start_iso are required for create_calendar_event.';
+      }
+      const start = new Date(startIso);
+      if (isNaN(start.getTime())) {
+        return `Error: invalid start_iso date "${startIso}". Use ISO format like 2026-12-03T09:00:00.`;
+      }
+      const end = args.end_iso || args.end ? new Date(String(args.end_iso || args.end)) : new Date(start.getTime() + 3600000);
+      const eventType = String(args.event_type || 'deep_work').trim();
+      const { useCalendarStore } = await import('../../store/calendarStore');
+      const id = useCalendarStore.getState().addEvent({
+        title,
+        description: args.description ? String(args.description) : undefined,
+        location: args.location ? String(args.location) : undefined,
+        start,
+        end: isNaN(end.getTime()) ? new Date(start.getTime() + 3600000) : end,
+        allDay: Boolean(args.all_day),
+        sourceId: 'primary',
+        eventType,
+        tags: [eventType, 'agent-created'],
+      });
+      return `✅ Added to Sovereign Calendar (id: ${id}): **${title}** on ${start.toLocaleString()}${args.location ? ` at ${args.location}` : ''}.`;
     }
 
     case 'call_mcp_tool': {

@@ -226,10 +226,17 @@ export function EmailAccountConnect({
         }
       }
 
-      // 3. Persist to local sovereign accounts registry (with password for offline IMAP)
+      // 3. Persist to local sovereign accounts registry (with password & ownerEmail for offline IMAP)
+      const activeOwnerEmail = (
+        user?.email ||
+        localStorage.getItem('sutraflow_active_account_email') ||
+        ''
+      ).trim().toLowerCase();
+
       const localAccount = {
         id: uuidv4(),
         email: imapConfig.email.trim(),
+        ownerEmail: activeOwnerEmail || imapConfig.email.trim().toLowerCase(),
         name: selectedPreset.name,
         provider: 'imap',
         connected: true,

@@ -854,14 +854,27 @@ function EmailPage() {
                 />
               </>
             ) : (
-              <div className="flex flex-col items-center justify-center h-full text-center p-4">
-                <Mail size={48} className="text-gray-400 mb-4" />
-                <h3 className="text-lg font-medium">No emails found</h3>
-                <p className="text-sm text-muted-foreground">
-                  {searchQuery
-                    ? `No emails found for "${searchQuery}" in ${accounts.find((a) => a.id === selectedAccountId)?.name || 'this account'}.`
-                    : `Your ${accounts.find((a) => a.id === selectedAccountId)?.name || 'account'} is empty.`}
+              <div className="flex flex-col items-center justify-center h-full text-center p-6">
+                <Mail size={48} className="text-slate-400 mb-4" />
+                <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+                  {accounts.length === 0 ? 'No email account connected' : 'No emails found'}
+                </h3>
+                <p className="text-sm text-muted-foreground max-w-md mt-1">
+                  {accounts.length === 0
+                    ? 'Connect Gmail (using a 16-character Google App Password), Outlook, or any custom IMAP mailbox locally — zero Google Cloud OAuth setup required.'
+                    : searchQuery
+                      ? `No emails found for "${searchQuery}" in ${accounts.find((a) => a.id === selectedAccountId)?.name || 'this account'}.`
+                      : `Your ${accounts.find((a) => a.id === selectedAccountId)?.name || 'account'} is empty.`}
                 </p>
+                {accounts.length === 0 && (
+                  <Button
+                    onClick={() => setShowConnectModal(true)}
+                    className="mt-4 bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    <Plus className="h-4 w-4 mr-1.5" />
+                    Connect Email Account (IMAP / Gmail App Password)
+                  </Button>
+                )}
               </div>
             )}
           </div>
