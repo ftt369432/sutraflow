@@ -102,6 +102,61 @@ export function HQSidebar({
   const [selectedRoutineForEdit, setSelectedRoutineForEdit] = useState<AutonomousRoutine | null>(null);
   const [isRoutineModalOpen, setIsRoutineModalOpen] = useState(false);
 
+  // Compact Projects -> Nested Missions state (Antigravity style)
+  const [projects, setProjects] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('sutraflow_hq_projects_v1');
+      const parsed = saved ? JSON.parse(saved) : null;
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {}
+    return ['My Work', 'My Drive'];
+  });
+  const [missionProjectMap, setMissionProjectMap] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem('sutraflow_hq_mission_projects_v1');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [collapsedProjects, setCollapsedProjects] = useState<Record<string, boolean>>({});
+  const [isAddingProject, setIsAddingProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+
+  const handleCreateProject = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newProjectName.trim();
+    if (!clean) return;
+    if (!projects.includes(clean)) {
+      const next = [...projects, clean];
+      setProjects(next);
+      try { localStorage.setItem('sutraflow_hq_projects_v1', JSON.stringify(next)); } catch {}
+    }
+    setNewProjectName('');
+    setIsAddingProject(false);
+  };
+
+  const formatCompactAge = (ts?: any) => {
+    if (!ts) return '';
+    const diffMs = Date.now() - new Date(ts).getTime();
+    if (isNaN(diffMs) || diffMs < 0) return '';
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 60) return `${Math.max(1, mins)}m`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h`;
+    return `${Math.floor(hrs / 24)}d`;
+  };
+
+  const getCleanMissionTitle = (m: Mission) => {
+    const raw = (m.title || '').trim();
+    if (raw && raw !== 'New Autonomous Mission' && raw !== 'Untitled Mission') return raw;
+    const firstUser = (m.history || []).find((h: any) => h.role === 'user' && h.content && !String(h.content).startsWith('[CONTINUE'));
+    if (firstUser?.content) {
+      return String(firstUser.content).replace(/\s+/g, ' ').trim().slice(0, 46);
+    }
+    return raw || 'New Mission';
+  };
+
   const handleSidebarMouseEnter = React.useCallback(() => {
     if (hoverTimeoutRef.current) {
       clearTimeout(hoverTimeoutRef.current);
@@ -492,49 +547,133 @@ export function HQSidebar({
               </div>
             )}
 
-            {/* TAB 3: WORKSPACES */}
+            {/* TAB 3: PROJECTS & NESTED MISSIONS (Antigravity Clean Footprint) */}
             {sidebarTab === 'workspaces' && (
-              <div className="p-1 space-y-2">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 py-1">
-                  Active Swarms & Missions
+              <div className="px-2 py-2 space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Projects
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingProject((v) => !v)}
+                    title="Create new project"
+                    className="p-1 rounded-md text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                {missions.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400">
-                    No active swarms found. Click "+ New Swarm" to initialize.
-                  </div>
-                ) : (
-                  missions.map((mission) => (
-                    <div
-                      key={mission.id}
-                      onClick={() => setActiveMission(mission.id)}
-                      className={cn(
-                        "p-2.5 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-white/10 hover:bg-white dark:hover:bg-white/[0.04] transition-all cursor-pointer group flex items-start justify-between gap-2",
-                        activeMissionId === mission.id
-                          ? "bg-white dark:bg-white/[0.06] border-slate-200 dark:border-white/10 shadow-xs"
-                          : ""
-                      )}
+
+                {isAddingProject && (
+                  <form onSubmit={handleCreateProject} className="flex items-center gap-1 px-1">
+                    <input
+                      autoFocus
+                      value={newProjectName}
+                      onChange={(e) => setNewProjectName(e.target.value)}
+                      placeholder="Project name..."
+                      className="flex-1 px-2 py-1 text-xs rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 outline-none focus:border-blue-500"
+                    />
+                    <button
+                      type="submit"
+                      className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
                     >
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                          {mission.title || 'Untitled Mission'}
-                        </h4>
-                        <p className="text-[10px] text-slate-400 mt-0.5">
-                          Lead: {mission.leadAgent || 'Orchestrator'}
-                        </p>
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          deleteMission(mission.id);
-                        }}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition-opacity cursor-pointer"
-                        title="Delete Mission"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))
+                      Add
+                    </button>
+                  </form>
                 )}
+
+                <div className="space-y-1">
+                  {projects.map((proj) => {
+                    const isCollapsed = Boolean(collapsedProjects[proj]);
+                    const projMissions = missions.filter((m) => (missionProjectMap[m.id] || projects[0]) === proj);
+                    return (
+                      <div key={proj} className="space-y-0.5">
+                        {/* Project Folder Row */}
+                        <div className="group flex items-center justify-between px-1.5 py-1 rounded-lg hover:bg-slate-200/50 dark:hover:bg-white/5 transition-colors">
+                          <button
+                            type="button"
+                            onClick={() => setCollapsedProjects((prev) => ({ ...prev, [proj]: !prev[proj] }))}
+                            className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                          >
+                            {isCollapsed ? (
+                              <ChevronRight className="h-3 w-3 text-slate-400 shrink-0" />
+                            ) : (
+                              <ChevronDown className="h-3 w-3 text-slate-400 shrink-0" />
+                            )}
+                            <Folder className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                              {proj}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newId = `mission-${Date.now()}`;
+                              const nextMap = { ...missionProjectMap, [newId]: proj };
+                              setMissionProjectMap(nextMap);
+                              try { localStorage.setItem('sutraflow_hq_mission_projects_v1', JSON.stringify(nextMap)); } catch {}
+                              setCollapsedProjects((prev) => ({ ...prev, [proj]: false }));
+                              handleStartNewMission(newId);
+                            }}
+                            title={`New mission in ${proj}`}
+                            className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        {/* Nested Missions */}
+                        {!isCollapsed && (
+                          <div className="pl-4 space-y-0.5">
+                            {projMissions.length === 0 ? (
+                              <p className="px-2 py-1 text-[11px] text-slate-400/70 italic">No sessions yet</p>
+                            ) : (
+                              projMissions.map((mission) => {
+                                const isRunning = runningMissionId === mission.id;
+                                const isActive = activeMissionId === mission.id;
+                                const age = formatCompactAge((mission as any).updatedAt || (mission as any).createdAt);
+                                return (
+                                  <div
+                                    key={mission.id}
+                                    onClick={() => setActiveMission(mission.id)}
+                                    className={cn(
+                                      'px-2 py-1.5 rounded-lg transition-all cursor-pointer group/item flex items-center justify-between gap-2',
+                                      isActive
+                                        ? 'bg-white dark:bg-white/[0.08] text-slate-900 dark:text-white shadow-2xs border border-slate-200/80 dark:border-white/10'
+                                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-white/[0.04]'
+                                    )}
+                                  >
+                                    <span className="text-xs truncate flex-1 font-medium">
+                                      {getCleanMissionTitle(mission)}
+                                    </span>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      {isRunning ? (
+                                        <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" title="Running" />
+                                      ) : age ? (
+                                        <span className="text-[10px] text-slate-400 group-hover/item:hidden">{age}</span>
+                                      ) : null}
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          deleteMission(mission.id);
+                                        }}
+                                        className="hidden group-hover/item:inline-flex p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                        title="Delete Mission"
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 

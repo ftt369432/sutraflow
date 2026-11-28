@@ -27,6 +27,7 @@ import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOper
 import { WorkbenchIntroPanel } from './WorkbenchIntroPanel';
 import type { WorkbenchSession } from './WorkbenchSessionHistoryDrawer';
 import { LiveTaskChecklistCard, type LiveTaskStep } from '../ui/LiveTaskChecklistCard';
+import { TurnTimelineScrubber } from '../ui/TurnTimelineScrubber';
 
 /**
  * Safely extracts or parses work product artifact badges from a message.
@@ -361,11 +362,26 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
     );
   };
 
+  const timelineTurns = React.useMemo(
+    () =>
+      (messages || [])
+        .filter((m) => m.role === 'user' && m.content)
+        .map((m) => ({
+          id: String(m.id),
+          label: String(m.content).replace(/\s+/g, ' ').trim().slice(0, 60),
+          time: m.timestamp
+            ? new Date(m.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+            : undefined,
+        })),
+    [messages]
+  );
+
   return (
     <div
       ref={activeChatScrollRef as any}
-      className="flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4 text-sm leading-relaxed"
+      className="relative flex-1 min-h-0 p-4 sm:p-6 overflow-y-auto space-y-4 text-sm leading-relaxed"
     >
+      <TurnTimelineScrubber title="Workbench Session" turns={timelineTurns} />
       {isFreshSession && activeProfile && (
         <WorkbenchIntroPanel
           activeDomainType={activeDomainType || 'legal'}
@@ -392,7 +408,7 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
 
         if (isUser) {
           return (
-            <div key={msg.id} className="pt-2 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+            <div key={msg.id} id={`turn-${msg.id}`} className="pt-2 pb-4 border-b border-slate-100 dark:border-slate-800/80">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                 <span className="font-bold text-slate-900 dark:text-slate-100">You</span>
                 <span className="font-mono text-[10px] text-slate-400">{msg.timestamp}</span>

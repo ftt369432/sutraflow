@@ -11,6 +11,7 @@ import { ExecutionTraceCard } from './ExecutionTraceCard';
 import { unwrapModelDeliverable } from '../../utils/deliverableUnwrapper';
 import { ReceiptChecklistCard, CrossAgentCollaborationCard } from './ReceiptChecklistCard';
 import { AgentHQEmptyLaunchpad } from './AgentHQEmptyLaunchpad';
+import { TurnTimelineScrubber } from '../ui/TurnTimelineScrubber';
 
 export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission, isSending = false }: {
     mission: Mission,
@@ -113,8 +114,24 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
         return groups;
     }, [mission.history]);
 
+    const timelineTurns = React.useMemo(() => {
+        return (mission.history || [])
+            .filter((m: any) => m.role === 'user' && m.content && !String(m.content).startsWith('[CONTINUE_EXECUTION]'))
+            .map((m: any) => ({
+                id: String(m.id),
+                label: String(m.content).replace(/\s+/g, ' ').trim().slice(0, 60),
+                time: m.timestamp
+                    ? new Date(m.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                    : undefined,
+            }));
+    }, [mission.history]);
+
     return (
-        <div className="flex-1 flex flex-col min-h-0 h-full w-full bg-transparent transition-all duration-500 overflow-hidden">
+        <div className="relative flex-1 flex flex-col min-h-0 h-full w-full bg-transparent transition-all duration-500 overflow-hidden">
+            <TurnTimelineScrubber
+                title={mission.title || 'Mission Timeline'}
+                turns={timelineTurns}
+            />
             {/* Slim Active Progress Strip (Only visible during live multi-step execution) */}
             {mission.progress > 0 && mission.progress < 100 && (
                 <div className="px-6 py-2 bg-blue-50/70 dark:bg-blue-950/20 border-b border-blue-200/50 dark:border-blue-500/10 flex items-center justify-between gap-4 shrink-0">
@@ -195,7 +212,7 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                              if (msg.metadata?.trace) {
                                  const traceRunning = msg.metadata.traceStatus === 'running' && isSending;
                                  return (
-                                     <div key={msg.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-200">
+                                     <div key={msg.id} id={`turn-${msg.id}`} className="relative animate-in fade-in slide-in-from-bottom-2 duration-200">
                                          <div className={cn(
                                              "absolute left-[-31px] top-4 h-2.5 w-2.5 rounded-full border-2 border-[#F3F5F8] dark:border-[#090B11] z-10",
                                              traceRunning
@@ -239,8 +256,12 @@ export const MissionView = React.memo(({ mission, onTaskClick, onContinueMission
                              const internalMonologue = thinkMatch ? thinkMatch[1].trim() : null;
                              const cleanContent = msg.content ? msg.content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
 
+                             if (msg.role === 'user' && String(msg.content || '').trim() === '[CONTINUE_EXECUTION]') {
+                                 return null;
+                             }
+
                              return (
-                                <div key={msg.id} className="relative">
+                                <div key={msg.id} id={`turn-${msg.id}`} className="relative">
                                     {indicatorDot}
                                     <div className="group flex flex-col w-full animate-in slide-in-from-bottom-2 duration-300 mb-6">
                                         <div className="flex items-center justify-between gap-2 mb-2">
