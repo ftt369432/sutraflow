@@ -119,26 +119,26 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
   if (messages.length === 0) return null;
 
   return (
-    <div className="mx-4 mt-3 mb-1 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-gradient-to-r from-slate-900 via-[#0f1f4b] to-slate-900 text-white shadow-sm overflow-hidden">
+    <div className="mx-4 mt-3 mb-1 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-gradient-to-r from-slate-50 via-blue-50/70 to-slate-50 dark:from-slate-900 dark:via-[#0f1f4b] dark:to-slate-900 text-slate-800 dark:text-white shadow-2xs overflow-hidden">
       <div className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-slate-100">
-            <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            <Sparkles className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
             <span>Inbox Triage</span>
           </div>
 
-          <div className="h-3.5 w-px bg-white/15 hidden sm:block" />
+          <div className="h-3.5 w-px bg-slate-200 dark:bg-white/15 hidden sm:block" />
 
           {/* Bucket Pills */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
-              onClick={() => onSelectCategory(activeCategory === 'all' ? 'all' : 'all')}
+              onClick={() => onSelectCategory('all')}
               className={cn(
                 'px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer',
                 activeCategory === 'all'
-                  ? 'bg-white/20 text-white shadow-xs'
-                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  ? 'bg-blue-600 text-white shadow-xs dark:bg-white/20 dark:text-white'
+                  : 'bg-white/80 text-slate-600 border border-slate-200/80 hover:bg-white hover:text-slate-900 dark:bg-transparent dark:border-transparent dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
               )}
             >
               All ({messages.length})
@@ -150,11 +150,11 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
               className={cn(
                 'px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer',
                 activeCategory === 'action'
-                  ? 'bg-rose-500/30 text-rose-100 ring-1 ring-rose-400/50'
-                  : 'bg-white/5 text-slate-200 hover:bg-white/10'
+                  ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-300 dark:bg-rose-500/30 dark:text-rose-100 dark:ring-rose-400/50'
+                  : 'bg-white/80 text-slate-700 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-200 dark:hover:bg-white/10'
               )}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400" />
               Needs Action ({buckets.action.length})
             </button>
 
@@ -164,11 +164,11 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
               className={cn(
                 'px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer',
                 activeCategory === 'update'
-                  ? 'bg-amber-500/30 text-amber-100 ring-1 ring-amber-400/50'
-                  : 'bg-white/5 text-slate-200 hover:bg-white/10'
+                  ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-300 dark:bg-amber-500/30 dark:text-amber-100 dark:ring-amber-400/50'
+                  : 'bg-white/80 text-slate-700 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-200 dark:hover:bg-white/10'
               )}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
               Updates ({buckets.update.length})
             </button>
 
@@ -178,8 +178,8 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
               className={cn(
                 'px-2.5 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer',
                 activeCategory === 'noise'
-                  ? 'bg-slate-500/40 text-white ring-1 ring-slate-400/50'
-                  : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                  ? 'bg-slate-200 text-slate-900 ring-1 ring-slate-300 dark:bg-slate-500/40 dark:text-white dark:ring-slate-400/50'
+                  : 'bg-white/80 text-slate-600 border border-slate-200/80 hover:bg-white dark:bg-white/5 dark:border-transparent dark:text-slate-300 dark:hover:bg-white/10'
               )}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
@@ -195,7 +195,7 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
               type="button"
               disabled={isSweeping}
               onClick={() => onSweepNoise(buckets.noise.map((m) => m.id))}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-rose-500/80 text-slate-100 hover:text-white border border-white/15 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-rose-600 text-slate-700 hover:text-white border border-slate-200 hover:border-rose-600 dark:bg-white/10 dark:hover:bg-rose-500/80 dark:text-slate-100 dark:border-white/15 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 shadow-2xs"
               title="Bulk-delete promotional & automated noise emails"
             >
               {isSweeping ? (
@@ -209,7 +209,7 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="p-1 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-200/60 dark:hover:text-white dark:hover:bg-white/10 transition cursor-pointer"
             title={collapsed ? 'Expand summary' : 'Collapse summary'}
           >
             {collapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
@@ -218,15 +218,15 @@ export const InboxTriageBar: React.FC<InboxTriageBarProps> = ({
       </div>
 
       {!collapsed && buckets.action.length > 0 && (
-        <div className="px-3.5 py-1.5 bg-black/20 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-300">
+        <div className="px-3.5 py-1.5 bg-white/70 dark:bg-black/20 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300">
           <span className="flex items-center gap-1.5 truncate">
-            <CheckCircle2 className="h-3 w-3 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="truncate">
-              Top priority: <strong className="text-white">{buckets.action[0].subject}</strong>
+              Top priority: <strong className="text-slate-900 dark:text-white">{buckets.action[0].subject}</strong>
               {buckets.action.length > 1 ? ` + ${buckets.action.length - 1} more requiring attention` : ''}
             </span>
           </span>
-          <span className="text-[10px] text-sky-300/80 font-mono shrink-0 ml-2">Local Private Triage</span>
+          <span className="text-[10px] text-blue-600/80 dark:text-sky-300/80 font-mono shrink-0 ml-2">Local Private Triage</span>
         </div>
       )}
     </div>
