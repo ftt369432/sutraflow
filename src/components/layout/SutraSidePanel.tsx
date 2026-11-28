@@ -302,9 +302,9 @@ export function SutraSidePanel() {
       )}
     >
       {/* 🧭 COMPACT ANTIGRAVITY-STYLE TAB BAR */}
-      <div className="h-9 border-b border-slate-200/90 dark:border-slate-800/90 px-2 flex items-center justify-between bg-slate-100/70 dark:bg-slate-900/80 shrink-0">
+      <div className="h-9 border-b border-slate-200/90 dark:border-slate-800/90 px-2 flex items-center justify-between bg-slate-100/70 dark:bg-slate-900/80 shrink-0 relative z-50">
 
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0 pr-1.5">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0 pr-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = sidePanelTab === tab.id;
@@ -339,67 +339,67 @@ export function SutraSidePanel() {
               </div>
             );
           })}
+        </div>
 
-          {/* Plus button to add tabs */}
-          <div className="relative shrink-0">
-            <button
-              onClick={() => setShowAddMenu(!showAddMenu)}
-              className="p-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition cursor-pointer"
-              title="Open Panel Tab"
-            >
-              <Plus size={13} />
-            </button>
+        {/* Plus button to add tabs (outside overflow-x-auto so dropdown is NEVER clipped!) */}
+        <div className="relative shrink-0 mr-1">
+          <button
+            onClick={() => setShowAddMenu(!showAddMenu)}
+            className="p-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition cursor-pointer"
+            title="Open Panel Tab"
+          >
+            <Plus size={13} />
+          </button>
 
-            {showAddMenu && (
-              <div className="absolute left-0 top-7 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 text-xs">
-                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 mb-1">
-                  Open Tab
-                </div>
-                <button
-                  onClick={() => addNewTab('app-preview' as any, 'App Preview', LayoutGrid)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <LayoutGrid size={13} className="text-emerald-500" />
-                  <span>App Preview</span>
-                </button>
-                <button
-                  onClick={() => addNewTab('dashboard', 'Dashboard', Home, true)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <Home size={13} className="text-indigo-400" />
-                  <span>Master Dashboard</span>
-                </button>
-                <button
-                  onClick={() => addNewTab('browser', originHost, Globe)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <Globe size={13} className="text-cyan-400" />
-                  <span>Browser</span>
-                </button>
-                <button
-                  onClick={() => addNewTab('tasks' as any, 'Terminal', TerminalIcon)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <TerminalIcon size={13} className="text-emerald-400" />
-                  <span>Terminal</span>
-                </button>
-                <button
-                  onClick={() => addNewTab('files', 'Files', Folder)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <Folder size={13} className="text-amber-400" />
-                  <span>Files</span>
-                </button>
-                <button
-                  onClick={() => addNewTab('missions', 'Live Swarm', Activity)}
-                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-                >
-                  <Activity size={13} className="text-purple-400" />
-                  <span>Live Swarm</span>
-                </button>
+          {showAddMenu && (
+            <div className="absolute right-0 top-8 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-1.5 z-[9999] text-xs text-slate-800 dark:text-slate-100">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 mb-1">
+                Open Tab
               </div>
-            )}
-          </div>
+              <button
+                onClick={() => addNewTab('app-preview' as any, 'App Preview', LayoutGrid)}
+                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              >
+                <LayoutGrid size={13} className="text-emerald-500" />
+                <span>App Preview</span>
+              </button>
+              <button
+                onClick={() => addNewTab('dashboard', 'Dashboard', Home, true)}
+                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              >
+                <Home size={13} className="text-indigo-400" />
+                <span>Master Dashboard</span>
+              </button>
+              <button
+                onClick={() => addNewTab('browser', originHost, Globe)}
+                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              >
+                <Globe size={13} className="text-cyan-400" />
+                <span>Browser</span>
+              </button>
+              <button
+                onClick={() => addNewTab('tasks' as any, 'Terminal', TerminalIcon)}
+                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              >
+                <TerminalIcon size={13} className="text-emerald-400" />
+                <span>Terminal</span>
+              </button>
+              <button
+                onClick={() => addNewTab('files', 'Files', Folder)}
+                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              >
+                <Folder size={13} className="text-amber-400" />
+                <span>Files</span>
+              </button>
+              <button
+                onClick={() => addNewTab('missions', 'Live Swarm', Activity)}
+                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+              >
+                <Activity size={13} className="text-purple-400" />
+                <span>Live Swarm</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* 🖥️ RIGHT WINDOW CONTROLS (Pop-out for Double Screen | Maximize | Close) */}
