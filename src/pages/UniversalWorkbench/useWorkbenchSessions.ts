@@ -104,8 +104,17 @@ export function useWorkbenchSessions(profiles: Record<DomainType, DomainProfile>
         const idx = prev.findIndex((s) => s.id === activeSessionId);
         if (idx === -1) return prev;
         const current = prev[idx];
+        let nextTitle = current.title;
+        if (!nextTitle || /^New\s+/i.test(nextTitle) || /^Untitled/i.test(nextTitle)) {
+          const firstUser = (messages || []).find((m) => m.role === 'user' && m.content && m.content.trim().length > 3);
+          if (firstUser?.content) {
+            const clean = firstUser.content.replace(/\s+/g, ' ').trim();
+            nextTitle = clean.length > 52 ? `${clean.slice(0, 52)}…` : clean;
+          }
+        }
         const updated: WorkbenchSession = {
           ...current,
+          title: nextTitle,
           domainType: activeDomainType,
           messages,
           generatedOutput,

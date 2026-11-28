@@ -28,6 +28,9 @@ import { WorkbenchIntroPanel } from './WorkbenchIntroPanel';
 import type { WorkbenchSession } from './WorkbenchSessionHistoryDrawer';
 import { LiveTaskChecklistCard, type LiveTaskStep } from '../ui/LiveTaskChecklistCard';
 import { TurnTimelineScrubber } from '../ui/TurnTimelineScrubber';
+import { saveCustomWorkflow, WorkflowItem } from './workflowData';
+import { toast } from 'sonner';
+import { Pin, Play } from 'lucide-react';
 
 /**
  * Safely extracts or parses work product artifact badges from a message.
@@ -362,6 +365,27 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
     );
   };
 
+  const [pinnedIds, setPinnedIds] = useState<Record<string, boolean>>({});
+
+  const handlePinPromptAsWorkflow = (id: string, title: string, prompt: string, description?: string) => {
+    const cleanTitle = title.trim().slice(0, 48) || 'Pinned Workflow';
+    const wf: WorkflowItem = {
+      id: `custom-${Date.now()}`,
+      name: cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      title: cleanTitle,
+      description: description || `Pinned from Workbench: ${cleanTitle}`,
+      category: 'custom',
+      domain: 'all',
+      icon: 'sparkles',
+      prompt: prompt.trim(),
+      isCustom: true,
+    };
+    saveCustomWorkflow(wf);
+    window.dispatchEvent(new CustomEvent('sutraflow:workflows-updated'));
+    setPinnedIds((prev) => ({ ...prev, [id]: true }));
+    toast.success(`Pinned "${cleanTitle}" to Workflows & Actions bar`);
+  };
+
   const timelineTurns = React.useMemo(
     () =>
       (messages || [])
@@ -403,15 +427,46 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
         const referencedFiles = extractReferencedFilesFromSteps(msg.thoughtSteps || []);
         const thinkMatch = msg.content?.match(/<think>([\s\S]*?)<\/think>/i);
         const internalMonologue = thinkMatch ? thinkMatch[1].trim() : null;
-        const cleanContent = msg.content ? msg.content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
+        // Extract optional interactive Workflow Pin Card emitted by propose_workbench_workflow
+        const wfCardMatch = msg.content?.match(/<!--\s*SUTRAFLOW_WORKFLOW_CARD:([\s\S]*?)-->/i);
+        let proposedWorkflow: { title: string; description: string; prompt: string } | null = null;
+        if (wfCardMatch?.[1]) {
+          try {
+            proposedWorkflow = JSON.parse(wfCardMatch[1].trim());
+          } catch {}
+        }
+        const cleanContent = msg.content
+          ? msg.content
+              .replace(/<think>[\s\S]*?<\/think>/gi, '')
+              .replace(/<!--\s*SUTRAFLOW_CONTINUE_PROMPT\s*-->/gi, '')
+              .replace(/<!--\s*SUTRAFLOW_WORKFLOW_CARD:[\s\S]*?-->/gi, '')
+              .trim()
+          : '';
         const hasThoughtSteps = (msg.thoughtSteps && msg.thoughtSteps.length > 0) || !!msg.thoughtDuration || !!internalMonologue;
 
         if (isUser) {
+          const alreadyPinned = Boolean(pinnedIds[msg.id]);
           return (
-            <div key={msg.id} id={`turn-${msg.id}`} className="pt-2 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+            <div key={msg.id} id={`turn-${msg.id}`} className="group pt-2 pb-4 border-b border-slate-100 dark:border-slate-800/80">
               <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
                 <span className="font-bold text-slate-900 dark:text-slate-100">You</span>
-                <span className="font-mono text-[10px] text-slate-400">{msg.timestamp}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={alreadyPinned}
+                    onClick={() => handlePinPromptAsWorkflow(msg.id, msg.content.slice(0, 44), msg.content)}
+                    title="Pin this prompt as a 1-click button in Workflows & Actions"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                      alreadyPinned
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                        : 'opacity-0 group-hover:opacity-100 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950/40 dark:hover:text-blue-400'
+                    }`}
+                  >
+                    <Pin className="w-2.5 h-2.5" />
+                    {alreadyPinned ? 'Pinned' : 'Pin as Workflow'}
+                  </button>
+                  <span className="font-mono text-[10px] text-slate-400">{msg.timestamp}</span>
+                </div>
               </div>
               <div className="text-slate-800 dark:text-slate-200 whitespace-pre-wrap font-normal">
                 {msg.content}
@@ -587,6 +642,55 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                   • Quote Guard Verified • 28-Line Conformed • Zero-PHI Shield Active
                 </span>
+              </div>
+            )}
+
+            {/* Interactive Workflow Ready / 1-Click Pin Card */}
+            {proposedWorkflow && (
+              <div className="mt-2 p-3.5 rounded-xl border border-blue-200 dark:border-blue-800/70 bg-gradient-to-r from-blue-50/80 via-white to-slate-50 dark:from-blue-950/30 dark:via-slate-900 dark:to-slate-900 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-white">
+                    <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                    <span className="truncate">Workflow Ready: {proposedWorkflow.title}</span>
+                  </div>
+                  {proposedWorkflow.description && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
+                      {proposedWorkflow.description}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={Boolean(pinnedIds[`wf-${msg.id}`])}
+                    onClick={() =>
+                      handlePinPromptAsWorkflow(
+                        `wf-${msg.id}`,
+                        proposedWorkflow!.title,
+                        proposedWorkflow!.prompt,
+                        proposedWorkflow!.description
+                      )
+                    }
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                      pinnedIds[`wf-${msg.id}`]
+                        ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                        : 'sutra-silver-create shimmer-button-energy shadow-2xs hover:brightness-105'
+                    }`}
+                  >
+                    <Pin className="w-3 h-3 text-blue-600" />
+                    <span>{pinnedIds[`wf-${msg.id}`] ? 'Pinned to Bar' : 'Pin to Workbench'}</span>
+                  </button>
+                  {onSelectSuggestion && (
+                    <button
+                      type="button"
+                      onClick={() => onSelectSuggestion(proposedWorkflow!.prompt)}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-blue-400 flex items-center gap-1 transition cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 text-emerald-600" />
+                      <span>Run</span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 

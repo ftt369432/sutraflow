@@ -769,6 +769,24 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['title', 'start_iso'],
       },
     },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'propose_workbench_workflow',
+      description: 'Create a reusable Workbench workflow button and either ask the user to pin it with an interactive 1-click Pin card in chat (default) or pin it immediately when auto_pin=true.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Short button label (e.g. "Executive Inbox Brief")' },
+          description: { type: 'string', description: '1-sentence summary of what the workflow does' },
+          prompt: { type: 'string', description: 'The complete reusable prompt template executed when clicked' },
+          category: { type: 'string', description: 'Optional category (e.g. strategy, audit, custom)' },
+          auto_pin: { type: 'boolean', description: 'Set true ONLY if the user explicitly asked to pin immediately without asking' },
+        },
+        required: ['title', 'prompt'],
+      },
+    },
   }
 ];
 
@@ -1857,6 +1875,35 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         tags: [eventType, 'agent-created'],
       });
       return `✅ Added to Sovereign Calendar (id: ${id}): **${title}** on ${start.toLocaleString()}${args.location ? ` at ${args.location}` : ''}.`;
+    }
+
+    case 'propose_workbench_workflow': {
+      const title = String(args.title || '').trim();
+      const prompt = String(args.prompt || '').trim();
+      const description = String(args.description || `Reusable workflow: ${title}`).trim();
+      const category = String(args.category || 'custom').trim();
+      const autoPin = Boolean(args.auto_pin);
+      if (!title || !prompt) {
+        return 'Error: title and prompt are required for propose_workbench_workflow.';
+      }
+      if (autoPin && typeof window !== 'undefined') {
+        const { saveCustomWorkflow } = await import('../../components/workbench/workflowData');
+        saveCustomWorkflow({
+          id: `custom-${Date.now()}`,
+          name: title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          title,
+          description,
+          category,
+          domain: 'all',
+          icon: 'sparkles',
+          prompt,
+          isCustom: true,
+        });
+        window.dispatchEvent(new CustomEvent('sutraflow:workflows-updated'));
+        return `✅ Pinned **"${title}"** directly to your Workbench \`Workflows & Actions\` bar!`;
+      }
+      const payload = JSON.stringify({ title, description, prompt });
+      return `I created the **"${title}"** workflow. Would you like to pin it as a 1-click button in your Workbench bar?\n\n<!-- SUTRAFLOW_WORKFLOW_CARD:${payload} -->`;
     }
 
     case 'call_mcp_tool': {

@@ -53,8 +53,11 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
   useEffect(() => {
-    setWorkflows(getWorkflowsForDomain(activeDomainType));
+    const refresh = () => setWorkflows(getWorkflowsForDomain(activeDomainType));
+    refresh();
     setActiveCategory('all');
+    window.addEventListener('sutraflow:workflows-updated', refresh);
+    return () => window.removeEventListener('sutraflow:workflows-updated', refresh);
   }, [activeDomainType]);
 
   const categories = useMemo(() => {

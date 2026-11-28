@@ -86,16 +86,42 @@ export const WorkbenchSessionHistoryDrawer: React.FC<WorkbenchSessionHistoryDraw
     return Array.from(clients).slice(0, 6);
   }, [sessions]);
 
+  const getSmartSessionTitle = (s: WorkbenchSession) => {
+    const raw = (s.title || '').trim();
+    if (raw && !/^New\s+/i.test(raw) && !/^Untitled/i.test(raw)) return raw;
+    const firstUser = (s.messages || []).find((m) => m.role === 'user' && m.content && m.content.trim().length > 3);
+    if (firstUser?.content) {
+      const clean = firstUser.content.replace(/\s+/g, ' ').trim();
+      return clean.length > 54 ? `${clean.slice(0, 54)}…` : clean;
+    }
+    return raw || 'Untitled Session';
+  };
+
   if (!isOpen) return null;
 
+  const qLower = searchTerm.trim().toLowerCase();
   const filteredSessions = sessions.filter((s) => {
+    const displayTitle = getSmartSessionTitle(s).toLowerCase();
+    const messageBlob = (s.messages || [])
+      .map((m) => m.content || '')
+      .join(' ')
+      .toLowerCase();
+    const artifactBlob = (s.artifacts || [])
+      .map((a) => a.title || '')
+      .join(' ')
+      .toLowerCase();
     const matchesSearch =
-      s.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (s.caseNumber && s.caseNumber.toLowerCase().includes(searchTerm.toLowerCase()));
+      !qLower ||
+      displayTitle.includes(qLower) ||
+      s.title.toLowerCase().includes(qLower) ||
+      (s.caseNumber && s.caseNumber.toLowerCase().includes(qLower)) ||
+      messageBlob.includes(qLower) ||
+      artifactBlob.includes(qLower);
     
     if (!matchesSearch) return false;
     if (activeClientFilter === 'all') return true;
     return (
+      displayTitle.includes(activeClientFilter.toLowerCase()) ||
       s.title.toLowerCase().includes(activeClientFilter.toLowerCase()) ||
       (s.caseNumber && s.caseNumber.toLowerCase().includes(activeClientFilter.toLowerCase()))
     );
@@ -399,7 +425,7 @@ export const WorkbenchSessionHistoryDrawer: React.FC<WorkbenchSessionHistoryDraw
                           <Sparkles className="w-3 h-3 text-purple-500 shrink-0" />
                         )}
                         <h4 className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                          {session.title || 'Untitled Session'}
+                          {getSmartSessionTitle(session)}
                         </h4>
                         {isActive && (
                           <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-blue-500 text-white shrink-0">
