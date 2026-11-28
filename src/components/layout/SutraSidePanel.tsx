@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   X,
   Maximize2,
@@ -30,7 +31,7 @@ import { useUIStore, SidePanelTabType } from '../../store/uiStore';
 import { BrowserPanel } from '../browser/BrowserPanel';
 import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
 import { displayManager } from '../../services/ui/DisplayManager';
-import { LiveOodarStream } from '../agents/OodarThoughtStream';
+import { useHQStore } from '../../store/hqStore';
 import { SutraTerminal } from '../terminal/SutraTerminal';
 import { DocumentViewer } from '../knowledge/DocumentViewer';
 import { sovereignFs } from '../../services/fs/sovereignFsBridge';
@@ -51,6 +52,21 @@ export function SutraSidePanel() {
   const [isExpanded, setIsExpanded] = useState(false);
   const [dashboardView, setDashboardView] = useState<'app' | 'master'>('master');
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const addBtnRef = useRef<HTMLButtonElement>(null);
+  const [addMenuPos, setAddMenuPos] = useState<{ top: number; right: number }>({ top: 44, right: 16 });
+  const hqMissions = useHQStore((s) => s.missions);
+  const hqRunningId = useHQStore((s) => s.runningMissionId);
+
+  const handleToggleAddMenu = () => {
+    if (!showAddMenu && addBtnRef.current) {
+      const rect = addBtnRef.current.getBoundingClientRect();
+      setAddMenuPos({
+        top: rect.bottom + 6,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    }
+    setShowAddMenu((v) => !v);
+  };
 
   // Built Apps Live Preview state (auto-synced with /api/fs/apps & sutraflow:open-app-preview)
   const [builtApps, setBuiltApps] = useState<Array<{ name: string; title: string; path: string; url: string; modifiedAt: string }>>([]);
@@ -341,64 +357,76 @@ export function SutraSidePanel() {
           })}
         </div>
 
-        {/* Plus button to add tabs (outside overflow-x-auto so dropdown is NEVER clipped!) */}
+        {/* Plus button to add tabs (rendered via Portal so it ALWAYS floats above iframes!) */}
         <div className="relative shrink-0 mr-1">
           <button
-            onClick={() => setShowAddMenu(!showAddMenu)}
+            ref={addBtnRef}
+            type="button"
+            onClick={handleToggleAddMenu}
             className="p-1 rounded-md text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition cursor-pointer"
             title="Open Panel Tab"
           >
             <Plus size={13} />
           </button>
 
-          {showAddMenu && (
-            <div className="absolute right-0 top-8 w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-1.5 z-[9999] text-xs text-slate-800 dark:text-slate-100">
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 mb-1">
-                Open Tab
+          {showAddMenu && typeof document !== 'undefined' && createPortal(
+            <>
+              <div
+                className="fixed inset-0 z-[9998]"
+                onClick={() => setShowAddMenu(false)}
+              />
+              <div
+                style={{ top: `${addMenuPos.top}px`, right: `${addMenuPos.right}px` }}
+                className="fixed w-48 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-1.5 z-[9999] text-xs text-slate-800 dark:text-slate-100"
+              >
+                <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-slate-800 mb-1">
+                  Open Tab
+                </div>
+                <button
+                  onClick={() => addNewTab('app-preview' as any, 'App Preview', LayoutGrid)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <LayoutGrid size={13} className="text-emerald-500" />
+                  <span>App Preview</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('dashboard', 'Dashboard', Home, true)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <Home size={13} className="text-indigo-400" />
+                  <span>Master Dashboard</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('browser', originHost, Globe)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <Globe size={13} className="text-cyan-400" />
+                  <span>Browser</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('tasks' as any, 'Terminal', TerminalIcon)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <TerminalIcon size={13} className="text-emerald-400" />
+                  <span>Terminal</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('files', 'Files', Folder)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <Folder size={13} className="text-amber-400" />
+                  <span>Files</span>
+                </button>
+                <button
+                  onClick={() => addNewTab('missions', 'Live Missions', Activity)}
+                  className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
+                >
+                  <Activity size={13} className="text-purple-400" />
+                  <span>Live Missions</span>
+                </button>
               </div>
-              <button
-                onClick={() => addNewTab('app-preview' as any, 'App Preview', LayoutGrid)}
-                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-              >
-                <LayoutGrid size={13} className="text-emerald-500" />
-                <span>App Preview</span>
-              </button>
-              <button
-                onClick={() => addNewTab('dashboard', 'Dashboard', Home, true)}
-                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-              >
-                <Home size={13} className="text-indigo-400" />
-                <span>Master Dashboard</span>
-              </button>
-              <button
-                onClick={() => addNewTab('browser', originHost, Globe)}
-                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-              >
-                <Globe size={13} className="text-cyan-400" />
-                <span>Browser</span>
-              </button>
-              <button
-                onClick={() => addNewTab('tasks' as any, 'Terminal', TerminalIcon)}
-                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-              >
-                <TerminalIcon size={13} className="text-emerald-400" />
-                <span>Terminal</span>
-              </button>
-              <button
-                onClick={() => addNewTab('files', 'Files', Folder)}
-                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-              >
-                <Folder size={13} className="text-amber-400" />
-                <span>Files</span>
-              </button>
-              <button
-                onClick={() => addNewTab('missions', 'Live Swarm', Activity)}
-                className="w-full px-2 py-1.5 text-left rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-2 cursor-pointer"
-              >
-                <Activity size={13} className="text-purple-400" />
-                <span>Live Swarm</span>
-              </button>
-            </div>
+            </>,
+            document.body
           )}
         </div>
 
@@ -734,14 +762,69 @@ export function SutraSidePanel() {
           );
         })()}
 
-        {/* 6. MISSIONS TAB */}
+        {/* 6. LIVE MISSIONS TAB (Real Agent HQ Missions — Zero Simulated Demo Telemetry) */}
         {(sidePanelTab === 'missions' || (sidePanelTab as string).startsWith('missions')) && (
-          <div className="w-full h-full overflow-y-auto p-4 bg-slate-950">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Live OODAR Thought Stream</span>
-              <span className="text-[10px] text-cyan-400 font-mono bg-cyan-500/10 px-2 py-0.5 rounded animate-pulse">Running</span>
+          <div className="w-full h-full overflow-y-auto p-4 bg-slate-50 dark:bg-slate-950 space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+              <span className="text-xs font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                Live Agent HQ Missions ({hqMissions.length})
+              </span>
+              <span className={cn(
+                'text-[10px] font-mono px-2 py-0.5 rounded-full font-semibold',
+                hqRunningId
+                  ? 'text-blue-600 dark:text-blue-300 bg-blue-500/15 animate-pulse'
+                  : 'text-slate-500 bg-slate-200/70 dark:bg-slate-800'
+              )}>
+                {hqRunningId ? 'Running Live' : 'Idle'}
+              </span>
             </div>
-            <LiveOodarStream />
+
+            {hqMissions.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-8">
+                No Agent HQ missions yet. Launch a mission in Agent HQ to monitor live progress here.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {hqMissions.slice(0, 12).map((m: any) => {
+                  const isRunning = hqRunningId === m.id;
+                  const userTurns = (m.history || []).filter((h: any) => h.role === 'user').length;
+                  const lastTrace = [...(m.history || [])].reverse().find((h: any) => h.metadata?.trace);
+                  const stepCount = lastTrace?.metadata?.trace?.length || 0;
+                  return (
+                    <div
+                      key={m.id}
+                      onClick={() => {
+                        useHQStore.getState().setActiveMission(m.id);
+                        window.location.assign(`${baseOrigin}/hq`);
+                      }}
+                      className={cn(
+                        'p-3 rounded-xl border transition cursor-pointer',
+                        isRunning
+                          ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700'
+                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {m.title || 'Untitled Mission'}
+                        </span>
+                        <span className={cn(
+                          'text-[10px] font-semibold px-1.5 py-0.5 rounded-full shrink-0',
+                          isRunning
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        )}>
+                          {isRunning ? 'Active' : `${userTurns} turns`}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {stepCount > 0 ? `${stepCount} recorded tool/thought steps` : (m.goal || 'Ready in Agent HQ')}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 

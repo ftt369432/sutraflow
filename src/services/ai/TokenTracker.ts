@@ -80,11 +80,44 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
+const TODAY_EVENTS_STORAGE_KEY = 'sutraflow_token_events_today_v1';
+
 class TokenTrackerService {
   private events: TokenEvent[] = [];
   private listeners: Set<Listener> = new Set();
   private sessionStart: number = Date.now();
   private _eventIdCounter = 0;
+
+  constructor() {
+    this._hydrateTodayEvents();
+  }
+
+  private _hydrateTodayEvents() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const raw = localStorage.getItem(TODAY_EVENTS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed?.date === todayKey && Array.isArray(parsed.events)) {
+        this.events = parsed.events.slice(-200);
+        if (this.events.length > 0) {
+          this.sessionStart = this.events[0].timestamp || Date.now();
+        }
+      }
+    } catch {}
+  }
+
+  private _persistTodayEvents() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      localStorage.setItem(
+        TODAY_EVENTS_STORAGE_KEY,
+        JSON.stringify({ date: todayKey, events: this.events.slice(-200) })
+      );
+    } catch {}
+  }
 
   /**
    * Record an AI API call
@@ -134,8 +167,9 @@ class TokenTrackerService {
       this.events = this.events.slice(-500);
     }
 
-    // Persist to localStorage for cross-session tracking
+    // Persist to localStorage for cross-session & post-reload tracking
     this._persistSummary();
+    this._persistTodayEvents();
 
     // Notify listeners
     const stats = this.getSessionStats();
