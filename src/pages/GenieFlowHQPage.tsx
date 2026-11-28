@@ -61,6 +61,20 @@ const GenieFlowHQPage: React.FC = () => {
     const [activeViewportFile, setActiveViewportFile] = useState<string | null>(null);
     const [activeCanvasData, setActiveCanvasData] = useState<any>(null);
     const [viewportTabs, setViewportTabs] = useState<Array<{ id: string; title: string; type?: string; content?: string }>>([]);
+    const [htmlPreviewMode, setHtmlPreviewMode] = useState<'preview' | 'code'>('preview');
+
+    // Prevent double right-pane squishing: if user opens global Split Panel, tuck HQ Viewport
+    useEffect(() => {
+        const handleGlobalSplitOpen = () => {
+            setActiveViewportFile(null);
+        };
+        window.addEventListener('sutraflow:open-app-preview', handleGlobalSplitOpen);
+        window.addEventListener('sutraflow:toggle-split-panel', handleGlobalSplitOpen);
+        return () => {
+            window.removeEventListener('sutraflow:open-app-preview', handleGlobalSplitOpen);
+            window.removeEventListener('sutraflow:toggle-split-panel', handleGlobalSplitOpen);
+        };
+    }, []);
 
     const openViewportTab = React.useCallback((id: string, title?: string, type?: string, content?: string) => {
         if (!id) return;
@@ -869,6 +883,73 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                             const rawContent = activeCanvasData?.content || activeDocument?.content || attachedFileDoc?.content || '';
                             const unwrapped = unwrapModelDeliverable(rawContent);
                             const cleanContent = unwrapped.content || rawContent;
+                            const activeTabTitle = activeCanvasData?.title || activeDocument?.title || viewportTabs.find(t => t.id === activeViewportFile)?.title || '';
+                            const isHtmlDoc =
+                                /\.html?$/i.test(activeTabTitle) ||
+                                /\.html?$/i.test(String(activeViewportFile || '')) ||
+                                /^\s*<!doctype\s+html/i.test(cleanContent) ||
+                                /^\s*<html[\s>]/i.test(cleanContent);
+
+                            if (isHtmlDoc && cleanContent) {
+                                const handlePopOutHtml = () => {
+                                    const blob = new Blob([cleanContent], { type: 'text/html;charset=utf-8' });
+                                    const url = URL.createObjectURL(blob);
+                                    window.open(url, '_blank', 'noopener,noreferrer,width=1280,height=820');
+                                };
+                                return (
+                                    <div className="flex flex-col h-full w-full">
+                                        <div className="px-3 py-1.5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 shrink-0">
+                                            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-white/5 p-0.5 text-[11px] font-semibold">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setHtmlPreviewMode('preview')}
+                                                    className={cn(
+                                                        'px-2.5 py-1 rounded-md transition cursor-pointer',
+                                                        htmlPreviewMode === 'preview'
+                                                            ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                                                            : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                                                    )}
+                                                >
+                                                    Live Preview
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setHtmlPreviewMode('code')}
+                                                    className={cn(
+                                                        'px-2.5 py-1 rounded-md transition cursor-pointer',
+                                                        htmlPreviewMode === 'code'
+                                                            ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                                                            : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                                                    )}
+                                                >
+                                                    Source Code
+                                                </button>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={handlePopOutHtml}
+                                                className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white dark:bg-white/10 dark:text-slate-200 transition cursor-pointer"
+                                                title="Detach into a separate window (drag to second monitor)"
+                                            >
+                                                ↗ Pop Out Window
+                                            </button>
+                                        </div>
+                                        {htmlPreviewMode === 'preview' ? (
+                                            <iframe
+                                                title={activeTabTitle || 'HTML Live Preview'}
+                                                srcDoc={cleanContent}
+                                                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                                                className="flex-1 w-full h-full border-0 bg-white"
+                                            />
+                                        ) : (
+                                            <pre className="flex-1 overflow-auto p-4 text-xs font-mono text-slate-800 dark:text-slate-200 bg-slate-50 dark:bg-slate-950 whitespace-pre-wrap break-words">
+                                                {cleanContent}
+                                            </pre>
+                                        )}
+                                    </div>
+                                );
+                            }
+
                             const isMermaid = (txt: string) => {
                                 if (!txt) return false;
                                 if (txt.includes('```mermaid')) return true;
