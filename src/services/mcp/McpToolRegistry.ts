@@ -787,6 +787,19 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['title', 'prompt'],
       },
     },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_sessions_status',
+      description: 'Inspect all active Agent HQ missions, Workbench sessions, upcoming Calendar events, and pending Tasks to give a real executive status report of where things stand.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', description: 'Max recent sessions per workspace (default 10)' },
+        },
+      },
+    },
   }
 ];
 
@@ -1904,6 +1917,55 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
       const payload = JSON.stringify({ title, description, prompt });
       return `I created the **"${title}"** workflow. Would you like to pin it as a 1-click button in your Workbench bar?\n\n<!-- SUTRAFLOW_WORKFLOW_CARD:${payload} -->`;
+    }
+
+    case 'get_sessions_status': {
+      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 25);
+      const sections: string[] = [];
+
+      // 1. Agent HQ Missions
+      try {
+        const { useHQStore } = await import('../../store/hqStore');
+        const hqState = useHQStore.getState();
+        const missions = (hqState.missions || []).slice(0, limit);
+        const hqLines = missions.map((m: any) => {
+          const userTurns = (m.history || []).filter((h: any) => h.role === 'user').length;
+          const lastUser = [...(m.history || [])].reverse().find((h: any) => h.role === 'user')?.content || '';
+          const status = hqState.runningMissionId === m.id ? 'RUNNING' : m.status || 'idle';
+          return `- **${m.title || 'Untitled Mission'}** [${status}] (${userTurns} turns)${lastUser ? ` — Last: "${String(lastUser).replace(/\s+/g, ' ').slice(0, 90)}"` : ''}`;
+        });
+        sections.push(`### Agent HQ Missions (${hqState.missions?.length || 0} total)\n${hqLines.join('\n') || 'None'}`);
+      } catch {}
+
+      // 2. Workbench Sessions
+      try {
+        const rawWb = typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_workbench_sessions') : null;
+        const wbList = rawWb ? JSON.parse(rawWb) : [];
+        const wbLines = (Array.isArray(wbList) ? wbList : []).slice(0, limit).map((s: any) => {
+          const userTurns = (s.messages || []).filter((m: any) => m.role === 'user').length;
+          const firstPrompt = (s.messages || []).find((m: any) => m.role === 'user')?.content || '';
+          const title = /^New\s+/i.test(s.title || '') && firstPrompt ? String(firstPrompt).replace(/\s+/g, ' ').slice(0, 60) : s.title;
+          const hasDraft = Boolean(s.generatedOutput && s.generatedOutput.trim());
+          return `- **${title || 'Untitled'}** (${userTurns} prompts${hasDraft ? ', draft ready' : ''})`;
+        });
+        sections.push(`### Workbench Sessions (${Array.isArray(wbList) ? wbList.length : 0} total)\n${wbLines.join('\n') || 'None'}`);
+      } catch {}
+
+      // 3. Calendar & Tasks snapshot
+      try {
+        const { useCalendarStore } = await import('../../store/calendarStore');
+        const upcoming = (useCalendarStore.getState().events || [])
+          .filter((e) => new Date(e.start).getTime() >= Date.now() - 86400000)
+          .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
+          .slice(0, 5);
+        sections.push(
+          `### Upcoming Calendar (${upcoming.length})\n${
+            upcoming.map((e) => `- **${e.title}** (${new Date(e.start).toLocaleString()})`).join('\n') || 'No upcoming events'
+          }`
+        );
+      } catch {}
+
+      return sections.join('\n\n') || 'No active sessions found.';
     }
 
     case 'call_mcp_tool': {

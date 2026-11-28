@@ -83,13 +83,17 @@ export const AnimateViewport: React.FC<AnimateViewportProps> = ({
 
     const effectiveWidth = isMaximized ? '100%' : `${viewportWidth}px`;
 
+    if (!isVisible) return null;
+
     return (
         <div
-            style={{ width: isVisible ? effectiveWidth : 0 }}
+            style={{ width: isMaximized ? '100%' : `${viewportWidth}px` }}
             className={cn(
-                "absolute right-0 top-0 bottom-0 bg-white dark:bg-[#0c0c14] border-l border-slate-200 dark:border-white/10 shadow-[2px_0_40px_rgba(0,0,0,0.15)] z-40",
-                isResizing ? "transition-none select-none" : "transition-[width,transform] duration-300 ease-in-out",
-                isVisible ? "translate-x-0" : "translate-x-full pointer-events-none"
+                isMaximized
+                    ? "absolute inset-0 z-40"
+                    : "relative shrink-0 h-full max-w-[72%] z-20",
+                "bg-white dark:bg-[#0c0c14] border-l border-slate-200 dark:border-white/10 shadow-[2px_0_40px_rgba(0,0,0,0.08)]",
+                isResizing ? "transition-none select-none" : "transition-[width] duration-200 ease-in-out"
             )}
         >
             {isVisible && !isMaximized && (

@@ -624,12 +624,19 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 agentName: 'SutraFlow Sovereign AI'
             }).catch(err => console.warn('Transcript write warning:', err));
 
-            // Auto-mount deliverable directly in HQ Viewport
+            // Only auto-mount in right Viewport for substantial deliverables/files (never duplicate short chat replies)
             try {
                 const unwrapped = unwrapModelDeliverable(response);
-                const docId = `deliverable_${mid}`;
-                const title = unwrapped.suggestedFileName || activeMission?.title || 'Deliverable Document';
-                openViewportTab(docId, title, 'document', unwrapped.content || response);
+                const cleanBody = (unwrapped.content || response || '').trim();
+                const isSubstantialDeliverable =
+                    Boolean(unwrapped.suggestedFileName) ||
+                    cleanBody.includes('```mermaid') ||
+                    (cleanBody.length >= 2200 && /^#\s+/m.test(cleanBody));
+                if (isSubstantialDeliverable) {
+                    const docId = `deliverable_${mid}`;
+                    const title = unwrapped.suggestedFileName || activeMission?.title || 'Deliverable Document';
+                    openViewportTab(docId, title, 'document', cleanBody);
+                }
             } catch (vpErr) {
                 console.warn('Failed to auto-mount deliverable in viewport:', vpErr);
             }
@@ -767,6 +774,9 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                     </div>
                 </header>
 
+                {/* Side-by-Side Workspace Row: Chat + Footer on Left, Resizable Artifact Viewport on Right */}
+                <div className="flex-1 min-h-0 relative flex flex-row overflow-hidden">
+                <div className="flex-1 min-w-0 flex flex-col h-full overflow-hidden">
                 {/* Sovereign Workspace Viewport */}
                 <div className="flex-1 min-h-0 relative group/viewport flex flex-col h-full overflow-hidden">
                     {activeMission ? (
@@ -798,7 +808,42 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                     {/* Floating HUD Elements moved to Header */}
                 </div>
 
-                {/* HUD Viewport (Detachable Viewport for focus) */}
+                {/* Global Command Hub (Footer) — stays strictly inside left chat pane so Send never clips */}
+                {(() => {
+                    const activeAssistant = assistants.find(a => a.id === activeMission?.assistantId) ||
+                        assistants.find(a => a.name === activeMission?.leadAgent) ||
+                        assistants.find(a => a.id === selectedWorkspace);
+                    return (
+                        <HQCommandFooter
+                            hqChatInput={hqChatInput}
+                            setHqChatInput={setHqChatInput}
+                            activeMission={activeMission}
+                            activeMissionId={activeMissionId}
+                            handleSendHqMessage={handleSendHqMessage}
+                            isRecording={isRecording}
+                            setIsRecording={setIsRecording}
+                            fileInputRef={fileInputRef}
+                            handleFileChange={handleFileChange}
+                            handleUploadClick={handleUploadClick}
+                            pinItem={pinItem}
+                            unpinItem={unpinItem}
+                            setActiveViewportFile={setActiveViewportFile}
+                            isSending={isSending}
+                            onStopMission={handleStopHqMission}
+                            activeAssistant={activeAssistant}
+                            pendingImages={pendingImages}
+                            onAddPendingImage={handleAddPendingImage}
+                            onRemovePendingImage={handleRemovePendingImage}
+                            onOpenDrivesVaults={() => {
+                                setIsSidebarMinimized(false);
+                                setSidebarTab('knowledge');
+                            }}
+                        />
+                    );
+                })()}
+                </div>
+
+                {/* HUD Viewport (Side-by-Side Resizable Pane) */}
                 <AnimateViewport
                     isVisible={!!activeViewportFile}
                     onClose={() => {
@@ -875,40 +920,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         })()}
                     </div>
                 </AnimateViewport>
-
-                {/* Global Command Hub (Footer) */}
-                {(() => {
-                    const activeAssistant = assistants.find(a => a.id === activeMission?.assistantId) ||
-                        assistants.find(a => a.name === activeMission?.leadAgent) ||
-                        assistants.find(a => a.id === selectedWorkspace);
-                    return (
-                        <HQCommandFooter
-                            hqChatInput={hqChatInput}
-                            setHqChatInput={setHqChatInput}
-                            activeMission={activeMission}
-                            activeMissionId={activeMissionId}
-                            handleSendHqMessage={handleSendHqMessage}
-                            isRecording={isRecording}
-                            setIsRecording={setIsRecording}
-                            fileInputRef={fileInputRef}
-                            handleFileChange={handleFileChange}
-                            handleUploadClick={handleUploadClick}
-                            pinItem={pinItem}
-                            unpinItem={unpinItem}
-                            setActiveViewportFile={setActiveViewportFile}
-                            isSending={isSending}
-                            onStopMission={handleStopHqMission}
-                            activeAssistant={activeAssistant}
-                            pendingImages={pendingImages}
-                            onAddPendingImage={handleAddPendingImage}
-                            onRemovePendingImage={handleRemovePendingImage}
-                            onOpenDrivesVaults={() => {
-                                setIsSidebarMinimized(false);
-                                setSidebarTab('knowledge');
-                            }}
-                        />
-                    );
-                })()}
+                </div>
             </main>
         </div>
     );
