@@ -84,7 +84,28 @@ export const UniversalWorkbenchPage: React.FC = () => {
   const [progressStep, setProgressStep] = useState<string>('');
   const [savedDiskPath, setSavedDiskPath] = useState<string>('');
   const [auditReport, setAuditReport] = useState<AnalystAuditReport | null>(null);
-  const [chatInput, setChatInput] = useState<string>('');
+  const [chatInput, setChatInput] = useState<string>(() => {
+    try {
+      const pending = sessionStorage.getItem('sutraflow_pending_workbench_prompt');
+      if (pending) {
+        sessionStorage.removeItem('sutraflow_pending_workbench_prompt');
+        return pending;
+      }
+    } catch {}
+    return '';
+  });
+
+  useEffect(() => {
+    const handlePromptHandoff = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.prompt) {
+        setChatInput(String(detail.prompt));
+        try { sessionStorage.removeItem('sutraflow_pending_workbench_prompt'); } catch {}
+      }
+    };
+    window.addEventListener('sutraflow:set-prompt', handlePromptHandoff);
+    return () => window.removeEventListener('sutraflow:set-prompt', handlePromptHandoff);
+  }, []);
   const [copied, setCopied] = useState<boolean>(false);
 
   // Voice Dictation

@@ -167,6 +167,9 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
     };
 
     const prompt = `${modeInstructions[mode]}\n\n${block}`;
+    try {
+      sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
+    } catch {}
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
     navigate('/workbench');
   };
