@@ -165,6 +165,37 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
     }
     return out.slice(-8);
   };
+
+  // Extract clickable file chips from tool steps (Reviewed / Created / Updated) without dumping file text in chat
+  const extractReferencedFilesFromSteps = (steps: ThoughtTraceStep[] = []): Array<{ name: string; path: string; action: 'reviewed' | 'created' | 'updated' }> => {
+    const map = new Map<string, { name: string; path: string; action: 'reviewed' | 'created' | 'updated' }>();
+    for (const s of steps) {
+      const title = s.title || '';
+      const detail = s.detail || '';
+      let action: 'reviewed' | 'created' | 'updated' | null = null;
+      if (/view_file|ingest_pdf_ocr/i.test(title)) action = 'reviewed';
+      else if (/write_to_file|write_file/i.test(title)) action = 'created';
+      else if (/append_to_file|replace_file_content/i.test(title)) action = 'updated';
+      if (!action) continue;
+
+      let filePath = '';
+      try {
+        const parsed = JSON.parse(detail);
+        filePath = parsed?.path || parsed?.pdf_path || parsed?.filePath || parsed?.targetFile || '';
+      } catch {
+        const m = detail.match(/(?:File:\s*|"path"\s*:\s*")([^\n"]+)/i);
+        if (m?.[1]) filePath = m[1].trim().replace(/\s*\(Lines.*$/i, '');
+      }
+      if (!filePath) continue;
+      const cleanPath = filePath.replace(/\\\\/g, '\\').trim();
+      const name = cleanPath.split(/[\\/]/).filter(Boolean).pop() || cleanPath;
+      const prev = map.get(cleanPath);
+      if (!prev || action === 'created' || action === 'updated') {
+        map.set(cleanPath, { name, path: cleanPath, action });
+      }
+    }
+    return Array.from(map.values());
+  };
   const [internalExpandedThoughtIds, setInternalExpandedThoughtIds] = useState<Record<string, boolean>>({});
   const internalChatScrollRef = React.useRef<HTMLDivElement | null>(null);
   const activeChatScrollRef = chatScrollRef || internalChatScrollRef;
@@ -350,9 +381,10 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
 
       {!isFreshSession && messages.map((msg) => {
         const isUser = msg.role === 'user';
-        // Open and free by default (like HQ chevrons) unless user explicitly collapses it
+        // Collapsed by default (clean Antigravity / HQ flow — click to inspect raw traces only if desired)
         const currentThoughtMap = expandedThoughtIds || internalExpandedThoughtIds;
-        const isExpanded = currentThoughtMap[msg.id] !== undefined ? currentThoughtMap[msg.id] : true;
+        const isExpanded = currentThoughtMap[msg.id] !== undefined ? currentThoughtMap[msg.id] : false;
+        const referencedFiles = extractReferencedFilesFromSteps(msg.thoughtSteps || []);
         const thinkMatch = msg.content?.match(/<think>([\s\S]*?)<\/think>/i);
         const internalMonologue = thinkMatch ? thinkMatch[1].trim() : null;
         const cleanContent = msg.content ? msg.content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() : '';
@@ -412,11 +444,33 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
                       className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                     >
                       {msg.thoughtSteps.every((s) => expandedStepIds[s.id])
-                        ? 'Collapse All Behind-the-Scenes'
-                        : 'Expand All Behind-the-Scenes'}
+                        ? 'Collapse Details'
+                        : 'Expand Details'}
                     </button>
                   )}
                 </div>
+
+                {/* Clickable Reviewed / Created File Pills (Open directly in Artifact Viewport — zero raw text dump in chat) */}
+                {referencedFiles.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pl-1">
+                    {referencedFiles.map((rf) => (
+                      <button
+                        key={rf.path}
+                        type="button"
+                        onClick={() => handleOpenArtifact({ id: rf.path, name: rf.name, path: rf.path })}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-50 hover:bg-blue-50 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 hover:border-blue-400 transition cursor-pointer"
+                        title={`Click to open ${rf.path} in Artifact Viewport`}
+                      >
+                        <FileText className="w-3 h-3 text-blue-500 shrink-0" />
+                        <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+                          {rf.action === 'created' ? 'Created' : rf.action === 'updated' ? 'Updated' : 'Reviewed'}
+                        </span>
+                        <span className="font-semibold truncate max-w-[200px]">{rf.name}</span>
+                        <ExternalLink className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 {/* Expanded Thought Trace: Interactive List of Steps + Monologue Terminal */}
                 {isExpanded && (

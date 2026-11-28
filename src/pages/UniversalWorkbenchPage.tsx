@@ -138,7 +138,39 @@ export const UniversalWorkbenchPage: React.FC = () => {
   });
   const [activeNvidiaModel, setActiveNvidiaModel] = useState<string>(() => nvidiaBuild.getSelectedModel());
   const [deepLoop, setDeepLoop] = useState<boolean>(true);
+  const [showWorkflowsBar, setShowWorkflowsBar] = useState<boolean>(false);
   const pinnedFiles = useAttachedDriveStore((s) => s.pinnedFiles || []);
+
+  // Open clicked file chips directly in Workbench's right-hand Artifact Viewport
+  useEffect(() => {
+    const onOpenArtifact = async (e: Event) => {
+      const detail = (e as CustomEvent)?.detail || {};
+      const filePath = String(detail.path || '').trim();
+      if (!filePath) return;
+      const lower = filePath.toLowerCase();
+      setSavedDiskPath(filePath);
+      setActiveRightTab('deliverable');
+      if (layoutMode === 'chatOnly') setLayoutMode('split');
+
+      if (lower.endsWith('.pdf') || lower.endsWith('.docx')) {
+        setGeneratedOutput(`# ${filePath.split(/[\\/]/).pop()}\n\nLoaded from \`${filePath}\`.`);
+        return;
+      }
+      try {
+        const res = await sovereignFs.readFile({ path: filePath });
+        if (res?.success && typeof res.content === 'string') {
+          setGeneratedOutput(res.content);
+          toast.success(`Opened ${filePath.split(/[\\/]/).pop()} in Viewport`);
+        } else {
+          toast.error(`Could not read ${filePath}`);
+        }
+      } catch {
+        toast.error(`Could not read ${filePath}`);
+      }
+    };
+    window.addEventListener('sutraflow:open-artifact', onOpenArtifact as EventListener);
+    return () => window.removeEventListener('sutraflow:open-artifact', onOpenArtifact as EventListener);
+  }, [layoutMode]);
 
   useEffect(() => {
     const syncModel = (e: Event) => {
@@ -311,11 +343,16 @@ export const UniversalWorkbenchPage: React.FC = () => {
     const thoughtTraceSteps: ThoughtTraceStep[] = [];
 
     const handleThought = (step: string, detail?: string) => {
+      // Mark all previous live steps as completed so no stuck spinning clocks remain
+      for (const prev of thoughtTraceSteps) {
+        if (prev.status === 'running') prev.status = 'completed';
+      }
       const trace: ThoughtTraceStep = {
         id: `thought-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         title: step,
         detail,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        status: /^Tool Completed:/i.test(step) ? 'completed' : 'running',
+        timeSeconds: Number(((Date.now() - startTime) / 1000).toFixed(1))
       };
       thoughtTraceSteps.push(trace);
       setLiveThoughtSteps([...thoughtTraceSteps]);
@@ -429,6 +466,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
     auditScore?: number
   ) => {
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    const finalizedSteps = thoughtSteps.map((s) => ({ ...s, status: s.status === 'warning' ? 'warning' : 'completed' as const }));
     setMessages((prev) =>
       prev.map((msg) =>
         msg.id === msgId
@@ -440,7 +478,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
               suggestions: getDynamicSuggestions(content, activeDomainType),
               isStreaming: false,
               thoughtDuration: `${elapsed}s`,
-              thoughtSteps
+              thoughtSteps: finalizedSteps
             }
           : msg
       )
@@ -629,15 +667,48 @@ export const UniversalWorkbenchPage: React.FC = () => {
               }}
             />
 
-            <DynamicWorkflowCarousel
-              activeDomainType={activeDomainType}
-              selectedWorkflowId={selectedWorkflowId}
-              onSelectWorkflow={(wf) => {
-                setSelectedWorkflowId(wf.id);
-                setChatInput(wf.prompt);
-              }}
-              onOpenNewModal={() => setShowNewWorkflowModal(true)}
-            />
+            {(() => {
+              const hasActiveChat = messages.some((m) => m.role === 'user');
+              if (!hasActiveChat || showWorkflowsBar) {
+                return (
+                  <div className="relative">
+                    {hasActiveChat && (
+                      <div className="flex justify-end px-3 pt-1 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-200/70 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={() => setShowWorkflowsBar(false)}
+                          className="text-[10px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                        >
+                          Hide Workflows ✕
+                        </button>
+                      </div>
+                    )}
+                    <DynamicWorkflowCarousel
+                      activeDomainType={activeDomainType}
+                      selectedWorkflowId={selectedWorkflowId}
+                      onSelectWorkflow={(wf) => {
+                        setSelectedWorkflowId(wf.id);
+                        setChatInput(wf.prompt);
+                        setShowWorkflowsBar(false);
+                      }}
+                      onOpenNewModal={() => setShowNewWorkflowModal(true)}
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div className="flex items-center justify-between px-3 py-1 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-900/40 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowWorkflowsBar(true)}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition cursor-pointer"
+                  >
+                    <span>⚡ Workflows &amp; Actions</span>
+                    <span className="text-[10px] opacity-70">▾</span>
+                  </button>
+                </div>
+              );
+            })()}
 
             <input
               type="file"
