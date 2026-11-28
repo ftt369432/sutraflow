@@ -40,13 +40,15 @@ interface EnhancedEmailSearchProps {
   onQuickFilter: (filter: QuickFilter) => void;
   placeholder?: string;
   className?: string;
+  hideQuickFilters?: boolean;
 }
 
 export function EnhancedEmailSearch({ 
   onSearch, 
   onQuickFilter, 
   placeholder = "Search emails...",
-  className = ""
+  className = "",
+  hideQuickFilters = false,
 }: EnhancedEmailSearchProps) {
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -245,7 +247,8 @@ export function EnhancedEmailSearch({
         )}
       </div>
 
-      {/* Quick Filters */}
+      {/* Quick Filters (hidden when merged into unified EmailListToolbar bar) */}
+      {!hideQuickFilters && (
       <div className="flex flex-wrap gap-2 mt-2.5">
         {quickFilters.map((filter) => {
           const isActive = activeFilterId === filter.id;
@@ -270,6 +273,7 @@ export function EnhancedEmailSearch({
           );
         })}
       </div>
+      )}
 
       {/* Search Suggestions Dropdown */}
       {showSuggestions && allSuggestions.length > 0 && (

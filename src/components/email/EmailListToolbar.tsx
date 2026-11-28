@@ -6,11 +6,15 @@ import {
   Sparkles,
   Zap,
   ChevronDown,
+  ChevronUp,
   FileText,
   FolderSearch,
   Reply,
   ArchiveRestore,
   Loader2,
+  Star,
+  Tag,
+  Clock,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -73,7 +77,31 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   const navigate = useNavigate();
   const [showWorkbenchMenu, setShowWorkbenchMenu] = useState(false);
   const [isHydrating, setIsHydrating] = useState(false);
+  const [activeFilterId, setActiveFilterId] = useState<string | null>(null);
+  const [isFilterBarCollapsed, setIsFilterBarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('email_filter_bar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const toggleFilterBar = () => {
+    setIsFilterBarCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('email_filter_bar_collapsed', String(next)); } catch {}
+      return next;
+    });
+  };
+
+  const quickFilters = [
+    { id: 'priority', label: 'Priority', icon: <Star className="h-3 w-3 text-rose-500" />, query: 'filter:priority' },
+    { id: 'calendar', label: 'Has Dates', icon: <Calendar className="h-3 w-3 text-emerald-500" />, query: 'filter:dates' },
+    { id: 'unread', label: 'Unread', icon: <Tag className="h-3 w-3 text-blue-500" />, query: 'is:unread' },
+    { id: 'attachments', label: 'Has Files', icon: <FileText className="h-3 w-3 text-violet-500" />, query: 'has:attachment' },
+    { id: 'today', label: 'Today', icon: <Clock className="h-3 w-3 text-sky-500" />, query: 'newer_than:1d' },
+  ];
 
   useEffect(() => {
     if (!showWorkbenchMenu) return;
@@ -187,36 +215,81 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   };
 
   return (
-    <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-      <EnhancedEmailSearch
-        onSearch={onSearch}
-        onQuickFilter={onQuickFilter}
-        placeholder={`Search in ${accountName || 'emails'}...`}
-        className="mb-3"
-      />
+    <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 space-y-2.5">
+      {/* Search row + Collapse Chevron for unified controls bar */}
+      <div className="flex items-center gap-2">
+        <EnhancedEmailSearch
+          onSearch={onSearch}
+          onQuickFilter={onQuickFilter}
+          placeholder={`Search in ${accountName || 'emails'}...`}
+          hideQuickFilters={true}
+          className="flex-1"
+        />
+        <button
+          type="button"
+          onClick={toggleFilterBar}
+          title={isFilterBarCollapsed ? 'Show filters & controls' : 'Collapse filters & controls'}
+          className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+        >
+          {isFilterBarCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+        </button>
+      </div>
 
-      {messages && messages.length > 0 && (
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
-          <div className="flex items-center gap-2">
-            <Input
-              type="checkbox"
-              id="select-all-emails"
-              checked={messages.length > 0 && selectedEmails.length === messages.length}
-              onChange={(e) => {
-                e.stopPropagation();
-                onSelectAll(e.target.checked);
-              }}
-              disabled={messages.length === 0}
-              className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-primary focus:ring-primary cursor-pointer"
-            />
-            <label
-              htmlFor="select-all-emails"
-              className="text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap"
-            >
-              {selectedEmails.length === messages.length && messages.length > 0
-                ? 'Deselect All'
-                : 'Select All'}
-            </label>
+      {/* Unified Collapsible Bar: Select All | Quick Filters | Workbench/HQ Actions | Auto-Calendar */}
+      {(!isFilterBarCollapsed || selectedEmails.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          {/* Left: Select All + Filter Pills */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {messages && messages.length > 0 && (
+              <div className="flex items-center gap-1.5 pr-2 border-r border-slate-200 dark:border-slate-700">
+                <Input
+                  type="checkbox"
+                  id="select-all-emails"
+                  checked={messages.length > 0 && selectedEmails.length === messages.length}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    onSelectAll(e.target.checked);
+                  }}
+                  disabled={messages.length === 0}
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <label
+                  htmlFor="select-all-emails"
+                  className="text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap"
+                >
+                  {selectedEmails.length === messages.length && messages.length > 0
+                    ? 'Deselect'
+                    : 'Select All'}
+                </label>
+              </div>
+            )}
+
+            {!isFilterBarCollapsed && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {quickFilters.map((filter) => {
+                  const isActive = activeFilterId === filter.id;
+                  return (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      onClick={() => {
+                        const next = isActive ? null : filter.id;
+                        setActiveFilterId(next);
+                        onQuickFilter(filter);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                          : 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/60 dark:hover:bg-slate-700/80 shadow-2xs'
+                      }`}
+                    >
+                      {filter.icon}
+                      <span>{filter.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-3">
