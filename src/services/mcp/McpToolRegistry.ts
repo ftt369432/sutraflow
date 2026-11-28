@@ -674,6 +674,38 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'append_to_file',
+      description: 'Append a new section or content block to the end of an existing file on disk (creating it if needed). ESSENTIAL for drafting long 10-25+ page briefs, deep explanations, or multi-chapter reports section-by-section across turns without truncating or rewriting earlier sections.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'Path to the file to append to' },
+          content: { type: 'string', description: 'Full section content to append to the end of the file' }
+        },
+        required: ['path', 'content']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'ingest_pdf_ocr',
+      description: 'Ingest any PDF (including 50-200+ page scanned medical records, depositions, or legal files) 100% locally with Zero-PHI offline Neural OCR (PyMuPDF + RapidOCR). Generates a page-anchored <name>_OCR.md ([PAGE 001]...) and compact <name>_INDEX.md so you can search and cite exact pages with grep_search and view_file.',
+      parameters: {
+        type: 'object',
+        properties: {
+          pdf_path: { type: 'string', description: 'Full local path to the PDF file' },
+          output_dir: { type: 'string', description: 'Optional output folder (defaults to active Vault or AI_GENERATED_DOCS/ocr_ingested)' },
+          start_page: { type: 'integer', description: 'Optional 1-based start page (default: 1)' },
+          end_page: { type: 'integer', description: 'Optional 1-based end page (0 = all pages)' }
+        },
+        required: ['pdf_path']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'open_app_preview',
       description: 'Open an HTML dashboard or built web app (such as public/med-legal/index.html, public/dashboards/master_dashboard.html, or AI_GENERATED_DOCS/apps/*.html) live in the SutraFlow Split Panel App Preview.',
       parameters: {
@@ -921,21 +953,30 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         return `Error: No content provided for '${filePath}'. You must include the document text in the 'content' parameter.`;
       }
 
-      // Normalize mock container paths (e.g. /mnt/data/...) to local workspace
+      // Resolve active AI Drive / Memory Vault save root when configured in Settings
+      let activeVaultRoot = '';
+      try {
+        if (typeof localStorage !== 'undefined') {
+          activeVaultRoot = (localStorage.getItem('sutraflow_default_save_root') || '').trim().replace(/[\\/]+$/, '');
+          if (!activeVaultRoot) {
+            const rawVault = localStorage.getItem('sutraflow_active_memory_vault_v1');
+            if (rawVault) {
+              const parsed = JSON.parse(rawVault);
+              if (parsed?.rootPath) activeVaultRoot = String(parsed.rootPath).trim().replace(/[\\/]+$/, '');
+            }
+          }
+        }
+      } catch {}
+
+      // Normalize mock container paths (e.g. /mnt/data/...) or bare/AI_GENERATED_DOCS paths to active Vault/AI Drive
       if (filePath.startsWith('/mnt/data/') || filePath.startsWith('/tmp/')) {
         const fileName = filePath.split(/[/\\]/).pop() || 'document.md';
-        filePath = `AI_GENERATED_DOCS/${fileName}`;
+        filePath = `${activeVaultRoot || 'AI_GENERATED_DOCS'}/${fileName}`;
       } else if (!filePath.includes('/') && !filePath.includes('\\') && !/^[A-Za-z]:/.test(filePath)) {
-        // Bare filename (e.g. "PLAN.md"): route to active Memory Vault or AI_GENERATED_DOCS so it always shows up cleanly in Drive
-        let targetDir = 'AI_GENERATED_DOCS';
-        try {
-          const rawVault = typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_active_memory_vault_v1') : null;
-          if (rawVault) {
-            const parsed = JSON.parse(rawVault);
-            if (parsed?.rootPath) targetDir = String(parsed.rootPath).replace(/[\\/]+$/, '');
-          }
-        } catch {}
-        filePath = `${targetDir}/${filePath}`;
+        filePath = `${activeVaultRoot || 'AI_GENERATED_DOCS'}/${filePath}`;
+      } else if (activeVaultRoot && activeVaultRoot !== 'AI_GENERATED_DOCS' && /^AI_GENERATED_DOCS[\\/]/i.test(filePath) && !/[\\/](missions|SOVEREIGN_BRAINS|My_Memory_Vault)[\\/]/i.test(filePath)) {
+        const rel = filePath.replace(/^AI_GENERATED_DOCS[\\/]/i, '');
+        filePath = `${activeVaultRoot}/${rel}`;
       }
 
       let written = false;
@@ -1658,6 +1699,57 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
       const done = normalized.filter((s: any) => s.status === 'done').length;
       return `Checklist updated (${done}/${normalized.length} done).`;
+    }
+
+    case 'append_to_file': {
+      let targetPath = String(args.path || args.filePath || args.targetFile || '').trim();
+      const chunk = String(args.content ?? args.text ?? args.body ?? '');
+      if (!targetPath) return 'Error: path is required for append_to_file.';
+      if (!chunk.trim()) return 'Error: content is required for append_to_file.';
+
+      let existing = '';
+      if (electron?.fs?.readFile) {
+        try {
+          const r = await electron.fs.readFile({ path: targetPath });
+          existing = typeof r === 'string' ? r : (r?.content ?? '');
+        } catch {}
+      } else {
+        try {
+          const { sovereignFs } = await import('../fs/sovereignFsBridge');
+          const r = await sovereignFs.readFile({ path: targetPath });
+          if (r?.success && typeof r.content === 'string') existing = r.content;
+        } catch {}
+      }
+
+      const combined = existing ? `${existing.trimEnd()}\n\n${chunk.trimStart()}` : chunk;
+      return executeSovereignTool('write_to_file', { path: targetPath, content: combined, overwrite: true });
+    }
+
+    case 'ingest_pdf_ocr': {
+      const pdfPath = String(args.pdf_path || args.path || '').trim();
+      if (!pdfPath) return 'Error: pdf_path is required for ingest_pdf_ocr.';
+      let defaultOut = 'AI_GENERATED_DOCS/ocr_ingested';
+      try {
+        const saveRoot = typeof localStorage !== 'undefined' ? (localStorage.getItem('sutraflow_default_save_root') || '').trim().replace(/[\\/]+$/, '') : '';
+        if (saveRoot && saveRoot !== 'AI_GENERATED_DOCS') defaultOut = `${saveRoot}/ocr_ingested`;
+      } catch {}
+      const outDir = String(args.output_dir || defaultOut).trim();
+      const startPage = Number(args.start_page) > 0 ? Number(args.start_page) : 1;
+      const endPage = Number(args.end_page) > 0 ? Number(args.end_page) : 0;
+
+      const cmd = `python src/mcp_servers/pdf_ocr_ingest.py --pdf "${pdfPath.replace(/"/g, '')}" --out "${outDir.replace(/"/g, '')}" --start-page ${startPage} --end-page ${endPage}`;
+      const rawOut = await executeSovereignTool('run_command', { command: cmd, timeout: 180 });
+      try {
+        const lastJson = String(rawOut || '').trim().split('\n').reverse().find((l) => l.trim().startsWith('{'));
+        if (lastJson) {
+          const parsed = JSON.parse(lastJson);
+          if (parsed.success) {
+            scheduleDebouncedDriveRefresh();
+            return `✅ Local Zero-PHI PDF OCR Complete (${parsed.elapsed_sec}s)\n- **Pages Processed:** ${parsed.pages_processed}/${parsed.total_pages} (${parsed.text_layer_pages} fast text-layer, ${parsed.ocr_pages} neural OCR via ${parsed.ocr_engine})\n- **Total Extracted:** ${parsed.total_chars.toLocaleString()} chars\n- **Page Index:** \`${parsed.index_md_path}\`\n- **Full Page-Anchored OCR:** \`${parsed.ocr_md_path}\`\n\nNext: call \`view_file\` on the Page Index first, then \`grep_search\` or \`view_file(start_line, end_line)\` on the OCR file to cite exact page numbers.`;
+          }
+        }
+      } catch {}
+      return `PDF OCR Ingestion Output:\n${rawOut}`;
     }
 
     case 'open_app_preview': {

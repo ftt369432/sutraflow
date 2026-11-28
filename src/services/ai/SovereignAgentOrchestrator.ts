@@ -620,6 +620,7 @@ export class SovereignAgentOrchestrator {
 
     for (const localUrl of localCandidates) {
       for (const candidateModel of candidateModels) {
+        const localTurnStart = Date.now();
         try {
           const localPayload: any = {
             model: candidateModel,
@@ -760,7 +761,7 @@ export class SovereignAgentOrchestrator {
                 finish_reason: finishReason || 'stop'
               }]
             };
-            this.recordTurnTokens('private', candidateModel, payload.messages || [], localResult, 0, turn);
+            this.recordTurnTokens('private', candidateModel, payload.messages || [], localResult, Date.now() - localTurnStart, turn);
             return localResult;
           }
           clearTimeout(idleTimer);
@@ -890,7 +891,9 @@ YOUR TOOLS:
 - view_file: read a file's exact contents before quoting, editing, or summarizing.
 - grep_search: find exact text/patterns across files fast.
 - write_to_file: create or overwrite any Markdown (.md), code, routine, skill, team spec, or legal deliverable on disk. Always provide complete content with zero placeholders.
+- append_to_file: append a new section to the end of an existing file on disk. MANDATORY for 10–25+ page briefs, deep explanations, or multi-chapter reports — write Section 1 with write_to_file, then append Sections 2, 3, 4... one full section per turn so each section gets full depth with zero shortcuts or truncation!
 - replace_file_content: surgically edit an existing file on disk (such as updating an existing .md routine, skill, or case document).
+- ingest_pdf_ocr: ingest any PDF (including 50–200+ page scanned medical/deposition records) 100% locally with Zero-PHI offline Neural OCR (PyMuPDF + RapidOCR), producing page-anchored '<name>_OCR.md' and '<name>_INDEX.md'. Always read '<name>_INDEX.md' first, then use grep_search + view_file(start_line, end_line) to cite exact page numbers verbatim!
 - compile_pleading_docx: compile a California 28-line legal pleading markdown document into a conformed .docx Word document when drafting court pleadings.
 - run_command: execute Python/PowerShell for verified calculations, ratings, scripts, and audits.
 - search_web: live Google Search grounding with verified URL citations (use for current pricing, laws, vendors, competitors, or live facts).
@@ -1031,6 +1034,8 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
     let consecutiveListDirCount = 0;
     let consecutiveWebSearchCount = 0;
     let createdFilesCount = 0;
+    let autoContinueCount = 0;
+    let latestChecklistSteps: Array<{ title: string; status: string }> = [];
     const fileWriteCounts: Record<string, number> = {};
     const writtenFiles: Array<{ path: string; content: string; title: string }> = [];
     const executedToolsLog: string[] = [];
@@ -1176,6 +1181,23 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
             continue;
           }
 
+          // True 50-turn continuous autonomy: if update_task_steps still has pending/in_progress items
+          // and the model isn't asking the user a blocking question, auto-continue without stopping!
+          const remainingChecklist = latestChecklistSteps.filter(
+            (s) => s.status === 'pending' || s.status === 'in_progress'
+          );
+          const endsWithQuestion = /\?\s*$/.test(candidateContent.trim());
+          if (remainingChecklist.length > 0 && !endsWithQuestion && autoContinueCount < 15 && turn < maxTurns) {
+            autoContinueCount++;
+            const remList = remainingChecklist.map((s) => `- ${s.title} (${s.status})`).join('\n');
+            console.log(`🔁 Auto-continuing 50-turn loop (nudge #${autoContinueCount}): ${remainingChecklist.length} checklist step(s) still unfinished.`);
+            messages.push({
+              role: 'user',
+              content: `Do NOT stop yet — you still have unfinished steps in your checklist:\n${remList}\n\nContinue immediately using your tools (use append_to_file to build long sections in full practitioner depth) until every step is marked "done" in update_task_steps.`
+            });
+            continue;
+          }
+
           if (isSubstantialDeliverable || candidateContent.length > 500) {
             console.log(`✅ SovereignAgentOrchestrator: Completed autonomously in ${turn} turns with deliverable.`);
             lastCompletedTurn = baseTurnOffset + turn;
@@ -1304,6 +1326,11 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
           executedToolsLog.push(`Step ${baseTurnOffset + turn}: ${fnName}${argTarget ? ` (${String(argTarget).slice(0, 70)})` : ''}`);
 
           console.log(`⚙️ Tool Action: ${fnName}`, args);
+          if (fnName === 'update_task_steps' && Array.isArray((args as any)?.steps)) {
+            latestChecklistSteps = (args as any).steps
+              .filter((s: any) => s && typeof s.title === 'string')
+              .map((s: any) => ({ title: String(s.title), status: String(s.status || 'pending') }));
+          }
           const toolResult = await executeSovereignTool(fnName, args);
           let toolStr = typeof toolResult === 'string' ? toolResult : JSON.stringify(toolResult);
           if (toolStr.length > 6000) {

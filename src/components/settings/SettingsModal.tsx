@@ -34,6 +34,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [defaultDomain, setDefaultDomain] = useState<string>(
     () => localStorage.getItem('genieflow_default_work_domain') || 'Legal Advocacy & Discovery'
   );
+  const [defaultSaveRoot, setDefaultSaveRoot] = useState<string>(
+    () => localStorage.getItem('sutraflow_default_save_root') || 'AI_GENERATED_DOCS'
+  );
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [aiProvider, setAiProvider] = useState<string>(
     () => localStorage.getItem('genieflow_ai_provider') || 'gemini'
@@ -87,9 +90,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       // Save heartbeat pulse
       localStorage.setItem('genieflow_heartbeat_pulse_ms', String(pulseMs));
       
-      // Custom instructions & work domain
+      // Custom instructions, work domain & AI Drive / Vault save root
       localStorage.setItem('genieflow_custom_instructions', customInstructions);
       localStorage.setItem('genieflow_default_work_domain', defaultDomain);
+      localStorage.setItem('sutraflow_default_save_root', defaultSaveRoot.trim() || 'AI_GENERATED_DOCS');
       
       // Training preferences
       localStorage.setItem('genieflow_opt_out_training', String(optOutTraining));
@@ -276,6 +280,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                         <option>Medical Chart Analysis</option>
                         <option>Software Engineering Swarm</option>
                       </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 flex justify-between">
+                      <span>Default Save Vault / AI Drive Root</span>
+                      <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">Direct write_to_file &amp; OCR target</span>
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={defaultSaveRoot}
+                        onChange={(e) => setDefaultSaveRoot(e.target.value)}
+                        placeholder="AI_GENERATED_DOCS or G:\My Drive\.GENIEFLOW_MASTER\02_OUTPUT"
+                        className="flex-1 bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setDefaultSaveRoot('G:\\My Drive\\.GENIEFLOW_MASTER\\02_OUTPUT')}
+                        className="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold hover:bg-emerald-500/20 transition shrink-0 cursor-pointer"
+                        title="Save directly to Google Drive Master Vault"
+                      >
+                        Use G: Vault
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDefaultSaveRoot('AI_GENERATED_DOCS')}
+                        className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-white/10 transition shrink-0 cursor-pointer"
+                      >
+                        Local
+                      </button>
                     </div>
                   </div>
 

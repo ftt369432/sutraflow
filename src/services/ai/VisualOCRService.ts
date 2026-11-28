@@ -23,29 +23,47 @@ export class VisualOCRService {
     }
 
     /**
-     * "Scan" a PDF document using Vision AI
-     * Only available for PAID users.
+     * "Scan" a PDF document using hybrid text-layer extraction first,
+     * falling back to Gemini 3 Flash Vision only on scanned image pages.
+     * Supports large multi-page documents (up to 50 pages in browser;
+     * use native `ingest_pdf_ocr` tool for 200+ page local Zero-PHI OCR).
      */
-    public async scanDocument(blob: Blob, maxPages: number = 3): Promise<string> {
+    public async scanDocument(blob: Blob, maxPages: number = 50): Promise<string> {
         // 🛡️ Gate Check
         if (!subscriptionService.checkAccess(PaidFeature.OCR)) {
             return "OCR processing is a Pro Creator feature. Please upgrade to analyze this document.";
         }
 
         try {
-            console.log(`👁️ Visual OCR: Starting analysis of ${(blob as any).name || 'PDF Document'}...`);
-            const toastId = toast.loading('🔍 Running Neural OCR...');
+            console.log(`👁️ Visual OCR: Starting hybrid analysis of ${(blob as any).name || 'PDF Document'}...`);
+            const toastId = toast.loading('🔍 Running Hybrid PDF & Neural OCR...');
             
             const pdf = await getPDFDocument(blob);
             const numPages = Math.min(pdf.numPages, maxPages);
             const extractedPagesText: string[] = [];
 
+            const { AIServiceFactory } = await import('./aiServiceFactory');
+            const ai = AIServiceFactory.getInstance();
+
             for (let i = 1; i <= numPages; i++) {
                 toast.loading(`🔍 Processing page ${i}/${numPages}...`, { id: toastId });
                 const page = await pdf.getPage(i);
-                const viewport = page.getViewport({ scale: 2.0 }); // High resolution for better OCR
-                
-                // Create a canvas to render the page
+
+                // Fast local text-layer check before burning Vision OCR calls
+                try {
+                    const textContent = await page.getTextContent();
+                    const nativeText = (textContent?.items || [])
+                        .map((item: any) => item.str || '')
+                        .join(' ')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (nativeText.length >= 60) {
+                        extractedPagesText.push(`## [PAGE ${String(i).padStart(3, '0')}] (TEXT)\n\n${nativeText}`);
+                        continue;
+                    }
+                } catch {}
+
+                const viewport = page.getViewport({ scale: 1.75 });
                 const canvas = document.createElement('canvas');
                 const context = canvas.getContext('2d');
                 canvas.height = viewport.height;
@@ -58,36 +76,25 @@ export class VisualOCRService {
                     viewport: viewport
                 }).promise;
 
-                // Convert canvas to base64 image
-                const base64Image = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
-                
-                // 🚀 Send to AI Vision
-                // We'll use the main factory instance to handle retries and provider failover
-                const { AIServiceFactory } = await import('./aiServiceFactory');
-                const { getEnv } = await import('../../config/env');
-                const env = getEnv();
-                
-                const ai = AIServiceFactory.getInstance(); 
-                const visionModel = env.models.vision || 'gemini-1.5-flash';
-
+                const base64Image = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
                 const result = await ai.generateText(
-                    `TRANSCRIPTION_MODE: Extract all text and structure from this document page accurately. 
-                     Include headers, footers, and table contents. 
-                     If this is a legal form, maintain the field labels and values.`,
+                    `TRANSCRIPTION_MODE: Extract all text and structure from this document page accurately. Include headers, footers, dates, and table contents verbatim.`,
                     { 
                         image: base64Image, 
-                        inline: true
+                        inline: true,
+                        model: 'gemini-3-flash-preview',
+                        source: 'VisualOCRService'
                     }
                 );
 
-                extractedPagesText.push(`--- Page ${i} ---\n${result}`);
+                extractedPagesText.push(`## [PAGE ${String(i).padStart(3, '0')}] (OCR)\n\n${result}`);
             }
 
-            toast.success('✅ Neural OCR Complete', { id: toastId });
+            toast.success(`✅ Hybrid OCR Complete (${numPages} pages)`, { id: toastId });
             
             let finalOutput = extractedPagesText.join('\n\n');
             if (pdf.numPages > maxPages) {
-                finalOutput += `\n\n[Note: Only the first ${maxPages} pages were processed for OCR in this session.]`;
+                finalOutput += `\n\n[Note: Processed ${maxPages} of ${pdf.numPages} pages in browser. For 200+ page local Zero-PHI OCR, ask Agent HQ to run ingest_pdf_ocr on the file path.]`;
             }
 
             return finalOutput;
