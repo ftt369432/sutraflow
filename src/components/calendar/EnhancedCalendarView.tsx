@@ -304,8 +304,8 @@ export function EnhancedCalendarView({ className = '' }: Props) {
               )}>
                 <CalendarIcon className="h-4 w-4 text-blue-600 dark:text-blue-400" />
               </div>
-              <span className="font-bold text-sm tracking-tight whitespace-nowrap bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-white/70 bg-clip-text text-transparent">
-                Sovereign Calendar
+              <span className="font-bold text-sm tracking-tight whitespace-nowrap text-slate-900 dark:text-white">
+                Calendar
               </span>
             </div>
 
@@ -365,23 +365,23 @@ export function EnhancedCalendarView({ className = '' }: Props) {
 
             <button
               onClick={handleSyncTasks}
-              className={cn(ghostBtn, 'whitespace-nowrap shrink-0')}
+              className="px-3 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1.5 shadow-2xs hover:brightness-105 transition whitespace-nowrap shrink-0 cursor-pointer"
               title="Sync active tasks and deadlines to calendar"
             >
-              <Zap className="h-3.5 w-3.5 text-emerald-500" />
-              <span className="hidden xl:inline">Sync Tasks</span>
+              <Zap className="h-3.5 w-3.5 text-blue-600" />
+              <span>Sync Tasks</span>
             </button>
 
             <motion.button
-              whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={() => { setSelected(null); setShowModal(true); }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white transition-all shadow-lg shadow-blue-500/20"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 bg-gradient-to-r from-slate-900 via-[#132557] to-blue-900 hover:brightness-110 text-white transition-all shadow-sm cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               New Event
             </motion.button>
 
-            <button onClick={() => setPanelOpen(p => !p)} className={cn(ghostBtn, 'shrink-0')} title="Toggle Smart Panel">
+            <button onClick={() => setPanelOpen(p => !p)} className={cn(ghostBtn, 'shrink-0 px-2')} title="Toggle Smart Panel">
               <Settings className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -767,14 +767,14 @@ export function EnhancedCalendarView({ className = '' }: Props) {
 
               {/* Calendar legend */}
               <div>
-                <p className={cn('text-[10px] font-bold uppercase tracking-widest mb-2', mutedTextClass)}>Legend</p>
+                <p className={cn('text-[10px] font-bold uppercase tracking-widest mb-2', mutedTextClass)}>Categories</p>
                 <div className="space-y-1.5">
                   {[
-                    { type: 'court-date', label: 'Court Hearings' },
-                    { type: 'deposition', label: 'Depositions' },
-                    { type: 'qme', label: 'QME / Medical' },
+                    { type: 'court-date', label: 'Key Deadlines' },
+                    { type: 'deposition', label: 'Meetings & Calls' },
+                    { type: 'qme', label: 'Client / External' },
                     { type: 'transit', label: 'Travel Buffers' },
-                    { type: 'preparation', label: 'Prep Blocks' },
+                    { type: 'preparation', label: 'Prep & Review' },
                     { type: 'deep_work', label: 'Deep Work' },
                   ].map(({ type, label }) => {
                     const c = getEventColors(type, isDark);
