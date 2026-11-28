@@ -11,7 +11,7 @@ import { Switch } from '../ui/Switch';
 import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
 import { ChatModelSelector } from '../chat/ChatModelSelector';
 import { ResourceMonitor } from './ResourceMonitor';
-import { Mission } from '../../store/hqStore';
+import { Mission, useHQStore } from '../../store/hqStore';
 import { AIAssistant } from '../../types/ai';
 import { useRoutineStore, AutonomousRoutine } from '../../store/routineStore';
 import { RoutineEditorModal } from './RoutineEditorModal';
@@ -68,6 +68,7 @@ export function HQSidebar({
   onExecuteRoutineNow
 }: HQSidebarProps) {
   const { routines, toggleRoutine, deleteRoutine, syncFromDisk } = useRoutineStore();
+  const runningMissionId = useHQStore((s) => s.runningMissionId);
   const { user } = useAuth();
   const drives = useAttachedDriveStore((s) => s.drives);
   const attachedDrivesCount = drives.filter(d => d.type !== 'generated').length;
@@ -199,88 +200,114 @@ export function HQSidebar({
         {isSidebarMinimized ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
       </button>
 
-      {/* Top Toolbar / Mode Selector */}
-      <div className="h-12 border-b border-slate-200/60 dark:border-white/5 flex items-center justify-between px-2 bg-white/60 dark:bg-[#0a0a0f] backdrop-blur-md gap-1">
+      {/* Compact Antigravity-Style Top Stack (Zero Horizontal Scrollbar) */}
+      <div className="border-b border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-[#0a0a0f] backdrop-blur-md">
         {!isSidebarMinimized ? (
-          <>
-            <button
-              onClick={() => setIsSidebarMinimized(true)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/5 transition shrink-0 cursor-pointer"
-              title="Collapse Panel"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1">
+          <div className="p-2.5 space-y-1.5">
+            {/* Primary 3D Sculpted Silver Action + Collapse Chevron */}
+            <div className="flex items-center gap-1.5">
               <button
-                onClick={() => setSidebarTab('knowledge')}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer",
-                  sidebarTab === 'knowledge'
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                )}
-                title="Attached Storage Vaults, External USB Drives, and Local Folders"
+                type="button"
+                onClick={() => {
+                  setSidebarTab('workspaces');
+                  handleStartNewMission();
+                }}
+                className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy shadow-xs hover:brightness-105 transition cursor-pointer"
               >
-                <HardDrive className="h-3.5 w-3.5" />
-                <span>Drives & Vaults ({attachedDrivesCount})</span>
-              </button>
-
-              <button
-                onClick={() => setSidebarTab('assistants')}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer",
-                  sidebarTab === 'assistants'
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                )}
-              >
-                <Bot className="h-3.5 w-3.5" />
-                <span>Assistants ({assistants.length})</span>
-              </button>
-
-              <button
-                onClick={() => setSidebarTab('routines')}
-                className={cn(
-                  "px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer",
-                  sidebarTab === 'routines'
-                    ? "bg-blue-600 text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-900 dark:hover:text-white"
-                )}
-              >
-                <Clock className="h-3.5 w-3.5" />
-                <span>Routines ({routines.filter(r => r.isActive).length})</span>
-              </button>
-
-              <button
-                onClick={() => setSidebarTab('workspaces')}
-                className={cn(
-                  "px-2 py-1 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer",
-                  sidebarTab === 'workspaces' ? "bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white" : "text-slate-400 hover:text-slate-700"
-                )}
-                title="Active Missions"
-              >
-                <Folder className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 text-blue-600" />
+                <span>New Mission</span>
               </button>
               <button
-                onClick={() => setSidebarTab('settings')}
-                className={cn(
-                  "px-2 py-1 rounded-lg text-xs font-bold transition-all shrink-0 ml-auto cursor-pointer",
-                  sidebarTab === 'settings' ? "bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white" : "text-slate-400 hover:text-slate-700"
-                )}
-                title="Settings"
+                type="button"
+                onClick={() => setIsSidebarMinimized(true)}
+                className="p-2 rounded-xl text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/5 transition shrink-0 cursor-pointer"
+                title="Collapse Panel"
               >
-                <Settings className="h-3.5 w-3.5" />
+                <ChevronLeft className="h-4 w-4" />
               </button>
             </div>
-          </>
+
+            {/* Clean Vertical Navigation Stack */}
+            <div className="space-y-0.5 pt-1">
+              {[
+                {
+                  id: 'workspaces' as const,
+                  label: 'Missions',
+                  icon: Zap,
+                  badge: missions.length,
+                  liveDot: Boolean(runningMissionId),
+                },
+                {
+                  id: 'routines' as const,
+                  label: 'Routines',
+                  icon: Clock,
+                  badge: routines.filter((r) => r.isActive).length,
+                },
+                {
+                  id: 'knowledge' as const,
+                  label: 'Drives & Vaults',
+                  icon: HardDrive,
+                  badge: attachedDrivesCount,
+                },
+                {
+                  id: 'assistants' as const,
+                  label: 'Assistants',
+                  icon: Bot,
+                  badge: assistants.length,
+                },
+                {
+                  id: 'settings' as const,
+                  label: 'Engine & Guardrails',
+                  icon: Settings,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = sidebarTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSidebarTab(item.id)}
+                    className={cn(
+                      'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer',
+                      active
+                        ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-semibold'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white font-medium'
+                    )}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <Icon className={cn('h-3.5 w-3.5 shrink-0', active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400')} />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      {item.liveDot && (
+                        <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" title="Mission running" />
+                      )}
+                      {typeof item.badge === 'number' && (
+                        <span className={cn(
+                          'text-[10px] font-mono px-1.5 py-0.2 rounded-full',
+                          active ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300' : 'text-slate-400'
+                        )}>
+                          {item.badge}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ) : (
-          <button
-            onClick={() => setIsSidebarMinimized(false)}
-            className="mx-auto p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
-            title="Expand Panel"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
+          <div className="h-12 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setIsSidebarMinimized(false)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+              title="Expand Panel"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         )}
       </div>
 

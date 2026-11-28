@@ -53,7 +53,7 @@ const GenieFlowHQPage: React.FC = () => {
     const { documents, loadDocuments } = useKnowledgeBaseStore();
 
     const [isSidebarMinimized, setIsSidebarMinimized] = useState(false);
-    const [sidebarTab, setSidebarTab] = useState<'assistants' | 'routines' | 'workspaces' | 'knowledge' | 'settings'>('knowledge');
+    const [sidebarTab, setSidebarTab] = useState<'assistants' | 'routines' | 'workspaces' | 'knowledge' | 'settings'>('workspaces');
 
     const handleExecuteRoutineNow = (routine: any) => {
         handleSendHqMessage(`[AUTONOMOUS ROUTINE TRIGGER: ${routine.title}]\n${routine.instructionsMarkdown}`);
@@ -104,6 +104,19 @@ const GenieFlowHQPage: React.FC = () => {
         } catch {}
         return '';
     });
+
+    // Listen for live handoffs from Email / Dashboard / Workbench while HQ is mounted
+    useEffect(() => {
+        const handlePromptHandoff = (e: Event) => {
+            const detail = (e as CustomEvent)?.detail;
+            if (detail?.prompt) {
+                setHqChatInput(String(detail.prompt));
+                try { sessionStorage.removeItem('sutraflow_pending_hq_prompt'); } catch {}
+            }
+        };
+        window.addEventListener('sutraflow:set-prompt', handlePromptHandoff);
+        return () => window.removeEventListener('sutraflow:set-prompt', handlePromptHandoff);
+    }, []);
     const runningMissionId = useHQStore((s) => s.runningMissionId);
     const setRunningMissionId = useHQStore((s) => s.setRunningMissionId);
     const isSending = runningMissionId !== null;

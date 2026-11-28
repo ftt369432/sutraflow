@@ -545,8 +545,11 @@ function EmailPage() {
   const handleSendToHQ = useCallback((email: EmailMessage) => {
     const fromStr = typeof email.from === 'string' ? email.from : (email.from?.name || email.from?.email || 'Unknown');
     const prompt = `Review this email and take action:\n- From: ${fromStr}\n- Subject: ${email.subject}\n- Date: ${email.date}\n- Content: ${email.snippet || email.body || ''}\n\nCheck relevant files in my Drive/Vault, draft a concise response, and docket any deadlines on Sovereign Calendar.`;
+    try {
+      sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
+    } catch {}
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
-    navigate('/agent-hq');
+    navigate('/hq');
   }, [navigate]);
 
   const handleDropEmailsToFolder = useCallback(
@@ -780,18 +783,17 @@ function EmailPage() {
             Add Account
           </Button>
 
-          <Button
-            variant="outline"
+          <button
+            type="button"
             onClick={() => setShowAgentPanel(!showAgentPanel)}
-            className={
-              showAgentPanel
-                ? 'bg-slate-100 border-slate-300 text-slate-700 dark:bg-slate-800/50 dark:border-slate-600 dark:text-slate-300'
-                : ''
-            }
+            className={cn(
+              'px-3.5 py-2 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1.5 shadow-2xs hover:brightness-105 transition cursor-pointer',
+              showAgentPanel && 'ring-2 ring-blue-500/40'
+            )}
           >
-            <Zap className="h-4 w-4 mr-2" />
-            Smart Actions
-          </Button>
+            <Zap className="h-3.5 w-3.5 text-blue-600" />
+            <span>Smart Actions</span>
+          </button>
 
           {!showLeftSidebar && (
             <Button

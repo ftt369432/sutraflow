@@ -64,12 +64,6 @@ const sidebarSections: SidebarSection[] = [
         color: 'text-indigo-600 dark:text-indigo-400 font-bold',
       },
       {
-        title: 'The Org & Approvals',
-        icon: Users,
-        href: '/ops-hq',
-        color: 'text-emerald-500 font-medium',
-      },
-      {
         title: 'Workbench',
         icon: Waves,
         href: '/workbench',
