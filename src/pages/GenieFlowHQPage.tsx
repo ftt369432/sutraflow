@@ -104,7 +104,10 @@ const GenieFlowHQPage: React.FC = () => {
         } catch {}
         return '';
     });
-    const [isSending, setIsSending] = useState(false);
+    const runningMissionId = useHQStore((s) => s.runningMissionId);
+    const setRunningMissionId = useHQStore((s) => s.setRunningMissionId);
+    const isSending = runningMissionId !== null;
+    const setIsSending = (busy: boolean, mid?: string | null) => setRunningMissionId(busy ? (mid || activeMissionId || 'active') : null);
     const [isRecording, setIsRecording] = useState(false);
     const [selectedWorkspace, setSelectedWorkspace] = useState('General');
     const [expandedWorkspaces, setExpandedWorkspaces] = useState<string[]>(['General']);
@@ -428,6 +431,7 @@ const GenieFlowHQPage: React.FC = () => {
         }
 
         // Add user message to mission view and persist to disk transcript
+        setRunningMissionId(missionIdToUse);
         addMissionMessage(missionIdToUse, {
             role: 'user',
             content: inputToSend

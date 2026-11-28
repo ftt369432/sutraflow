@@ -217,7 +217,7 @@ interface SidebarProps {
 
 export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps) {
   const { autoCollapse } = useSidebarStore();
-  const { missions } = useHQStore();
+  const { missions, runningMissionId } = useHQStore();
   const { 
     geniebioEnabled, nexusEnabled, developerEnabled, networkSyncEnabled, creatorEnabled, hqEnabled,
     dashboardEnabled, emailEnabled, tasksEnabled, calendarEnabled, studiosEnabled, driveEnabled, knowledgeEnabled,
@@ -401,16 +401,31 @@ export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps
                   ? missions.reduce((acc, m) => acc + (m.unreadNotifications || 0), 0)
                   : 0;
 
+                const isHqRunning = item.href === '/hq' && Boolean(runningMissionId);
+
                 return (
-                  <SidebarLink
-                    key={item.href}
-                    item={{
-                      ...item,
-                      notification: item.notification || (totalHQNotifications > 0 ? totalHQNotifications : undefined)
-                    }}
-                    isActive={location.pathname === item.href || location.pathname.startsWith(item.href + '/')}
-                    isCollapsed={collapsed}
-                  />
+                  <div key={item.href} className="relative">
+                    <SidebarLink
+                      item={{
+                        ...item,
+                        notification: item.notification || (totalHQNotifications > 0 ? totalHQNotifications : undefined)
+                      }}
+                      isActive={location.pathname === item.href || location.pathname.startsWith(item.href + '/')}
+                      isCollapsed={collapsed}
+                    />
+                    {isHqRunning && (
+                      <span
+                        title="Agent HQ mission running in background"
+                        className={cn(
+                          "pointer-events-none absolute flex h-2.5 w-2.5",
+                          collapsed ? "top-2 right-2" : "top-1/2 -translate-y-1/2 right-3"
+                        )}
+                      >
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500 shadow-sm" />
+                      </span>
+                    )}
+                  </div>
                 );
               })}
             </div>

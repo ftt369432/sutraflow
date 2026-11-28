@@ -35,6 +35,7 @@ export interface Mission {
 interface HQState {
     missions: Mission[];
     activeMissionId: string | null;
+    runningMissionId: string | null;
     workspaces: string[]; // List of workspace folder names
     isLoading: boolean;
     error: string | null;
@@ -44,6 +45,7 @@ interface HQState {
     updateMission: (id: string, updates: Partial<Mission>) => void;
     deleteMission: (id: string) => void;
     setActiveMission: (id: string | null) => void;
+    setRunningMissionId: (id: string | null) => void;
     addWorkspace: (name: string) => void;
     deleteWorkspace: (name: string) => void;
     syncMissionWithManifest: (id: string, state: OrchestrationState) => void;
@@ -59,9 +61,11 @@ export const useHQStore = create<HQState>()(
         (set) => ({
             missions: [],
             activeMissionId: null,
+            runningMissionId: null,
             workspaces: ['General', 'Legal', 'Research'], // Default workspaces
             isLoading: false,
             error: null,
+            setRunningMissionId: (id) => set({ runningMissionId: id }),
 
             addMission: (mission) => {
                 const id = `MISSION-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
@@ -226,6 +230,7 @@ export const useHQStore = create<HQState>()(
             onRehydrateStorage: () => (state) => {
                 // Clean up any stale 'running' trace spinners left over from an interrupted page reload
                 if (!state || !Array.isArray(state.missions)) return;
+                state.runningMissionId = null;
                 let changed = false;
                 const cleanedMissions = state.missions.map((m) => {
                     if (!Array.isArray(m.history)) return m;
