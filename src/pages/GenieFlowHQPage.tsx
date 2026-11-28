@@ -79,17 +79,14 @@ const GenieFlowHQPage: React.FC = () => {
     const openViewportTab = React.useCallback((id: string, title?: string, type?: string, content?: string) => {
         if (!id) return;
         const cleanTitle = title || documents.find(d => d.id === id || d.title === id)?.title || id.split(/[\\/]/).pop() || 'Artifact Document';
-        setViewportTabs(prev => {
-            const exists = prev.some(t => t.id === id);
-            if (exists) {
-                return prev.map(t => t.id === id ? { ...t, title: cleanTitle, type: type || t.type, content: content !== undefined ? content : t.content } : t);
-            }
-            return [...prev, { id, title: cleanTitle, type, content }];
-        });
-        setActiveViewportFile(id);
-        if (content !== undefined) {
-            setActiveCanvasData({ id, title: cleanTitle, content, type });
-        }
+        const resolvedContent =
+            content !== undefined
+                ? content
+                : (documents.find(d => d.id === id || d.title === id)?.content || '');
+        // Route directly into the Single Unified Right Panel (SutraSidePanel) — zero duplicate right panes!
+        window.dispatchEvent(new CustomEvent('sutraflow:open-side-doc', {
+            detail: { id, path: id, title: cleanTitle, type, content: resolvedContent }
+        }));
     }, [documents]);
 
     const handleCloseViewportTab = React.useCallback((id: string) => {

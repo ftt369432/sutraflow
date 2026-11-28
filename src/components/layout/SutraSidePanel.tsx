@@ -32,6 +32,8 @@ import { GenieDriveTree } from '../geniedrive/GenieDriveTree';
 import { displayManager } from '../../services/ui/DisplayManager';
 import { LiveOodarStream } from '../agents/OodarThoughtStream';
 import { SutraTerminal } from '../terminal/SutraTerminal';
+import { DocumentViewer } from '../knowledge/DocumentViewer';
+import { sovereignFs } from '../../services/fs/sovereignFsBridge';
 import { cn } from '../../lib/utils';
 import { BRAND_CONFIG } from '../../config/brand';
 
@@ -56,6 +58,10 @@ export function SutraSidePanel() {
   const [activeAppHtml, setActiveAppHtml] = useState<string>('');
   const [activeAppTitle, setActiveAppTitle] = useState<string>('Built Apps Preview');
   const [appPreviewTick, setAppPreviewTick] = useState(0);
+
+  // Unified Document / HTML Artifact Tabs (Antigravity-style: docs & live HTML live in the SAME right panel!)
+  const [docStore, setDocStore] = useState<Record<string, { id: string; title: string; content: string; path?: string; isHtml?: boolean }>>({});
+  const [docHtmlMode, setDocHtmlMode] = useState<'preview' | 'code'>('preview');
 
   const refreshBuiltApps = useCallback(async () => {
     try {
@@ -109,11 +115,55 @@ export function SutraSidePanel() {
       }
     };
 
+    const onOpenSideDoc = async (e: Event) => {
+      const detail = (e as CustomEvent)?.detail || {};
+      const rawId = String(detail.id || detail.path || `doc-${Date.now()}`);
+      const tabId = (rawId.startsWith('doc-') ? rawId : `doc-${rawId}`) as SidePanelTabType;
+      const title = String(detail.title || rawId.split(/[\\/]/).pop() || 'Document').trim();
+      let content = typeof detail.content === 'string' ? detail.content : '';
+      const path = detail.path || (!rawId.startsWith('deliverable_') && !rawId.startsWith('msg_') ? rawId : undefined);
+
+      // If no content passed, read lazily from disk via sovereignFs
+      if (!content && path) {
+        try {
+          const r = await sovereignFs.readFile({ path });
+          if (r?.success && typeof r.content === 'string') content = r.content;
+        } catch {}
+      }
+
+      const isHtml =
+        /\.html?$/i.test(title) ||
+        /\.html?$/i.test(String(path || '')) ||
+        /^\s*<!doctype\s+html/i.test(content) ||
+        /^\s*<html[\s>]/i.test(content);
+
+      setDocStore((prev) => ({
+        ...prev,
+        [tabId]: { id: tabId, title, content, path, isHtml },
+      }));
+      setTabs((prev) => {
+        if (prev.some((t) => t.id === tabId)) {
+          return prev.map((t) => (t.id === tabId ? { ...t, label: title } : t));
+        }
+        return [
+          ...prev,
+          { id: tabId, label: title, icon: isHtml ? Globe : FileText, closable: true },
+        ];
+      });
+      setDocHtmlMode('preview');
+      setSidePanelTab(tabId);
+      if (!useUIStore.getState().sidePanelOpen) {
+        useUIStore.getState().toggleSidePanel();
+      }
+    };
+
     window.addEventListener('sutraflow:open-app-preview', onOpenAppPreview as EventListener);
     window.addEventListener('sutraflow:file-written', onFileWritten as EventListener);
+    window.addEventListener('sutraflow:open-side-doc', onOpenSideDoc as EventListener);
     return () => {
       window.removeEventListener('sutraflow:open-app-preview', onOpenAppPreview as EventListener);
       window.removeEventListener('sutraflow:file-written', onFileWritten as EventListener);
+      window.removeEventListener('sutraflow:open-side-doc', onOpenSideDoc as EventListener);
     };
   }, [refreshBuiltApps, setSidePanelTab]);
 
@@ -153,11 +203,13 @@ export function SutraSidePanel() {
 
   useEffect(() => {
     try {
-      const serializable = tabs.map((t) => ({
-        id: t.id,
-        label: t.label,
-        kind: String(t.id).split('-')[0] === 'app' ? 'app-preview' : String(t.id).split('-')[0]
-      }));
+      const serializable = tabs
+        .filter((t) => !String(t.id).startsWith('doc-'))
+        .map((t) => ({
+          id: t.id,
+          label: t.label,
+          kind: String(t.id).split('-')[0] === 'app' ? 'app-preview' : String(t.id).split('-')[0]
+        }));
       localStorage.setItem('sutraflow_sidepanel_tabs_v2', JSON.stringify(serializable));
     } catch {}
   }, [tabs]);
@@ -574,14 +626,113 @@ export function SutraSidePanel() {
 
         {/* 5. FILES / VAULTS TAB */}
         {(sidePanelTab === 'files' || (sidePanelTab as string).startsWith('files')) && (
-          <div className="w-full h-full overflow-y-auto p-4 bg-slate-900/40">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-700/50">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider">Vaults & Client Files</span>
-              <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded">Active Drive</span>
+          <div className="w-full h-full overflow-y-auto p-4 bg-slate-50 dark:bg-slate-900/40">
+            <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-200 dark:border-slate-700/50">
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Vaults & Client Files</span>
+              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono bg-emerald-500/10 px-2 py-0.5 rounded">Active Drive</span>
             </div>
-            <GenieDriveTree />
+            <GenieDriveTree
+              onFileSelect={(file) => {
+                window.dispatchEvent(
+                  new CustomEvent('sutraflow:open-side-doc', {
+                    detail: {
+                      id: file.path || file.id,
+                      path: file.path || file.id,
+                      title: file.name,
+                      content: file.content ?? '',
+                    },
+                  })
+                );
+              }}
+            />
           </div>
         )}
+
+        {/* 5B. UNIFIED DOCUMENT & LIVE HTML ARTIFACT TABS */}
+        {String(sidePanelTab || '').startsWith('doc-') && (() => {
+          const activeDoc = docStore[String(sidePanelTab)];
+          if (!activeDoc) {
+            return (
+              <div className="w-full h-full flex items-center justify-center p-6 text-xs text-slate-400">
+                Document closed or loading...
+              </div>
+            );
+          }
+          if (activeDoc.isHtml) {
+            const handlePopOutDoc = () => {
+              const blob = new Blob([activeDoc.content], { type: 'text/html;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              window.open(url, '_blank', 'noopener,noreferrer,width=1280,height=820');
+            };
+            return (
+              <div className="w-full h-full flex flex-col overflow-hidden bg-white dark:bg-slate-950">
+                <div className="px-3 py-1.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 bg-slate-50 dark:bg-slate-900">
+                  <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-white/5 p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setDocHtmlMode('preview')}
+                      className={cn(
+                        'px-2.5 py-0.5 rounded-md transition cursor-pointer',
+                        docHtmlMode === 'preview'
+                          ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                      )}
+                    >
+                      Live Preview
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDocHtmlMode('code')}
+                      className={cn(
+                        'px-2.5 py-0.5 rounded-md transition cursor-pointer',
+                        docHtmlMode === 'code'
+                          ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs'
+                          : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                      )}
+                    >
+                      Source Code
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePopOutDoc}
+                    className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-blue-600 hover:text-white transition cursor-pointer"
+                  >
+                    ↗ Pop Out
+                  </button>
+                </div>
+                {docHtmlMode === 'preview' ? (
+                  <iframe
+                    title={activeDoc.title}
+                    srcDoc={activeDoc.content}
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                    className="flex-1 w-full h-full border-0 bg-white"
+                  />
+                ) : (
+                  <pre className="flex-1 overflow-auto p-4 text-xs font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap break-words">
+                    {activeDoc.content}
+                  </pre>
+                )}
+              </div>
+            );
+          }
+          return (
+            <div className="w-full h-full overflow-hidden bg-white dark:bg-slate-950">
+              <DocumentViewer
+                key={activeDoc.id}
+                document={{
+                  id: activeDoc.id,
+                  title: activeDoc.title,
+                  content: activeDoc.content,
+                  type: 'document',
+                  metadata: { source: activeDoc.path || 'SutraFlow', category: 'markdown' },
+                }}
+                onClose={toggleSidePanel}
+                hideHeader={true}
+              />
+            </div>
+          );
+        })()}
 
         {/* 6. MISSIONS TAB */}
         {(sidePanelTab === 'missions' || (sidePanelTab as string).startsWith('missions')) && (
