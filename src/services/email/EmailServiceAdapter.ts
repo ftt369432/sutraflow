@@ -540,8 +540,12 @@ export class EmailService {
   
   async moveToFolder(accountId: string, messageId: string, folderId: string): Promise<void> {
     console.log(`📧 Moving message ${messageId} to folder ${folderId} in account ${accountId}`);
-    // This is a simplified move for Gmail: add new label, remove INBOX if present.
-    // A more robust solution would need to know the current labels of the message.
+    try {
+      const imapClient = await this.getIMAPClient(accountId);
+      await imapClient.moveMessage(messageId, folderId);
+      return;
+    } catch (_notImap) {}
+    // Fallback for Gmail OAuth
     await emailService.modifyMessageLabels(messageId, [folderId], ['INBOX']); 
   }
   

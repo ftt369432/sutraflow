@@ -965,6 +965,54 @@ export function createEmailApp() {
   });
 
   /**
+   * Move Message to Folder (IMAP)
+   */
+  app.post('/api/email/:accountId/messages/:messageId/move', async (req: Request, res: Response) => {
+    const account = resolveAccount(req);
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found or credentials missing.' });
+    }
+
+    const { messageId } = req.params;
+    const { folderId = 'INBOX', targetFolder } = req.body;
+    if (!targetFolder) {
+      return res.status(400).json({ error: 'targetFolder is required.' });
+    }
+
+    try {
+      const imap = new Imap({
+        user: account.email,
+        password: account.credentials.password,
+        host: account.imapConfig.host,
+        port: account.imapConfig.port,
+        tls: account.imapConfig.useSSL,
+        tlsOptions: { rejectUnauthorized: false }
+      });
+
+      await new Promise<void>((resolve, reject) => {
+        imap.once('ready', () => {
+          imap.openBox(String(folderId), false, (err) => {
+            if (err) { imap.end(); return reject(err); }
+            const uid = parseInt(messageId, 10);
+            imap.move(uid, String(targetFolder), (moveErr) => {
+              imap.end();
+              if (moveErr) return reject(moveErr);
+              resolve();
+            });
+          });
+        });
+        imap.once('error', (err: Error) => reject(err));
+        imap.connect();
+      });
+
+      res.json({ success: true, messageId, targetFolder });
+    } catch (error: any) {
+      console.error('[EmailBackend] Error moving message:', error);
+      res.status(500).json({ error: error.message || 'Failed to move message' });
+    }
+  });
+
+  /**
    * Remove Account
    */
   app.delete('/api/email/accounts/:accountId', (req: Request, res: Response) => {

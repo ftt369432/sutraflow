@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
 import {
   BarChart3,
   Bot,
@@ -38,6 +38,8 @@ import { EmailPageSidebar } from '../components/email/EmailPageSidebar';
 import { EmailAgentControlCenter } from '../components/email/EmailAgentControlCenter';
 import { EmailListToolbar } from '../components/email/EmailListToolbar';
 import { EmailPaginationFooter } from '../components/email/EmailPaginationFooter';
+import { InboxTriageBar, TriageCategory, analyzeEmailRow } from '../components/email/InboxTriageBar';
+import { useCalendarStore } from '../store/calendarStore';
 import '../components/email/EmailDragDrop.css';
 
 interface ComposerReplyData {
@@ -160,6 +162,9 @@ function EmailPage() {
     const saved = localStorage.getItem('email_left_sidebar_open');
     return saved === null ? true : saved === 'true';
   });
+  const [triageCategory, setTriageCategory] = useState<TriageCategory>('all');
+  const [isSweepingNoise, setIsSweepingNoise] = useState(false);
+  const { addEvent: addCalendarEvent } = useCalendarStore();
 
   useEffect(() => {
     try { localStorage.setItem('email_agent_panel_open', String(showAgentPanel)); } catch {}
@@ -439,27 +444,110 @@ function EmailPage() {
     }
   }, [routeAccountId, selectedAccountId, currentFolderId, getMessagesRef, searchQuery, routeMessageId]);
 
-  const handleSearch = useCallback(
-    (query: string) => {
-      setSearchQuery(query);
-      const accId = routeAccountId || selectedAccountId;
-      if (accId && currentFolderId && !routeMessageId) {
-        getMessagesRef.current(accId, { folderId: currentFolderId, pageSize: 25, search: query || undefined });
-      }
-    },
-    [routeAccountId, selectedAccountId, currentFolderId, getMessagesRef, routeMessageId]
-  );
+  const handleSearch = useCallback((query: string) => {
+    setSearchQuery(query);
+  }, []);
 
-  const handleQuickFilter = useCallback(
-    (filter: any) => {
-      setSearchQuery(filter.query);
-      const accId = routeAccountId || selectedAccountId;
-      if (accId && currentFolderId && !routeMessageId) {
-        getMessagesRef.current(accId, { folderId: currentFolderId, pageSize: 25, search: filter.query || undefined });
+  const handleQuickFilter = useCallback((filter: any) => {
+    setSearchQuery((prev) => (prev === filter.query ? '' : filter.query));
+  }, []);
+
+  // Live instant client-side filtering for search query, quick filters, and triage bucket
+  const filteredMessages = useMemo(() => {
+    const list = messages || [];
+    const q = (searchQuery || '').trim().toLowerCase();
+    const todayStr = new Date().toDateString();
+
+    return list.filter((email) => {
+      const intel = analyzeEmailRow(email, folders || []);
+
+      if (triageCategory !== 'all' && intel.category !== triageCategory) {
+        return false;
       }
-    },
-    [routeAccountId, selectedAccountId, currentFolderId, getMessagesRef, routeMessageId]
-  );
+
+      if (!q) return true;
+      if (q === 'is:unread') return !email.read;
+      if (q === 'has:attachment') return Boolean(email.attachments && email.attachments.length > 0);
+      if (q === 'newer_than:1d') return new Date(email.date).toDateString() === todayStr;
+      if (q === 'filter:priority') return intel.category === 'action';
+      if (q === 'filter:dates') return Boolean(intel.detectedDateLabel);
+
+      const fromStr =
+        typeof email.from === 'string'
+          ? email.from
+          : `${email.from?.name || ''} ${email.from?.email || ''}`;
+      const hay = `${fromStr} ${email.subject || ''} ${email.snippet || ''} ${email.preview || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [messages, searchQuery, triageCategory, folders]);
+
+  const handleSweepNoise = useCallback(async (noiseIds: string[]) => {
+    const accountId = selectedAccountId || routeAccountId || accounts[0]?.id;
+    if (!accountId || noiseIds.length === 0) return;
+    setIsSweepingNoise(true);
+    let deleted = 0;
+    try {
+      for (const id of noiseIds) {
+        try {
+          await deleteMessage(accountId, id);
+          deleted++;
+        } catch {}
+      }
+      if (deleted > 0) {
+        toast.success(`Swept ${deleted} promotional/noise email${deleted > 1 ? 's' : ''}`);
+        await getMessages(accountId, { folderId: currentFolderId || 'INBOX', pageSize: 25 });
+      }
+    } finally {
+      setIsSweepingNoise(false);
+    }
+  }, [selectedAccountId, routeAccountId, accounts, deleteMessage, getMessages, currentFolderId]);
+
+  const handleQuickDocket = useCallback((email: EmailMessage, dateIso: string, dateLabel: string) => {
+    const start = new Date(dateIso);
+    const end = new Date(start.getTime() + 3600000);
+    addCalendarEvent({
+      title: email.subject || 'Scheduled from Email',
+      description: `From: ${typeof email.from === 'string' ? email.from : (email.from?.name || email.from?.email || '')}\n\n${email.snippet || ''}`,
+      start,
+      end,
+      allDay: false,
+      sourceId: 'primary',
+      eventType: 'deep_work',
+      tags: ['from-email'],
+    });
+    toast.success(`Added "${email.subject}" to Calendar (${dateLabel})`);
+  }, [addCalendarEvent]);
+
+  const handleQuickMove = useCallback(async (email: EmailMessage, targetFolder: string) => {
+    const accountId = selectedAccountId || routeAccountId || accounts[0]?.id;
+    if (!accountId) return;
+    try {
+      await moveToFolder(accountId, email.id, targetFolder);
+      toast.success(`Moved to "${targetFolder}"`);
+      getMessages(accountId, { folderId: currentFolderId || 'INBOX', pageSize: 25 });
+    } catch {
+      toast.error(`Could not move email to "${targetFolder}"`);
+    }
+  }, [selectedAccountId, routeAccountId, accounts, moveToFolder, getMessages, currentFolderId]);
+
+  const handleDraftReply = useCallback((email: EmailMessage) => {
+    const senderAddr = typeof email.from === 'string' ? email.from : (email.from?.email || '');
+    const senderName = typeof email.from === 'string' ? email.from.split('<')[0].replace(/"/g, '').trim() : (email.from?.name || 'there');
+    setComposerReplyData({
+      messageId: email.id,
+      subject: email.subject?.startsWith('Re:') ? email.subject : `Re: ${email.subject || ''}`,
+      to: senderAddr,
+      body: `Hi ${senderName || 'there'},\n\nThank you for your note regarding "${email.subject}".\n\n`,
+    });
+    setShowCompose(true);
+  }, []);
+
+  const handleSendToHQ = useCallback((email: EmailMessage) => {
+    const fromStr = typeof email.from === 'string' ? email.from : (email.from?.name || email.from?.email || 'Unknown');
+    const prompt = `Review this email and take action:\n- From: ${fromStr}\n- Subject: ${email.subject}\n- Date: ${email.date}\n- Content: ${email.snippet || email.body || ''}\n\nCheck relevant files in my Drive/Vault, draft a concise response, and docket any deadlines on Sovereign Calendar.`;
+    window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+    navigate('/agent-hq');
+  }, [navigate]);
 
   const handleDropEmailsToFolder = useCallback(
     async (folderId: string, emailIds: string[]) => {
@@ -705,18 +793,20 @@ function EmailPage() {
             Smart Actions
           </Button>
 
-          <Button
-            onClick={() => {
-              setComposerReplyData(undefined);
-              setComposerForwardData(undefined);
-              setComposerReplyAllData(undefined);
-              setShowCompose(true);
-            }}
-            variant="primary"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            Compose
-          </Button>
+          {!showLeftSidebar && (
+            <Button
+              onClick={() => {
+                setComposerReplyData(undefined);
+                setComposerForwardData(undefined);
+                setComposerReplyAllData(undefined);
+                setShowCompose(true);
+              }}
+              variant="primary"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Compose
+            </Button>
+          )}
         </div>
       </div>
 
@@ -805,21 +895,36 @@ function EmailPage() {
             onMarkAsUnread={handleBulkMarkAsUnread}
           />
 
+          <InboxTriageBar
+            messages={messages || []}
+            folders={folders || []}
+            activeCategory={triageCategory}
+            onSelectCategory={setTriageCategory}
+            onSweepNoise={handleSweepNoise}
+            isSweeping={isSweepingNoise}
+          />
+
           <div className="flex-1 overflow-y-auto">
             {emailContextLoading && messages.length === 0 ? (
               <div className="flex justify-center items-center h-64">
                 <Spinner className="h-8 w-8" /> Loading messages...
               </div>
-            ) : messages.length > 0 ? (
+            ) : filteredMessages.length > 0 ? (
               <>
                 <div className="divide-y divide-gray-200 dark:divide-gray-700">
-                  {messages.map((email, index) => {
+                  {filteredMessages.map((email, index) => {
                     const isSelected = selectedEmails.includes(email.id);
+                    const rowIntel = analyzeEmailRow(email, folders || []);
                     return (
                       <DraggableEmailItem
                         key={`${email.id}-${index}`}
                         email={email}
                         isSelected={isSelected}
+                        intelligence={rowIntel}
+                        onQuickDocket={handleQuickDocket}
+                        onQuickMove={handleQuickMove}
+                        onDraftReply={handleDraftReply}
+                        onSendToHQ={handleSendToHQ}
                         onSelect={(emailId: string, selected: boolean) => {
                           setSelectedEmails((prev) =>
                             selected ? [...prev, emailId] : prev.filter((id) => id !== emailId)

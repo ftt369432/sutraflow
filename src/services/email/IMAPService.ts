@@ -176,4 +176,19 @@ export class IMAPService {
       throw new Error(err.error || 'Failed to delete message');
     }
   }
+
+  async moveMessage(messageId: string, targetFolder: string, folderId: string = 'INBOX'): Promise<void> {
+    if (!this.accountId) {
+      throw new Error('Not connected to email server');
+    }
+    const response = await fetch(`${API_BASE_URL}/${this.accountId}/messages/${encodeURIComponent(messageId)}/move`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ folderId, targetFolder }),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to move message');
+    }
+  }
 }

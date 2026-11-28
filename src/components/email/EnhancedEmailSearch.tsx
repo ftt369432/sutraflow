@@ -54,42 +54,42 @@ export function EnhancedEmailSearch({
   const [frequentSearches, setFrequentSearches] = useState<SearchSuggestion[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Quick filter presets — uses theme-consistent steel metallic styling
+  // Quick filter presets — clean, domain-neutral executive pills
   const quickFilters: QuickFilter[] = [
     {
-      id: 'court',
-      label: 'Court Docs',
-      icon: <Building className="h-3 w-3" />,
-      query: 'hearing OR court OR wcab OR notice',
-      color: 'btn-dark-gray-glean border-l-2 border-l-rose-400/70'
+      id: 'priority',
+      label: 'Priority',
+      icon: <Star className="h-3 w-3 text-rose-500" />,
+      query: 'filter:priority',
+      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
     },
     {
       id: 'calendar',
       label: 'Has Dates',
-      icon: <Calendar className="h-3 w-3" />,
-      query: 'meeting OR appointment OR schedule',
-      color: 'btn-dark-gray-glean border-l-2 border-l-emerald-400/70'
+      icon: <Calendar className="h-3 w-3 text-emerald-500" />,
+      query: 'filter:dates',
+      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
     },
     {
       id: 'unread',
       label: 'Unread',
-      icon: <Star className="h-3 w-3" />,
+      icon: <Tag className="h-3 w-3 text-blue-500" />,
       query: 'is:unread',
-      color: 'btn-dark-gray-glean border-l-2 border-l-amber-400/70'
+      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
     },
     {
       id: 'attachments',
       label: 'Has Files',
-      icon: <FileText className="h-3 w-3" />,
+      icon: <FileText className="h-3 w-3 text-violet-500" />,
       query: 'has:attachment',
-      color: 'btn-dark-gray-glean border-l-2 border-l-violet-400/70'
+      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
     },
     {
       id: 'today',
       label: 'Today',
-      icon: <Clock className="h-3 w-3" />,
+      icon: <Clock className="h-3 w-3 text-sky-500" />,
       query: 'newer_than:1d',
-      color: 'btn-dark-gray-glean border-l-2 border-l-sky-400/70'
+      color: 'bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 shadow-2xs'
     }
   ];
 

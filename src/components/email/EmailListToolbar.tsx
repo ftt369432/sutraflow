@@ -59,7 +59,7 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
 
   const handleSendToWorkbench = () => {
     const selectedList = messages.filter((m) => selectedEmails.includes(m.id));
-    const prompt = `Please review and extract legal exhibits, hearing notices, and action items from the following selected email(s):\n\n${selectedList.map((m, i) => `[Email ${i + 1}] Subject: ${m.subject}\nFrom: ${typeof m.from === 'string' ? m.from : (m.from?.name || m.from?.email || 'Unknown')}\nDate: ${m.date}\nSnippet: ${m.snippet || m.body || ''}`).join('\n\n')}\n\nTask: Extract all industrial injury dates, ADJ numbers, doctor reports, UR denials, or hearing notices. Compile a verified chronologically indexed legal memo and prepare any necessary objections or petitions under California Workers' Compensation law.`;
+    const prompt = `Review the following selected email(s), extract key dates, deadlines, action items, and relevant attachments, and draft any required follow-up or response:\n\n${selectedList.map((m, i) => `[Email ${i + 1}] Subject: ${m.subject}\nFrom: ${typeof m.from === 'string' ? m.from : (m.from?.name || m.from?.email || 'Unknown')}\nDate: ${m.date}\nSnippet: ${m.snippet || m.body || ''}`).join('\n\n')}`;
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
     navigate('/workbench');
   };
@@ -130,44 +130,16 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
               />
               <Label
                 htmlFor="auto-calendar-toggle"
-                className="text-sm text-muted-foreground select-none cursor-pointer flex items-center gap-1"
+                className="text-xs font-medium text-slate-600 dark:text-slate-300 select-none cursor-pointer flex items-center gap-1.5"
               >
-                Auto-Calendar New Emails
+                Auto-Calendar
                 {isAutoCalendarEnabled && (
-                  <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
-                    {isAutoProcessing ? (
-                      <span className="flex items-center gap-1 text-blue-600">
-                        <Bot className="h-3 w-3 animate-pulse" />
-                        Active
-                      </span>
-                    ) : (
-                      <span className="text-green-600">ON</span>
-                    )}
-                  </Badge>
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                    {isAutoProcessing ? 'Scanning…' : 'Active'}
+                  </span>
                 )}
-                <Badge variant="outline" className="text-xs px-1 py-0.5 ml-1">
-                  {useEnhancedEngine ? `🔧 ${currentIndustry}` : '🏛️ Original'}
-                </Badge>
               </Label>
             </div>
-
-            {/* Calendar Debug Button - Development Mode */}
-            {process.env.NODE_ENV === 'development' && (
-              <Button
-                onClick={() => {
-                  const report = debugCalendar.healthReport();
-                  console.log(report);
-                  toast.info('Calendar health report logged to console', {
-                    description: 'Check browser console for detailed information',
-                  });
-                }}
-                size="sm"
-                variant="ghost"
-                className="text-xs text-muted-foreground"
-              >
-                Debug Calendar
-              </Button>
-            )}
           </div>
         </div>
       )}
