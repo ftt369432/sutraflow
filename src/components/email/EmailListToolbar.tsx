@@ -1,6 +1,17 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Calendar, Sparkles } from 'lucide-react';
+import {
+  Bot,
+  Calendar,
+  Sparkles,
+  Zap,
+  ChevronDown,
+  FileText,
+  FolderSearch,
+  Reply,
+  ArchiveRestore,
+  Loader2,
+} from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { Switch } from '../ui/Switch';
@@ -9,12 +20,15 @@ import { Badge } from '../ui/Badge';
 import { EnhancedEmailSearch } from './EnhancedEmailSearch';
 import { EnhancedEmailToolbar } from './EnhancedEmailToolbar';
 import { EmailMessage } from '../../services/email/types';
+import emailServiceAdapter from '../../services/email/EmailServiceAdapter';
+import { sovereignFs } from '../../services/fs/sovereignFsBridge';
 import { debugCalendar } from '../../utils/calendarDebugger';
 import { toast } from 'sonner';
 
 interface EmailListToolbarProps {
   messages: EmailMessage[];
   selectedEmails: string[];
+  accountId?: string;
   accountName?: string;
   isAutoCalendarEnabled: boolean;
   isAutoProcessing: boolean;
@@ -37,6 +51,7 @@ interface EmailListToolbarProps {
 export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   messages,
   selectedEmails,
+  accountId,
   accountName,
   isAutoCalendarEnabled,
   isAutoProcessing,
@@ -56,12 +71,116 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
   onMarkAsUnread,
 }) => {
   const navigate = useNavigate();
+  const [showWorkbenchMenu, setShowWorkbenchMenu] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
-  const handleSendToWorkbench = () => {
+  useEffect(() => {
+    if (!showWorkbenchMenu) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setShowWorkbenchMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [showWorkbenchMenu]);
+
+  const stripHtml = (html: string) =>
+    html
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  /** Pull full email bodies from local IMAP so Workbench & Agent HQ read complete text, not 1-line snippets */
+  const hydrateSelectedEmails = async (): Promise<Array<{ email: EmailMessage; fullText: string }>> => {
     const selectedList = messages.filter((m) => selectedEmails.includes(m.id));
-    const prompt = `Review the following selected email(s), extract key dates, deadlines, action items, and relevant attachments, and draft any required follow-up or response:\n\n${selectedList.map((m, i) => `[Email ${i + 1}] Subject: ${m.subject}\nFrom: ${typeof m.from === 'string' ? m.from : (m.from?.name || m.from?.email || 'Unknown')}\nDate: ${m.date}\nSnippet: ${m.snippet || m.body || ''}`).join('\n\n')}`;
+    if (selectedList.length === 0) return [];
+    setIsHydrating(true);
+    try {
+      const results = await Promise.all(
+        selectedList.map(async (m) => {
+          let fullBody = m.body || '';
+          if (accountId && (!fullBody || fullBody.length < 180)) {
+            try {
+              const fetched = await emailServiceAdapter.getMessage(accountId, m.id);
+              if (fetched?.body) fullBody = fetched.body;
+              else if (fetched?.snippet) fullBody = fetched.snippet;
+            } catch {}
+          }
+          const cleanText = stripHtml(fullBody || m.snippet || m.preview || '').slice(0, 12000);
+          return { email: m, fullText: cleanText };
+        })
+      );
+      return results;
+    } finally {
+      setIsHydrating(false);
+    }
+  };
+
+  const formatHydratedBlock = (items: Array<{ email: EmailMessage; fullText: string }>) =>
+    items
+      .map(({ email: m, fullText }, i) => {
+        const fromStr =
+          typeof m.from === 'string' ? m.from : m.from?.name || m.from?.email || 'Unknown';
+        const attachNote =
+          m.attachments && m.attachments.length > 0
+            ? `\nAttachments: ${m.attachments.map((a) => a.filename).join(', ')}`
+            : '';
+        return `### [Email ${i + 1}] ${m.subject || '(No Subject)'}\n- **From:** ${fromStr}\n- **Date:** ${m.date}${attachNote}\n\n${fullText}`;
+      })
+      .join('\n\n---\n\n');
+
+  const handleWorkbenchAction = async (mode: 'brief' | 'crosscheck' | 'replies' | 'vault') => {
+    setShowWorkbenchMenu(false);
+    const hydrated = await hydrateSelectedEmails();
+    if (hydrated.length === 0) return;
+
+    const block = formatHydratedBlock(hydrated);
+
+    if (mode === 'vault') {
+      try {
+        const saveRoot =
+          (localStorage.getItem('sutraflow_default_save_root') || '').trim().replace(/[\\/]+$/, '') ||
+          'AI_GENERATED_DOCS';
+        const slug = (hydrated[0].email.subject || 'email_thread')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '_')
+          .slice(0, 40);
+        const dateTag = new Date().toISOString().slice(0, 10);
+        const outPath = `${saveRoot}/emails/${dateTag}_${slug}.md`;
+        const md = `# Email Archive (${hydrated.length} Message${hydrated.length > 1 ? 's' : ''})\nSaved: ${new Date().toLocaleString()}\n\n${block}\n`;
+        await sovereignFs.writeFile({ path: outPath, content: md });
+        toast.success(`Saved ${hydrated.length} full email(s) to Vault: ${outPath}`);
+      } catch (err: any) {
+        toast.error(err?.message || 'Failed to save email thread to Vault');
+      }
+      return;
+    }
+
+    const modeInstructions: Record<'brief' | 'crosscheck' | 'replies', string> = {
+      brief: `Synthesize the following ${hydrated.length} full email(s) into a crisp, executive briefing with key takeaways, dates/deadlines, and recommended next actions:`,
+      crosscheck: `Review the following ${hydrated.length} full email(s) and cross-check every key claim, date, figure, and commitment against relevant files in my local Drive / Vault. Highlight any discrepancies, missing records, or deadlines:`,
+      replies: `Draft clear, concise, ready-to-send replies for each of the following ${hydrated.length} email(s). Match a direct executive tone and note any open questions before sending:`,
+    };
+
+    const prompt = `${modeInstructions[mode]}\n\n${block}`;
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
     navigate('/workbench');
+  };
+
+  const handleSendSelectedToHQ = async () => {
+    const hydrated = await hydrateSelectedEmails();
+    if (hydrated.length === 0) return;
+    const block = formatHydratedBlock(hydrated);
+    const prompt = `Review these ${hydrated.length} full email(s) and execute follow-up actions: check relevant files in my Drive/Vault, draft any needed responses or memos, save deliverables to my Vault, and docket any deadlines on Sovereign Calendar:\n\n${block}`;
+    try {
+      sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
+    } catch {}
+    window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+    navigate('/hq');
   };
 
   return (
@@ -97,25 +216,95 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
             </label>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {selectedEmails.length > 0 && (
               <div className="flex items-center gap-2">
-                <Button
-                  onClick={handleSendToWorkbench}
-                  size="sm"
-                  className="gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-xs"
+                {/* 4-Mode Workbench Handoff Dropdown (3D Sculpted Silver) */}
+                <div className="relative" ref={menuRef}>
+                  <button
+                    type="button"
+                    disabled={isHydrating}
+                    onClick={() => setShowWorkbenchMenu((v) => !v)}
+                    className="px-3 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1.5 shadow-2xs hover:brightness-105 transition cursor-pointer disabled:opacity-60"
+                  >
+                    {isHydrating ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5 text-purple-600" />
+                    )}
+                    <span>Workbench ({selectedEmails.length})</span>
+                    <ChevronDown className="h-3 w-3 opacity-70" />
+                  </button>
+
+                  {showWorkbenchMenu && (
+                    <div className="absolute right-0 mt-1.5 w-64 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl py-1.5 z-50">
+                      <button
+                        type="button"
+                        onClick={() => handleWorkbenchAction('brief')}
+                        className="w-full px-3 py-2 text-left text-xs hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                        <div>
+                          <p className="font-semibold text-slate-800 dark:text-slate-100">Synthesize Executive Brief</p>
+                          <p className="text-[10px] text-slate-500">Full-text digest in Artifact Viewport</p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleWorkbenchAction('crosscheck')}
+                        className="w-full px-3 py-2 text-left text-xs hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <FolderSearch className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                        <div>
+                          <p className="font-semibold text-slate-800 dark:text-slate-100">Cross-Check Against Drive</p>
+                          <p className="text-[10px] text-slate-500">Compare claims & dates with local files</p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleWorkbenchAction('replies')}
+                        className="w-full px-3 py-2 text-left text-xs hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <Reply className="h-3.5 w-3.5 text-indigo-600 shrink-0" />
+                        <div>
+                          <p className="font-semibold text-slate-800 dark:text-slate-100">Draft Batch Replies</p>
+                          <p className="text-[10px] text-slate-500">Tailored drafts staged for review</p>
+                        </div>
+                      </button>
+                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                      <button
+                        type="button"
+                        onClick={() => handleWorkbenchAction('vault')}
+                        className="w-full px-3 py-2 text-left text-xs hover:bg-blue-50 dark:hover:bg-slate-800 flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <ArchiveRestore className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                        <div>
+                          <p className="font-semibold text-slate-800 dark:text-slate-100">Save Thread to Vault (.md)</p>
+                          <p className="text-[10px] text-slate-500">Archive full text to AI Drive</p>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Direct Agent HQ Autonomous Handoff */}
+                <button
+                  type="button"
+                  disabled={isHydrating}
+                  onClick={handleSendSelectedToHQ}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-slate-900 to-blue-900 hover:brightness-110 text-white flex items-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-60"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Workbench ({selectedEmails.length})
-                </Button>
+                  <Zap className="h-3.5 w-3.5 text-sky-400" />
+                  <span>Agent HQ ({selectedEmails.length})</span>
+                </button>
 
                 <Button
                   onClick={onBatchCalendarAnalysis}
                   size="sm"
                   variant="outline"
-                  className="gap-2"
+                  className="gap-1.5"
                 >
-                  <Calendar className="h-4 w-4" />
+                  <Calendar className="h-3.5 w-3.5" />
                   Calendar ({selectedEmails.length})
                 </Button>
               </div>

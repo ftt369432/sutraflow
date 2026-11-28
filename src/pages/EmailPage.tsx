@@ -867,8 +867,9 @@ function EmailPage() {
 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           <EmailListToolbar
-            messages={messages || []}
+            messages={filteredMessages}
             selectedEmails={selectedEmails}
+            accountId={selectedAccountId || routeAccountId || accounts[0]?.id}
             accountName={accounts.find((a) => a.id === selectedAccountId)?.name}
             isAutoCalendarEnabled={isAutoCalendarEnabled}
             isAutoProcessing={isAutoProcessing}
@@ -880,7 +881,7 @@ function EmailPage() {
             onQuickFilter={handleQuickFilter}
             onSelectAll={(checked) => {
               if (checked) {
-                setSelectedEmails((messages || []).map((m) => m.id));
+                setSelectedEmails(filteredMessages.map((m) => m.id));
               } else {
                 setSelectedEmails([]);
               }

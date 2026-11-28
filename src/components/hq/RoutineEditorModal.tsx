@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Play, Sparkles, FileText, Check, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Switch } from '../ui/Switch';
 import { AutonomousRoutine, useRoutineStore } from '../../store/routineStore';
+import { AIServiceFactory } from '../../services/ai/aiServiceFactory';
 import { nvidiaBuild } from '../../services/ai/NvidiaBuildService';
 
 interface RoutineEditorModalProps {
@@ -57,9 +59,15 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
     const directive = (customInstruction ?? aiPrompt).trim() || 'Optimize this routine SOP for maximum autonomous performance, explicit verification steps, and clean output receipt.';
     setIsAiGenerating(true);
     try {
-      const systemPrompt = `You are the Sovereign Routine Architect. Output ONLY valid JSON with keys: "title" (string), "schedule" (string), "description" (1-sentence summary), and "instructionsMarkdown" (complete .md SOP starting with # ROUTINE: <FILENAME>.md, Trigger:, and numbered Directives: including verification and receipt format). No markdown code fences around the JSON.`;
+      const systemPrompt = `You are the Routine Architect. Output ONLY valid JSON with keys: "title" (string), "schedule" (string), "description" (1-sentence summary), and "instructionsMarkdown" (complete .md SOP starting with # ROUTINE: <FILENAME>.md, Trigger:, and numbered Directives: including verification and receipt format). No markdown code fences around the JSON.`;
       const userMessage = `User Request: ${directive}\n\nCurrent Title: ${title}\nCurrent Schedule: ${schedule}\nCurrent Markdown SOP:\n${instructionsMarkdown}`;
-      const raw = await nvidiaBuild.generateText(userMessage, { system: systemPrompt, model: 'fast' });
+      let raw = '';
+      try {
+        const ai = AIServiceFactory.getInstance();
+        raw = await ai.generateResponse(`${systemPrompt}\n\n${userMessage}`);
+      } catch {
+        raw = await nvidiaBuild.generateText(userMessage, { system: systemPrompt, model: 'fast' });
+      }
       const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json|```/gi, '').trim();
       const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
@@ -114,8 +122,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
       <div className="bg-white dark:bg-[#0f0f15] border border-slate-200 dark:border-white/10 rounded-2xl w-full max-w-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02]">
@@ -264,7 +272,8 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
