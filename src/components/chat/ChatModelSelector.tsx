@@ -188,11 +188,19 @@ export const ChatModelSelector: React.FC = () => {
     setCurrentProvider(provider);
     localStorage.setItem('genieflow_ai_provider', provider);
     if (localModelName) {
-      setActiveLocalModel(localModelName);
-      localStorage.setItem('genieflow_local_model', localModelName);
+      // Map cloud AMD aliases cleanly to installed local Ollama models so Ollama never 404s
+      const resolvedLocal = localModelName.startsWith('amd/')
+        ? (localModelName.toLowerCase().includes('deepseek') ? 'deepseek-r1:32b' : sanitizeLocalModelId(localModelName))
+        : localModelName;
+      setActiveLocalModel(resolvedLocal);
+      localStorage.setItem('genieflow_local_model', resolvedLocal);
+      window.dispatchEvent(new CustomEvent('genieflow_model_changed', { detail: { provider, localModelName: resolvedLocal } }));
+      toast.success(`Switched model to ${resolvedLocal}`);
+      setOpen(false);
+      return;
     }
     window.dispatchEvent(new CustomEvent('genieflow_model_changed', { detail: { provider, localModelName } }));
-    toast.success(`Switched model to ${localModelName || provider.toUpperCase()}`);
+    toast.success(`Switched model to ${provider.toUpperCase()}`);
     setOpen(false);
   };
 
