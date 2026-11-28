@@ -12,6 +12,7 @@ import { AIServiceFactory } from '../../services/ai/aiServiceFactory';
 import { sentinel } from '../../cortex/security';
 import { SkillStackPanel } from '../skills/SkillStackPanel';
 import { ConnectorsTab } from './tabs/ConnectorsTab';
+import { CustomizationsBrowser } from './tabs/CustomizationsBrowser';
 import { skillRegistry } from '../../cortex/SkillRegistry';
 import { SOVEREIGN_TOOL_DEFINITIONS } from '../../services/mcp/McpToolRegistry';
 import { toast } from 'sonner';
@@ -30,8 +31,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
   // Load state from settings configuration
   const [fullName, setFullName] = useState(user?.fullName || 'User');
+  const [defaultDomain, setDefaultDomain] = useState<string>(
+    () => localStorage.getItem('genieflow_default_work_domain') || 'Legal Advocacy & Discovery'
+  );
+  const [projectFilter, setProjectFilter] = useState<string>('all');
   const [aiProvider, setAiProvider] = useState<string>(
-    () => localStorage.getItem('genieflow_ai_provider') || 'nvidia'
+    () => localStorage.getItem('genieflow_ai_provider') || 'gemini'
   );
   const [pulseMs, setPulseMs] = useState<number>(
     () => parseInt(localStorage.getItem('genieflow_heartbeat_pulse_ms') || '60000')
@@ -82,8 +87,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       // Save heartbeat pulse
       localStorage.setItem('genieflow_heartbeat_pulse_ms', String(pulseMs));
       
-      // Custom instructions
+      // Custom instructions & work domain
       localStorage.setItem('genieflow_custom_instructions', customInstructions);
+      localStorage.setItem('genieflow_default_work_domain', defaultDomain);
       
       // Training preferences
       localStorage.setItem('genieflow_opt_out_training', String(optOutTraining));
@@ -174,7 +180,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <h2 className="text-sm font-black uppercase tracking-widest text-slate-700 dark:text-slate-200">System Config</h2>
           </div>
 
-          <nav className="flex-1 space-y-1">
+          <nav className="flex-1 space-y-1 overflow-y-auto pr-0.5">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -182,7 +188,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-semibold tracking-wide transition-all ${
+                  className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold tracking-wide transition-all cursor-pointer ${
                     isActive 
                       ? 'bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 dark:text-emerald-400 font-bold shadow-xs'
                       : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/5 border border-transparent'
@@ -193,6 +199,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 </button>
               );
             })}
+
+            {/* Projects Section (Antigravity-style project switcher) */}
+            <div className="pt-4 mt-3 border-t border-slate-200/80 dark:border-white/10">
+              <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Projects
+              </div>
+              {[
+                { id: 'all', label: 'All Projects' },
+                { id: 'sutraflow', label: 'SutraFlow' },
+                { id: 'med-legal', label: 'Med-Legal Suite' },
+                { id: 'elite-law', label: 'Elite Law (genieflow-law)' },
+                { id: 'brain', label: 'Unified Brain' }
+              ].map((proj) => {
+                const isProjActive = activeTab === 'skills' && projectFilter === proj.id;
+                return (
+                  <button
+                    key={proj.id}
+                    type="button"
+                    onClick={() => {
+                      setProjectFilter(proj.id);
+                      setActiveTab('skills');
+                    }}
+                    className={`w-full text-left px-3.5 py-1.5 rounded-lg text-xs transition-all truncate cursor-pointer ${
+                      isProjActive
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    {proj.label}
+                  </button>
+                );
+              })}
+            </div>
           </nav>
 
           <div className="p-2 mt-auto border-t border-slate-200 dark:border-white/5 text-[10px] text-slate-400 dark:text-slate-500">
@@ -228,6 +267,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     <div>
                       <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Default Work Domain</label>
                       <select 
+                        value={defaultDomain}
+                        onChange={(e) => setDefaultDomain(e.target.value)}
                         className="w-full bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
                       >
                         <option>Legal Advocacy & Discovery</option>
@@ -369,17 +410,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <ConnectorsTab />
             )}
 
-            {/* ═══ SKILLS TAB ═══ */}
+            {/* ═══ SKILLS & CUSTOMIZATIONS TAB ═══ */}
             {activeTab === 'skills' && (
-              <div className="space-y-6">
+              <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Skills & MCP Pack Registry</h3>
-                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">Manage active Sovereign MCP tools, `.agents/skills` & `.agents/workflows` (`.md`), and `.gpack` modules.</p>
+                  <h3 className="text-lg font-bold text-slate-900 dark:text-white">Customizations & MCP Registry</h3>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-1">
+                    Browse and filter your Skills, Workflows, Custom Tools, Built-in & Python MCP Tools, and Standing Rules in one place.
+                  </p>
                 </div>
-                
-                <div className="rounded-xl overflow-hidden">
-                  <SkillStackPanel />
-                </div>
+
+                <CustomizationsBrowser
+                  projectFilter={projectFilter}
+                  onClearProjectFilter={() => setProjectFilter('all')}
+                />
+
+                <details className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0f1422] px-4 py-3">
+                  <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300 select-none">
+                    Legacy .gpack Skill Packs & Pull Modal
+                  </summary>
+                  <div className="mt-3 rounded-xl overflow-hidden">
+                    <SkillStackPanel />
+                  </div>
+                </details>
               </div>
             )}
 

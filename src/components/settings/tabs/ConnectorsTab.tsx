@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, Calendar, Cloud, MessageSquare, Code, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
+import { Mail, Calendar, Cloud, MessageSquare, Code, CheckCircle, AlertCircle, RefreshCw, Scale, ExternalLink } from 'lucide-react';
 import { connectorService, ConnectorInfo } from '../../../services/connectorService';
 import { toast } from 'sonner';
 
@@ -58,6 +58,38 @@ export const ConnectorsTab: React.FC = () => {
       </div>
 
       <div className="grid gap-3">
+        {/* Elite Law (elite.sutraflow.us / local genieflow-law port 3002 MCP bridge) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 bg-gradient-to-r from-emerald-50/70 via-white to-teal-50/50 dark:from-emerald-950/20 dark:via-[#0f1422] dark:to-teal-950/20 border border-emerald-200/80 dark:border-emerald-500/30 rounded-xl shadow-xs">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400">
+              <Scale className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-slate-900 dark:text-white text-sm">Elite Law — Practice Intelligence</h4>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                  Netlify Live
+                </span>
+              </div>
+              <p className="text-slate-600 dark:text-slate-400 text-xs mt-0.5 truncate">
+                https://elite.sutraflow.us · Local repo: C:\00 apps\genieflow-law · MCP Bridge: localhost:3002
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                window.open('https://elite.sutraflow.us/', '_blank', 'noopener,noreferrer');
+              }}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-500/40 bg-white dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/25 transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Open Live Site
+            </button>
+          </div>
+        </div>
+
         {connectors.map((c) => {
           const Icon = ICON_MAP[c.iconName] || Code;
           const isConnected = c.status === 'connected';
