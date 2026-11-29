@@ -710,13 +710,46 @@ export function EnhancedCalendarView({ className = '' }: Props) {
                     <button
                       type="submit"
                       disabled={!!syncingFeedId}
-                      className="w-full py-1.5 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition cursor-pointer disabled:opacity-50"
+                      className="w-full py-1.5 rounded-md text-xs font-semibold bg-gradient-to-r from-[#0f172a] to-[#1e3a8a] hover:brightness-110 text-white transition cursor-pointer disabled:opacity-50"
                     >
                       {syncingFeedId ? 'Syncing feed...' : 'Subscribe & Sync Now'}
                     </button>
-                    <p className="text-[10px] opacity-60 leading-snug">
-                      Google Calendar → Settings → Secret address in iCal format (.ics)
-                    </p>
+                    <details
+                      open
+                      className={cn(
+                        'rounded-md border p-2 text-[10px] leading-relaxed',
+                        isDark
+                          ? 'bg-slate-900/60 border-white/10 text-slate-300'
+                          : 'bg-white border-slate-200 text-slate-600'
+                      )}
+                    >
+                      <summary className="font-semibold cursor-pointer select-none text-blue-600 dark:text-sky-400">
+                        Quick Setup: Private Google / Outlook Sync (No API Key)
+                      </summary>
+                      <div className="mt-1.5 space-y-1">
+                        <p className="opacity-85">
+                          No Google API key or OAuth needed — your calendar stays <strong>100% private</strong>:
+                        </p>
+                        <ol className="list-decimal pl-3.5 space-y-0.5">
+                          <li>
+                            In <strong>Google Calendar → Settings and sharing</strong>, keep{' '}
+                            <em>&ldquo;Make available to public&rdquo;</em> <strong>unchecked</strong>.
+                          </li>
+                          <li>
+                            Scroll to <strong>Integrate calendar</strong> and copy{' '}
+                            <strong>Secret address in iCal format</strong> (ends in <code>/basic.ics</code>).
+                          </li>
+                          <li>
+                            Paste it above and click <strong>Subscribe &amp; Sync Now</strong> to pull full titles,
+                            times, locations &amp; notes.
+                          </li>
+                        </ol>
+                        <p className="opacity-75 pt-0.5">
+                          Tip: Public links only show &ldquo;Busy&rdquo; unless details are exposed. Also supports
+                          Outlook &amp; Apple iCloud <code>.ics</code> / <code>webcal://</code> links.
+                        </p>
+                      </div>
+                    </details>
                   </form>
                 )}
 
