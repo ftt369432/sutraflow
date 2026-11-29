@@ -30,6 +30,7 @@ import {
   Plus,
   Unplug,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 import { sovereignFs, SovereignFsEntry } from '../services/fs/sovereignFsBridge';
 import {
@@ -98,7 +99,9 @@ export const GenieDrivePage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'name' | 'size' | 'date'>('name');
   const [sortAsc, setSortAsc] = useState(true);
 
-  // Starred local paths
+  // Starred local paths & multi-select
+  const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [starredPaths, setStarredPaths] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(STARRED_STORAGE_KEY);
@@ -323,6 +326,40 @@ export const GenieDrivePage: React.FC = () => {
       } catch {}
       return next;
     });
+  };
+
+  const toggleSelectPath = (filePath: string, e?: React.MouseEvent | React.ChangeEvent) => {
+    e?.stopPropagation();
+    setSelectedPaths((prev) =>
+      prev.includes(filePath) ? prev.filter((p) => p !== filePath) : [...prev, filePath]
+    );
+  };
+
+  const handleDeletePaths = async (pathsToDelete: string[]) => {
+    if (pathsToDelete.length === 0) return;
+    const label = pathsToDelete.length === 1 ? `"${pathsToDelete[0].split(/[\\/]/).pop()}"` : `${pathsToDelete.length} items`;
+    if (!window.confirm(`Delete ${label} from your Local Vault? This cannot be undone.`)) return;
+
+    setIsDeleting(true);
+    let deletedCount = 0;
+    let lastError = '';
+    for (const p of pathsToDelete) {
+      const res = await sovereignFs.deleteFile({ path: p });
+      if (res.success) {
+        deletedCount++;
+        if (selectedFile?.path === p) setSelectedFile(null);
+      } else {
+        lastError = res.error || 'Delete failed';
+      }
+    }
+    setIsDeleting(false);
+    setSelectedPaths((prev) => prev.filter((p) => !pathsToDelete.includes(p)));
+    if (deletedCount > 0) {
+      toast.success(`Deleted ${deletedCount} item${deletedCount > 1 ? 's' : ''}`);
+      loadLocalDirectory(currentPath);
+    } else {
+      toast.error(lastError || 'Could not delete selected item(s)');
+    }
   };
 
   const handleOpenEntry = async (entry: SovereignFsEntry) => {
@@ -950,6 +987,35 @@ export const GenieDrivePage: React.FC = () => {
               </div>
             </div>
 
+            {/* Selection Bulk Action Bar */}
+            {selectedPaths.length > 0 && (
+              <div className="flex items-center justify-between gap-3 px-4 py-2 bg-blue-50/90 dark:bg-blue-950/40 border-b border-blue-200/80 dark:border-blue-800/60 shrink-0">
+                <div className="flex items-center gap-2.5 text-xs">
+                  <span className="font-bold text-blue-700 dark:text-sky-300">
+                    {selectedPaths.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPaths([])}
+                    className="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white underline cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => handleDeletePaths(selectedPaths)}
+                    className="px-3 py-1 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-xs flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>{isDeleting ? 'Deleting...' : `Delete (${selectedPaths.length})`}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* File List / Grid */}
             <div className="flex-1 overflow-y-auto p-4">
               {isLoading ? (
@@ -985,7 +1051,20 @@ export const GenieDrivePage: React.FC = () => {
                 </div>
               ) : viewStyle === 'list' ? (
                 <div className="rounded-2xl bg-white dark:bg-[#0d1224] border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
-                  <div className="grid grid-cols-[1fr_90px_130px_130px] gap-2 px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800">
+                  <div className="grid grid-cols-[28px_1fr_90px_120px_145px] gap-2 items-center px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all items"
+                      checked={filteredEntries.length > 0 && filteredEntries.every((e) => selectedPaths.includes(e.path))}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedPaths(filteredEntries.map((x) => x.path));
+                        } else {
+                          setSelectedPaths([]);
+                        }
+                      }}
+                      className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 cursor-pointer"
+                    />
                     <span>Name</span>
                     <span className="text-right">Size</span>
                     <span className="text-right">Modified</span>
@@ -995,17 +1074,26 @@ export const GenieDrivePage: React.FC = () => {
                     {filteredEntries.map((entry) => {
                       const isStarred = starredPaths.includes(entry.path);
                       const isSelected = selectedFile?.path === entry.path;
+                      const isChecked = selectedPaths.includes(entry.path);
                       return (
                         <div
                           key={entry.path}
                           onClick={() => handleOpenEntry(entry)}
                           className={cn(
-                            'group grid grid-cols-[1fr_90px_130px_130px] gap-2 items-center px-4 py-2.5 text-xs cursor-pointer transition-colors',
-                            isSelected
+                            'group grid grid-cols-[28px_1fr_90px_120px_145px] gap-2 items-center px-4 py-2.5 text-xs cursor-pointer transition-colors',
+                            isChecked || isSelected
                               ? 'bg-blue-50/80 dark:bg-blue-500/15'
                               : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
                           )}
                         >
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${entry.name}`}
+                            checked={isChecked}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => toggleSelectPath(entry.path, e)}
+                            className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 cursor-pointer"
+                          />
                           <div className="flex items-center gap-2.5 min-w-0">
                             {getFileIcon(entry)}
                             <span className="font-medium truncate text-slate-800 dark:text-slate-100">
@@ -1053,6 +1141,17 @@ export const GenieDrivePage: React.FC = () => {
                               )}
                             >
                               <Star className={cn('h-3.5 w-3.5', isStarred && 'fill-amber-400')} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeletePaths([entry.path]);
+                              }}
+                              title={`Delete ${entry.name}`}
+                              className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 transition cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         </div>
@@ -1164,14 +1263,24 @@ export const GenieDrivePage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedFile(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  title="Close preview"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePaths([selectedFile.path])}
+                    className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 cursor-pointer"
+                    title={`Delete ${selectedFile.name}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFile(null)}
+                    className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    title="Close preview"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
             {/* Quick Action Bar */}

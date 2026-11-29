@@ -260,6 +260,44 @@ export const sovereignFs = {
       console.warn('[sovereignFs] Web writeFile failed:', err);
     }
     return { success: false, error: 'Could not write file' };
+  },
+
+  async deleteFile({ path }: { path: string }): Promise<{ success: boolean; error?: string }> {
+    const electronBridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
+    if (
+      electronBridge?.fs?.deleteFile &&
+      !electronBridge.__isSovereignPolyfill &&
+      typeof electronBridge.fs.deleteFile === 'function' &&
+      electronBridge.fs.deleteFile !== sovereignFs.deleteFile
+    ) {
+      try {
+        const res = await electronBridge.fs.deleteFile({ path });
+        if (res?.success) return res;
+        if (electronBridge.isElectron) {
+          return res || { success: false, error: 'Could not delete item' };
+        }
+      } catch (err) {
+        console.warn('[sovereignFs] Electron deleteFile failed:', err);
+        if (electronBridge.isElectron) {
+          return { success: false, error: String(err) };
+        }
+      }
+    }
+
+    try {
+      const res = await fetch(getApiUrl('/api/fs/delete'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: cleanWindowsPath(path) })
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        return await res.json();
+      }
+    } catch (err: any) {
+      console.warn('[sovereignFs] Web deleteFile failed:', err);
+    }
+    return { success: false, error: 'Could not delete item' };
   }
 };
 
