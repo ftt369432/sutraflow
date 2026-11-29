@@ -445,6 +445,7 @@ export function EnhancedCalendarView({ className = '' }: Props) {
                             key={evt.id}
                             event={evt}
                             onClick={e => { setSelected(e); setShowModal(true); }}
+                            onDelete={handleDelete}
                             compact
                           />
                         ))}
@@ -528,15 +529,129 @@ export function EnhancedCalendarView({ className = '' }: Props) {
           </div>
         )}
 
-        {/* Week view placeholder ── */}
-        {view === 'week' && (
-          <div className="flex-1 flex items-center justify-center opacity-40">
-            <div className="text-center">
-              <LayoutGrid className="h-10 w-10 mx-auto mb-2 text-slate-400" />
-              <p className="text-sm">Week view coming soon</p>
+        {/* ── 7-Day Week View ── */}
+        {view === 'week' && (() => {
+          const weekStart = new Date(date);
+          weekStart.setDate(date.getDate() - date.getDay());
+          weekStart.setHours(0, 0, 0, 0);
+          const weekDays = Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(weekStart);
+            d.setDate(weekStart.getDate() + i);
+            return d;
+          });
+          const hours = Array.from({ length: 17 }, (_, i) => i + 6); // 6 AM to 10 PM
+          const now = new Date();
+
+          return (
+            <div className="flex-1 p-4 overflow-hidden flex flex-col">
+              <div
+                className={cn(
+                  'flex-1 flex flex-col rounded-2xl border overflow-hidden shadow-xs',
+                  isDark ? 'border-white/[0.08] bg-[#0d1122]' : 'border-slate-200/90 bg-white'
+                )}
+              >
+                {/* Week Day Header Row */}
+                <div
+                  className={cn(
+                    'grid grid-cols-[56px_repeat(7,1fr)] border-b shrink-0',
+                    isDark ? 'bg-[#0b0f1f] border-white/[0.08]' : 'bg-slate-50/90 border-slate-200/80'
+                  )}
+                >
+                  <div className="py-2.5 text-center text-[10px] font-semibold opacity-40">TIME</div>
+                  {weekDays.map((d, idx) => {
+                    const isT = isToday(d);
+                    return (
+                      <div
+                        key={idx}
+                        className={cn(
+                          'py-2 text-center border-l',
+                          isDark ? 'border-white/[0.06]' : 'border-slate-200/70',
+                          isT && (isDark ? 'bg-blue-950/35' : 'bg-blue-50/60')
+                        )}
+                      >
+                        <div className={cn('text-[10px] font-bold uppercase tracking-wider', mutedTextClass)}>
+                          {DAYS[d.getDay()]}
+                        </div>
+                        <div
+                          className={cn(
+                            'mt-0.5 mx-auto w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold',
+                            isT ? 'bg-blue-600 text-white shadow-sm' : isDark ? 'text-white/80' : 'text-slate-800'
+                          )}
+                        >
+                          {d.getDate()}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Scrollable Hourly Grid */}
+                <div className="flex-1 overflow-y-auto">
+                  {hours.map((hour) => {
+                    const label = hour === 12 ? '12 PM' : hour > 12 ? `${hour - 12} PM` : `${hour} AM`;
+                    return (
+                      <div
+                        key={hour}
+                        className={cn(
+                          'grid grid-cols-[56px_repeat(7,1fr)] border-b min-h-[52px]',
+                          isDark ? 'border-white/[0.05]' : 'border-slate-100'
+                        )}
+                      >
+                        <div className={cn('pr-2 pt-1 text-right text-[10px] font-medium tabular-nums', mutedTextClass)}>
+                          {label}
+                        </div>
+                        {weekDays.map((d, colIdx) => {
+                          const slotEvents = eventsFor(d).filter((ev) => {
+                            const s = new Date(ev.start || ev.startDate || d);
+                            if (ev.allDay) return hour === 6;
+                            return s.getHours() === hour;
+                          });
+                          const isCurrentSlot = isToday(d) && now.getHours() === hour;
+                          return (
+                            <div
+                              key={colIdx}
+                              onClick={() => {
+                                setSelected({
+                                  id: '',
+                                  title: '',
+                                  start: new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour, 0),
+                                  end: new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour + 1, 0),
+                                  allDay: false,
+                                } as any);
+                                setShowModal(true);
+                              }}
+                              className={cn(
+                                'relative p-1 border-l space-y-1 cursor-pointer transition-colors',
+                                isDark
+                                  ? 'border-white/[0.05] hover:bg-white/[0.03]'
+                                  : 'border-slate-100 hover:bg-blue-50/35'
+                              )}
+                            >
+                              {isCurrentSlot && (
+                                <div className="absolute left-0 right-0 top-1/2 h-0.5 bg-rose-500 z-10 pointer-events-none">
+                                  <span className="absolute -left-1 -top-1 w-2.5 h-2.5 rounded-full bg-rose-500" />
+                                </div>
+                              )}
+                              {slotEvents.map((evt) => (
+                                <CalendarEventPill
+                                  key={evt.id}
+                                  event={evt}
+                                  onClick={(e) => { setSelected(e); setShowModal(true); }}
+                                  onDelete={handleDelete}
+                                  compact
+                                />
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* ═══ RIGHT PANEL ════════════════════════════════════════════════════ */}
