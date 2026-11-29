@@ -252,19 +252,19 @@ export function EnhancedCalendarView({ className = '' }: Props) {
   const dayCellClass = (inMonth: boolean, isT: boolean) => {
     if (isDark) {
       return cn(
-        'rounded-xl border p-2 min-h-[100px] cursor-pointer transition-all duration-150 group',
+        'p-2 min-h-[104px] cursor-pointer transition-colors duration-150 group relative flex flex-col',
         inMonth
-          ? 'border-white/[0.06] bg-white/[0.02] hover:bg-white/[0.05]'
-          : 'border-transparent bg-white/[0.01] opacity-40',
-        isT && 'border-indigo-500/40 bg-indigo-500/[0.07] ring-1 ring-indigo-500/20'
+          ? 'bg-[#0d1122] hover:bg-white/[0.04]'
+          : 'bg-[#090c18] opacity-45 hover:opacity-65',
+        isT && 'bg-blue-950/35 ring-1 ring-inset ring-blue-500/40'
       );
     } else {
       return cn(
-        'rounded-xl border p-2 min-h-[100px] cursor-pointer transition-all duration-150 group shadow-sm',
+        'p-2 min-h-[104px] cursor-pointer transition-colors duration-150 group relative flex flex-col',
         inMonth
-          ? 'border-slate-100 bg-white hover:bg-slate-50/50'
-          : 'border-transparent bg-slate-50/30 opacity-40',
-        isT && 'border-blue-500/60 bg-blue-50/50 ring-1 ring-blue-500/20'
+          ? 'bg-white hover:bg-blue-50/35'
+          : 'bg-slate-50/70 opacity-50 hover:opacity-75',
+        isT && 'bg-blue-50/45 ring-1 ring-inset ring-blue-500/35'
       );
     }
   };
@@ -272,13 +272,17 @@ export function EnhancedCalendarView({ className = '' }: Props) {
   const dayNumberClass = (isT: boolean, inMonth: boolean) => {
     if (isDark) {
       return cn(
-        'text-xs font-semibold mb-1.5 flex items-center justify-center w-6 h-6 rounded-full mx-auto',
-        isT ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/50' : 'text-white/50 group-hover:text-white/80'
+        'text-[11px] font-semibold flex items-center justify-center w-6 h-6 rounded-full transition-colors',
+        isT ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/40' : 'text-white/60 group-hover:text-white'
       );
     } else {
       return cn(
-        'text-xs font-semibold mb-1.5 flex items-center justify-center w-6 h-6 rounded-full mx-auto',
-        isT ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/50' : inMonth ? 'text-slate-600 group-hover:text-slate-900' : 'text-slate-400'
+        'text-[11px] font-semibold flex items-center justify-center w-6 h-6 rounded-full transition-colors',
+        isT
+          ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/40'
+          : inMonth
+            ? 'text-slate-700 group-hover:text-slate-950'
+            : 'text-slate-400'
       );
     }
   };
@@ -355,15 +359,6 @@ export function EnhancedCalendarView({ className = '' }: Props) {
             </div>
 
             <button
-              onClick={handleDeduplicate}
-              className={cn(ghostBtn, 'whitespace-nowrap shrink-0')}
-              title="Detect and remove duplicate calendar entries"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              <span className="hidden xl:inline">Deduplicate</span>
-            </button>
-
-            <button
               onClick={handleSyncTasks}
               className="px-3 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1.5 shadow-2xs hover:brightness-105 transition whitespace-nowrap shrink-0 cursor-pointer"
               title="Sync active tasks and deadlines to calendar"
@@ -389,49 +384,87 @@ export function EnhancedCalendarView({ className = '' }: Props) {
 
         {/* ── Calendar Grid (Month) ── */}
         {view === 'month' && (
-          <div className="flex-1 p-4 overflow-auto">
-            {/* Day labels */}
-            <div className="grid grid-cols-7 mb-2">
-              {DAYS.map(d => (
-                <div key={d} className={cn('text-center text-[10px] font-bold uppercase tracking-widest py-1', mutedTextClass)}>
-                  {d}
-                </div>
-              ))}
-            </div>
+          <div className="flex-1 p-4 overflow-auto flex flex-col">
+            {/* Unified Crisp Calendar Frame */}
+            <div
+              className={cn(
+                'flex-1 flex flex-col rounded-2xl border overflow-hidden shadow-xs',
+                isDark ? 'border-white/[0.08] bg-white/[0.06]' : 'border-slate-200/90 bg-slate-200/75'
+              )}
+            >
+              {/* Day labels */}
+              <div
+                className={cn(
+                  'grid grid-cols-7 border-b',
+                  isDark ? 'bg-[#0b0f1f] border-white/[0.08]' : 'bg-slate-50/90 border-slate-200/80'
+                )}
+              >
+                {DAYS.map(d => (
+                  <div key={d} className={cn('text-center text-[10px] font-bold uppercase tracking-widest py-2', mutedTextClass)}>
+                    {d}
+                  </div>
+                ))}
+              </div>
 
-            {/* Day cells */}
-            <div className="grid grid-cols-7 gap-1 h-[calc(100%-2rem)]">
-              {calDays.map((day, i) => {
-                const dayEvts = eventsFor(day);
-                const inMonth = day.getMonth() === date.getMonth();
-                const isT = isToday(day);
-                return (
-                  <motion.div
-                    key={i}
-                    whileHover={{ scale: 1.01 }}
-                    className={dayCellClass(inMonth, isT)}
-                  >
-                    <div className={dayNumberClass(isT, inMonth)}>
-                      {day.getDate()}
-                    </div>
-                    <div className="space-y-0.5">
-                      {dayEvts.slice(0, 3).map(evt => (
-                        <CalendarEventPill
-                          key={evt.id}
-                          event={evt}
-                          onClick={e => { setSelected(e); setShowModal(true); }}
-                          compact
-                        />
-                      ))}
-                      {dayEvts.length > 3 && (
-                        <div className={cn('text-[10px] pl-1 font-medium', mutedTextClass)}>
-                          +{dayEvts.length - 3} more
+              {/* Day cells */}
+              <div className="grid grid-cols-7 gap-px flex-1">
+                {calDays.map((day, i) => {
+                  const dayEvts = eventsFor(day);
+                  const inMonth = day.getMonth() === date.getMonth();
+                  const isT = isToday(day);
+                  return (
+                    <div
+                      key={i}
+                      onClick={() => {
+                        setSelected({
+                          id: '',
+                          title: '',
+                          start: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 9, 0),
+                          end: new Date(day.getFullYear(), day.getMonth(), day.getDate(), 10, 0),
+                          allDay: false,
+                        } as any);
+                        setShowModal(true);
+                      }}
+                      className={dayCellClass(inMonth, isT)}
+                    >
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className={dayNumberClass(isT, inMonth)}>
+                          {day.getDate()}
                         </div>
-                      )}
+                        <button
+                          type="button"
+                          title={`Add event on ${day.toLocaleDateString()}`}
+                          className="opacity-0 group-hover:opacity-100 p-0.5 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 dark:hover:text-sky-400 transition-all cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="space-y-1 flex-1">
+                        {dayEvts.slice(0, 4).map(evt => (
+                          <CalendarEventPill
+                            key={evt.id}
+                            event={evt}
+                            onClick={e => { setSelected(e); setShowModal(true); }}
+                            compact
+                          />
+                        ))}
+                        {dayEvts.length > 4 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setView('agenda');
+                            }}
+                            className="text-[10px] pl-1 font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
+                          >
+                            +{dayEvts.length - 4} more
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </motion.div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
