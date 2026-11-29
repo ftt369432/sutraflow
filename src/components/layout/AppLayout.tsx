@@ -122,7 +122,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   };
 
   return (
-    <div className="fixed inset-0 w-full h-full flex overflow-hidden app-skin-canvas">
+    <div className="fixed inset-0 flex overflow-hidden app-skin-canvas">
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggle={handleToggleSidebar}
@@ -135,7 +135,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="flex-1 w-full flex overflow-hidden min-h-0">
           <main className={cn(
             "flex-1 w-full min-h-0 app-main-viewport overflow-hidden",
-            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive')) ? "p-0 flex flex-col min-h-0" : "p-4 md:p-6 overflow-auto"
+            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive') || location.pathname.startsWith('/email')) ? "p-0 flex flex-col min-h-0" : "p-4 md:p-6 overflow-auto"
           )}>
             {children}
           </main>

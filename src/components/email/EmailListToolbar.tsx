@@ -517,7 +517,9 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
       {/* Enhanced Email Toolbar - Floats cleanly at bottom of email pane when emails are selected */}
       {selectedEmails.length > 0 && (
         <EnhancedEmailToolbar
-          selectedEmails={messages.filter((m) => selectedEmails.includes(m.id))}
+          selectedEmails={(allMessages && allMessages.length > 0 ? allMessages : messages).filter((m) =>
+            selectedEmails.includes(m.id)
+          )}
           folders={folders}
           onArchive={onArchive}
           onDelete={onDelete}
