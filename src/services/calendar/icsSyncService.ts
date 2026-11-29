@@ -139,14 +139,57 @@ export function parseIcsEvents(icsText: string, sourceId: string): Omit<Calendar
   return events;
 }
 
+/**
+ * Normalize pasted calendar URLs so users can paste:
+ * - Direct .ics / basic.ics URLs
+ * - webcal:// / webcals:// URLs
+ * - Google Calendar Public Webpage URLs (https://calendar.google.com/calendar/embed?src=...)
+ * - Google Calendar subscribe URLs (https://calendar.google.com/calendar/u/0?cid=...)
+ */
+export function normalizeCalendarFeedUrl(rawUrl: string): string {
+  let url = rawUrl.trim();
+  if (/^webcals?:\/\//i.test(url)) {
+    url = url.replace(/^webcals?:\/\//i, 'https://');
+  }
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes('calendar.google.com') && !parsed.pathname.includes('/ical/')) {
+      const src = parsed.searchParams.get('src');
+      if (src) {
+        return `https://calendar.google.com/calendar/ical/${encodeURIComponent(src)}/public/basic.ics`;
+      }
+      const cid = parsed.searchParams.get('cid');
+      if (cid) {
+        try {
+          const decoded = atob(cid);
+          if (decoded.includes('@')) {
+            return `https://calendar.google.com/calendar/ical/${encodeURIComponent(decoded)}/public/basic.ics`;
+          }
+        } catch {
+          // ignore invalid base64
+        }
+      }
+    }
+  } catch {
+    // let server validate malformed URLs
+  }
+  return url;
+}
+
 export async function syncIcsFeed(feed: SavedIcsFeed): Promise<{ imported: number; total: number }> {
+  const normalizedUrl = normalizeCalendarFeedUrl(feed.url);
   const res = await fetch('/api/calendar/ics', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url: feed.url }),
+    body: JSON.stringify({ url: normalizedUrl }),
   });
   const data = await res.json();
   if (!res.ok || !data.success || !data.ics) {
+    if (normalizedUrl !== feed.url.trim() && res.status === 404) {
+      throw new Error(
+        'That Google Calendar is set to Private. Either turn on "Make available to public" in Google Calendar settings, or paste the "Secret address in iCal format" (/basic.ics).'
+      );
+    }
     throw new Error(data.error || 'Failed to fetch ICS calendar feed');
   }
 
