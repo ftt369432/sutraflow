@@ -82,9 +82,9 @@ export function EnhancedEmailToolbar({
   const hasUnstarred = selectedEmails.some(email => !email.starred);
 
   return (
-    <div className="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-white dark:bg-gray-900 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 px-4 py-3 flex items-center gap-2 z-50 max-w-4xl">
-      <div className="flex items-center gap-2 mr-4">
-        <Badge variant="secondary" className="text-sm">
+    <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl shadow-slate-900/15 dark:shadow-black/50 border border-slate-200/90 dark:border-slate-700/80 px-3.5 py-2 flex items-center gap-1.5 z-50 max-w-[95%] whitespace-nowrap">
+      <div className="flex items-center gap-2 pr-2.5 mr-1 border-r border-slate-200 dark:border-slate-700">
+        <Badge variant="secondary" className="text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200 border border-blue-200/70 dark:border-blue-500/30">
           {selectedEmails.length} selected
         </Badge>
       </div>
@@ -95,7 +95,7 @@ export function EnhancedEmailToolbar({
           onClick={onArchive}
           variant="ghost"
           size="sm"
-          className="gap-2"
+          className="gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
           title="Archive emails"
         >
           <Archive className="h-4 w-4" />
@@ -106,7 +106,7 @@ export function EnhancedEmailToolbar({
           onClick={onDelete}
           variant="ghost"
           size="sm"
-          className="gap-2 text-red-600 hover:text-red-700"
+          className="gap-1.5 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 font-semibold"
           title="Delete emails"
         >
           <Trash2 className="h-4 w-4" />
@@ -116,12 +116,12 @@ export function EnhancedEmailToolbar({
         {/* Move to Folder */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-2">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
               <FolderPlus className="h-4 w-4" />
               Move
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" className="w-56">
+          <DropdownMenuContent side="top" align="center" className="w-56 max-h-64 overflow-y-auto z-[9995]">
             {folders.map(folder => (
               <DropdownMenuItem
                 key={folder.id}
@@ -141,7 +141,7 @@ export function EnhancedEmailToolbar({
             onClick={onStar}
             variant="ghost"
             size="sm"
-            className="gap-2"
+            className="gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             title="Star emails"
           >
             <Star className="h-4 w-4" />
@@ -153,7 +153,7 @@ export function EnhancedEmailToolbar({
             onClick={onUnstar}
             variant="ghost"
             size="sm"
-            className="gap-2"
+            className="gap-1.5 text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800"
             title="Remove star"
           >
             <StarOff className="h-4 w-4" />
@@ -164,7 +164,7 @@ export function EnhancedEmailToolbar({
           onClick={onCreateCalendarEvents}
           variant="ghost"
           size="sm"
-          className="gap-2"
+          className="gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
           title="Create calendar events"
         >
           <Calendar className="h-4 w-4" />
@@ -175,12 +175,12 @@ export function EnhancedEmailToolbar({
       {/* More Actions Menu */}
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="gap-2">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
             <MoreHorizontal className="h-4 w-4" />
             More
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent side="top" align="end" className="w-56 z-[9995]">
           {/* Read/Unread Actions */}
           {hasUnread && (
             <DropdownMenuItem onClick={onMarkAsRead} className="gap-2">

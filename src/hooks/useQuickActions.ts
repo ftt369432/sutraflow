@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type CommandCategory = 'all' | 'commands' | 'models' | 'legal' | 'assistants' | 'files' | 'skins';
+export type CommandCategory = 'all' | 'commands' | 'actions' | 'models' | 'legal' | 'assistants' | 'files' | 'skins';
 
 interface QuickActionState {
   isPaletteOpen: boolean;

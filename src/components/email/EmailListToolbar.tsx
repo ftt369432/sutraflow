@@ -514,48 +514,46 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
         </div>
       )}
 
-      {/* Enhanced Email Toolbar - Show when emails are selected */}
+      {/* Enhanced Email Toolbar - Floats cleanly at bottom of email pane when emails are selected */}
       {selectedEmails.length > 0 && (
-        <div className="px-4 py-2 border-b border-gray-200 dark:border-gray-600">
-          <EnhancedEmailToolbar
-            selectedEmails={messages.filter((m) => selectedEmails.includes(m.id))}
-            folders={folders}
-            onArchive={onArchive}
-            onDelete={onDelete}
-            onMove={onMove}
-            onCreateTasks={() => {
-              toast.success(`Created tasks for ${selectedEmails.length} emails`);
-            }}
-            onAddTags={(_tags: string[]) => {
-              toast.success(`Added tags to ${selectedEmails.length} emails`);
-            }}
-            onRemoveTags={(_tags: string[]) => {
-              toast.success(`Removed tags from ${selectedEmails.length} emails`);
-            }}
-            onMarkAsRead={onMarkAsRead}
-            onMarkAsUnread={onMarkAsUnread}
-            onStar={() => {
-              toast.success(`Starred ${selectedEmails.length} emails`);
-            }}
-            onUnstar={() => {
-              toast.success(`Unstarred ${selectedEmails.length} emails`);
-            }}
-            onMarkImportant={() => {
-              toast.success(`Marked ${selectedEmails.length} emails as important`);
-            }}
-            onMarkUnimportant={() => {
-              toast.success(`Marked ${selectedEmails.length} emails as unimportant`);
-            }}
-            onCreateCalendarEvents={onBatchCalendarAnalysis}
-            onSnooze={(duration: string) => {
-              toast.success(`Snoozed ${selectedEmails.length} emails for ${duration}`);
-            }}
-            onExport={() => {
-              toast.success(`Exported ${selectedEmails.length} emails`);
-            }}
-            availableTags={labels.map((l) => l.name)}
-          />
-        </div>
+        <EnhancedEmailToolbar
+          selectedEmails={messages.filter((m) => selectedEmails.includes(m.id))}
+          folders={folders}
+          onArchive={onArchive}
+          onDelete={onDelete}
+          onMove={onMove}
+          onCreateTasks={() => {
+            toast.success(`Created tasks for ${selectedEmails.length} emails`);
+          }}
+          onAddTags={(_tags: string[]) => {
+            toast.success(`Added tags to ${selectedEmails.length} emails`);
+          }}
+          onRemoveTags={(_tags: string[]) => {
+            toast.success(`Removed tags from ${selectedEmails.length} emails`);
+          }}
+          onMarkAsRead={onMarkAsRead}
+          onMarkAsUnread={onMarkAsUnread}
+          onStar={() => {
+            toast.success(`Starred ${selectedEmails.length} emails`);
+          }}
+          onUnstar={() => {
+            toast.success(`Unstarred ${selectedEmails.length} emails`);
+          }}
+          onMarkImportant={() => {
+            toast.success(`Marked ${selectedEmails.length} emails as important`);
+          }}
+          onMarkUnimportant={() => {
+            toast.success(`Marked ${selectedEmails.length} emails as unimportant`);
+          }}
+          onCreateCalendarEvents={onBatchCalendarAnalysis}
+          onSnooze={(duration: string) => {
+            toast.success(`Snoozed ${selectedEmails.length} emails for ${duration}`);
+          }}
+          onExport={() => {
+            toast.success(`Exported ${selectedEmails.length} emails`);
+          }}
+          availableTags={labels.map((l) => l.name)}
+        />
       )}
     </div>
   );
