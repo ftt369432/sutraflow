@@ -603,12 +603,29 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
     if (rawUrl.startsWith('/api/calendar/ics') && req.method === 'POST') {
       try {
         const body = await readJsonBody(req);
-        const feedUrl = String(body.url || '').trim();
+        let feedUrl = String(body.url || '').trim();
+        // Support webcal:// and webcals:// calendar links automatically
+        if (/^webcals?:\/\//i.test(feedUrl)) {
+          feedUrl = feedUrl.replace(/^webcals?:\/\//i, 'https://');
+        }
+        // If user pasted a Google Calendar embed/web link, give an exact hint or try public iCal
+        if (/calendar\.google\.com\/calendar\/(embed|u\/\d+)/i.test(feedUrl) && !feedUrl.includes('/ical/')) {
+          sendJson(res, 400, {
+            success: false,
+            error:
+              'That is a Google Calendar web/embed link, not an .ics feed. In Google Calendar → Settings → Integrate calendar, copy "Secret address in iCal format" (ends in /basic.ics).',
+          });
+          return;
+        }
         if (!feedUrl || !/^https?:\/\//i.test(feedUrl)) {
-          sendJson(res, 400, { success: false, error: 'A valid http(s):// .ics calendar URL is required.' });
+          sendJson(res, 400, {
+            success: false,
+            error: 'Please paste a valid https:// or webcal:// .ics calendar URL (ends in /basic.ics).',
+          });
           return;
         }
         const upstream = await fetch(feedUrl, {
+          redirect: 'follow',
           headers: { 'User-Agent': 'SutraFlow-Calendar/1.0', Accept: 'text/calendar, text/plain, */*' },
         });
         if (!upstream.ok) {
@@ -622,7 +639,8 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
         if (!text.includes('BEGIN:VCALENDAR')) {
           sendJson(res, 400, {
             success: false,
-            error: 'URL did not return a valid iCalendar (.ics) feed.',
+            error:
+              'That URL returned a webpage instead of an .ics file. Copy the "Secret address in iCal format" (ends in /basic.ics) from Google Calendar → Settings → Integrate calendar.',
           });
           return;
         }
