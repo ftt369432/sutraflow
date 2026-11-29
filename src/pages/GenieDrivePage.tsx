@@ -41,6 +41,7 @@ import {
   getSupabaseClient,
 } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { Switch } from '../components/ui/Switch';
 import { cn } from '../lib/utils';
 import { toast } from 'sonner';
 
@@ -110,9 +111,39 @@ export const GenieDrivePage: React.FC = () => {
   // Preview / Quick Edit drawer (only opens when a file is selected!)
   const [selectedFile, setSelectedFile] = useState<SovereignFsEntry | null>(null);
   const [fileContent, setFileContent] = useState<string>('');
+  const [lastSavedContent, setLastSavedContent] = useState<string>('');
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'synced'>('idle');
+  const [lastSavedAt, setLastSavedAt] = useState<string>('');
+
+  // Draggable resize bar between middle file list and right preview pane
+  const [previewWidth, setPreviewWidth] = useState<number>(() => {
+    try {
+      const saved = parseInt(localStorage.getItem('sutraflow_drive_preview_width') || '', 10);
+      return Number.isFinite(saved) && saved >= 280 && saved <= 780 ? saved : 440;
+    } catch {
+      return 440;
+    }
+  });
+  const [isResizingPreview, setIsResizingPreview] = useState(false);
+
+  // Google Docs-style Auto-Save & Cloud Auto-Sync switches
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sutraflow_drive_autosave') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+  const [cloudAutoSync, setCloudAutoSync] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sutraflow_drive_cloud_autosync') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   // Create Folder / New Note inline modals
   const [showNewFolderModal, setShowNewFolderModal] = useState(false);
@@ -127,6 +158,109 @@ export const GenieDrivePage: React.FC = () => {
   const [isTestingCloud, setIsTestingCloud] = useState(false);
   const [cloudFiles, setCloudFiles] = useState<any[]>([]);
   const [isLoadingCloud, setIsLoadingCloud] = useState(false);
+
+  // Drag-to-resize preview pane mouse listeners
+  useEffect(() => {
+    if (!isResizingPreview) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      const zoom = parseFloat(getComputedStyle(document.documentElement).zoom || '1') || 1;
+      const rightEdge = window.innerWidth / zoom;
+      const nextWidth = Math.max(280, Math.min(780, Math.round(rightEdge - e.clientX / zoom - 44)));
+      setPreviewWidth(nextWidth);
+    };
+    const handleMouseUp = () => {
+      setIsResizingPreview(false);
+      try {
+        localStorage.setItem('sutraflow_drive_preview_width', String(previewWidth));
+      } catch {}
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizingPreview, previewWidth]);
+
+  // Helper to mirror a file into Supabase Online Brain when Cloud Auto-Sync is ON
+  const syncFileToOnlineBrain = useCallback(
+    async (filePath: string, name: string, content: string): Promise<boolean> => {
+      if (!isSupabaseConfigured()) return false;
+      try {
+        const client = getSupabaseClient();
+        const now = new Date().toISOString();
+        const { error } = await client.from('ai_drive_files').upsert(
+          {
+            user_id: user?.id || 'sovereign-local-user',
+            name,
+            folder_path: filePath,
+            is_folder: false,
+            is_trashed: false,
+            size: content.length,
+            content_preview: content.slice(0, 8000),
+            updated_at: now,
+          },
+          { onConflict: 'folder_path' }
+        );
+        return !error;
+      } catch {
+        return false;
+      }
+    },
+    [user?.id]
+  );
+
+  // Google Docs-style debounced live Auto-Save (800ms after typing pauses)
+  useEffect(() => {
+    if (!isEditing || !autoSaveEnabled || !selectedFile) return;
+    if (fileContent === lastSavedContent) return;
+
+    setSaveStatus('saving');
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await sovereignFs.writeFile({ path: selectedFile.path, content: fileContent });
+        if (res.success) {
+          setLastSavedContent(fileContent);
+          setLastSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+          if (cloudAutoSync && isSupabaseConfigured()) {
+            const ok = await syncFileToOnlineBrain(selectedFile.path, selectedFile.name, fileContent);
+            setSaveStatus(ok ? 'synced' : 'saved');
+          } else {
+            setSaveStatus('saved');
+          }
+        }
+      } catch {
+        setSaveStatus('idle');
+      }
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [fileContent, lastSavedContent, isEditing, autoSaveEnabled, selectedFile, cloudAutoSync, syncFileToOnlineBrain]);
+
+  const handleToggleAutoSave = (checked: boolean) => {
+    setAutoSaveEnabled(checked);
+    try {
+      localStorage.setItem('sutraflow_drive_autosave', String(checked));
+    } catch {}
+    toast.success(checked ? 'Live Auto-Save enabled (saves as you type)' : 'Auto-Save paused (manual Save mode)');
+  };
+
+  const handleToggleCloudAutoSync = (checked: boolean) => {
+    if (checked && !cloudConnected) {
+      setDriveMode('cloud');
+      toast.info('Connect your Supabase Online Brain first to enable Cloud Auto-Sync');
+      return;
+    }
+    setCloudAutoSync(checked);
+    try {
+      localStorage.setItem('sutraflow_drive_cloud_autosync', String(checked));
+    } catch {}
+    toast.success(
+      checked
+        ? 'Cloud Auto-Sync ON — edits automatically mirror to Online Brain'
+        : 'Cloud Auto-Sync OFF — staying 100% Local Vault only'
+    );
+  };
 
   const loadLocalDirectory = useCallback(async (dirPath: string) => {
     setIsLoading(true);
@@ -199,16 +333,20 @@ export const GenieDrivePage: React.FC = () => {
     }
     setSelectedFile(entry);
     setIsEditing(false);
+    setSaveStatus('idle');
     setIsLoadingPreview(true);
     try {
       const res = await sovereignFs.readFile({ path: entry.path });
       if (res.success && res.content !== undefined) {
         setFileContent(res.content);
+        setLastSavedContent(res.content);
       } else {
         setFileContent('(Binary or unreadable file preview)');
+        setLastSavedContent('');
       }
     } catch {
       setFileContent('(Could not read file content)');
+      setLastSavedContent('');
     } finally {
       setIsLoadingPreview(false);
     }
@@ -577,27 +715,37 @@ export const GenieDrivePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Clean Storage & Online Brain Status Card (never clipped) */}
-          <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 space-y-2">
+          {/* Clean Storage, Auto-Save & Online Brain Sync Card */}
+          <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between text-[11px] font-semibold">
               <span className="text-slate-700 dark:text-slate-200">Local Vault</span>
               <span className="text-blue-600 dark:text-sky-400">{entries.length} items</span>
             </div>
             <p className="text-[10px] text-slate-500 dark:text-slate-400">
-              Folder size: {formatBytes(totalSize)} · Stored privately on disk
+              Folder size: {formatBytes(totalSize)} · Private on disk
             </p>
-            <div className="pt-1.5 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[10px]">
-              <span className="text-slate-500 dark:text-slate-400">Online Brain</span>
-              <button
-                type="button"
-                onClick={() => setDriveMode('cloud')}
-                className={cn(
-                  'font-semibold cursor-pointer hover:underline',
-                  cloudConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                )}
-              >
-                {cloudConnected ? 'Connected' : 'Connect →'}
-              </button>
+            <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Live Auto-Save</span>
+                <Switch checked={autoSaveEnabled} onCheckedChange={handleToggleAutoSave} className="scale-75 origin-right" />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Cloud Auto-Sync</span>
+                <Switch checked={cloudAutoSync} onCheckedChange={handleToggleCloudAutoSync} className="scale-75 origin-right" />
+              </div>
+              <div className="flex items-center justify-between text-[10px] pt-0.5">
+                <span className="text-slate-500 dark:text-slate-400">Online Brain</span>
+                <button
+                  type="button"
+                  onClick={() => setDriveMode('cloud')}
+                  className={cn(
+                    'font-semibold cursor-pointer hover:underline',
+                    cloudConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                  )}
+                >
+                  {cloudConnected ? 'Connected' : 'Connect →'}
+                </button>
+              </div>
             </div>
           </div>
         </aside>
@@ -957,26 +1105,74 @@ export const GenieDrivePage: React.FC = () => {
           </div>
         )}
 
-        {/* Right Preview & Quick-Edit Panel — ONLY mounted when a file is selected! */}
+        {/* Draggable Resize Handle + Right Preview & Quick-Edit Panel — ONLY mounted when a file is selected! */}
         {selectedFile && driveMode === 'local' && (
-          <div className="w-[380px] xl:w-[440px] shrink-0 border-l border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1020] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                {getFileIcon(selectedFile)}
-                <div className="min-w-0">
-                  <p className="text-xs font-bold truncate">{selectedFile.name}</p>
-                  <p className="text-[10px] text-slate-400">{formatBytes(selectedFile.size)}</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedFile(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                title="Close preview"
-              >
-                <X className="h-4 w-4" />
-              </button>
+          <>
+            <div
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setIsResizingPreview(true);
+              }}
+              onDoubleClick={() => {
+                setPreviewWidth(440);
+                try {
+                  localStorage.setItem('sutraflow_drive_preview_width', '440');
+                } catch {}
+              }}
+              title="Drag to resize preview pane (double-click to reset)"
+              className={cn(
+                'w-1.5 hover:w-2 cursor-col-resize shrink-0 flex items-center justify-center transition-all group select-none z-20',
+                isResizingPreview
+                  ? 'bg-blue-500/35 w-2'
+                  : 'bg-slate-200/50 dark:bg-slate-800/70 hover:bg-blue-500/25'
+              )}
+            >
+              <div
+                className={cn(
+                  'w-0.5 h-10 rounded-full transition-all',
+                  isResizingPreview
+                    ? 'bg-blue-500 h-16'
+                    : 'bg-slate-400/60 dark:bg-slate-600 group-hover:bg-blue-500 group-hover:h-14'
+                )}
+              />
             </div>
+
+            <div
+              style={{ width: `${previewWidth}px` }}
+              className="shrink-0 bg-white dark:bg-[#0b1020] flex flex-col overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  {getFileIcon(selectedFile)}
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold truncate">{selectedFile.name}</p>
+                    <div className="flex items-center gap-2 text-[10px] text-slate-400">
+                      <span>{formatBytes(selectedFile.size)}</span>
+                      {saveStatus === 'saving' && (
+                        <span className="text-blue-500 font-medium">· Saving…</span>
+                      )}
+                      {saveStatus === 'saved' && (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                          · ✓ Saved to Vault {lastSavedAt}
+                        </span>
+                      )}
+                      {saveStatus === 'synced' && (
+                        <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                          · ✓ Synced to Cloud {lastSavedAt}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedFile(null)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  title="Close preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
             {/* Quick Action Bar */}
             <div className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
@@ -1036,7 +1232,8 @@ export const GenieDrivePage: React.FC = () => {
                 </pre>
               )}
             </div>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
