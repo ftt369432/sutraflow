@@ -1,5 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { syncAllSavedIcsFeedsIfStale } from '../../services/calendar/icsSyncService';
 import {
   Brain,
   Car,
@@ -76,6 +77,11 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   const { events: allCalendarEvents, addEvent, updateEvent } = useCalendarStore();
   const { routines } = useRoutineStore();
   const { messages: inboxMessages, folders: inboxFolders } = useEmail();
+
+  // Auto-sync saved external ICS calendars (Google/Outlook) when viewing Home/Dashboard
+  useEffect(() => {
+    syncAllSavedIcsFeedsIfStale(10).catch(() => {});
+  }, []);
 
   const inboxPulse = useMemo(() => {
     const list = inboxMessages || [];

@@ -88,16 +88,117 @@ function inferLegalEventType(title: string, desc: string): string {
   return 'deep_work';
 }
 
+const DAY_MAP: Record<string, number> = {
+  SU: 0,
+  MO: 1,
+  TU: 2,
+  WE: 3,
+  TH: 4,
+  FR: 5,
+  SA: 6,
+};
+
+function expandRecurringInstances(
+  baseStart: Date,
+  durationMs: number,
+  rruleRaw: string,
+  exdates: Set<string>,
+  windowStartMs: number,
+  windowEndMs: number
+): Date[] {
+  const parts: Record<string, string> = {};
+  for (const seg of rruleRaw.split(';')) {
+    const [k, v] = seg.split('=');
+    if (k && v) parts[k.toUpperCase()] = v.toUpperCase();
+  }
+  const freq = parts.FREQ;
+  if (!freq || !['DAILY', 'WEEKLY', 'MONTHLY'].includes(freq)) {
+    return [baseStart];
+  }
+  const interval = Math.max(1, parseInt(parts.INTERVAL || '1', 10) || 1);
+  const count = parts.COUNT ? parseInt(parts.COUNT, 10) : Infinity;
+  let untilMs = windowEndMs;
+  if (parts.UNTIL) {
+    const parsedUntil = parseIcsDate(parts.UNTIL);
+    if (parsedUntil) untilMs = Math.min(untilMs, parsedUntil.date.getTime());
+  }
+  const byDays = parts.BYDAY
+    ? parts.BYDAY.split(',')
+        .map((d) => DAY_MAP[d.slice(-2)])
+        .filter((n) => n !== undefined)
+    : [];
+
+  const results: Date[] = [];
+  let generated = 0;
+  const maxSafety = 400;
+
+  const pushIfInWindow = (d: Date) => {
+    const ms = d.getTime();
+    if (ms > untilMs) return false;
+    const dayKey = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    if (!exdates.has(dayKey) && ms + durationMs >= windowStartMs && ms <= windowEndMs) {
+      results.push(new Date(ms));
+    }
+    generated++;
+    return generated < count && results.length < maxSafety;
+  };
+
+  if (freq === 'DAILY') {
+    const stepMs = interval * 86400000;
+    let curMs = baseStart.getTime();
+    if (curMs < windowStartMs && !parts.COUNT) {
+      const skip = Math.floor((windowStartMs - curMs) / stepMs);
+      curMs += skip * stepMs;
+    }
+    while (curMs <= untilMs && generated < count && results.length < maxSafety) {
+      if (!pushIfInWindow(new Date(curMs))) break;
+      curMs += stepMs;
+    }
+  } else if (freq === 'WEEKLY') {
+    const targetDays = byDays.length > 0 ? byDays : [baseStart.getDay()];
+    const weekStart = new Date(baseStart);
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+    let iter = 0;
+    while (weekStart.getTime() <= untilMs && iter < 500 && generated < count && results.length < maxSafety) {
+      for (const dow of targetDays) {
+        const cand = new Date(weekStart);
+        cand.setDate(weekStart.getDate() + dow);
+        cand.setHours(baseStart.getHours(), baseStart.getMinutes(), baseStart.getSeconds(), 0);
+        if (cand.getTime() < baseStart.getTime()) continue;
+        if (cand.getTime() > untilMs) break;
+        if (!pushIfInWindow(cand)) break;
+      }
+      weekStart.setDate(weekStart.getDate() + 7 * interval);
+      iter++;
+    }
+  } else if (freq === 'MONTHLY') {
+    const cur = new Date(baseStart);
+    let iter = 0;
+    while (cur.getTime() <= untilMs && iter < 120 && generated < count && results.length < maxSafety) {
+      if (!pushIfInWindow(new Date(cur))) break;
+      cur.setMonth(cur.getMonth() + interval);
+      iter++;
+    }
+  }
+
+  return results;
+}
+
 export function parseIcsEvents(icsText: string, sourceId: string): Omit<CalendarEvent, 'id'>[] {
   const lines = unfoldIcsLines(icsText);
   const events: Omit<CalendarEvent, 'id'>[] = [];
   let inEvent = false;
   let current: Record<string, string> = {};
+  let exdateRaws: string[] = [];
+
+  const windowStartMs = Date.now() - 30 * 86400000;
+  const windowEndMs = Date.now() + 180 * 86400000;
 
   for (const line of lines) {
     if (line === 'BEGIN:VEVENT') {
       inEvent = true;
       current = {};
+      exdateRaws = [];
       continue;
     }
     if (line === 'END:VEVENT') {
@@ -105,26 +206,43 @@ export function parseIcsEvents(icsText: string, sourceId: string): Omit<Calendar
       const startParsed = current.DTSTART ? parseIcsDate(current.DTSTART) : null;
       if (startParsed && current.SUMMARY) {
         const endParsed = current.DTEND ? parseIcsDate(current.DTEND) : null;
-        const start = startParsed.date;
-        const end = endParsed
+        const baseStart = startParsed.date;
+        const baseEnd = endParsed
           ? endParsed.date
-          : new Date(start.getTime() + (startParsed.allDay ? 8 * 3600000 : 3600000));
+          : new Date(baseStart.getTime() + (startParsed.allDay ? 8 * 3600000 : 3600000));
+        const durationMs = Math.max(15 * 60000, baseEnd.getTime() - baseStart.getTime());
         const title = unescapeIcsValue(current.SUMMARY);
         const description = current.DESCRIPTION ? unescapeIcsValue(current.DESCRIPTION) : undefined;
         const location = current.LOCATION ? unescapeIcsValue(current.LOCATION) : undefined;
         const eventType = inferLegalEventType(title, description || '');
-        events.push({
-          title,
-          description,
-          location,
-          start,
-          end,
-          allDay: startParsed.allDay,
-          sourceId,
-          eventType,
-          tags: ['ics-sync', eventType],
-          metadata: { icsUid: current.UID || undefined },
-        });
+
+        const exdates = new Set<string>();
+        for (const raw of exdateRaws) {
+          for (const token of raw.split(',')) {
+            const p = parseIcsDate(token);
+            if (p) exdates.add(`${p.date.getFullYear()}-${p.date.getMonth()}-${p.date.getDate()}`);
+          }
+        }
+
+        const starts = current.RRULE
+          ? expandRecurringInstances(baseStart, durationMs, current.RRULE, exdates, windowStartMs, windowEndMs)
+          : [baseStart];
+
+        for (const instStart of starts) {
+          const instEnd = new Date(instStart.getTime() + durationMs);
+          events.push({
+            title,
+            description,
+            location,
+            start: instStart,
+            end: instEnd,
+            allDay: startParsed.allDay,
+            sourceId,
+            eventType,
+            tags: ['ics-sync', eventType],
+            metadata: { icsUid: current.UID || undefined },
+          });
+        }
       }
       continue;
     }
@@ -133,7 +251,11 @@ export function parseIcsEvents(icsText: string, sourceId: string): Omit<Calendar
     if (colonIdx === -1) continue;
     const rawKey = line.slice(0, colonIdx).split(';')[0].toUpperCase();
     const val = line.slice(colonIdx + 1);
-    if (!current[rawKey]) current[rawKey] = val;
+    if (rawKey === 'EXDATE') {
+      exdateRaws.push(val);
+    } else if (!current[rawKey]) {
+      current[rawKey] = val;
+    }
   }
 
   return events;
@@ -214,6 +336,33 @@ export async function syncIcsFeed(feed: SavedIcsFeed): Promise<{ imported: numbe
   store.deduplicateEvents();
 
   return { imported: windowed.length, total: parsed.length };
+}
+
+let lastAutoSyncAt = 0;
+
+/**
+ * Silently refreshes all saved ICS feeds if more than `maxAgeMinutes` have elapsed.
+ * Keeps Calendar, Dashboard (Home), and Tasks schedules fresh automatically.
+ */
+export async function syncAllSavedIcsFeedsIfStale(maxAgeMinutes = 10): Promise<number> {
+  const feeds = loadSavedIcsFeeds();
+  if (feeds.length === 0) return 0;
+  if (Date.now() - lastAutoSyncAt < maxAgeMinutes * 60_000) return 0;
+  lastAutoSyncAt = Date.now();
+
+  let totalImported = 0;
+  const updated: SavedIcsFeed[] = [];
+  for (const feed of feeds) {
+    try {
+      const { imported } = await syncIcsFeed(feed);
+      totalImported += imported;
+      updated.push({ ...feed, lastSynced: new Date().toISOString(), eventCount: imported });
+    } catch {
+      updated.push(feed);
+    }
+  }
+  saveIcsFeeds(updated);
+  return totalImported;
 }
 
 function formatIcsUtc(d: Date): string {
