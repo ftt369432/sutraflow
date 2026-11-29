@@ -68,8 +68,13 @@ export function getSupabaseClient(): SupabaseClient {
   return client;
 }
 
+function normalizeSupabaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  return trimmed.replace(/\/rest\/v1$/i, '');
+}
+
 export function saveSupabaseConfig(url: string, anonKey: string): SupabaseClient {
-  const cleanUrl = url.trim().replace(/\/+$/, '');
+  const cleanUrl = normalizeSupabaseUrl(url);
   const cleanKey = anonKey.trim();
   try {
     localStorage.setItem(STORAGE_URL_KEY, cleanUrl);
@@ -91,7 +96,7 @@ export async function testSupabaseConnection(
   url: string,
   anonKey: string
 ): Promise<{ ok: boolean; status: number; message: string }> {
-  const cleanUrl = url.trim().replace(/\/+$/, '');
+  const cleanUrl = normalizeSupabaseUrl(url);
   const cleanKey = anonKey.trim();
   if (!/^https:\/\/.+\.supabase\.co/i.test(cleanUrl) && !/^https?:\/\//i.test(cleanUrl)) {
     return { ok: false, status: 0, message: 'Enter a valid https://...supabase.co Project URL.' };
