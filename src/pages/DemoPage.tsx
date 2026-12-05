@@ -18,12 +18,20 @@ import { Badge } from '../components/ui/Badge';
 import { UniversalMultiCanvasDemo } from '../components/demo/UniversalMultiCanvasDemo';
 import { WorkflowSystemDemo } from '../components/demo/WorkflowSystemDemo';
 import { VectorSearchDemo } from '../components/demo/VectorSearchDemo';
+import { RegulatedSandboxDemo } from '../components/demo/RegulatedSandboxDemo';
 
 export default function DemoPage() {
   const navigate = useNavigate();
-  const [activeStep, setActiveStep] = useState<'canvas' | 'workflow' | 'vector'>('canvas');
+  const [activeStep, setActiveStep] = useState<'sandbox' | 'canvas' | 'workflow' | 'vector'>('sandbox');
 
   const steps = [
+    {
+      id: 'sandbox',
+      title: 'Redacted Office Sandbox',
+      subtitle: '5 isolated verticals + CA compliance + video',
+      icon: Shield,
+      color: 'text-teal-400',
+    },
     {
       id: 'canvas',
       title: 'Universal Multi-Canvas',
@@ -89,7 +97,7 @@ export default function DemoPage() {
       {/* Stepper Navigation */}
       <div className="border-b border-slate-800 bg-slate-900/40">
         <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {steps.map((step) => {
               const Icon = step.icon;
               const isActive = activeStep === step.id;
@@ -132,6 +140,12 @@ export default function DemoPage() {
 
       {/* Main Interactive Stage */}
       <main className="max-w-7xl mx-auto px-6 py-8 flex-1 w-full">
+        {activeStep === 'sandbox' && (
+          <div className="space-y-6">
+            <RegulatedSandboxDemo onBookAudit={() => navigate('/pricing')} />
+          </div>
+        )}
+
         {activeStep === 'canvas' && (
           <div className="space-y-6">
             <Card className="bg-slate-900/60 border-slate-800 text-slate-200">
