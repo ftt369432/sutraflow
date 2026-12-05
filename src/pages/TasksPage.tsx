@@ -23,6 +23,8 @@ import {
 import { cn } from '@/lib/utils';
 import { TaskService, Task } from '../services/tasks/taskService';
 import { CalendarEvent } from '../services/calendar/EmailEventAnalyzer';
+import { useCalendarStore } from '../store/calendarStore';
+import { domainPackRegistry } from '../services/packs/DomainPackRegistry';
 import { EnhancedCalendarEventModal } from '../components/calendar/EnhancedCalendarEventModal';
 import { AdvancedTaskDatabaseView } from '../components/tasks/AdvancedTaskDatabaseView';
 import { useCalendarEventManager } from '../hooks/useCalendarEventManager';
@@ -53,20 +55,42 @@ export default function TasksPage() {
   const [taskService] = useState(() => new TaskService());
 
   const { deleteEvent } = useCalendarEventManager();
+  const calendarEvents = useCalendarStore((s) => s.events);
 
-  // Load tasks from TaskService
+  // Load tasks from TaskService and merge upcoming live Calendar events
   const loadTasks = useCallback(async () => {
     try {
       setIsLoading(true);
-      const allTasks = await taskService.getTasks();
-      setTasks(allTasks);
+      const storedTasks = await taskService.getTasks();
+      const existingCalIds = new Set(
+        storedTasks.map(t => t.relatedCalendarEventId || t.relatedEventId).filter(Boolean)
+      );
+      const calendarDerived: Task[] = (calendarEvents || [])
+        .filter(evt => evt?.id && !existingCalIds.has(evt.id))
+        .slice(0, 30)
+        .map(evt => ({
+          id: `cal_${evt.id}`,
+          title: evt.title,
+          description: evt.description || (evt.location ? `Location: ${evt.location}` : 'Scheduled calendar item'),
+          priority: ((evt as any).priority || 'medium') as any,
+          status: 'todo',
+          dueDate: new Date(evt.start) as any,
+          source: 'google',
+          relatedCalendarEventId: evt.id,
+          relatedEventId: evt.id,
+          tags: ['calendar'],
+          createdAt: new Date() as any,
+          updatedAt: new Date() as any,
+          metadata: { source: 'auto' }
+        }));
+      setTasks([...storedTasks, ...calendarDerived]);
     } catch (error) {
       console.error('❌ TasksPage: Failed to load tasks:', error);
       toast.error('Failed to load tasks');
     } finally {
       setIsLoading(false);
     }
-  }, [taskService]);
+  }, [taskService, calendarEvents]);
 
   useEffect(() => {
     loadTasks();
@@ -127,12 +151,12 @@ export default function TasksPage() {
   const handleTaskCreate = async () => {
     try {
       const newTask = await taskService.createTask({
-        title: 'New Case Task',
-        description: 'Case preparation and action item.',
+        title: 'New Action Task',
+        description: 'Autonomous workflow action item.',
         priority: 'medium',
         status: 'todo',
         source: 'custom',
-        tags: ['legal'],
+        tags: ['general'],
         metadata: { source: 'manual' }
       });
       setTasks([newTask, ...tasks]);
@@ -171,104 +195,182 @@ export default function TasksPage() {
   }
 
   return (
-    <div className="container mx-auto p-4 space-y-4">
+    <div className="max-w-7xl mx-auto p-5 md:p-6 space-y-5">
       {/* Header */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-slate-600 via-slate-700 to-slate-800 bg-clip-text text-transparent">
-              Smart Tasks
-            </h1>
-            <Badge variant="secondary" className="bg-slate-100 text-slate-700 border border-slate-300">
-              <Target className="h-3 w-3 mr-1" />
-              {tasks.length} Total
-            </Badge>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500/15 to-cyan-500/15 border border-indigo-500/20 flex items-center justify-center">
+              <CheckSquare className="h-4.5 w-4.5 text-indigo-600 dark:text-indigo-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                  Tasks
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                  <Target className="h-3 w-3 text-indigo-500" />
+                  {tasks.length} Total
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Unified action queue synced with Calendar, Email, and Agent HQ
+              </p>
+            </div>
           </div>
-          
-          <div className="flex items-center space-x-2">
-            <div className="flex items-center space-x-1 bg-slate-100 rounded-lg p-1">
+
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-1">
               <Button
                 size="sm"
                 variant={viewMode === 'overview' ? 'default' : 'ghost'}
                 onClick={() => setViewMode('overview')}
-                className="h-8 px-3"
+                className={cn(
+                  'h-7 px-3 rounded-lg text-xs font-semibold',
+                  viewMode === 'overview'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400'
+                )}
               >
-                <LayoutGrid className="h-4 w-4 mr-1" />
+                <LayoutGrid className="h-3.5 w-3.5 mr-1.5" />
                 Overview
               </Button>
               <Button
                 size="sm"
                 variant={viewMode === 'database' ? 'default' : 'ghost'}
                 onClick={() => setViewMode('database')}
-                className="h-8 px-3"
+                className={cn(
+                  'h-7 px-3 rounded-lg text-xs font-semibold',
+                  viewMode === 'database'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400'
+                )}
               >
-                <Database className="h-4 w-4 mr-1" />
+                <Database className="h-3.5 w-3.5 mr-1.5" />
                 Database
               </Button>
             </div>
 
-            <Button onClick={handleTaskCreate} className="font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">
-              <Plus className="h-4 w-4 mr-1.5" />
+            <Button
+              onClick={handleTaskCreate}
+              className="h-9 px-3.5 rounded-xl font-semibold text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm"
+            >
+              <Plus className="h-3.5 w-3.5 mr-1.5" />
               New Task
             </Button>
-            
-            <Button onClick={() => setShowCalendarModal(true)} variant="outline" className="font-semibold">
-              <CalendarPlus className="h-4 w-4 mr-1.5" />
+
+            <Button
+              onClick={() => setShowCalendarModal(true)}
+              variant="outline"
+              className="h-9 px-3.5 rounded-xl font-semibold text-xs border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              <CalendarPlus className="h-3.5 w-3.5 mr-1.5 text-indigo-500" />
               New Event
             </Button>
           </div>
         </div>
 
-        {/* Automation Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-            <div className="flex items-center space-x-3">
-              <Calendar className="h-5 w-5 text-indigo-500" />
+        {/* Interactive Stats Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('calendar-events')}
+            className={cn(
+              'text-left p-3.5 rounded-2xl border transition-all bg-white dark:bg-[#0d1322] hover:shadow-md',
+              selectedCategory === 'calendar-events'
+                ? 'border-indigo-500/50 ring-1 ring-indigo-500/20'
+                : 'border-slate-200/80 dark:border-slate-800'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
+                <Calendar className="h-4 w-4 text-indigo-500" />
+              </div>
               <div>
-                <p className="text-xs text-slate-500">Calendar Events</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white">{categoryCounts['calendar-events']}</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Calendar Events</p>
+                <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight">{categoryCounts['calendar-events']}</p>
               </div>
             </div>
-          </div>
-          
-          <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-xs">
-            <div className="flex items-center space-x-3">
-              <Zap className="h-5 w-5 text-emerald-600" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('auto-created')}
+            className={cn(
+              'text-left p-3.5 rounded-2xl border transition-all bg-white dark:bg-[#0d1322] hover:shadow-md',
+              selectedCategory === 'auto-created'
+                ? 'border-emerald-500/50 ring-1 ring-emerald-500/20'
+                : 'border-emerald-200/70 dark:border-emerald-900/50'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                <Zap className="h-4 w-4 text-emerald-500" />
+              </div>
               <div>
-                <p className="text-xs text-slate-500">Tasks Automated</p>
-                <p className="text-xl font-bold text-emerald-700 dark:text-emerald-400">{categoryCounts['auto-created']}</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Automated</p>
+                <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400 leading-tight">{categoryCounts['auto-created']}</p>
               </div>
             </div>
-          </div>
-          
-          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-            <div className="flex items-center space-x-3">
-              <Mail className="h-5 w-5 text-blue-500" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('from-emails')}
+            className={cn(
+              'text-left p-3.5 rounded-2xl border transition-all bg-white dark:bg-[#0d1322] hover:shadow-md',
+              selectedCategory === 'from-emails'
+                ? 'border-blue-500/50 ring-1 ring-blue-500/20'
+                : 'border-slate-200/80 dark:border-slate-800'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center shrink-0">
+                <Mail className="h-4 w-4 text-blue-500" />
+              </div>
               <div>
-                <p className="text-xs text-slate-500">Email Tasks</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-white">{categoryCounts['from-emails']}</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Email Tasks</p>
+                <p className="text-xl font-bold text-slate-900 dark:text-white leading-tight">{categoryCounts['from-emails']}</p>
               </div>
             </div>
-          </div>
-          
-          <div className="p-4 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/50 dark:bg-amber-950/20 shadow-xs">
-            <div className="flex items-center space-x-3">
-              <AlertTriangle className="h-5 w-5 text-amber-600" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('high-priority')}
+            className={cn(
+              'text-left p-3.5 rounded-2xl border transition-all bg-white dark:bg-[#0d1322] hover:shadow-md',
+              selectedCategory === 'high-priority'
+                ? 'border-amber-500/50 ring-1 ring-amber-500/20'
+                : 'border-amber-200/70 dark:border-amber-900/50'
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                <AlertTriangle className="h-4 w-4 text-amber-500" />
+              </div>
               <div>
-                <p className="text-xs text-slate-500">High Priority</p>
-                <p className="text-xl font-bold text-amber-700 dark:text-amber-400">{categoryCounts['high-priority']}</p>
+                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">High Priority</p>
+                <p className="text-xl font-bold text-amber-600 dark:text-amber-400 leading-tight">{categoryCounts['high-priority']}</p>
               </div>
             </div>
-          </div>
+          </button>
         </div>
       </div>
 
       {viewMode === 'database' ? (
-        <AdvancedTaskDatabaseView tasks={filteredTasks} onTaskUpdate={loadTasks} />
+        <AdvancedTaskDatabaseView
+          tasks={filteredTasks}
+          calendarEvents={calendarEvents as any}
+          onTaskUpdate={loadTasks}
+          onTaskDelete={handleTaskDelete}
+          onTaskCreate={handleTaskCreate}
+          onEventView={() => setShowCalendarModal(true)}
+        />
       ) : (
         <>
           {/* Category Tabs */}
-          <div className="flex items-center space-x-1 p-1 bg-slate-100 dark:bg-slate-850 rounded-lg overflow-x-auto border border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-1.5 p-1.5 bg-slate-100/90 dark:bg-slate-900/80 rounded-xl overflow-x-auto border border-slate-200/80 dark:border-slate-800">
             {Object.entries(taskCategories).map(([key, category]) => (
               <Button
                 key={key}
@@ -276,37 +378,42 @@ export default function TasksPage() {
                 size="sm"
                 onClick={() => setSelectedCategory(key as keyof typeof taskCategories)}
                 className={cn(
-                  "flex items-center gap-2 whitespace-nowrap font-medium text-xs",
+                  "flex items-center gap-2 whitespace-nowrap font-medium text-xs rounded-lg h-8 px-3",
                   selectedCategory === key 
-                    ? "bg-slate-800 text-white shadow-xs" 
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800"
+                    ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs" 
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800"
                 )}
               >
                 {category.icon}
                 <span>{category.title}</span>
-                <Badge variant="secondary" className="text-[10px] font-semibold px-1.5 py-0">
+                <span className={cn(
+                  "text-[10px] font-semibold px-1.5 py-0.5 rounded-full",
+                  selectedCategory === key
+                    ? "bg-white/20 dark:bg-slate-900/15"
+                    : "bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                )}>
                   {categoryCounts[key]}
-                </Badge>
+                </span>
               </Button>
             ))}
           </div>
 
           {/* Search and Filters */}
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
-                placeholder="Search tasks..."
+                placeholder="Search tasks, events, or notes..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8"
+                className="pl-9 h-10 rounded-xl bg-white dark:bg-[#0d1322] border-slate-200 dark:border-slate-800"
               />
             </div>
-            
+
             <Button
               variant="outline"
               onClick={() => setShowFilters(!showFilters)}
-              className="border-slate-300 text-slate-600"
+              className="h-10 rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0d1322] text-slate-600 dark:text-slate-300"
             >
               <Filter className="h-4 w-4 mr-2" />
               Filters
@@ -314,9 +421,9 @@ export default function TasksPage() {
           </div>
 
           {/* Tasks List */}
-          <Card>
+          <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0d1322] shadow-xs">
             <CardContent className="p-4">
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {filteredTasks.length === 0 ? (
                   <div className="text-center py-10 text-slate-500">
                     <CheckSquare className="h-10 w-10 mx-auto mb-3 opacity-40 text-slate-400" />
@@ -386,7 +493,13 @@ export default function TasksPage() {
                         <Button 
                           size="sm"
                           onClick={() => {
-                            const prompt = `Please execute autonomous casework and legal document preparation for task: "${task.title}".\nDetails: ${task.description || 'N/A'}\nCase Number: ${task.metadata?.caseNumber || 'N/A'}\nClient: ${task.metadata?.clientName || 'N/A'}\nDue Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}\nTask Status: ${task.status || 'todo'}\n\nDeliverable requirements: Generate formal California 28-line legal document (pleading, DOR, objection, or petition) and calculate all relevant statutory timelines under the California Labor Code.`;
+                            const pack = domainPackRegistry.resolveEffectivePack(`${task.title} ${task.description || ''}`);
+                            const prompt = pack.id === 'legal-sovereign'
+                              ? `Execute legal workflow preparation for task: "${task.title}".\nDetails: ${task.description || 'N/A'}\nCase Number: ${task.metadata?.caseNumber || 'N/A'}\nClient: ${task.metadata?.clientName || 'N/A'}\nDue Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}\n\nDraft the appropriate California legal deliverable and verify statutory timelines.`
+                              : `Execute autonomous workflow for task: "${task.title}" (Domain Pack: ${pack.name}).\nDetails: ${task.description || 'N/A'}\nDue Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}\nStatus: ${task.status || 'todo'}\n\nInspect relevant Vault & Drive files, produce a concrete deliverable or action checklist, and summarize next steps.`;
+                            try {
+                              sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
+                            } catch {}
                             window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
                             navigate('/workbench');
                           }}
