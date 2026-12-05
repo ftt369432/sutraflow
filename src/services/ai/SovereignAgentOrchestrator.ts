@@ -1238,8 +1238,33 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
             }));
       const enabledSkills = rawSkillIndex.filter((s) => mcpPolicyStore.isSkillEnabled(s.name));
       if (enabledSkills.length > 0) {
-        const idx = enabledSkills.map((s) => `- /${s.name} (${s.path}): ${s.description}`).join('\n');
-        skillsIndexBlock = `\n\n<available_skills>\n${idx}\n</available_skills>\nIf a listed skill applies to the user's request, call view_file on its path to load its full playbook before executing.`;
+        const objTokens = userObjective
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 3);
+        const legalOnlySkillRe = /(wcab|qme|pqme|lien|pleading|subpoena|wcj|eams|pd-rating|shepardize|ca-case|ca-civil|attorney-fee|carrier_ttd|anti-sanction)/i;
+        const rankedSkills = enabledSkills
+          .filter((s) => isLegalDomain || !legalOnlySkillRe.test(`${s.name} ${s.description}`))
+          .map((s) => {
+            const hay = `${s.name} ${s.description}`.toLowerCase();
+            let score = 0;
+            for (const tok of objTokens) {
+              if (hay.includes(tok)) score += 3;
+            }
+            if (!isLegalDomain && /(business|sop|client-ops|shell|subagent|hive|skill)/.test(s.name)) {
+              score += 1;
+            }
+            return { s, score };
+          })
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 12)
+          .map(({ s }) => s);
+
+        const idx = rankedSkills
+          .map((s) => `- /${s.name} (${s.path}): ${(s.description || '').slice(0, 120)}`)
+          .join('\n');
+        skillsIndexBlock = `\n\n<available_skills>\n${idx}\n</available_skills>\nIf a listed skill applies, call view_file on its path to load its full playbook.`;
       }
     } catch (_skillErr) {
       // Non-fatal if skill discovery is unavailable
@@ -1335,7 +1360,7 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
     try {
       const bridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
       if (!options.tools && bridge?.mcp?.listTools) {
-        const mcpPackArg = activePack === 'auto' ? undefined : activePack;
+        const mcpPackArg = activePack === 'auto' ? (isLegalDomain ? 'legal-sovereign' : 'core') : activePack;
         const mcpRes = await bridge.mcp.listTools(mcpPackArg ? { pack: mcpPackArg } : undefined);
         if (mcpRes?.success && Array.isArray(mcpRes.tools)) {
           for (const mt of mcpRes.tools) {
