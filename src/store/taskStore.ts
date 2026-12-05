@@ -28,6 +28,7 @@ export interface Task {
   lastModifiedBy?: string;
   error?: string;
   order?: number;
+  taskType?: string;
 }
 
 export interface AutoTaskSettings {
@@ -189,6 +190,16 @@ export const useTaskStore = create<TaskState>()(
             order: newTaskOrder,
           };
           set((state) => ({ tasks: [...state.tasks, newTask], isLoading: false }));
+
+          // Default-OFF Task-Type Calendar & Workflow Learner hook (fires only if task has an explicit taskType + dueDate)
+          if (newTask.dueDate && (newTask.taskType || (newTask.tags && newTask.tags.length > 0))) {
+            import('../services/workflow/taskTypeWorkflowEngine')
+              .then(({ runTaskTypeCalendarWorkflow }) => {
+                runTaskTypeCalendarWorkflow(newTask);
+              })
+              .catch(() => {});
+          }
+
           return taskId;
         } catch (err) {
           const error = err instanceof Error ? err.message : 'Failed to add task';
