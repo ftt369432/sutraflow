@@ -72,3 +72,7 @@ AI_GENERATED_DOCS/
 CLIENTS/
 CLIENTS
 AI_GENERATED_DOCS/missions/
+
+# Netlify local deploy cache
+.netlify/
+public/med-legal/.netlify/

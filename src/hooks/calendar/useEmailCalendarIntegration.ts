@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { EmailMessage } from '../../services/email/types';
 import { CalendarEventService } from '../../services/calendar/CalendarEventService';
 import { GoogleCalendarAdapter } from '../../services/calendar/GoogleCalendarAdapter';
-import { GoogleCalendarService } from '../../services/calendar/GoogleCalendarService';
+import { GoogleCalendarService } from '../../services/calendar/googleCalendarService';
 import { GoogleAPIClient } from '../../services/google/GoogleAPIClient';
 import { SimpleTaskService, SimpleReminderService } from '../../services/calendar/SimpleTaskAndReminderServices';
 import { EmailEventAnalyzer, EmailEventAnalyzerFactory } from '../../services/calendar/EmailEventAnalyzer';

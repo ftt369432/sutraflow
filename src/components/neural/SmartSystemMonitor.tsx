@@ -22,7 +22,7 @@ import {
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Badge } from '../ui/Badge';
-import { Progress } from '../ui/Progress';
+import { Progress } from '../ui/progress';
 
 // Types for Neural System Monitoring
 interface SystemProblem {

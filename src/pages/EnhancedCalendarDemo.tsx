@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, Select, Button, Space, Divider, Typography } from 'antd';
 import { SettingOutlined, CalendarOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { EnhancedCalendarComponent } from '../components/Calendar/Enhanced';
+import { EnhancedCalendarComponent } from '../components/calendar/Enhanced';
 import { EnhancedCalendarService } from '../services/calendar/enhanced';
 import { getIndustryConfig, getAvailableIndustries } from '../services/calendar/enhanced';
 import { CalendarEvent, IndustryConfig } from '../types/calendar.types';

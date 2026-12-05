@@ -1,7 +1,7 @@
 import { AIDocument, AIFolder } from '../types/ai';
 import { AIProcessingOptions, AIProcessingResult, AIProcessingStats } from '../types/aiProcessing';
 import { getEmbedding } from './embeddingService';
-import { analyzeDocument, generateTags } from './aiService';
+import { analyzeDocument, generateTags } from './AIService';
 import { supabase } from '../lib/supabaseClient';
 
 // Process a batch of documents with AI capabilities

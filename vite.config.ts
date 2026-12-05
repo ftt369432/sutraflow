@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
       //     },
       //   })
       // ] : []),
-      visualizer(),
+      ...(process.env.ANALYZE === 'true' ? [visualizer()] : []),
       {
         name: 'sovereign-backend-middleware',
         configureServer(server) {
@@ -808,8 +808,18 @@ export default defineConfig(({ mode }) => {
             ],
             ai: [
               '@google/generative-ai',
+              '@anthropic-ai/sdk',
               'openai'
             ],
+            charts: [
+              'recharts',
+              'chart.js',
+              'react-chartjs-2'
+            ],
+            motion: ['framer-motion'],
+            icons: ['lucide-react'],
+            markdown: ['react-markdown', 'remark-gfm', 'react-syntax-highlighter'],
+            diagrams: ['mermaid', '3dmol'],
             utils: [
               'lodash.debounce',
               'zustand',
