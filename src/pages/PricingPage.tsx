@@ -153,24 +153,42 @@ export const PricingPage: React.FC = () => {
       return;
     }
 
-    if (!user) {
-      navigate(`/login?register=true&plan=${tier.id}&billing=${isYearly ? 'yearly' : 'monthly'}`);
-      return;
-    }
-
-    // Authenticated user checkout flow
-    setLoadingTier(tier.id);
-    try {
-      const priceId = isYearly ? tier.stripePriceIdYearly : tier.stripePriceIdMonthly;
-      await createSubscription({
-        priceId,
+    if (tier.id === 'enterprise') {
+      const enterpriseRes = await createSubscription({
+        priceId: isYearly ? tier.stripePriceIdYearly : tier.stripePriceIdMonthly,
+        tierId: tier.id,
+        isYearly,
+        customerEmail: user?.email || undefined,
         successUrl: `${window.location.origin}/dashboard?payment=success&tier=${tier.id}`,
         cancelUrl: `${window.location.origin}/pricing?payment=cancelled`
       });
-      toast.success('Initiating secure checkout...');
+      if (!enterpriseRes.redirected) {
+        setIsIntakeModalOpen(true);
+      }
+      return;
+    }
+
+    setLoadingTier(tier.id);
+    try {
+      const priceId = isYearly ? tier.stripePriceIdYearly : tier.stripePriceIdMonthly;
+      const res = await createSubscription({
+        priceId,
+        tierId: tier.id,
+        isYearly,
+        customerEmail: user?.email || undefined,
+        successUrl: `${window.location.origin}/dashboard?payment=success&tier=${tier.id}`,
+        cancelUrl: `${window.location.origin}/pricing?payment=cancelled`
+      });
+      if (res.redirected) {
+        toast.success('Redirecting to secure Stripe Checkout...');
+      } else {
+        toast.info('Opening onboarding & instant activation form...');
+        setIsIntakeModalOpen(true);
+      }
     } catch (err: any) {
       console.error('Subscription error:', err);
-      toast.error('Unable to initiate checkout. Please try again.');
+      toast.error('Unable to initiate checkout. Opening direct onboarding.');
+      setIsIntakeModalOpen(true);
     } finally {
       setLoadingTier(null);
     }
