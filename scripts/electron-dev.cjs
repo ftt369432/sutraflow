@@ -50,6 +50,14 @@ async function waitForPort(port, timeoutMs = 60000) {
     console.log(`✅ Ollama already running on 127.0.0.1:${OLLAMA_PORT}`);
   }
 
+  // Kill any stale Electron instance FIRST so its child Vite process exits before we check :3000
+  try {
+    if (process.platform === 'win32') {
+      require('child_process').execSync('taskkill /F /IM electron.exe /T 2>nul || exit 0', { shell: true });
+      await new Promise((r) => setTimeout(r, 600));
+    }
+  } catch (_) {}
+
   let vite = null;
   if (!(await isPortOpen(PORT))) {
     console.log(`⚡ Vite not running on :${PORT} — starting it...`);
@@ -64,12 +72,6 @@ async function waitForPort(port, timeoutMs = 60000) {
       process.exit(1);
     }
   }
-
-  try {
-    if (process.platform === 'win32') {
-      require('child_process').execSync('taskkill /F /IM electron.exe /T 2>nul || exit 0', { shell: true });
-    }
-  } catch (_) {}
 
   console.log(`🚀 Launching SutraFlow Electron Desktop (Connecting to http://127.0.0.1:${PORT})...`);
 
