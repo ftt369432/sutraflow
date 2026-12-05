@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 
 console.log('📦 Compiling Electron main thread...');
-execSync('npx tsc -p electron/tsconfig.json', { stdio: 'inherit' });
+execSync('pnpm exec tsc -p electron/tsconfig.json', { stdio: 'inherit' });
 
 console.log('📝 Writing dist-electron/package.json with valid JSON...');
 fs.writeFileSync(

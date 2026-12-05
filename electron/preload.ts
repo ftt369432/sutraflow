@@ -80,6 +80,34 @@ contextBridge.exposeInMainWorld('electronBridge', {
       ipcRenderer.invoke('earth:hardware.pullOllama', args),
   },
 
+  // ── GPU & Local Inference Telemetry ──────────────────────
+  gpu: {
+    detect: () =>
+      ipcRenderer.invoke('earth:gpu.detect'),
+  },
+
+  // ── Universal MCP Client Hub ─────────────────────────────
+  mcp: {
+    listServers: (args?: { pack?: string }) =>
+      ipcRenderer.invoke('earth:mcp.list_servers', args),
+
+    listTools: (args?: { pack?: string; server?: string }) =>
+      ipcRenderer.invoke('earth:mcp.list_tools', args),
+
+    callTool: (args: { server?: string; name: string; arguments?: Record<string, any> }) =>
+      ipcRenderer.invoke('earth:mcp.call_tool', args),
+
+    // Snake-case aliases for universal bridge compatibility
+    list_servers: (args?: { pack?: string }) =>
+      ipcRenderer.invoke('earth:mcp.list_servers', args),
+
+    list_tools: (args?: { pack?: string; server?: string }) =>
+      ipcRenderer.invoke('earth:mcp.list_tools', args),
+
+    call_tool: (args: { server?: string; name: string; arguments?: Record<string, any> }) =>
+      ipcRenderer.invoke('earth:mcp.call_tool', args),
+  },
+
   // ── Dialogs ──────────────────────────────────────────────
   dialog: {
     openFile: () =>

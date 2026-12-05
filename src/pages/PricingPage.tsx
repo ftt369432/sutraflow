@@ -9,7 +9,7 @@ import {
   Zap, 
   ShieldCheck, 
   Layers, 
-  HelpCircle, 
+  Cpu,
   ArrowRight,
   ChevronDown,
   Sun,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
+import { BusinessAgentificationIntake } from '../components/marketing/BusinessAgentificationIntake';
 import { toast } from 'sonner';
 
 interface PricingTier {
@@ -136,6 +137,7 @@ export const PricingPage: React.FC = () => {
   const [isYearly, setIsYearly] = useState(false);
   const [loadingTier, setLoadingTier] = useState<string | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [isIntakeModalOpen, setIsIntakeModalOpen] = useState(false);
 
   const { isDark, toggleTheme } = useTheme();
   const { user } = useAuth();
@@ -341,6 +343,63 @@ export const PricingPage: React.FC = () => {
             })}
           </div>
 
+          {/* Done-For-You Business Agentification High-Ticket Banner */}
+          <div className="rounded-3xl p-8 md:p-10 bg-gradient-to-br from-blue-950 via-slate-900 to-cyan-950 border-2 border-cyan-500/40 shadow-2xl shadow-blue-500/20 text-white relative overflow-hidden">
+            <div className="absolute -top-24 -right-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-8 space-y-4">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-black uppercase tracking-widest">
+                  <Zap className="w-3.5 h-3.5" />
+                  White-Glove Turnkey Transformation
+                </div>
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-black tracking-tight text-white">
+                  Done-For-You Business Agentification
+                </h2>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                  Want our engineering team to build, wire, and deploy autonomous AI employees directly into your company? Get a complete SOP-to-Agent buildout with zero friction.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
+                    <Layers className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                    <div className="text-xs text-slate-200 font-semibold">
+                      Custom SOP-to-Agent Swarm Buildout & Verification Gates
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="text-xs text-slate-200 font-semibold">
+                      Universal MCP Integration (CRM, Inbox, Drive, ERP & SQL)
+                    </div>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-white/5 border border-white/10 flex items-start gap-2.5">
+                    <Cpu className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                    <div className="text-xs text-slate-200 font-semibold">
+                      Optional On-Prem RTX 4090 / Air-Gapped Local GPU Node Setup
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-4 flex flex-col gap-3">
+                <Button
+                  size="lg"
+                  onClick={() => setIsIntakeModalOpen(true)}
+                  className="w-full py-6 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black rounded-2xl text-sm shadow-xl shadow-cyan-500/25 flex items-center justify-center gap-2"
+                >
+                  Start Free AI Architecture & ROI Audit
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+                <Link
+                  to="/solutions#agentify-intake"
+                  className="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-center text-xs font-bold text-slate-200 transition-colors"
+                >
+                  Explore Full Solutions & Hardware Specs →
+                </Link>
+              </div>
+            </div>
+          </div>
+
           {/* Existing subscriber notice */}
           {user && (
             <div className="text-center p-4 rounded-2xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-white/5 max-w-xl mx-auto">
@@ -392,6 +451,13 @@ export const PricingPage: React.FC = () => {
           </div>
         </div>
       </main>
+
+      {isIntakeModalOpen && (
+        <BusinessAgentificationIntake
+          isModal
+          onClose={() => setIsIntakeModalOpen(false)}
+        />
+      )}
 
       {/* Footer */}
       <footer className="border-t border-gray-200 dark:border-white/10 py-10 bg-gray-100 dark:bg-slate-950 text-center text-xs text-gray-500 dark:text-slate-500 transition-colors">

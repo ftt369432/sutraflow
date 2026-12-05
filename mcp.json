@@ -6,6 +6,7 @@
   "main": "src/mcp_servers/legal_mcp.py",
   "mcpServers": {
     "sutraflow-sovereign-vault": {
+      "pack": "core",
       "command": "python",
       "args": [
         "src/mcp_servers/sutra_mcp_unified.py"
@@ -17,6 +18,7 @@
       "remoteUrl": "https://sutraflow.us/mcp"
     },
     "sutra-legal": {
+      "pack": "legal",
       "command": "python",
       "args": [
         "src/mcp_servers/legal_mcp.py"
@@ -26,6 +28,7 @@
       }
     },
     "sutra-medical": {
+      "pack": "legal",
       "command": "python",
       "args": [
         "src/mcp_servers/medical_mcp.py"
@@ -35,6 +38,7 @@
       }
     },
     "sutra-finance": {
+      "pack": "legal",
       "command": "python",
       "args": [
         "src/mcp_servers/finance_mcp.py"
@@ -44,6 +48,7 @@
       }
     },
     "genieflow-legal": {
+      "pack": "legal",
       "command": "python",
       "args": [
         "src/mcp_servers/legal_mcp.py"
@@ -53,6 +58,7 @@
       }
     },
     "reddit-intent-radar": {
+      "pack": "business",
       "command": "python",
       "args": [
         "03_APPS/reddit_intent_radar/radar_mcp.py"
@@ -62,6 +68,7 @@
       }
     },
     "sutra-web": {
+      "pack": "core",
       "command": "python",
       "args": [
         "src/mcp_servers/web_mcp.py"
@@ -71,6 +78,7 @@
       }
     },
     "playwright": {
+      "pack": "core",
       "command": "npx",
       "args": [
         "-y",
@@ -78,16 +86,52 @@
       ]
     },
     "web-fetch": {
+      "pack": "core",
       "command": "uvx",
       "args": [
         "mcp-server-fetch"
       ]
     },
     "memory": {
+      "pack": "core",
       "command": "npx",
       "args": [
         "-y",
         "@modelcontextprotocol/server-memory"
+      ]
+    }
+  },
+  "universalPacks": {
+    "core": {
+      "id": "core",
+      "packTag": "core",
+      "label": "Sovereign Core & Memory Fabric",
+      "description": "Universal persistent memory vault, local markdown/graph context, and multi-harness MCP fabric.",
+      "servers": [
+        "sutraflow-sovereign-vault"
+      ]
+    },
+    "business-agentification": {
+      "id": "business-agentification",
+      "packTag": "business",
+      "label": "Business Agentification & Market Radar",
+      "description": "Autonomous market intent discovery, enterprise operations, and revenue automation.",
+      "servers": [
+        "sutraflow-sovereign-vault",
+        "reddit-intent-radar"
+      ]
+    },
+    "legal-sovereign": {
+      "id": "legal-sovereign",
+      "packTag": "legal",
+      "label": "Sovereign Legal, Medical-Legal & Tax Suite",
+      "description": "Deterministic California Workers' Comp PDRS, OMFS medical-legal schedules, appellate research, and entity tax engines.",
+      "servers": [
+        "sutraflow-sovereign-vault",
+        "sutra-legal",
+        "sutra-medical",
+        "sutra-finance",
+        "genieflow-legal"
       ]
     }
   },

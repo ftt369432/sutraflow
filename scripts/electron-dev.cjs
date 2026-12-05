@@ -53,7 +53,7 @@ async function waitForPort(port, timeoutMs = 60000) {
   let vite = null;
   if (!(await isPortOpen(PORT))) {
     console.log(`⚡ Vite not running on :${PORT} — starting it...`);
-    vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], {
+    vite = spawn('pnpm', ['exec', 'vite', '--port', String(PORT), '--strictPort'], {
       stdio: 'inherit',
       shell: true,
       cwd: path.join(__dirname, '..'),

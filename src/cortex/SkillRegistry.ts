@@ -7,6 +7,8 @@ export interface SkillMetadata {
     description: string;
     version?: string;
     author?: string;
+    domain?: string;
+    tags?: string[];
     [key: string]: any;
 }
 
@@ -14,16 +16,27 @@ export interface SkillDefinition {
     path: string;
     metadata: SkillMetadata;
     instructions: string;
+    instructionsLoaded?: boolean;
     type: 'local' | 'external';
+}
+
+export interface SkillIndexEntry {
+    name: string;
+    description: string;
+    path: string;
+    domain?: string;
 }
 
 /**
  * 🗺️ SkillRegistry
- * Discover and parse Sovereign Skills (SKILL.md) for the Cortex.
+ * Discover, index, and lazily load Sovereign Skills (SKILL.md) for the Cortex.
+ * Implements Antigravity-style Progressive Disclosure: index metadata upfront,
+ * load full SKILL.md procedure bodies on demand via `loadSkillInstructions()`.
  */
 export class SkillRegistry {
     private static instance: SkillRegistry;
     private skills: Map<string, SkillDefinition> = new Map();
+    private bundledRawCache: Map<string, string> = new Map();
     private isInitialized: boolean = false;
     private discoveryPromise: Promise<void> | null = null;
     private customSkillPaths: string[] = [];
@@ -34,6 +47,8 @@ export class SkillRegistry {
 
     private readonly LOAD_PATHS = [
         '.agents/skills',
+        'C:/00 apps/sutraflow/.agents/skills',
+        'C:/sutraflow/.agents/skills',
         'G:/My Drive/.GENIEFLOW_MASTER/.agents/skills',
         'G:/.genieflowai.brain/.agents/skills',
         'I:/.genieflowai.brain/.agents/skills',
@@ -190,8 +205,13 @@ export class SkillRegistry {
     /**
      * 🔍 Discovery Engine
      * Scans the known paths and registered Brain roots for SKILL.md and workflow files.
+     * Uses progressive disclosure by default: indexes YAML frontmatter metadata upfront
+     * and defers loading full SKILL.md instruction bodies until `loadSkillInstructions()`.
      */
-    public async discover(force = false): Promise<void> {
+    public async discover(forceOrOptions: boolean | { force?: boolean; eager?: boolean } = false): Promise<void> {
+        const force = typeof forceOrOptions === 'boolean' ? forceOrOptions : Boolean(forceOrOptions?.force);
+        const eager = typeof forceOrOptions === 'object' && forceOrOptions !== null ? Boolean(forceOrOptions.eager) : false;
+
         if (!force && this.isInitialized && this.skills.size > 0) return;
         if (this.discoveryPromise) return this.discoveryPromise;
 
@@ -199,6 +219,7 @@ export class SkillRegistry {
             console.log('🗺️ SkillRegistry: Starting sovereign discovery...');
             this.hydrateSavedBrainPaths();
             this.skills.clear();
+            this.bundledRawCache.clear();
 
         const activeEmail = typeof localStorage !== 'undefined'
             ? (localStorage.getItem('sutraflow_active_account_email') || '').trim().toLowerCase()
@@ -214,6 +235,7 @@ export class SkillRegistry {
 
         // 1. Discover SKILL.md bundles
         for (const basePath of skillLoadPaths) {
+            let discoveredInPath = 0;
             try {
                 const items = await this.listDir(basePath);
                 for (const item of items) {
@@ -224,26 +246,36 @@ export class SkillRegistry {
                         try {
                             const content = await this.readFile(skillMdPath);
                             if (content) {
-                                this.parseAndRegister(skillPath, content, basePath.includes('moltbot') ? 'external' : 'local');
+                                this.parseAndRegister(
+                                    skillPath,
+                                    content,
+                                    basePath.includes('moltbot') ? 'external' : 'local',
+                                    eager
+                                );
+                                discoveredInPath++;
                             }
                         } catch (e) {
                             console.warn(`⚠️ SkillRegistry: Failed to read ${skillMdPath}`, e);
                         }
                     }
                 }
-            } catch (e) {
-                // FALLBACK: Use Vite glob if bridge is offline (for local development awareness)
-                if (basePath === 'skills_library') {
-                    console.log('🗺️ SkillRegistry: Bridge offline. Attempting Vite glob fallback for skills_library...');
-                    try {
-                        const modules = import.meta.glob('../../skills_library/*/SKILL.md', { query: '?raw', import: 'default', eager: true });
-                        Object.entries(modules).forEach(([path, content]) => {
-                            const skillPath = path.replace('../../', '').replace('/SKILL.md', '');
-                            this.parseAndRegister(skillPath, content as string, 'local');
-                        });
-                    } catch (globError) {
-                        console.warn('⚠️ SkillRegistry: Vite glob fallback failed.', globError);
-                    }
+            } catch {
+                // Handled below if skills_library
+            }
+
+            // FALLBACK: Use Vite glob if bridge is offline or returned empty for skills_library
+            if (basePath === 'skills_library' && discoveredInPath === 0) {
+                console.log('🗺️ SkillRegistry: Bridge offline or empty. Attempting Vite glob fallback for skills_library...');
+                try {
+                    const modules = import.meta.glob('../../skills_library/*/SKILL.md', { query: '?raw', import: 'default', eager: true });
+                    Object.entries(modules).forEach(([path, content]) => {
+                        const skillPath = path.replace('../../', '').replace('/SKILL.md', '');
+                        const raw = content as string;
+                        this.bundledRawCache.set(`${skillPath}/SKILL.md`, raw);
+                        this.parseAndRegister(skillPath, raw, 'local', eager);
+                    });
+                } catch (globError) {
+                    console.warn('⚠️ SkillRegistry: Vite glob fallback failed.', globError);
                 }
             }
         }
@@ -257,7 +289,7 @@ export class SkillRegistry {
                         const fullPath = `${wfPath}/${item.name}`;
                         const content = await this.readFile(fullPath);
                         if (content) {
-                            this.parseAndRegisterWorkflow(fullPath, item.name, content);
+                            this.parseAndRegisterWorkflow(fullPath, item.name, content, eager);
                         }
                     }
                 }
@@ -267,7 +299,7 @@ export class SkillRegistry {
         }
 
             this.isInitialized = true;
-            console.log(`🗺️ SkillRegistry: Discovery complete. Registered ${this.skills.size} sovereign skills and workflows.`);
+            console.log(`🗺️ SkillRegistry: Discovery complete. Indexed ${this.skills.size} sovereign skills and workflows.`);
         })().finally(() => {
             this.discoveryPromise = null;
         });
@@ -275,13 +307,88 @@ export class SkillRegistry {
         return this.discoveryPromise;
     }
 
-    private parseAndRegisterWorkflow(filePath: string, fileName: string, content: string) {
+    private extractSkillParts(
+        skillPath: string,
+        content: string
+    ): { metadata: SkillMetadata; instructions: string } | null {
+        const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+        if (fmMatch) {
+            const loaded = yaml.load(fmMatch[1]) as SkillMetadata;
+            if (loaded && loaded.name) {
+                return {
+                    metadata: loaded,
+                    instructions: fmMatch[2].trim(),
+                };
+            }
+        }
+
+        // Legacy split fallback
+        const parts = content.split('---');
+        if (parts.length >= 3) {
+            const loaded = yaml.load(parts[1]) as SkillMetadata;
+            if (loaded && loaded.name) {
+                return {
+                    metadata: loaded,
+                    instructions: parts.slice(2).join('---').trim(),
+                };
+            }
+        }
+
+        // Heading-based fallback for frontmatter-less SKILL.md files
+        const slug = skillPath.split(/[\\/]/).filter(Boolean).pop();
+        if (slug) {
+            const firstHeading = content
+                .split(/\r?\n/)
+                .map((l) => l.trim())
+                .find((l) => l.startsWith('#'));
+            return {
+                metadata: {
+                    name: slug,
+                    description: firstHeading ? firstHeading.replace(/^#+\s*/, '') : `Sovereign skill: ${slug}`,
+                },
+                instructions: content.trim(),
+            };
+        }
+
+        return null;
+    }
+
+    private inferSkillDomain(skill: SkillDefinition): string {
+        const explicit = skill.metadata.domain || skill.metadata.category || skill.metadata.pack;
+        if (typeof explicit === 'string' && explicit.trim()) {
+            return explicit.trim().toLowerCase();
+        }
+        const haystack = `${skill.metadata.name} ${skill.metadata.description || ''} ${skill.path}`.toLowerCase();
+        if (/\b(legal|wcab|pdrs|omfs|pleading|depo|courtlistener|labor[\s_-]?code|howell|lien|litigation|8ccr|pqme)\b/.test(haystack)) {
+            return 'legal';
+        }
+        if (/\b(medical|icd10|clinical|hipaa|pathology|radiology)\b/.test(haystack)) {
+            return 'medical';
+        }
+        if (/\b(finance|tax|accounting|ledger|polygon|portfolio|valuation)\b/.test(haystack)) {
+            return 'finance';
+        }
+        if (/\b(business|reddit|radar|marketing|sales|crm|lead|seo|outreach|enterprise|revenue)\b/.test(haystack)) {
+            return 'business';
+        }
+        return 'core';
+    }
+
+    private parseAndRegisterWorkflow(
+        filePath: string,
+        fileName: string,
+        content: string,
+        eager: boolean = false
+    ) {
         try {
             const cleanName = fileName.replace(/\.md$/, '').replace(/^[0-9]+_/, '');
+            const key = `wf-${cleanName}`;
+            if (this.skills.has(key)) return;
+
             let description = `Conformed legal workflow: ${cleanName}`;
             
             // Extract first heading or summary line
-            const lines = content.split('\n');
+            const lines = content.split(/\r?\n/);
             for (const line of lines) {
                 const trimmed = line.trim();
                 if (trimmed.startsWith('# ') || trimmed.startsWith('## ')) {
@@ -290,43 +397,49 @@ export class SkillRegistry {
                 }
             }
 
-            this.skills.set(`wf-${cleanName}`, {
+            this.skills.set(key, {
                 path: filePath,
                 metadata: {
                     name: cleanName,
                     description,
                     type: 'workflow'
                 },
-                instructions: content,
+                instructions: eager ? content.trim() : '',
+                instructionsLoaded: eager,
                 type: 'local'
             });
-            console.log(`✅ SkillRegistry: Registered workflow '${cleanName}'`);
+            console.log(`✅ SkillRegistry: Indexed workflow '${cleanName}'`);
         } catch (e) {
             console.warn(`⚠️ SkillRegistry: Failed to register workflow ${filePath}`, e);
         }
     }
 
-    private parseAndRegister(path: string, content: string, type: 'local' | 'external') {
+    private parseAndRegister(
+        path: string,
+        content: string,
+        type: 'local' | 'external',
+        eager: boolean = false
+    ) {
         try {
-            // Split YAML frontmatter from instructions
-            const parts = content.split('---');
-            if (parts.length < 3) {
-                console.warn(`⚠️ SkillRegistry: Invalid SKILL.md format at ${path}. Missing frontmatter.`);
+            const extracted = this.extractSkillParts(path, content);
+            if (!extracted) {
+                console.warn(`⚠️ SkillRegistry: Invalid SKILL.md format at ${path}.`);
                 return;
             }
 
-            const metadata = yaml.load(parts[1]) as SkillMetadata;
-            const instructions = parts.slice(2).join('---').trim();
-
-            if (metadata && metadata.name) {
-                this.skills.set(metadata.name, {
-                    path,
-                    metadata,
-                    instructions,
-                    type
-                });
-                console.log(`✅ SkillRegistry: Registered skill '${metadata.name}' [${type}]`);
+            const { metadata, instructions } = extracted;
+            if (this.skills.has(metadata.name)) {
+                return;
             }
+
+            this.skills.set(metadata.name, {
+                path,
+                metadata,
+                instructions: eager ? instructions : '',
+                instructionsLoaded: eager,
+                type
+            });
+            console.log(`✅ SkillRegistry: Indexed skill '${metadata.name}' [${type}]`);
         } catch (e) {
             console.error(`❌ SkillRegistry: Failed to parse SKILL.md at ${path}`, e);
         }
@@ -336,8 +449,182 @@ export class SkillRegistry {
         return Array.from(this.skills.values());
     }
 
+    public getAllSkills(): SkillDefinition[] {
+        return Array.from(this.skills.values());
+    }
+
     public getSkill(name: string): SkillDefinition | undefined {
-        return this.skills.get(name);
+        const direct = this.skills.get(name) || this.skills.get(`wf-${name}`);
+        if (direct) return direct;
+
+        const lower = name.toLowerCase();
+        for (const skill of this.skills.values()) {
+            if (
+                skill.metadata.name.toLowerCase() === lower ||
+                skill.path.toLowerCase().endsWith(`/${lower}`)
+            ) {
+                return skill;
+            }
+        }
+        return undefined;
+    }
+
+    /**
+     * 🔎 Keyword-scored skill lookup for query-aware context injection
+     */
+    public getRelevantSkills(query: string, maxResults: number = 6): SkillDefinition[] {
+        if (!query || !query.trim()) {
+            return this.getAllSkills().slice(0, maxResults);
+        }
+        const tokens = query
+            .toLowerCase()
+            .split(/[^a-z0-9_-]+/)
+            .filter((t) => t.length > 2);
+        if (tokens.length === 0) {
+            return this.getAllSkills().slice(0, maxResults);
+        }
+
+        const scored = this.getAllSkills()
+            .map((skill) => {
+                const nameLower = skill.metadata.name.toLowerCase();
+                const descLower = (skill.metadata.description || '').toLowerCase();
+                const tagsLower = Array.isArray(skill.metadata.tags)
+                    ? skill.metadata.tags.join(' ').toLowerCase()
+                    : '';
+                let score = 0;
+                for (const token of tokens) {
+                    if (nameLower === token) score += 8;
+                    else if (nameLower.includes(token)) score += 4;
+                    if (tagsLower.includes(token)) score += 3;
+                    if (descLower.includes(token)) score += 2;
+                }
+                return { skill, score };
+            })
+            .filter((entry) => entry.score > 0)
+            .sort((a, b) => b.score - a.score);
+
+        return scored.slice(0, maxResults).map((s) => s.skill);
+    }
+
+    /**
+     * 📇 Lightweight Progressive Disclosure Index (Antigravity `<skills>` style)
+     */
+    public getSkillIndex(): SkillIndexEntry[] {
+        return Array.from(this.skills.values()).map((skill) => {
+            const mdPath = skill.path.endsWith('.md') ? skill.path : `${skill.path}/SKILL.md`;
+            return {
+                name: skill.metadata.name,
+                description: (skill.metadata.description || '').replace(/\s+/g, ' ').trim(),
+                path: mdPath,
+                domain: this.inferSkillDomain(skill),
+            };
+        });
+    }
+
+    /**
+     * 📖 Lazily load and cache the full SKILL.md instruction body on demand
+     */
+    public async loadSkillInstructions(name: string): Promise<string | null> {
+        if (!this.isInitialized && this.skills.size === 0) {
+            await this.discover();
+        }
+
+        const skill = this.getSkill(name);
+        if (!skill) {
+            return null;
+        }
+
+        if (skill.instructionsLoaded && skill.instructions) {
+            return skill.instructions;
+        }
+
+        const mdPath = skill.path.endsWith('.md') ? skill.path : `${skill.path}/SKILL.md`;
+        const rawContent = (await this.readFile(mdPath)) || this.bundledRawCache.get(mdPath) || '';
+        if (!rawContent) {
+            return skill.instructions || null;
+        }
+
+        let body = '';
+        if (skill.metadata.type === 'workflow' && !rawContent.startsWith('---')) {
+            body = rawContent.trim();
+        } else {
+            const extracted = this.extractSkillParts(skill.path, rawContent);
+            body = extracted ? extracted.instructions : rawContent.trim();
+        }
+
+        skill.instructions = body;
+        skill.instructionsLoaded = true;
+        return body;
+    }
+
+    /**
+     * 🧩 Compact skill index formatter for system prompts (progressive disclosure)
+     */
+    public formatSkillIndexForPrompt(filterDomain?: string): string {
+        const index = this.getSkillIndex();
+        if (index.length === 0) return '';
+
+        const normalizedDomain = filterDomain?.trim().toLowerCase();
+        const filtered =
+            !normalizedDomain || normalizedDomain === 'all' || normalizedDomain === 'universal'
+                ? index
+                : index.filter(
+                      (entry) =>
+                          entry.domain === normalizedDomain ||
+                          entry.domain === 'core' ||
+                          (normalizedDomain.includes(entry.domain || '') && Boolean(entry.domain))
+                  );
+
+        if (filtered.length === 0) return '';
+
+        const lines = filtered.map(
+            (entry) => `- ${entry.name} (${entry.path})${entry.domain ? ` [${entry.domain}]` : ''}: ${entry.description}`
+        );
+
+        return [
+            '<available_skills>',
+            'If a skill is relevant to the current task, load its full SKILL.md instructions on demand (via read_file or loadSkillInstructions) before executing it:',
+            ...lines,
+            '</available_skills>',
+        ].join('\n');
+    }
+
+    /**
+     * 📝 Backwards-compatible prompt formatter
+     * Renders full instructions for loaded skills and compact summaries for unloaded skills.
+     */
+    public formatSkillsForPrompt(skillsOrDomain?: SkillDefinition[] | string): string {
+        if (!Array.isArray(skillsOrDomain)) {
+            const domainFilter: string | undefined = skillsOrDomain;
+            const targetSkills =
+                typeof domainFilter === 'string' &&
+                domainFilter !== 'all' &&
+                domainFilter !== 'universal'
+                    ? this.getAllSkills().filter((s) => {
+                          const dom = this.inferSkillDomain(s);
+                          const needle = domainFilter.toLowerCase();
+                          return dom === needle || dom === 'core' || needle.includes(dom);
+                      })
+                    : this.getAllSkills();
+
+            if (targetSkills.length === 0) return '';
+            const anyLoaded = targetSkills.some((s) => s.instructionsLoaded && s.instructions);
+            if (!anyLoaded) {
+                return this.formatSkillIndexForPrompt(domainFilter);
+            }
+            return this.formatSkillsForPrompt(targetSkills);
+        }
+
+        if (skillsOrDomain.length === 0) return '';
+        return skillsOrDomain
+            .map((skill) => {
+                const mdPath = skill.path.endsWith('.md') ? skill.path : `${skill.path}/SKILL.md`;
+                if (skill.instructionsLoaded && skill.instructions) {
+                    return `### Skill: ${skill.metadata.name} (${mdPath})\n${skill.metadata.description}\n\n${skill.instructions}`;
+                }
+                return `- **${skill.metadata.name}** (${mdPath}): ${skill.metadata.description}`;
+            })
+            .join('\n\n');
     }
 
     /**

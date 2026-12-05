@@ -15,6 +15,8 @@ import { ConnectorsTab } from './tabs/ConnectorsTab';
 import { CustomizationsBrowser } from './tabs/CustomizationsBrowser';
 import { skillRegistry } from '../../cortex/SkillRegistry';
 import { SOVEREIGN_TOOL_DEFINITIONS } from '../../services/mcp/McpToolRegistry';
+import { domainPackRegistry, DomainPackId } from '../../services/packs/DomainPackRegistry';
+import { mcpPolicyStore, InterfaceLayoutMode, ExecutionPermissionTier } from '../../services/mcp/McpPolicyStore';
 import { toast } from 'sonner';
 
 interface SettingsModalProps {
@@ -59,6 +61,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [optOutTraining, setOptOutTraining] = useState<boolean>(
     () => localStorage.getItem('genieflow_opt_out_training') === 'true'
   );
+  const [domainPack, setDomainPack] = useState<DomainPackId>(
+    () => domainPackRegistry.getActivePackId()
+  );
+  const [layoutMode, setLayoutMode] = useState<InterfaceLayoutMode>(
+    () => mcpPolicyStore.getLayoutMode()
+  );
+  const [execPerms, setExecPerms] = useState(
+    () => mcpPolicyStore.getExecutionPermissions()
+  );
 
 
   useEffect(() => {
@@ -90,9 +101,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       // Save heartbeat pulse
       localStorage.setItem('genieflow_heartbeat_pulse_ms', String(pulseMs));
       
-      // Custom instructions, work domain & AI Drive / Vault save root
+      // Custom instructions, work domain, domain pack & AI Drive / Vault save root
       localStorage.setItem('genieflow_custom_instructions', customInstructions);
       localStorage.setItem('genieflow_default_work_domain', defaultDomain);
+      domainPackRegistry.setActivePackId(domainPack);
       localStorage.setItem('sutraflow_default_save_root', defaultSaveRoot.trim() || 'AI_GENERATED_DOCS');
       
       // Training preferences
@@ -147,7 +159,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       if (level === 'standard') permissions = ['read:files', 'read:data', 'write:files', 'execute:tools'];
       if (level === 'sovereign') permissions = ['read:files', 'read:data', 'write:files', 'execute:tools', 'execute:commands', 'manage:agents'];
 
-      await sentinel.issuePassport('core-autonomous-agent', permissions, { ttlSeconds: 86400 * 30 });
+      await sentinel.issuePassport('core-autonomous-agent', permissions as any, { ttlSeconds: 86400 * 30 });
       toast.success(`Agent trust level elevated: ${level.toUpperCase()}`);
     } catch (err) {
       console.error('Failed to issue passport on setting change', err);
@@ -269,17 +281,115 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Default Work Domain</label>
+                      <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Default Domain Pack</label>
                       <select 
-                        value={defaultDomain}
-                        onChange={(e) => setDefaultDomain(e.target.value)}
+                        value={domainPack}
+                        onChange={(e) => {
+                          const next = e.target.value as DomainPackId;
+                          setDomainPack(next);
+                          setDefaultDomain(next);
+                          domainPackRegistry.setActivePackId(next);
+                          toast.success(`Active Domain Pack: ${next}`);
+                        }}
                         className="w-full bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30"
                       >
-                        <option>Legal Advocacy & Discovery</option>
-                        <option>Financial Portfolio RAG</option>
-                        <option>Medical Chart Analysis</option>
-                        <option>Software Engineering Swarm</option>
+                        <option value="auto">Auto-Detect (Universal Smart Routing)</option>
+                        <option value="universal-core">Universal Core (General Engineering &amp; Ops)</option>
+                        <option value="business-agentification">Business Agentification Suite</option>
+                        <option value="legal-sovereign">Legal Sovereign (CA Workers&apos; Comp &amp; Litigation)</option>
+                        <option value="healthcare-clinical">Healthcare &amp; Clinical Operations</option>
                       </select>
+                    </div>
+                  </div>
+
+                  {/* Interface Layout Cards (Antigravity-style compact switcher) */}
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Interface Layout</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLayoutMode('knowledge-work');
+                          mcpPolicyStore.setLayoutMode('knowledge-work');
+                          toast.success('Switched to Knowledge Work / Business layout');
+                        }}
+                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          layoutMode === 'knowledge-work'
+                            ? 'bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/20'
+                            : 'bg-white dark:bg-[#0d1322] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">Knowledge Work &amp; Business</div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                          Simplified workspace for research, writing, client ops, and everyday tasks.
+                        </p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLayoutMode('engineering');
+                          mcpPolicyStore.setLayoutMode('engineering');
+                          toast.success('Switched to Full Engineering Studio layout');
+                        }}
+                        className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          layoutMode === 'engineering'
+                            ? 'bg-emerald-500/10 border-emerald-500/40 ring-1 ring-emerald-500/20'
+                            : 'bg-white dark:bg-[#0d1322] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
+                        }`}
+                      >
+                        <div className="text-xs font-bold text-slate-900 dark:text-white">Software Engineering Studio</div>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                          Full interface for coding, MCP tools, terminal, and parallel subagents.
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Execution Permissions (This Computer vs Cloud) */}
+                  <div className="p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0d1322]/70 space-y-3">
+                    <div>
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white">Execution Permissions</h4>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400">Configure what agents can do on this computer vs. cloud runs.</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">This computer</div>
+                          <div className="text-[10px] text-slate-500">Local GPU, FS &amp; shell</div>
+                        </div>
+                        <select
+                          value={execPerms.local}
+                          onChange={(e) => {
+                            const updated = mcpPolicyStore.setExecutionPermissions({ local: e.target.value as ExecutionPermissionTier });
+                            setExecPerms(updated);
+                            toast.success(`Local permission: ${updated.local.toUpperCase()}`);
+                          }}
+                          className="text-xs font-semibold rounded-lg px-2.5 py-1 bg-white dark:bg-[#0a0f1d] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                        >
+                          <option value="turbo">Turbo</option>
+                          <option value="ask">Ask</option>
+                          <option value="read-only">Read-Only</option>
+                        </select>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-200/70 dark:border-white/10">
+                        <div>
+                          <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">Cloud</div>
+                          <div className="text-[10px] text-slate-500">Zero-PHI cloud agents</div>
+                        </div>
+                        <select
+                          value={execPerms.cloud}
+                          onChange={(e) => {
+                            const updated = mcpPolicyStore.setExecutionPermissions({ cloud: e.target.value as ExecutionPermissionTier });
+                            setExecPerms(updated);
+                            toast.success(`Cloud permission: ${updated.cloud.toUpperCase()}`);
+                          }}
+                          className="text-xs font-semibold rounded-lg px-2.5 py-1 bg-white dark:bg-[#0a0f1d] border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white"
+                        >
+                          <option value="turbo">Turbo</option>
+                          <option value="ask">Ask</option>
+                          <option value="read-only">Read-Only</option>
+                        </select>
+                      </div>
                     </div>
                   </div>
 
@@ -379,10 +489,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       onChange={(e) => setAiProvider(e.target.value)}
                       className="w-full bg-white dark:bg-[#0d1322] border border-slate-300 dark:border-white/10 rounded-xl px-4 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
                     >
+                      <option value="private">Local RTX 4090 / Local GPU (Zero-Egress)</option>
                       <option value="nvidia">NVIDIA Build NIM — Nemotron / Llama 3.3</option>
-                      <option value="private">Local Sovereign GPU — RTX 4090 (Ollama)</option>
                       <option value="gemini">Google Gemini Pro — Full Context</option>
                       <option value="groq">Groq LPU — Ultra Fast</option>
+                      <option value="claude">Claude (Anthropic)</option>
+                      <option value="hybrid">Hybrid (Auto-Layered GPU + Cloud)</option>
                       <option value="openai">OpenAI GPT-4o — Standard</option>
                     </select>
                   </div>

@@ -11,7 +11,12 @@ import React, { useState, useEffect } from 'react';
 import { skillStack, LoadedSkill, gpackService } from '../../services/GpackService';
 import { skillRegistry, SkillDefinition } from '../../cortex/SkillRegistry';
 import { SOVEREIGN_TOOL_DEFINITIONS } from '../../services/mcp/McpToolRegistry';
-import { Package, Zap, Pause, Play, Trash2, ChevronDown, ChevronRight, Shield, PlusCircle, FileCode, RefreshCw, Download } from 'lucide-react';
+import { mcpPolicyStore } from '../../services/mcp/McpPolicyStore';
+import { domainPackRegistry, DomainPackId } from '../../services/packs/DomainPackRegistry';
+import {
+  Package, Zap, Pause, Play, Trash2, ChevronDown, ChevronRight, Shield,
+  PlusCircle, FileCode, RefreshCw, Download, Search, Layers, Sparkles
+} from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { PullSkillModal } from './PullSkillModal';
@@ -23,13 +28,33 @@ interface SkillStackPanelProps {
 export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = false }) => {
   const [skills, setSkills] = useState<LoadedSkill[]>([]);
   const [sovereignSkills, setSovereignSkills] = useState<SkillDefinition[]>([]);
+  const [mdSkills, setMdSkills] = useState<Array<{ name: string; description: string; path: string; domain?: string }>>([]);
+  const [skillSearch, setSkillSearch] = useState('');
+  const [activePack, setActivePack] = useState<DomainPackId>(() => domainPackRegistry.getActivePackId());
+  const [toggleTick, setToggleTick] = useState(0);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ 'core-mcp-stack': true });
   const [showPullModal, setShowPullModal] = useState(false);
   const navigate = useNavigate();
 
+  const readSkillIndex = () => {
+    const reg = skillRegistry as typeof skillRegistry & {
+      getSkillIndex?: () => Array<{ name: string; description: string; path: string; domain?: string }>;
+    };
+    if (typeof reg.getSkillIndex === 'function') {
+      return reg.getSkillIndex();
+    }
+    return skillRegistry.getSkills().map((sk) => ({
+      name: sk.metadata.name,
+      description: sk.metadata.description || '',
+      path: sk.path,
+      domain: sk.metadata.domain || sk.metadata.type || sk.type,
+    }));
+  };
+
   const refresh = () => {
     setSkills(skillStack.getStack());
     setSovereignSkills(skillRegistry.getSkills());
+    setMdSkills(readSkillIndex());
   };
 
   useEffect(() => {
@@ -38,6 +63,27 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
     const t = setInterval(refresh, 3000);
     return () => clearInterval(t);
   }, []);
+
+  const handleToggleMdSkill = (name: string) => {
+    const next = !mcpPolicyStore.isSkillEnabled(name);
+    mcpPolicyStore.setSkillEnabled(name, next);
+    setToggleTick(v => v + 1);
+    toast.success(`${next ? 'Enabled' : 'Disabled'} /${name}`);
+  };
+
+  const handlePackSelect = (packId: DomainPackId) => {
+    domainPackRegistry.setActivePackId(packId);
+    setActivePack(packId);
+    toast.success(`Domain Pack set to ${packId}`);
+  };
+
+  const filteredMdSkills = mdSkills.filter(s => {
+    if (!skillSearch.trim()) return true;
+    const q = skillSearch.toLowerCase();
+    return s.name.toLowerCase().includes(q) || s.description.toLowerCase().includes(q);
+  });
+
+  void toggleTick;
 
   const gpackToolsCount = skills.reduce((sum, s) => sum + (s.status === 'active' ? s.tools.length : 0), 0);
   const totalTools = SOVEREIGN_TOOL_DEFINITIONS.length + sovereignSkills.length + gpackToolsCount;
@@ -88,7 +134,121 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
   }
 
   return (
-    <div className="skill-stack-panel bg-white dark:bg-[#0d111d] border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden text-slate-900 dark:text-white">
+    <div className="space-y-4">
+      {/* ─── DOMAIN PACKS (PLUGGABLE VERTICALS) ─── */}
+      <div className="bg-white dark:bg-[#0d111d] border border-slate-200 dark:border-white/10 rounded-xl p-4 space-y-3 text-slate-900 dark:text-white">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Installed Domain Packs</h3>
+          </div>
+          <span className="text-[10px] text-slate-500 dark:text-white/40 font-mono">Active: {activePack}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          {(
+            [
+              { id: 'auto', label: 'Auto-Detect' },
+              { id: 'universal-core', label: 'Universal Core' },
+              { id: 'business-agentification', label: 'Business Ops' },
+              { id: 'legal-sovereign', label: 'Legal Sovereign' },
+              { id: 'healthcare-clinical', label: 'Healthcare' },
+            ] as Array<{ id: DomainPackId; label: string }>
+          ).map((p) => {
+            const isSelected = activePack === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handlePackSelect(p.id)}
+                className={`px-2.5 py-2 rounded-lg text-xs font-semibold border text-left transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/10 text-slate-600 dark:text-white/60 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-white/20'
+                }`}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ─── SKILLS & RULES (SKILL.MD PROGRESSIVE LIBRARY) ─── */}
+      <div className="bg-white dark:bg-[#0d111d] border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden text-slate-900 dark:text-white">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02]">
+          <Sparkles className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white">Skills &amp; Rules</h3>
+          <span className="text-[11px] px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 text-slate-700 dark:text-white/70 font-mono font-bold">
+            {filteredMdSkills.length}
+          </span>
+          <div className="relative ml-auto">
+            <Search className="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={skillSearch}
+              onChange={(e) => setSkillSearch(e.target.value)}
+              placeholder="Search skills..."
+              className="pl-7 pr-2.5 py-1 rounded-lg text-xs bg-white dark:bg-black/40 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-white/30 w-44 focus:outline-none focus:border-cyan-500/50"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/skill-creator')}
+            className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-cyan-50 dark:bg-cyan-500/20 hover:bg-cyan-100 dark:hover:bg-cyan-500/30 text-cyan-700 dark:text-cyan-300 rounded-lg border border-cyan-300 dark:border-cyan-500/30 transition-all cursor-pointer"
+            title="Create new SKILL.md playbook"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            New
+          </button>
+        </div>
+
+        <div className="max-h-60 overflow-y-auto divide-y divide-slate-200/70 dark:divide-white/5">
+          {filteredMdSkills.length === 0 ? (
+            <div className="py-6 px-4 text-center text-xs text-slate-500 dark:text-white/40">
+              No matching SKILL.md playbooks found. Add skills in <code>.agents/skills/</code> or click New.
+            </div>
+          ) : (
+            filteredMdSkills.map((sk) => {
+              const enabled = mcpPolicyStore.isSkillEnabled(sk.name);
+              return (
+                <div
+                  key={sk.name}
+                  className={`flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-all ${
+                    enabled ? '' : 'opacity-50'
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <code className="text-xs font-bold text-cyan-700 dark:text-cyan-300">/{sk.name}</code>
+                      <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-white/50">
+                        {sk.domain || 'SKILL.md'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-white/50 truncate mt-0.5">{sk.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleMdSkill(sk.name)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                      enabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    }`}
+                    title={enabled ? 'Disable skill' : 'Enable skill'}
+                  >
+                    <span
+                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                        enabled ? 'translate-x-4' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* ─── SOVEREIGN MCP + DISK SKILLS + GPACK SKILL STACK (NOV 28 PRESERVED) ─── */}
+      <div className="skill-stack-panel bg-white dark:bg-[#0d111d] border border-slate-200 dark:border-white/10 rounded-xl overflow-hidden text-slate-900 dark:text-white">
       {/* Header */}
       <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-violet-950/20">
         <div className="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/20 border border-violet-200 dark:border-violet-500/30 flex items-center justify-center shrink-0">
@@ -322,6 +482,7 @@ export const SkillStackPanel: React.FC<SkillStackPanelProps> = ({ compact = fals
         onClose={() => setShowPullModal(false)}
         onSkillInstalled={() => refresh()}
       />
+      </div>
     </div>
   );
 };

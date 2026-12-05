@@ -12,6 +12,7 @@
  */
 
 import { CustomToolManager } from './CustomToolManager';
+import { DomainPackRegistry, type DomainPackId } from '../packs/DomainPackRegistry';
 
 let _driveRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 function scheduleDebouncedDriveRefresh(): void {
@@ -603,6 +604,69 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'spawn_subagent',
+      description: 'Spawn an isolated specialist subagent with its own context, tool scope, and optional model/provider override (local RTX 4090/GPU, nvidia, gemini, groq, claude, or auto).',
+      parameters: {
+        type: 'object',
+        properties: {
+          role: { type: 'string', description: 'Distinct 2-5 word role title (e.g., "Codebase Researcher", "ROI Auditor", "Medical Chronology Extractor")' },
+          prompt: { type: 'string', description: 'Clear task brief and exact output expected back from the subagent' },
+          provider: { type: 'string', enum: ['auto', 'local', 'nvidia', 'gemini', 'groq', 'claude'], description: 'Optional provider override for this subagent (default: auto 3-tier GPU layering)' },
+          model: { type: 'string', description: 'Optional explicit model name (e.g., "deepseek-r1:32b", "qwen2.5:7b", "gemini-2.5-flash") or tier alias ("fast" | "reasoning")' },
+          domain_pack: { type: 'string', description: 'Optional domain pack scope ("auto", "universal-core", "business-agentification", "legal-sovereign", "healthcare-clinical")' },
+          read_only: { type: 'boolean', description: 'If true, restricts the subagent to read/search/research tools only' },
+          max_turns: { type: 'integer', description: 'Maximum turns for the subagent (default 12, max 25)' }
+        },
+        required: ['role', 'prompt']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'spawn_parallel_subagents',
+      description: 'Launch multiple isolated specialist subagents concurrently (up to 6) with optional per-worker model/provider overrides and return their consolidated findings.',
+      parameters: {
+        type: 'object',
+        properties: {
+          tasks: {
+            type: 'array',
+            description: 'Array of parallel subagent task definitions',
+            items: {
+              type: 'object',
+              properties: {
+                role: { type: 'string' },
+                prompt: { type: 'string' },
+                provider: { type: 'string', enum: ['auto', 'local', 'nvidia', 'gemini', 'groq', 'claude'] },
+                model: { type: 'string' },
+                domain_pack: { type: 'string' },
+                read_only: { type: 'boolean' },
+                max_turns: { type: 'integer' }
+              },
+              required: ['role', 'prompt']
+            }
+          }
+        },
+        required: ['tasks']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_subagents',
+      description: 'List active and recently completed subagent runs, including their assigned role, provider/model, status, and elapsed time.',
+      parameters: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['running', 'completed', 'failed', 'cancelled'], description: 'Optional status filter' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'get_workspace_tree',
       description: 'Return the complete directory & file tree of a workspace/brain folder in a single fast call (default: AI_GENERATED_DOCS, depth 3). Prefer this over calling list_dir repeatedly.',
       parameters: {
@@ -836,12 +900,60 @@ export function getScopedToolDefinitions(
     const name = tool.function.name;
     // Skip alias duplicate write_file so schema stays lean
     if (name === 'write_file') return false;
-    if (!allowSubagents && name === 'invoke_subagent') return false;
+    if (!allowSubagents && (name === 'invoke_subagent' || name === 'spawn_subagent' || name === 'spawn_parallel_subagents')) return false;
     if (!isLegalContext && LEGAL_DOMAIN_TOOL_NAMES.has(name)) return false;
     return true;
   });
 
   // Append dynamically registered user/agent custom tools from .agents/tools/
+  const existingNames = new Set(builtIns.map((t) => t.function.name));
+  const customDefs = CustomToolManager.getDynamicToolDefinitions().filter(
+    (t) => !existingNames.has(t.function.name)
+  );
+  return [...builtIns, ...customDefs];
+}
+
+const UNIVERSAL_EXTENSION_TOOLS = new Set([
+  'find_files',
+  'generate_image',
+  'analyze_image',
+  'invoke_subagent',
+  'get_workspace_tree',
+  'create_custom_tool',
+  'list_custom_tools',
+  'update_task_steps',
+  'append_to_file',
+  'ingest_pdf_ocr',
+  'open_app_preview',
+  'call_mcp_tool',
+  'list_calendar_events',
+  'create_calendar_event',
+  'propose_workbench_workflow',
+  'get_sessions_status'
+]);
+
+/**
+ * Resolve the scoped tool definitions for a specific Domain Pack or user objective.
+ * Returns universal core tools for general/business workflows or the complete
+ * sovereign legal + medical + financial toolset when 'legal-sovereign' is active.
+ */
+export function getToolsForPack(packId?: string, objective?: string): ToolDefinition[] {
+  const effectivePack = DomainPackRegistry.resolveEffectivePack(
+    objective,
+    packId as DomainPackId | undefined
+  );
+  const builtIns =
+    effectivePack.toolNames === 'all'
+      ? SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => tool.function.name !== 'write_file')
+      : (() => {
+          const allowed = new Set(effectivePack.toolNames);
+          return SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
+            const name = tool.function.name;
+            if (name === 'write_file') return false;
+            return allowed.has(name) || UNIVERSAL_EXTENSION_TOOLS.has(name);
+          });
+        })();
+
   const existingNames = new Set(builtIns.map((t) => t.function.name));
   const customDefs = CustomToolManager.getDynamicToolDefinitions().filter(
     (t) => !existingNames.has(t.function.name)
@@ -1379,6 +1491,51 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       } catch (e: any) {
         return `Subagent (${role}) execution error: ${e?.message || String(e)}`;
       }
+    }
+
+    case 'spawn_subagent': {
+      const { subagentManager } = await import('../ai/SubagentManager');
+      const run = await subagentManager.spawnSubagent({
+        role: args.role || 'Specialist Worker',
+        prompt: args.prompt || args.task || '',
+        provider: args.provider,
+        model: args.model,
+        domainPack: args.domain_pack || args.domainPack,
+        readOnly: Boolean(args.read_only ?? args.readOnly),
+        maxTurns: args.max_turns ?? args.maxTurns,
+        parentDepth: typeof args._parentDepth === 'number' ? args._parentDepth : 0
+      });
+      if (run.status === 'completed') {
+        return `### Subagent Report: ${run.role} (${run.provider}/${run.model} • ${run.elapsedMs ?? 0}ms)\n${run.result || '(no output)'}`;
+      }
+      return `### Subagent ${run.status.toUpperCase()}: ${run.role} (${run.provider}/${run.model})\nError: ${run.error || 'Unknown error'}`;
+    }
+
+    case 'spawn_parallel_subagents': {
+      const { subagentManager } = await import('../ai/SubagentManager');
+      const rawTasks = Array.isArray(args.tasks) ? args.tasks : [];
+      const requests = rawTasks.map((t: any) => ({
+        role: t.role || 'Specialist Worker',
+        prompt: t.prompt || t.task || '',
+        provider: t.provider,
+        model: t.model,
+        domainPack: t.domain_pack || t.domainPack,
+        readOnly: Boolean(t.read_only ?? t.readOnly),
+        maxTurns: t.max_turns ?? t.maxTurns,
+        parentDepth: typeof args._parentDepth === 'number' ? args._parentDepth : 0
+      }));
+      const { summary } = await subagentManager.spawnParallelSubagents(requests);
+      return summary;
+    }
+
+    case 'list_subagents': {
+      const { subagentManager } = await import('../ai/SubagentManager');
+      const runs = subagentManager.listSubagents(args.status);
+      if (runs.length === 0) return 'No subagent runs recorded in this session.';
+      return runs
+        .slice(0, 20)
+        .map(r => `- [${r.id}] ${r.role} | ${r.status} | ${r.provider}/${r.model} | ${r.elapsedMs ?? (Date.now() - r.startedAt)}ms`)
+        .join('\n');
     }
 
     case 'read_url_content': {
@@ -1987,6 +2144,56 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       await CustomToolManager.refreshUnifiedMcpTools();
       if (CustomToolManager.hasMcpTool(toolName)) {
         return CustomToolManager.callUnifiedMcpTool(toolName, args || {});
+      }
+      // 3. Bridge to live Electron MCP servers (electronBridge.mcp.callTool)
+      if (electron?.mcp?.callTool) {
+        try {
+          const mcpResult =
+            electron.mcp.callTool.length >= 2
+              ? await electron.mcp.callTool(toolName, args)
+              : await electron.mcp.callTool({
+                  name: toolName,
+                  toolName,
+                  arguments: args,
+                  args,
+                });
+
+          if (mcpResult !== undefined && mcpResult !== null) {
+            if (typeof mcpResult === 'string') {
+              return mcpResult;
+            }
+            const errText = typeof mcpResult.error === 'string' ? mcpResult.error : '';
+            const isUnknown =
+              mcpResult.notFound === true ||
+              (mcpResult.success === false && /unknown tool|not found/i.test(errText));
+
+            if (isUnknown && electron.mcp.callTool.length < 2) {
+              const retryRes = await electron.mcp.callTool(toolName, args);
+              if (retryRes && retryRes.success !== false) {
+                return typeof retryRes === 'string'
+                  ? retryRes
+                  : retryRes.output ?? retryRes.result ?? JSON.stringify(retryRes, null, 2);
+              }
+            } else if (!isUnknown) {
+              if (Array.isArray(mcpResult.content)) {
+                return mcpResult.content
+                  .map((item: any) =>
+                    typeof item === 'string' ? item : item?.text ?? JSON.stringify(item)
+                  )
+                  .join('\n');
+              }
+              if (typeof mcpResult.output === 'string') {
+                return mcpResult.output;
+              }
+              if (typeof mcpResult.result === 'string') {
+                return mcpResult.result;
+              }
+              return JSON.stringify(mcpResult, null, 2);
+            }
+          }
+        } catch (err: any) {
+          return `MCP Tool '${toolName}' execution error: ${err?.message || String(err)}`;
+        }
       }
       return `[TOOL_DISPATCH_ALERT: UNREGISTERED_TOOL] Tool '${toolName}' is not registered yet.
 Options:

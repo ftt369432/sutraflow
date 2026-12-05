@@ -4,54 +4,54 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ArrowRight, Star, Check, Scale, Bot,
   Sparkles, Building, Database, Zap, FileText, LayoutGrid,
-  BrainCircuit, Menu, X, Rocket, Sun, Moon, DollarSign, Download
+  BrainCircuit, Menu, X, Rocket, Sun, Moon, DollarSign, Download, Cpu, Layers, ShieldCheck
 } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { Button } from '../components/ui/Button';
 import { cn } from '../lib/utils';
 import { SEO } from '../components/SEO';
 import { SalesFunnelWizard } from '../components/marketing/SalesFunnelWizard';
-import { MasterclassSalesFunnel } from '../components/marketing/MasterclassSalesFunnel';
+import { BusinessAgentificationIntake } from '../components/marketing/BusinessAgentificationIntake';
 
-// Core Agent Pillars - From User Snapshots
+// Core Agent Pillars
 const agents = [
   {
-    name: 'Elite Law',
-    subTitle: 'LEGAL',
-    description: 'Autonomous Legal Orchestration & Litigation Intelligence. Surgical redactions and case briefing at warp speed.',
-    icon: <Scale className="h-6 w-6" />,
-    color: 'emerald',
-    link: '/agents/legal',
-  },
-  {
-    name: 'Wolf of Wall Street',
-    subTitle: 'TRADING',
-    description: 'Sovereign Market Intelligence & Dominance. Quantitative modeling and alpha discovery via Polygon God-Mode.',
-    icon: <Zap className="h-6 w-6" />,
+    name: 'Business Ops & SOPs',
+    subTitle: 'UNIVERSAL OPS',
+    description: 'End-to-end company agentification: inbox triage, CRM pipelines, client onboarding, and autonomous back-office execution.',
+    icon: <Bot className="h-6 w-6 text-white" />,
     color: 'blue',
-    link: '/agents/trading',
+    link: '/solutions',
   },
   {
-    name: 'Medical Specialist',
-    subTitle: 'HEALTH',
-    description: 'Autonomous Medical Record Intelligence. Expert-grade Dx summarization and clinical anomaly detection.',
-    icon: <Building className="h-6 w-6" />,
+    name: 'CA Workers\' Comp & Legal',
+    subTitle: 'FLAGSHIP PROOF',
+    description: 'Battle-tested in high-stakes legal practice where zero hallucination is mandatory — statutory math & 28-line pleadings.',
+    icon: <Scale className="h-6 w-6 text-white" />,
+    color: 'emerald',
+    link: '/solutions/ca-workers-comp',
+  },
+  {
+    name: 'Healthcare & Med-Legal',
+    subTitle: 'CLINICAL ZERO-PHI',
+    description: 'Air-gapped medical chronology synthesis, QME contradiction matrices, and HIPAA-grade clinical chart intelligence.',
+    icon: <Building className="h-6 w-6 text-white" />,
     color: 'teal',
     link: '/agents/medical',
   },
   {
-    name: 'Research Specialist',
-    subTitle: 'KNOWLEDGE',
-    description: 'Real-time Knowledge Acquisition & Synthesis. Deep web probing and multi-stage research orchestration.',
-    icon: <BrainCircuit className="h-6 w-6" />,
+    name: 'Finance & Deal Rooms',
+    subTitle: 'FINANCE & M&A',
+    description: 'Sovereign VDR due diligence, covenant reconciliation, quantitative modeling, and automated financial audit trails.',
+    icon: <Zap className="h-6 w-6 text-white" />,
     color: 'cyan',
-    link: '/agents/research',
+    link: '/agents/trading',
   },
   {
-    name: 'Docufy',
-    subTitle: 'EXTRACTION',
-    description: 'Autonomous Document Intelligence. 100% AI-Processed extraction for massive legal and medical dumps.',
-    icon: <FileText className="h-6 w-6" />,
+    name: 'Agency & Docufy Swarms',
+    subTitle: 'EXTRACTION & MCP',
+    description: 'Multi-agent research, 500-page RFP/contract parsing, and custom Model Context Protocol (MCP) tool orchestration.',
+    icon: <FileText className="h-6 w-6 text-white" />,
     color: 'sky',
     link: '/agents/docufy',
   },
@@ -148,14 +148,19 @@ const pricingTeaser = [
       "Dedicated Infrastructure Port",
       "Full Marketplace Audit Rights"
     ],
-    cta: "Consult Architect",
-    ctaLink: "/contact",
+    cta: "Book AI Audit",
+    ctaLink: "#agentify-intake",
     popular: false
   }
 ];
 export function HomePage() {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
   const { isDark, toggleTheme } = useTheme();
+
+  const scrollToIntake = () => {
+    setIsMenuOpen(false);
+    document.getElementById('agentify-intake')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-white dark:bg-[#050510] selection:bg-blue-500/30">
@@ -172,7 +177,8 @@ export function HomePage() {
               <span className="text-lg font-black tracking-tight text-gray-900 dark:text-white group-hover:text-blue-500 transition-colors">SutraFlow <span className="text-blue-600">OS</span></span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-7">
+            <div className="hidden md:flex items-center gap-6">
+              <button onClick={scrollToIntake} className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:text-blue-500 transition-colors uppercase tracking-widest">Agentify</button>
               <Link to="/solutions" className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white transition-colors uppercase tracking-widest">Solutions</Link>
               <Link to="/mcp" className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white transition-colors uppercase tracking-widest">MCP Cloud</Link>
               <Link to="/masterclass" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 transition-colors uppercase tracking-widest flex items-center gap-1">Masterclass</Link>
@@ -181,7 +187,7 @@ export function HomePage() {
               <a href="/release/SutraFlow Agentic OS Setup 0.1.0.exe" download="SutraFlow Agentic OS Setup 0.1.0.exe" className="text-xs font-bold text-blue-500 hover:text-blue-400 transition-colors uppercase tracking-widest flex items-center gap-1.5"><Download className="w-3.5 h-3.5" /> Desktop</a>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               {/* 🌗 Theme Switcher */}
               <button 
                 onClick={toggleTheme}
@@ -192,12 +198,12 @@ export function HomePage() {
               </button>
 
               <Link to="/login" className="hidden sm:block text-xs font-bold text-gray-600 dark:text-white hover:text-blue-400 transition-colors uppercase tracking-widest">Sign In</Link>
-              <Link to="/login?register=true">
-                <Button size="sm" className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-500/20 text-[10px] font-black uppercase tracking-widest px-6">
-                  Launch App
+              <Link to="/workbench">
+                <Button size="sm" className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-500/20 text-[10px] font-black uppercase tracking-widest px-5">
+                  Workbench
                 </Button>
               </Link>
-              <button className="md:hidden p-2 text-white" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+              <button className="md:hidden p-2 text-gray-900 dark:text-white" onClick={() => setIsMenuOpen(!isMenuOpen)}>
                 {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             </div>
@@ -215,12 +221,13 @@ export function HomePage() {
             className="fixed inset-0 z-40 pt-24 px-4 bg-[#050510]/95 backdrop-blur-3xl md:hidden"
           >
             <div className="flex flex-col gap-6 text-center">
+                <button onClick={scrollToIntake} className="text-xl font-black text-cyan-400 py-4 border-b border-gray-100 dark:border-white/5">Agentify My Business</button>
                 <Link to="/solutions" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-gray-900 dark:text-white py-4 border-b border-gray-100 dark:border-white/5">Solutions</Link>
                 <Link to="/mcp" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-gray-900 dark:text-white py-4 border-b border-gray-100 dark:border-white/5">MCP Cloud</Link>
                 <Link to="/masterclass" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-blue-500 py-4 border-b border-gray-100 dark:border-white/5">Masterclass</Link>
                 <Link to="/solutions#air-gap" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-emerald-500 py-4 border-b border-gray-100 dark:border-white/5">Air-Gap Vault</Link>
                 <Link to="/pricing" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-gray-900 dark:text-white py-4 border-b border-gray-100 dark:border-white/5">Pricing</Link>
-                <Link to="/login?register=true" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-blue-500 py-4">Launch Agentic OS</Link>
+                <Link to="/workbench" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-blue-500 py-4">Launch Live Workbench</Link>
             </div>
           </motion.div>
         )}
@@ -240,32 +247,42 @@ export function HomePage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                <div className="flex justify-center mb-8">
-                  <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-bold tracking-widest uppercase">
-                    <Sparkles className="h-3 w-3 mr-2" />
-                    Agentic AI Suite
+                <div className="flex justify-center lg:justify-start mb-6">
+                  <div className="inline-flex items-center px-4 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-cyan-400 text-xs font-bold tracking-widest uppercase">
+                    <Sparkles className="h-3.5 w-3.5 mr-2" />
+                    SutraFlow · The Universal Business Agentification OS
                   </div>
                 </div>
-                <h1 className="text-5xl md:text-6xl lg:text-8xl font-black leading-tight mb-8 text-center text-gray-900 dark:text-white">
-                  Universal Agentic <br/>
-                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-cyan-400 to-cyan-500 dark:from-gray-400 dark:via-gray-100 dark:to-gray-500">
-                    Operating System
+                <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black leading-[1.08] mb-6 text-center lg:text-left text-gray-900 dark:text-white">
+                  We Agentify Businesses{' '}
+                  <span className="bg-clip-text text-transparent bg-gradient-to-r from-blue-600 via-cyan-400 to-emerald-500">
+                    End-to-End.
                   </span>
                 </h1>
-                <p className="text-xl md:text-2xl text-gray-500 dark:text-gray-400 mb-12 max-w-3xl mx-auto text-center leading-relaxed">
-                  Deploy specialized intelligence swarms to orchestrate complex enterprise workflows autonomously.
+                <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-6 max-w-2xl mx-auto lg:mx-0 text-center lg:text-left leading-relaxed">
+                  Autonomous AI Employees, Universal MCP Tooling, and <strong>Auto-Detecting Local GPU + Cloud Layering</strong>.
                 </p>
-                <div className="flex flex-col sm:flex-row gap-6 justify-center">
-                  <Link to="/login?register=true">
-                    <Button size="lg" className="h-16 px-10 text-xl bg-blue-600 hover:bg-blue-500 text-white rounded-2xl shadow-2xl shadow-blue-500/20 transition-all hover:scale-105 active:scale-95">
-                      Launch Agentic OS
-                      <ArrowRight className="ml-3 h-6 w-6" />
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-10 max-w-2xl mx-auto lg:mx-0 text-center lg:text-left leading-relaxed border-l-2 border-emerald-500/60 pl-4">
+                  <strong>Flagship Proof of Precision:</strong> Battle-tested in high-stakes California Workers' Comp & legal practice where zero hallucination is mandatory — engineered universally to automate any business across Ops, Healthcare, Finance, and Agencies.
+                </p>
+                <div className="flex flex-col sm:flex-row flex-wrap gap-4 justify-center lg:justify-start">
+                  <Button
+                    size="lg"
+                    onClick={scrollToIntake}
+                    className="h-14 px-8 text-base font-black bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-2xl shadow-2xl shadow-blue-500/25 transition-all hover:scale-105 active:scale-95"
+                  >
+                    Agentify My Business
+                    <ArrowRight className="ml-2.5 h-5 w-5" />
+                  </Button>
+                  <Link to="/workbench">
+                    <Button size="lg" variant="outline" className="h-14 px-8 text-base font-bold border-gray-300 dark:border-white/15 hover:bg-gray-100 dark:hover:bg-white/5 text-gray-900 dark:text-white rounded-2xl backdrop-blur-sm transition-all">
+                      Launch Live Workbench
                     </Button>
                   </Link>
                   <a href="/release/SutraFlow Agentic OS Setup 0.1.0.exe" download="SutraFlow Agentic OS Setup 0.1.0.exe">
-                    <Button size="lg" variant="outline" className="h-16 px-10 text-xl border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-900 dark:text-white rounded-2xl backdrop-blur-sm hover:scale-105 active:scale-95 transition-all">
-                      Download Desktop
-                      <Download className="ml-3 h-6 w-6 text-blue-500" />
+                    <Button size="lg" variant="outline" className="h-14 px-6 text-sm font-bold border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5 text-gray-700 dark:text-gray-300 rounded-2xl">
+                      Desktop OS
+                      <Download className="ml-2 h-4 w-4 text-blue-500" />
                     </Button>
                   </a>
                 </div>
@@ -300,6 +317,64 @@ export function HomePage() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* 3-Tier Auto-Detecting GPU Layering Architecture */}
+      <section className="py-16 bg-white dark:bg-[#070918] border-y border-gray-200 dark:border-white/10">
+        <div className="container mx-auto px-4 max-w-7xl">
+          <div className="text-center max-w-3xl mx-auto mb-12">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-black uppercase tracking-widest mb-3">
+              <Layers className="w-3.5 h-3.5" />
+              3-Tier Auto-Detecting GPU Layering
+            </div>
+            <h2 className="text-3xl md:text-4xl font-black text-gray-900 dark:text-white mb-3">
+              Local Sovereign Privacy When Present. Frontier Cloud Power When Needed.
+            </h2>
+            <p className="text-sm md:text-base text-gray-600 dark:text-gray-400">
+              SutraFlow automatically probes your hardware at runtime—executing privately on local NVIDIA GPUs with zero data egress, while layering seamlessly with frontier models for massive multi-agent bursts.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-3xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-emerald-500/25">
+              <div className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-4">
+                <Cpu className="w-6 h-6" />
+              </div>
+              <div className="text-[11px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-1">Tier 1 · Auto-Detected Local GPU</div>
+              <h3 className="text-lg font-black text-gray-900 dark:text-white mb-2">RTX 4090 / vLLM / Ollama Kernel</h3>
+              <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                Automatically detects local CUDA, Ollama, or vLLM endpoints on port 11434/8000 for 100% air-gapped, zero-cost, zero-egress inference on confidential files.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-3xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-blue-500/25">
+              <div className="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div className="text-[11px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-1">Tier 2 · Zero-PHI Cryptographic Guard</div>
+              <h3 className="text-lg font-black text-gray-900 dark:text-white mb-2">Universal MCP & Sanitizer Router</h3>
+              <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                Tokenizes PII/PHI locally before any external call and connects your CRM, inbox, Google Workspace, and databases via standardized Model Context Protocol tools.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-3xl bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-cyan-500/25">
+              <div className="w-11 h-11 rounded-2xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mb-4">
+                <Zap className="w-6 h-6" />
+              </div>
+              <div className="text-[11px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-400 mb-1">Tier 3 · Elastic Frontier Burst</div>
+              <h3 className="text-lg font-black text-gray-900 dark:text-white mb-2">Nemotron Ultra, Claude & Gemini</h3>
+              <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                Layers seamlessly with NVIDIA Nemotron-3-Ultra-550B, Anthropic, OpenAI, and Gemini when deep 500-page synthesis or multi-agent swarm concurrency is needed.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Zero-Bottleneck Business Agentification Intake */}
+      <section className="py-20 bg-gray-50 dark:bg-[#050510] border-b border-gray-200 dark:border-white/5 px-4">
+        <BusinessAgentificationIntake />
       </section>
 
       {/* Discovery / Sales Funnel Section */}
@@ -651,17 +726,27 @@ export function HomePage() {
                   ))}
                 </ul>
                 
-                <Link 
-                  to={plan.name === "Free" ? "/login?register=true" : plan.name === "Pro" ? "/login?register=true&plan=pro" : plan.ctaLink} 
-                  className={cn(
-                    "text-center py-2 px-4 rounded-lg font-medium",
-                    plan.popular 
-                      ? "bg-blue-600 hover:bg-blue-700 text-white" 
-                      : "bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white"
-                  )}
-                >
-                  {plan.cta}
-                </Link>
+                {plan.ctaLink === '#agentify-intake' ? (
+                  <button
+                    type="button"
+                    onClick={scrollToIntake}
+                    className="text-center py-2 px-4 rounded-lg font-medium bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white"
+                  >
+                    {plan.cta}
+                  </button>
+                ) : (
+                  <Link 
+                    to={plan.name === "Starter" ? "/login?register=true" : plan.name === "Pro Creator" ? "/login?register=true&plan=pro" : plan.ctaLink} 
+                    className={cn(
+                      "text-center py-2 px-4 rounded-lg font-medium",
+                      plan.popular 
+                        ? "bg-blue-600 hover:bg-blue-700 text-white" 
+                        : "bg-gray-100 hover:bg-gray-200 text-gray-800 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-white"
+                    )}
+                  >
+                    {plan.cta}
+                  </Link>
+                )}
                 </motion.div>
               ))}
           </div>
@@ -742,18 +827,26 @@ export function HomePage() {
       {/* Final CTA Section */}
       <section className="py-16 md:py-20 bg-gradient-to-r from-blue-700 via-blue-600 to-slate-900 text-white">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Transform Your Workflow?</h2>
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Agentify Your Business End-to-End?</h2>
           <p className="text-xl opacity-90 mb-8 max-w-2xl mx-auto">
-            Join thousands of professionals who have increased their productivity with SutraFlow.
+            Book your instant AI architecture audit or jump directly into the live 3-pane Universal Workbench.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link to="/login?register=true">
-              <Button size="lg" variant="default" className="w-full sm:w-auto bg-white text-blue-600 hover:bg-blue-50 font-bold">
-                Start Free Trial
+            <Button
+              size="lg"
+              variant="default"
+              onClick={scrollToIntake}
+              className="w-full sm:w-auto bg-white text-blue-600 hover:bg-blue-50 font-bold"
+            >
+              Book Free AI Audit
+            </Button>
+            <Link to="/workbench">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto bg-transparent border-white text-white hover:bg-white/10 font-bold">
+                Launch Live Workbench
               </Button>
             </Link>
             <Link to="/solutions">
-              <Button size="lg" variant="outline" className="w-full sm:w-auto bg-transparent border-white text-white hover:bg-white/10 font-bold">
+              <Button size="lg" variant="outline" className="w-full sm:w-auto bg-transparent border-white/60 text-white hover:bg-white/10 font-bold">
                 Explore Solutions
               </Button>
             </Link>

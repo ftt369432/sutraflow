@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
-  Cpu, 
   ArrowRight, 
   CheckCircle2, 
   Zap, 
@@ -27,20 +26,16 @@ import {
   Brain, 
   GraduationCap, 
   Plug, 
-  Wand2,
   FileText,
   LayoutGrid,
   Building2,
-  Send,
-  SlidersHorizontal,
-  Mail,
-  Phone,
   Landmark,
   FileCheck
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { SEO } from '../components/SEO';
 import { useTheme } from '../contexts/ThemeContext';
+import { BusinessAgentificationIntake } from '../components/marketing/BusinessAgentificationIntake';
 
 export interface IndustryMatrixItem {
   id: string;
@@ -55,6 +50,21 @@ export interface IndustryMatrixItem {
 }
 
 export const INDUSTRY_MATRIX: IndustryMatrixItem[] = [
+  {
+    id: 'business-agentification',
+    title: 'AI Business Agentification (Turnkey Company Transformation)',
+    badge: 'Universal Lead Solution',
+    link: '#agentify-intake',
+    icon: <Bot className="w-6 h-6 text-cyan-500" />,
+    description: 'End-to-end autonomous transformation for any SMB, agency, or enterprise. We convert manual SOPs, client intake, CRM follow-ups, and back-office operations into self-verifying AI employees running on auto-layered local GPU + cloud infrastructure.',
+    highlights: [
+      'Custom SOP-to-Agent swarm engineering with human-in-the-loop gates',
+      'Universal MCP bridges into Gmail, Slack, HubSpot, ERP, and SQL/Drive',
+      '3-Tier auto-detecting local RTX 4090 GPU + frontier cloud layering',
+      'Zero-bottleneck ROI audit & rapid turnkey production deployment'
+    ],
+    sampleWorkflow: 'Inbound client inquiry → Auto-qualify & enrich CRM → Draft SOW/contract → Dispatch executive approval brief.'
+  },
   {
     id: 'ca-workers-comp',
     title: "California Workers' Comp (Flagship Precision Tool)",
@@ -146,23 +156,21 @@ export const INDUSTRY_MATRIX: IndustryMatrixItem[] = [
 export default function SolutionsPage() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
+  const location = useLocation();
   const [activeFilter, setActiveFilter] = useState<'all' | 'flagship' | 'enterprise'>('all');
 
-  // Contact / Integration Request Form State
-  const [consultationName, setConsultationName] = useState('');
-  const [consultationEmail, setConsultationEmail] = useState('');
-  const [consultationCompany, setConsultationCompany] = useState('');
-  const [consultationService, setConsultationService] = useState('full-integration');
-  const [consultationDetails, setConsultationDetails] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleConsultationSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
-  };
+  useEffect(() => {
+    if (location.hash) {
+      const targetId = location.hash.replace('#', '');
+      const timer = setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [location.hash]);
 
   const filteredMatrix = INDUSTRY_MATRIX.filter(item => {
-    if (activeFilter === 'flagship') return item.flagship;
+    if (activeFilter === 'flagship') return item.flagship || item.id === 'business-agentification';
     if (activeFilter === 'enterprise') return item.id !== 'everyday-solopreneur';
     return true;
   });
@@ -509,99 +517,22 @@ export default function SolutionsPage() {
             </div>
           </div>
 
-          {/* Consultation Request Form (Interactive Lead Funnel) */}
-          <div className="max-w-3xl mx-auto p-8 md:p-12 rounded-3xl bg-gradient-to-br from-blue-900/20 via-slate-900/40 to-cyan-900/20 border border-blue-500/20 shadow-2xl relative overflow-hidden">
-            <div className="relative z-10 text-center mb-8">
-              <h3 className="text-2xl md:text-3xl font-black text-white mb-2">
-                Request an In-House Integration Consultation
+          {/* Direct Jump to Live ROI & Architecture Audit */}
+          <div className="max-w-4xl mx-auto p-8 md:p-10 rounded-3xl bg-gradient-to-br from-blue-900/20 via-slate-900/60 to-cyan-900/20 border border-blue-500/25 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="text-left">
+              <h3 className="text-2xl font-black text-white mb-2">
+                Want a Custom AI Architecture & Hardware Quote in 30 Seconds?
               </h3>
-              <p className="text-sm text-slate-300 max-w-xl mx-auto">
-                Ready to deploy sovereign intelligence, custom hardware, eProcurement intelligence, or automated workflows for your organization? Fill out this brief form and our team will review your requirements.
+              <p className="text-sm text-slate-300 max-w-xl">
+                Use our interactive Business Agentification & ROI Audit below to calculate annual hours saved, generate a downloadable blueprint, and dispatch directly to engineering.
               </p>
             </div>
-
-            {submitted ? (
-              <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center">
-                <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto mb-3" />
-                <h4 className="text-lg font-black text-white mb-1">Consultation Request Received!</h4>
-                <p className="text-xs text-slate-300">
-                  We have received your requirements and will reach out promptly to discuss your on-site hardware or in-house workflow integration.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleConsultationSubmit} className="space-y-4 text-left">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Your Name</label>
-                    <input 
-                      type="text"
-                      required
-                      value={consultationName}
-                      onChange={(e) => setConsultationName(e.target.value)}
-                      placeholder="Jane Doe"
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Business Email</label>
-                    <input 
-                      type="email"
-                      required
-                      value={consultationEmail}
-                      onChange={(e) => setConsultationEmail(e.target.value)}
-                      placeholder="you@company.com"
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Company / Firm / Agency Name</label>
-                    <input 
-                      type="text"
-                      required
-                      value={consultationCompany}
-                      onChange={(e) => setConsultationCompany(e.target.value)}
-                      placeholder="Enterprise / Law Firm / Public Agency"
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Primary Capability Needed</label>
-                    <select 
-                      value={consultationService}
-                      onChange={(e) => setConsultationService(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value="full-integration">On-Site Hardware Build + Complete System Integration</option>
-                      <option value="eprocurement">Enterprise eProcurement & Public Sector Compliance</option>
-                      <option value="hardware-only">Custom Air-Gapped GPU Hardware Node Only (NVIDIA RTX / CUDA)</option>
-                      <option value="workflow-only">Bespoke Multi-Agent Swarm Engineering (SOP Mapping)</option>
-                      <option value="legal-tool">California Workers' Comp / Legal Precision Tool Setup</option>
-                      <option value="masterclass-training">Team Masterclass & Executive Training</option>
-                      <option value="saas-custom">SaaS Custom Enterprise Deployment</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Brief Description of Goals or Systems</label>
-                  <textarea 
-                    rows={3}
-                    value={consultationDetails}
-                    onChange={(e) => setConsultationDetails(e.target.value)}
-                    placeholder="Tell us what software you currently use (e.g. ERP, databases, case management, CRM) and the workflows you want automated..."
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-
-                <Button type="submit" size="lg" className="w-full bg-blue-600 hover:bg-blue-500 text-white font-black rounded-xl py-6 text-sm shadow-xl shadow-blue-500/25 flex items-center justify-center gap-2">
-                  <Send className="w-4 h-4" />
-                  Submit Integration Assessment Request
-                </Button>
-              </form>
-            )}
+            <a href="#agentify-intake" className="shrink-0 w-full md:w-auto">
+              <Button size="lg" className="w-full md:w-auto bg-blue-600 hover:bg-blue-500 text-white font-black rounded-2xl px-8 py-6 text-sm shadow-xl shadow-blue-500/25 flex items-center justify-center gap-2">
+                Launch Free AI Audit
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+            </a>
           </div>
         </div>
       </section>
@@ -814,7 +745,14 @@ export default function SolutionsPage() {
                 </div>
 
                 <div>
-                  {item.link ? (
+                  {item.link && item.link.startsWith('#') ? (
+                    <a href={item.link}>
+                      <Button className="w-full bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white rounded-xl text-xs font-black py-5 shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
+                        Agentify My Business
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </a>
+                  ) : item.link ? (
                     <Link to={item.link}>
                       <Button className="w-full bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black py-5 shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
                         Explore Flagship Engine
@@ -822,9 +760,9 @@ export default function SolutionsPage() {
                       </Button>
                     </Link>
                   ) : (
-                    <a href="#bespoke-services">
+                    <a href="#agentify-intake">
                       <Button variant="outline" className="w-full border-gray-300 dark:border-white/10 text-gray-700 dark:text-slate-300 hover:bg-gray-100 dark:hover:bg-white/5 rounded-xl text-xs font-bold py-5 flex items-center justify-center gap-2">
-                        Inquire About Custom Protocol
+                        Audit This Workflow
                         <ChevronRight className="w-4 h-4" />
                       </Button>
                     </a>
@@ -834,6 +772,11 @@ export default function SolutionsPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* Zero-Bottleneck Business Agentification & ROI Intake */}
+      <section className="py-20 px-4 bg-white dark:bg-[#050510] border-t border-gray-200 dark:border-white/10">
+        <BusinessAgentificationIntake />
       </section>
 
       {/* CTA Footer */}

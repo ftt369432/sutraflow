@@ -12,9 +12,10 @@
 
 import { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, shell, dialog, globalShortcut, session } from 'electron';
 import * as path from 'path';
+import * as os from 'os';
 import * as fs from 'fs/promises';
 import * as fsSync from 'fs';
-import { exec, spawn } from 'child_process';
+import { exec, execSync, spawn } from 'child_process';
 import { promisify } from 'util';
 
 const execAsync = promisify(exec);
@@ -771,7 +772,841 @@ function registerIpcHandlers() {
     return { success: !result.canceled, path: result.filePath };
   });
 
-  console.log('🤲 Earth: IPC handlers registered (fs, shell, system, dialog)');
+  // ── GPU & Local Inference Telemetry ──────────────────────
+
+  ipcMain.handle('earth:gpu.detect', async () => {
+    return detectLocalGpuAndDaemons();
+  });
+
+  // ── Universal MCP Client Hub ─────────────────────────────
+
+  ipcMain.handle('earth:mcp.list_servers', async (_event, args?: { pack?: string }) => {
+    return listConfiguredMcpServers(args?.pack);
+  });
+
+  ipcMain.handle('earth:mcp.list_tools', async (_event, args?: { pack?: string; server?: string }) => {
+    return listDiscoveredMcpTools(args);
+  });
+
+  ipcMain.handle('earth:mcp.call_tool', async (_event, args: { server?: string; name: string; arguments?: Record<string, any> }) => {
+    return invokeMcpTool(args);
+  });
+
+  console.log('🤲 Earth: IPC handlers registered (fs, shell, system, hardware, dialog, gpu, mcp)');
+}
+
+// ─── GPU & Local Daemon Telemetry ────────────────────────────
+
+type GpuVendor = 'nvidia' | 'amd' | 'intel' | 'apple' | 'unknown';
+type LocalInferenceDaemon = 'ollama' | 'vllm' | 'lmstudio' | null;
+
+function classifyGpuVendor(name: string): GpuVendor {
+  const lower = (name || '').toLowerCase();
+  if (lower.includes('nvidia') || lower.includes('geforce') || lower.includes('rtx') || lower.includes('quadro') || lower.includes('tesla')) {
+    return 'nvidia';
+  }
+  if (lower.includes('amd') || lower.includes('radeon') || lower.includes('instinct')) {
+    return 'amd';
+  }
+  if (lower.includes('apple') || lower.includes('m1') || lower.includes('m2') || lower.includes('m3') || lower.includes('m4')) {
+    return 'apple';
+  }
+  if (lower.includes('intel') || lower.includes('arc') || lower.includes('iris') || lower.includes('uhd')) {
+    return 'intel';
+  }
+  return 'unknown';
+}
+
+async function fetchJsonSafely(url: string, timeoutMs: number): Promise<any | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function detectPhysicalGpu(): Promise<{
+  gpuName: string;
+  vendor: GpuVendor;
+  vramMb: number;
+  vramFreeMb: number;
+  driverVersion: string;
+}> {
+  // 1. Primary probe: nvidia-smi for exact CUDA VRAM & driver telemetry
+  try {
+    const { stdout } = await execAsync(
+      'nvidia-smi --query-gpu=name,memory.total,memory.free,driver_version --format=csv,noheader,nounits',
+      { timeout: 4000, windowsHide: true }
+    );
+    const lines = (stdout || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length > 0) {
+      const parsed = lines.map((line) => {
+        const parts = line.split(',').map((s) => s.trim());
+        return {
+          gpuName: parts[0] || 'NVIDIA GPU',
+          vramMb: parseInt(parts[1] || '0', 10) || 0,
+          vramFreeMb: parseInt(parts[2] || '0', 10) || 0,
+          driverVersion: parts[3] || '',
+          vendor: 'nvidia' as GpuVendor,
+        };
+      });
+      parsed.sort((a, b) => b.vramMb - a.vramMb);
+      return parsed[0];
+    }
+  } catch {
+    // nvidia-smi unavailable — fall through to platform hardware query
+  }
+
+  // 2. Platform fallback: Windows CIM / macOS system_profiler / Linux lspci
+  if (process.platform === 'win32') {
+    try {
+      const { stdout } = await execAsync(
+        'powershell -NoProfile -Command "Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM,DriverVersion | ConvertTo-Json -Compress"',
+        { timeout: 4000, windowsHide: true }
+      );
+      const trimmed = (stdout || '').trim();
+      if (trimmed) {
+        const raw = JSON.parse(trimmed);
+        const list: any[] = Array.isArray(raw) ? raw : [raw];
+        const filtered = list.filter((item) => {
+          const n = String(item?.Name || '').toLowerCase();
+          return n && !n.includes('basic display') && !n.includes('remote desktop') && !n.includes('virtual');
+        });
+        const candidates = filtered.length > 0 ? filtered : list;
+        const rankVendor = (v: GpuVendor) => (v === 'nvidia' ? 4 : v === 'amd' ? 3 : v === 'apple' ? 3 : v === 'intel' ? 2 : 1);
+        const mapped = candidates.map((c) => {
+          const gpuName = String(c?.Name || 'Unknown GPU').trim();
+          const vendor = classifyGpuVendor(gpuName);
+          const ramBytes = Number(c?.AdapterRAM || 0);
+          const vramMb = ramBytes > 0 ? Math.round(ramBytes / (1024 * 1024)) : 0;
+          return {
+            gpuName,
+            vendor,
+            vramMb,
+            vramFreeMb: 0,
+            driverVersion: String(c?.DriverVersion || '').trim(),
+          };
+        });
+        mapped.sort((a, b) => rankVendor(b.vendor) - rankVendor(a.vendor) || b.vramMb - a.vramMb);
+        if (mapped[0]) return mapped[0];
+      }
+    } catch {
+      // ignore WMI failure
+    }
+  } else if (process.platform === 'darwin') {
+    try {
+      const { stdout } = await execAsync('system_profiler SPDisplaysDataType', { timeout: 4000 });
+      const text = stdout || '';
+      const modelMatch = text.match(/Chipset Model:\s*(.+)/i);
+      const vramMatch = text.match(/VRAM[^:]*:\s*(\d+)\s*(MB|GB)/i);
+      const gpuName = modelMatch ? modelMatch[1].trim() : process.arch === 'arm64' ? 'Apple Silicon GPU' : 'macOS GPU';
+      const vendor = process.arch === 'arm64' ? 'apple' : classifyGpuVendor(gpuName);
+      let vramMb = 0;
+      if (vramMatch) {
+        const amount = parseInt(vramMatch[1], 10) || 0;
+        vramMb = vramMatch[2].toUpperCase() === 'GB' ? amount * 1024 : amount;
+      } else if (vendor === 'apple') {
+        vramMb = Math.round((os.totalmem() / (1024 * 1024)) * 0.75);
+      }
+      return { gpuName, vendor, vramMb, vramFreeMb: 0, driverVersion: '' };
+    } catch {
+      // ignore system_profiler failure
+    }
+  } else {
+    try {
+      const { stdout } = await execAsync('lspci', { timeout: 4000 });
+      const vgaLine = (stdout || '')
+        .split(/\r?\n/)
+        .find((l) => /vga compatible controller|3d controller|display controller/i.test(l));
+      if (vgaLine) {
+        const gpuName = vgaLine.split(':').slice(2).join(':').trim() || vgaLine.trim();
+        return {
+          gpuName,
+          vendor: classifyGpuVendor(gpuName),
+          vramMb: 0,
+          vramFreeMb: 0,
+          driverVersion: '',
+        };
+      }
+    } catch {
+      // ignore lspci failure
+    }
+  }
+
+  return { gpuName: '', vendor: 'unknown', vramMb: 0, vramFreeMb: 0, driverVersion: '' };
+}
+
+async function detectLocalGpuAndDaemons() {
+  try {
+    const [hw, ollamaData, vllmData, lmStudioData] = await Promise.all([
+      detectPhysicalGpu(),
+      fetchJsonSafely('http://127.0.0.1:11434/api/tags', 1500),
+      fetchJsonSafely('http://127.0.0.1:8000/v1/models', 1500),
+      fetchJsonSafely('http://127.0.0.1:1234/v1/models', 1500),
+    ]);
+
+    const probes: Array<{
+      daemon: Exclude<LocalInferenceDaemon, null>;
+      endpoint: string;
+      alive: boolean;
+      models: string[];
+    }> = [
+      {
+        daemon: 'ollama',
+        endpoint: 'http://127.0.0.1:11434/v1',
+        alive: Boolean(ollamaData && Array.isArray(ollamaData.models)),
+        models: Array.isArray(ollamaData?.models)
+          ? ollamaData.models.map((m: any) => String(m?.name || m?.model || '').trim()).filter(Boolean)
+          : [],
+      },
+      {
+        daemon: 'vllm',
+        endpoint: 'http://127.0.0.1:8000/v1',
+        alive: Boolean(vllmData && Array.isArray(vllmData.data)),
+        models: Array.isArray(vllmData?.data)
+          ? vllmData.data.map((m: any) => String(m?.id || '').trim()).filter(Boolean)
+          : [],
+      },
+      {
+        daemon: 'lmstudio',
+        endpoint: 'http://127.0.0.1:1234/v1',
+        alive: Boolean(lmStudioData && Array.isArray(lmStudioData.data)),
+        models: Array.isArray(lmStudioData?.data)
+          ? lmStudioData.data.map((m: any) => String(m?.id || '').trim()).filter(Boolean)
+          : [],
+      },
+    ];
+
+    const liveProbes = probes.filter((p) => p.alive);
+    const chosen = liveProbes.find((p) => p.models.length > 0) || liveProbes[0] || null;
+    const activeDaemon: LocalInferenceDaemon = chosen ? chosen.daemon : null;
+    const activeEndpoint: string | null = chosen ? chosen.endpoint : null;
+    const installedModels = Array.from(new Set(liveProbes.flatMap((p) => p.models)));
+
+    const isDedicatedGpu =
+      hw.vendor === 'nvidia' ||
+      hw.vendor === 'amd' ||
+      hw.vendor === 'apple' ||
+      hw.vramMb >= 6144;
+
+    return {
+      success: true,
+      hasLocalGpu: Boolean(isDedicatedGpu || activeDaemon),
+      gpuName: hw.gpuName,
+      vendor: hw.vendor,
+      vramMb: hw.vramMb,
+      vramFreeMb: hw.vramFreeMb,
+      driverVersion: hw.driverVersion,
+      activeDaemon,
+      activeEndpoint,
+      installedModels,
+    };
+  } catch (error: any) {
+    return {
+      success: true,
+      hasLocalGpu: false,
+      gpuName: '',
+      vendor: 'unknown' as GpuVendor,
+      vramMb: 0,
+      vramFreeMb: 0,
+      driverVersion: '',
+      activeDaemon: null,
+      activeEndpoint: null,
+      installedModels: [] as string[],
+      warning: error?.message,
+    };
+  }
+}
+
+// ─── Universal MCP Client Hub ────────────────────────────────
+
+interface McpServerConfig {
+  pack?: string;
+  command?: string;
+  args?: string[];
+  env?: Record<string, string>;
+  url?: string;
+  remoteUrl?: string;
+}
+
+interface McpManifest {
+  mcpServers: Record<string, McpServerConfig>;
+  universalPacks?: Record<string, {
+    id?: string;
+    packTag?: string;
+    label?: string;
+    description?: string;
+    servers?: string[];
+  }>;
+}
+
+interface DiscoveredMcpTool {
+  server: string;
+  name: string;
+  description: string;
+  inputSchema: Record<string, any>;
+  pack: string;
+}
+
+interface ManagedMcpConnection {
+  serverName: string;
+  pack: string;
+  client: any;
+  transport: any;
+  transportMode: 'stdio' | 'sse' | 'http';
+  pid: number | null;
+  cachedTools?: DiscoveredMcpTool[];
+}
+
+const activeMcpConnections = new Map<string, ManagedMcpConnection>();
+const inFlightMcpConnections = new Map<string, Promise<ManagedMcpConnection>>();
+
+function withMcpTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function loadMcpManifest(): McpManifest {
+  const candidates = [
+    path.join(__dirname, '..', 'mcp.json'),
+    path.join(WORKSPACE_ROOT, 'mcp.json'),
+    path.join(process.cwd(), 'mcp.json'),
+  ];
+  for (const candidate of candidates) {
+    if (fsSync.existsSync(candidate)) {
+      try {
+        const raw = fsSync.readFileSync(candidate, 'utf8');
+        const parsed = JSON.parse(raw);
+        return {
+          mcpServers: parsed?.mcpServers || {},
+          universalPacks: parsed?.universalPacks || {},
+        };
+      } catch (e) {
+        console.warn(`[MCP Hub] Failed to parse ${candidate}:`, e);
+      }
+    }
+  }
+  return { mcpServers: {}, universalPacks: {} };
+}
+
+function matchesMcpPack(
+  serverName: string,
+  serverCfg: McpServerConfig,
+  packFilter: string | undefined,
+  universalPacks?: McpManifest['universalPacks']
+): boolean {
+  if (!packFilter || packFilter === 'all' || packFilter === '*') return true;
+  const normalizedFilter = packFilter.toLowerCase();
+  const serverPack = (serverCfg.pack || 'core').toLowerCase();
+  if (serverPack === normalizedFilter) return true;
+
+  const packGroup = universalPacks?.[packFilter] || universalPacks?.[normalizedFilter];
+  if (packGroup) {
+    if (Array.isArray(packGroup.servers) && packGroup.servers.includes(serverName)) return true;
+    if (packGroup.packTag && packGroup.packTag.toLowerCase() === serverPack) return true;
+  }
+  return false;
+}
+
+function resolveStdioSpawnTarget(serverCfg: McpServerConfig): {
+  ok: boolean;
+  command: string;
+  args: string[];
+  cwd: string;
+  reason?: string;
+} {
+  const appRoot = path.resolve(__dirname, '..');
+  const candidateRoots = Array.from(
+    new Set([
+      appRoot,
+      WORKSPACE_ROOT,
+      'C:\\00 apps\\sutraflow',
+      'C:\\sutraflow',
+      'G:\\My Drive\\.GENIEFLOW_MASTER',
+      'E:\\.genieflowai.brain',
+    ])
+  );
+  const rawCommand = serverCfg.command || '';
+  const rawArgs = Array.isArray(serverCfg.args) ? [...serverCfg.args] : [];
+  if (!rawCommand) {
+    return { ok: false, command: '', args: [], cwd: appRoot, reason: 'No stdio command configured' };
+  }
+
+  let chosenCwd = fsSync.existsSync(appRoot) ? appRoot : WORKSPACE_ROOT;
+  const resolvedArgs: string[] = [];
+
+  for (const arg of rawArgs) {
+    const looksLikeScript =
+      !arg.startsWith('-') && /\.(py|js|cjs|mjs|ts)$/i.test(arg);
+    if (!looksLikeScript) {
+      resolvedArgs.push(arg);
+      continue;
+    }
+
+    if (path.isAbsolute(arg)) {
+      if (!fsSync.existsSync(arg)) {
+        return { ok: false, command: rawCommand, args: rawArgs, cwd: chosenCwd, reason: `Script not found: ${arg}` };
+      }
+      resolvedArgs.push(arg);
+      continue;
+    }
+
+    let matchedPath: string | null = null;
+    for (const root of candidateRoots) {
+      const candidate = path.join(root, arg);
+      if (fsSync.existsSync(candidate)) {
+        matchedPath = candidate;
+        chosenCwd = root;
+        break;
+      }
+    }
+
+    if (!matchedPath) {
+      return {
+        ok: false,
+        command: rawCommand,
+        args: rawArgs,
+        cwd: chosenCwd,
+        reason: `MCP script not found on disk: ${arg}`,
+      };
+    }
+    resolvedArgs.push(matchedPath);
+  }
+
+  return { ok: true, command: rawCommand, args: resolvedArgs, cwd: chosenCwd };
+}
+
+function loadMcpSdkClientModules(): {
+  Client: any;
+  StdioClientTransport: any;
+  SSEClientTransport: any;
+  StreamableHTTPClientTransport: any;
+} {
+  // Use @modelcontextprotocol/sdk package subpath exports which resolve cleanly to dist/cjs/*
+  const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
+  const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
+  const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse.js');
+  const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+  return { Client, StdioClientTransport, SSEClientTransport, StreamableHTTPClientTransport };
+}
+
+function forceKillProcessTree(pid: number | null | undefined) {
+  if (!pid || pid <= 0) return;
+  try {
+    if (process.platform === 'win32') {
+      execSync(`taskkill /pid ${pid} /T /F`, { stdio: 'ignore', windowsHide: true });
+    } else {
+      process.kill(pid, 'SIGKILL');
+    }
+  } catch {
+    // Process already exited
+  }
+}
+
+async function connectMcpServerInternal(
+  serverName: string,
+  serverCfg: McpServerConfig
+): Promise<ManagedMcpConnection> {
+  const { Client, StdioClientTransport, SSEClientTransport, StreamableHTTPClientTransport } =
+    loadMcpSdkClientModules();
+  const pack = serverCfg.pack || 'core';
+
+  // 1. Try live HTTP/SSE endpoint first if url is configured (short 1800ms timeout)
+  if (serverCfg.url) {
+    let httpTransport: any = null;
+    try {
+      const parsedUrl = new URL(serverCfg.url);
+      const isSse = parsedUrl.pathname.endsWith('/sse');
+      httpTransport = isSse
+        ? new SSEClientTransport(parsedUrl)
+        : new StreamableHTTPClientTransport(parsedUrl);
+      const httpClient = new Client(
+        { name: 'sutraflow-earth-hub', version: '2.0.0' },
+        { capabilities: {} }
+      );
+      await withMcpTimeout(
+        httpClient.connect(httpTransport),
+        1800,
+        `MCP HTTP/SSE connect (${serverName})`
+      );
+      const conn: ManagedMcpConnection = {
+        serverName,
+        pack,
+        client: httpClient,
+        transport: httpTransport,
+        transportMode: isSse ? 'sse' : 'http',
+        pid: null,
+      };
+      httpTransport.onclose = () => {
+        activeMcpConnections.delete(serverName);
+      };
+      activeMcpConnections.set(serverName, conn);
+      return conn;
+    } catch (httpErr: any) {
+      try {
+        await httpTransport?.close?.();
+      } catch {}
+      if (!serverCfg.command) {
+        throw new Error(`MCP endpoint unreachable (${serverCfg.url}): ${httpErr?.message || httpErr}`);
+      }
+      // Fall back seamlessly to local stdio spawn when command is also provided
+    }
+  }
+
+  // 2. Spawn local stdio MCP server safely
+  const spawnTarget = resolveStdioSpawnTarget(serverCfg);
+  if (!spawnTarget.ok) {
+    throw new Error(spawnTarget.reason || `MCP server '${serverName}' unavailable`);
+  }
+
+  const mergedEnv: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) {
+    if (typeof v === 'string') mergedEnv[k] = v;
+  }
+  if (serverCfg.env) {
+    for (const [k, v] of Object.entries(serverCfg.env)) {
+      if (typeof v === 'string') mergedEnv[k] = v;
+    }
+  }
+  // Force stdio transport for unified servers that default to SSE when invoked without flags
+  mergedEnv.MCP_TRANSPORT = 'stdio';
+  mergedEnv.PYTHONUNBUFFERED = '1';
+  mergedEnv.PYTHONIOENCODING = 'utf-8';
+
+  const stdioTransport = new StdioClientTransport({
+    command: spawnTarget.command,
+    args: spawnTarget.args,
+    cwd: spawnTarget.cwd,
+    env: mergedEnv,
+    stderr: 'pipe',
+  });
+
+  let recentStderr = '';
+  if (stdioTransport.stderr) {
+    stdioTransport.stderr.on('data', (chunk: Buffer | string) => {
+      recentStderr = (recentStderr + chunk.toString()).slice(-1500);
+    });
+  }
+
+  const stdioClient = new Client(
+    { name: 'sutraflow-earth-hub', version: '2.0.0' },
+    { capabilities: {} }
+  );
+
+  try {
+    await withMcpTimeout(
+      stdioClient.connect(stdioTransport),
+      4500,
+      `MCP stdio connect (${serverName})`
+    );
+  } catch (err: any) {
+    const pid = stdioTransport.pid;
+    try {
+      await stdioTransport.close();
+    } catch {}
+    forceKillProcessTree(pid);
+    const detail = recentStderr.trim() ? ` | stderr: ${recentStderr.trim().slice(-300)}` : '';
+    throw new Error(`${err?.message || err}${detail}`);
+  }
+
+  const conn: ManagedMcpConnection = {
+    serverName,
+    pack,
+    client: stdioClient,
+    transport: stdioTransport,
+    transportMode: 'stdio',
+    pid: stdioTransport.pid ?? null,
+  };
+
+  stdioTransport.onclose = () => {
+    activeMcpConnections.delete(serverName);
+  };
+
+  activeMcpConnections.set(serverName, conn);
+  return conn;
+}
+
+async function getOrConnectMcpServer(
+  serverName: string,
+  serverCfg: McpServerConfig
+): Promise<ManagedMcpConnection> {
+  const existing = activeMcpConnections.get(serverName);
+  if (existing) return existing;
+
+  const inflight = inFlightMcpConnections.get(serverName);
+  if (inflight) return inflight;
+
+  const connectPromise = connectMcpServerInternal(serverName, serverCfg).finally(() => {
+    inFlightMcpConnections.delete(serverName);
+  });
+  inFlightMcpConnections.set(serverName, connectPromise);
+  return connectPromise;
+}
+
+async function listConfiguredMcpServers(packFilter?: string) {
+  try {
+    const manifest = loadMcpManifest();
+    const servers = Object.entries(manifest.mcpServers)
+      .filter(([name, cfg]) => matchesMcpPack(name, cfg, packFilter, manifest.universalPacks))
+      .map(([name, cfg]) => {
+        const active = activeMcpConnections.get(name);
+        const stdioCheck = cfg.command ? resolveStdioSpawnTarget(cfg) : null;
+        let status: 'connected' | 'configured' | 'unavailable' = 'configured';
+        if (active) {
+          status = 'connected';
+        } else if (!cfg.url && stdioCheck && !stdioCheck.ok) {
+          status = 'unavailable';
+        }
+        return {
+          name,
+          pack: cfg.pack || 'core',
+          status,
+          connected: Boolean(active),
+          transportMode: active?.transportMode || (cfg.url ? 'sse' : 'stdio'),
+          command: cfg.command || null,
+          args: cfg.args || [],
+          url: cfg.url || null,
+          remoteUrl: cfg.remoteUrl || null,
+          toolCount: active?.cachedTools ? active.cachedTools.length : null,
+        };
+      });
+
+    return {
+      success: true,
+      servers,
+      universalPacks: manifest.universalPacks || {},
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      servers: [],
+      universalPacks: {},
+      error: error?.message || String(error),
+    };
+  }
+}
+
+async function discoverToolsForServer(
+  serverName: string,
+  serverCfg: McpServerConfig
+): Promise<DiscoveredMcpTool[]> {
+  const conn = await getOrConnectMcpServer(serverName, serverCfg);
+  if (conn.cachedTools) return conn.cachedTools;
+
+  const res = await withMcpTimeout<any>(
+    conn.client.listTools(),
+    4000,
+    `MCP listTools (${serverName})`
+  );
+  const rawTools = Array.isArray(res?.tools) ? res.tools : [];
+  const mapped: DiscoveredMcpTool[] = rawTools.map((t: any) => ({
+    server: serverName,
+    name: String(t?.name || ''),
+    description: String(t?.description || ''),
+    inputSchema: t?.inputSchema || { type: 'object', properties: {} },
+    pack: conn.pack,
+  }));
+  conn.cachedTools = mapped;
+  return mapped;
+}
+
+async function listDiscoveredMcpTools(args?: { pack?: string; server?: string }) {
+  try {
+    const manifest = loadMcpManifest();
+    const entries = Object.entries(manifest.mcpServers).filter(([name, cfg]) => {
+      if (args?.server && name !== args.server) return false;
+      return matchesMcpPack(name, cfg, args?.pack, manifest.universalPacks);
+    });
+
+    const settled = await Promise.allSettled(
+      entries.map(([name, cfg]) => discoverToolsForServer(name, cfg))
+    );
+
+    const tools: DiscoveredMcpTool[] = [];
+    const errors: Record<string, string> = {};
+
+    settled.forEach((outcome, idx) => {
+      const serverName = entries[idx][0];
+      if (outcome.status === 'fulfilled') {
+        tools.push(...outcome.value);
+      } else {
+        errors[serverName] = outcome.reason?.message || String(outcome.reason);
+      }
+    });
+
+    return {
+      success: true,
+      tools,
+      errors,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      tools: [] as DiscoveredMcpTool[],
+      error: error?.message || String(error),
+    };
+  }
+}
+
+async function invokeDirectHttpJsonRpcFallback(
+  endpointUrl: string,
+  toolName: string,
+  toolArgs: Record<string, any>
+): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(endpointUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: Date.now(),
+        method: 'tools/call',
+        params: { name: toolName, arguments: toolArgs },
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
+    const payload: any = await res.json();
+    if (payload?.error) {
+      throw new Error(payload.error.message || JSON.stringify(payload.error));
+    }
+    return payload?.result ?? payload;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function invokeMcpTool(args: {
+  server?: string;
+  name: string;
+  arguments?: Record<string, any>;
+}) {
+  if (!args?.name) {
+    return { success: false, error: 'Missing MCP tool name' };
+  }
+
+  try {
+    const manifest = loadMcpManifest();
+    const servers = manifest.mcpServers;
+    let targetServerName = args.server;
+
+    // Resolve owning MCP server if caller did not specify one
+    if (!targetServerName) {
+      for (const [name, conn] of activeMcpConnections.entries()) {
+        if (conn.cachedTools?.some((t) => t.name === args.name)) {
+          targetServerName = name;
+          break;
+        }
+      }
+    }
+
+    if (!targetServerName) {
+      const discovery = await listDiscoveredMcpTools();
+      const matched = discovery.tools.find((t) => t.name === args.name);
+      if (matched) {
+        targetServerName = matched.server;
+      }
+    }
+
+    if (!targetServerName || !servers[targetServerName]) {
+      return {
+        success: false,
+        error: args.server
+          ? `Unknown MCP server '${args.server}'`
+          : `No configured MCP server exposes tool '${args.name}'`,
+      };
+    }
+
+    const serverCfg = servers[targetServerName];
+    let rawResult: any;
+
+    try {
+      const conn = await getOrConnectMcpServer(targetServerName, serverCfg);
+      rawResult = await withMcpTimeout<any>(
+        conn.client.callTool(
+          { name: args.name, arguments: args.arguments || {} },
+          undefined,
+          { timeout: 30000 }
+        ),
+        30000,
+        `MCP callTool (${targetServerName}.${args.name})`
+      );
+    } catch (sdkErr: any) {
+      if (serverCfg.url && !serverCfg.command) {
+        rawResult = await invokeDirectHttpJsonRpcFallback(
+          serverCfg.url,
+          args.name,
+          args.arguments || {}
+        );
+      } else {
+        throw sdkErr;
+      }
+    }
+
+    const contentBlocks = Array.isArray(rawResult?.content) ? rawResult.content : [];
+    const textOutput = contentBlocks
+      .filter((b: any) => b?.type === 'text' && typeof b.text === 'string')
+      .map((b: any) => b.text)
+      .join('\n');
+
+    if (rawResult?.isError) {
+      return {
+        success: false,
+        server: targetServerName,
+        result: rawResult,
+        error: textOutput || 'MCP tool execution returned isError=true',
+      };
+    }
+
+    return {
+      success: true,
+      server: targetServerName,
+      result: textOutput || rawResult,
+      raw: rawResult,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error?.message || String(error),
+    };
+  }
+}
+
+function shutdownAllMcpConnections() {
+  for (const [name, conn] of activeMcpConnections.entries()) {
+    const pid = conn.pid;
+    try {
+      conn.transport?.close?.();
+    } catch {}
+    if (pid) {
+      forceKillProcessTree(pid);
+    }
+    activeMcpConnections.delete(name);
+  }
 }
 
 // ─── Path Safety ─────────────────────────────────────────────
@@ -925,6 +1760,7 @@ app.on('window-all-closed', () => {
 
 app.on('before-quit', () => {
   isQuitting = true;
+  shutdownAllMcpConnections();
   tray?.destroy();
 });
 

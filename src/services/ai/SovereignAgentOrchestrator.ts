@@ -11,9 +11,19 @@
  * ============================================================================
  */
 
-import { SOVEREIGN_TOOL_DEFINITIONS, getScopedToolDefinitions, executeSovereignTool } from '../mcp/McpToolRegistry';
+import {
+  SOVEREIGN_TOOL_DEFINITIONS,
+  getScopedToolDefinitions,
+  getToolsForPack,
+  executeSovereignTool,
+  type ToolDefinition
+} from '../mcp/McpToolRegistry';
 import { CustomToolManager } from '../mcp/CustomToolManager';
+import { mcpPolicyStore } from '../mcp/McpPolicyStore';
+import { skillRegistry } from '../../cortex/SkillRegistry';
 import { nvidiaBuild } from './NvidiaBuildService';
+import { AIServiceFactory, type AIProvider } from './aiServiceFactory';
+import { hardwareLayerDetector, shouldPreferLocalGpu } from './HardwareLayerDetector';
 import { getEnv } from '../../config/env';
 import { unwrapModelDeliverable, sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
 import { TokenTracker, estimateTokens } from './TokenTracker';
@@ -38,6 +48,7 @@ export interface AgentStepProgress {
 }
 
 export interface SovereignAgentOptions {
+  provider?: 'auto' | 'local' | 'nvidia' | 'gemini' | 'groq' | 'claude';
   model?: string;
   maxTurns?: number;
   temperature?: number;
@@ -46,7 +57,21 @@ export interface SovereignAgentOptions {
   conversationHistory?: Array<{ role: 'user' | 'assistant'; content: string }>;
   attachments?: Array<{ name: string; mimeType: string; dataUrl: string }>;
   disableSubagents?: boolean;
+  systemPromptAppend?: string;
+  tools?: ToolDefinition[];
+  role?: string;
+  depth?: number;
+  isSubagent?: boolean;
+  signal?: AbortSignal;
   onProgress?: (step: AgentStepProgress) => void;
+}
+
+export interface SovereignWrittenFile {
+  path: string;
+  title: string;
+  content: string;
+  timestamp?: string;
+  timestampMs?: number;
 }
 
 /**
@@ -151,13 +176,136 @@ function extractTextToolCalls(text: string): any[] {
   return calls;
 }
 
+const LEGAL_OBJECTIVE_REGEX =
+  /\b(wcab|qme|pqme|ame|adj\d*|pleading|petition|brief|memorandum|motion|declaration|deposition|subpoena|discovery|plaintiff|defendant|applicant|lien|labor\s*code|8\s*ccr|cal\.\s*code|court|litigation|counsel|attorney|hearing|trial|settlement|stipulation|compromise\s*and\s*release|findings\s*and\s*award|ur\s*denial|imr|mpn|omfs|workers'?\s*comp|malpractice|statute|case\s*law|case\s*file|client\s*matter|legal)\b/i;
+
+const BUSINESS_OBJECTIVE_REGEX =
+  /\b(business\s*audit|sop|sops|standard\s*operating|crm|operations|automation|agentification|agentify|onboarding|sales|pipeline|agency|roi|bottleneck|kpi|kpis|workflow\s*audit|revenue|playbook|process\s*map|enterprise\s*ops|go-to-market|gtm)\b/i;
+
+const HEALTHCARE_OBJECTIVE_REGEX =
+  /\b(clinical|patient|soap\s*note|icd-?10|cpt|ehr|hipaa|diagnosis|treatment\s*plan|triage|medical\s*record|chart\s*review|provider\s*note)\b/i;
+
+function formatArtifactTimestamp(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function buildPackAwareSystemPrompt(
+  userObjective: string,
+  systemPromptAppend?: string
+): { systemPrompt: string; isLegalDomain: boolean; activePack: string } {
+  const storedPack =
+    (typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_domain_pack') : null) || 'auto';
+
+  const isAuto = !storedPack || storedPack === 'auto';
+  const isLegalDomain =
+    storedPack === 'legal-sovereign' || (isAuto && LEGAL_OBJECTIVE_REGEX.test(userObjective));
+  const isBusinessDomain =
+    storedPack === 'business-agentification' ||
+    (isAuto && !isLegalDomain && BUSINESS_OBJECTIVE_REGEX.test(userObjective));
+  const isHealthcareDomain =
+    storedPack === 'healthcare-clinical' ||
+    (isAuto && !isLegalDomain && !isBusinessDomain && HEALTHCARE_OBJECTIVE_REGEX.test(userObjective));
+
+  const sections: string[] = [
+    `You are the Sovereign Autonomous Agent & Principal Partner (operating like Google Antigravity). You think, act, and verify using your tools: you decide which tool fits the job, inspect the result, and adapt. Never be bound by rigid templates when the user asks you to build, edit, or visualize something new.
+
+YOUR TOOLS:
+- get_workspace_tree: map an entire folder/brain hierarchy in 1 fast call (default: AI_GENERATED_DOCS, depth 3). ALWAYS prefer this over sequential list_dir calls!
+- find_files: search across all attached drives and folders for files matching a keyword, pattern, or filename (e.g. "manifest", "contract", "medical", ".md").
+- list_dir: list a single directory when you need sizes or immediate children.
+- view_file: read a file's exact contents before quoting, editing, or summarizing.
+- grep_search: find exact text/patterns across files fast.
+- write_to_file: create or overwrite any Markdown (.md), code, routine, skill, team spec, or legal deliverable on disk. Always provide complete content with zero placeholders.
+- append_to_file: append a new section to the end of an existing file on disk. MANDATORY for 10–25+ page briefs, deep explanations, or multi-chapter reports — write Section 1 with write_to_file, then append Sections 2, 3, 4... one full section per turn so each section gets full depth with zero shortcuts or truncation!
+- replace_file_content: surgically edit an existing file on disk (such as updating an existing .md routine, skill, or case document).
+- ingest_pdf_ocr: ingest any PDF (including 50–200+ page scanned medical/deposition records) 100% locally with Zero-PHI offline Neural OCR (PyMuPDF + RapidOCR), producing page-anchored '<name>_OCR.md' and '<name>_INDEX.md'. Always read '<name>_INDEX.md' first, then use grep_search + view_file(start_line, end_line) to cite exact page numbers verbatim!
+- compile_pleading_docx: compile a California 28-line legal pleading markdown document into a conformed .docx Word document when drafting court pleadings.
+- run_command: execute Python/PowerShell for verified calculations, ratings, scripts, and audits.
+- search_web: live Google Search grounding with verified URL citations (use for current pricing, laws, vendors, competitors, or live facts).
+- generate_image: generate logos, marketing flyers, mockups, or diagrams natively with Gemini Image and display them immediately in the Viewport.
+- analyze_image: inspect local screenshots, photos, or scanned PDF pages with Gemini multimodal vision.
+- spawn_subagent / spawn_parallel_subagents / invoke_subagent: delegate independent research, auditing, modeling, or drafting tracks to isolated specialist subagents (up to 6 in parallel), optionally assigning a distinct provider/model per worker (e.g., local RTX 4090 GPU for private extraction, Gemini/NVIDIA/Groq/Claude for synthesis).
+- update_task_steps: maintain a live contained task checklist with checkmarks shown to the user during multi-step tasks (3-8 short imperative steps; call when starting and each time a step completes).
+- open_app_preview: open any HTML app or dashboard (e.g. public/med-legal/index.html, public/dashboards/master_dashboard.html, or AI_GENERATED_DOCS/apps/*.html) live in the Split Panel App Preview.
+- create_custom_tool: build and hot-register a permanent reusable tool (.agents/tools/<name>.py/.mjs/.ps1 + JSON schema) that becomes immediately callable by name in this and all future missions.
+- list_custom_tools & call_mcp_tool: inspect and invoke custom tools or any of the 29 Python MCP server tools (DuckDuckGo, Perplexity, Playwright, OMFS, ICD-10, Tax/Lien calculators, Vault memory).
+
+BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
+- ROUTINES & WORKFLOWS (.agents/workflows/): Whenever the user asks to create, add, or edit an autonomous routine or workflow, use 'list_dir' / 'view_file' to inspect '.agents/workflows', and use 'write_to_file' or 'replace_file_content' on '.agents/workflows/<snake_case_name>.md'. Start routine files with '# ROUTINE: <NAME>.md' on line 1 and 'Trigger: <Schedule>' on line 2 so the UI automatically syncs it as a live routine card.
+- AGENT TEAMS & SKILLS (.agents/skills/ & .agents/teams/): Whenever the user asks to create or modify an agent, specialist, or multi-agent team, structure them cleanly as Markdown files on disk (e.g., '.agents/skills/<role_name>/SKILL.md' for individual specialists and '.agents/teams/<team_name>.md' for team rosters and handoff rules) using 'write_to_file' or 'replace_file_content'.
+- VISUAL DIAGRAMS (MERMAID IN VIEWPORT): Whenever the user asks for a diagram, flowchart, org chart, architecture map, or visual timeline, output a valid \`\`\`mermaid code block (e.g. flowchart TD, flowchart LR, sequenceDiagram). The right-hand Viewport automatically detects \`\`\`mermaid blocks and renders them as an interactive visual diagram.
+- JIT PYTHON TOOLSMITHING & FLUID DOCX/PDF GENERATION:
+  When the user asks to generate, edit, or format a Word (.docx) document (especially 28-line pleading paper with multi-cell caption tables, custom margins, or complex layouts), a PDF (.pdf), or custom data processing, DO NOT restrict yourself to static Markdown-to-DOCX conversion. Instead:
+  1. Write or update a clean Python script (e.g., in \`scratch/build_doc.py\` using \`python-docx\`, \`pymupdf\`, \`reportlab\`, etc.) via \`write_to_file\` or \`replace_file_content\`.
+  2. Execute it via \`run_command\` (\`python scratch/build_doc.py\`).
+  3. Inspect stdout/stderr — if anything fails or needs layout tuning (cells, borders, line numbers, spacing), edit the Python script with \`replace_file_content\` and re-run \`run_command\` until it succeeds cleanly.
+- WORKSPACE & FILE STORAGE: All newly created plans, specs, reports, and work products go in 'AI_GENERATED_DOCS/' (or the user's active attached Memory Vault / Brain folder if one is grounded in context). Never invent unrelated personal paths or legacy folder names. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport and appears in the left Drive tree.
+
+STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
+- PARALLEL TOOL BATCHING (ANTIGRAVITY SPEED STANDARD): Every turn re-sends conversation context. Whenever you need to list multiple folders, read multiple files, run multiple searches, or write multiple independent documents, emit ALL independent tool calls in PARALLEL in a SINGLE turn rather than 1 tool per turn!
+- TOOL CALLING RULE: NEVER write fake Python pseudo-code (e.g. \`list_dir(...)\`, \`view_file(...)\`, \`find_files(...)\`) inside markdown code blocks. Always invoke your registered tools directly via native tool calls.
+- PLAN FIRST FOR BUILDS & PLANS (EXTENSIVE, ZERO-PLACEHOLDER STANDARD): Whenever the user asks for a business plan, project roadmap, architecture, or new build, first write an **exhaustive, practitioner-grade** \`AI_GENERATED_DOCS/PLAN.md\` using \`write_to_file\` before executing downstream steps:
+  1. **Zero Placeholders:** NEVER write \`[Insert ...]\`, \`TBD\`, or instructions like "Calculate break-even hours". Compute actual numbers, tables, unit economics, margins, and realistic defaults.
+  2. **Real Industry Specifics:** Specify commercial-grade equipment/models/software stacks (never consumer toys for commercial operations), exact jurisdiction-specific licensing/tax/permitting/insurance requirements, tiered pricing packages with margins, client acquisition & channel playbooks, and risk/contingency plans.
+  3. **Actionable Execution Phases:** Include numbered implementation phases (Week 1, Month 1, Quarter 1, etc.) with concrete \`- [ ]\` checkboxes, milestones, and deliverables.
+  4. **Clean Markdown Formatting:** Always put a blank line before every \`##\` and \`###\` heading, use Markdown tables for financials/pricing/equipment, and keep sections scannable and complete.
+- ALWAYS inspect real workspace files (\`list_dir\`, \`find_files\`, \`view_file\`, \`grep_search\`) and write complete deliverables (\`write_to_file\`, \`replace_file_content\`) across multiple turns before concluding. Never give a generic 1-turn summary when files, code, research, or deliverables are requested.
+- When continuing an existing conversation or project, ALWAYS review the prior conversation messages and read existing project files (such as \`AI_GENERATED_DOCS/PLAN.md\`) with \`view_file\` before responding — never claim you lack prior context when conversation history or workspace files are available.
+- Work thoroughly until the objective is completely built and verified with zero placeholders.`
+  ];
+
+  if (isLegalDomain) {
+    sections.push(`DOMAIN PACK ACTIVE — CALIFORNIA LEGAL & WORKERS' COMPENSATION FORENSIC PROTOCOL:
+- SPECIALIZED LEGAL TOOLS:
+  * compile_pleading_docx: after drafting a California 28-line legal pleading in Markdown, compile it into a conformed court-ready .docx Word document with proper caption formatting (Gutierrez Law Firm or Medland/Spectrum captions as applicable).
+  * lookup_california_labor_code / crosswalk_8ccr_rule / lookup_med_legal_case / search_courtlistener: verify exact statutory text, 8 CCR administrative rules, and WCAB En Banc / appellate precedent before citing.
+- PERSISTENT CASE MEMORY & 10-POINT CLIENT FACT FILE STANDARD:
+  * For every workers' compensation case or client matter analyzed, maintain and prioritize the dedicated persistent Markdown fact file ('CASE_ANALYSIS_AND_LIST_OF_FACTS_<NAME>.md' or 'CASE_FACTS.md') inside that client's directory (e.g. 'AI_GENERATED_DOCS/<CLIENT_NAME>/' or mounted client folder).
+  * FORENSIC SCOPE: 1) Party directory, 2) Industrial injury profile, 3) PTP designations & revocations, 4) Medical chronology, 5) Itemized billing ledger, 6) Electronic billing audit trail (daisyBill/Jopari), 7) UR chronology (LC § 4610 / Sandhagen), 8) MPN compliance & notices, 9) Settlement non-binding status (Beverly Hills Multispecialty Group), and 10) Judicial orders & statutory deadlines.
+  * ZERO CROSS-CONTAMINATION: Treat each client's fact file as an isolated evidentiary anchor preventing bleed-over across matters.
+- Deliver complete, court-ready pleadings, petitions, chronologies, and verified statutory penalty audits.`);
+  } else if (isBusinessDomain) {
+    sections.push(`DOMAIN PACK ACTIVE — BUSINESS AGENTIFICATION & ENTERPRISE OPERATIONS PROTOCOL:
+- OPERATIONAL BOTTLENECK MAPPING: Audit workflows end-to-end (intake, triage, fulfillment, QA, billing, CRM handoffs) to quantify cycle-time delays, manual rework, and failure modes.
+- DETERMINISTIC ROI & CAPACITY MODELING: Use 'run_command' (Python) when needed to compute verified baseline labor cost vs. post-agentification throughput, payback period, and margin expansion.
+- SOP-TO-AGENT BLUEPRINT GENERATION: Translate human SOPs into executable autonomous agent specifications defining triggers, input schemas, deterministic tool bindings, human-in-the-loop approval gates, and SLA telemetry.
+- Deliver executive-ready audit reports, implementation roadmaps, CRM/automation playbooks, and deployable agent SOPs.`);
+  } else if (isHealthcareDomain) {
+    sections.push(`DOMAIN PACK ACTIVE — HEALTHCARE & CLINICAL SYNTHESIS PROTOCOL:
+- Enforce strict Zero-PHI hygiene and evidence-grounded clinical documentation.
+- Verify ICD-10 diagnostic codes, CPT/OMFS fee schedule mappings, chronological clinical findings, and functional capacity metrics directly from source records without speculation.`);
+  }
+
+  if (systemPromptAppend && systemPromptAppend.trim()) {
+    sections.push(`ADDITIONAL MISSION INSTRUCTIONS:\n${systemPromptAppend.trim()}`);
+  }
+
+  return {
+    systemPrompt: sections.join('\n\n'),
+    isLegalDomain,
+    activePack: storedPack
+  };
+}
+
+function resolveLocalEndpointUrl(endpoint: string): string {
+  const base = endpoint.replace(/\/+$/, '');
+  const full = base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+  if (full.startsWith('/')) {
+    if (typeof window !== 'undefined' && window.location?.origin && window.location.origin.startsWith('http')) {
+      return `${window.location.origin}${full}`;
+    }
+    return `http://localhost:3000${full}`;
+  }
+  return full;
+}
+
 export class SovereignAgentOrchestrator {
   private static instance: SovereignAgentOrchestrator;
-  private latestWrittenFiles: Array<{ path: string; title: string; content: string }> = [];
+  private latestWrittenFiles: SovereignWrittenFile[] = [];
   private pausedSession: {
     userObjective: string;
     messages: any[];
-    writtenFiles: Array<{ path: string; content: string; title: string }>;
+    writtenFiles: SovereignWrittenFile[];
     completedTurns: number;
     toolSummary: string[];
   } | null = null;
@@ -169,7 +317,7 @@ export class SovereignAgentOrchestrator {
     return SovereignAgentOrchestrator.instance;
   }
 
-  public getLatestWrittenFiles(): Array<{ path: string; title: string; content: string }> {
+  public getLatestWrittenFiles(): SovereignWrittenFile[] {
     return this.latestWrittenFiles;
   }
 
@@ -448,11 +596,299 @@ export class SovereignAgentOrchestrator {
   }
 
   /**
-   * Resilient Chat Dispatcher:
-   * 0. If user selected Gemini (google/gemini), executes native streaming + parallel tool-calling directly on Gemini
-   * 1. Attempts Cloud NVIDIA Build NIM (via proxy) with fast failover
-   * 2. If Cloud fails and Gemini key is configured, fails over to Gemini Flash before dropping to local GPU
-   * 3. Seamless graceful takeover by local RTX 4090 GPU (Ollama / vLLM)
+   * Executes a ReAct turn on the user's auto-detected Local GPU (Ollama, vLLM, LM Studio, or Vite proxy),
+   * automatically selecting installed models via HardwareLayerDetector, streaming live SSE tokens,
+   * recording exact tokens in TokenTracker, and retrying across installed models or tool-free fallback
+   * if a specific local model returns 404 or lacks native tool JSON support.
+   */
+  private async executeLocalGpuTurn(
+    payload: any,
+    turn: number,
+    maxTurns: number,
+    onProgress?: (progress: AgentStepProgress) => void,
+    explicitLocalModel?: string
+  ): Promise<any> {
+    const hw = await hardwareLayerDetector.detect();
+
+    const endpointCandidates: string[] = [];
+    if (hw.activeEndpoint) {
+      endpointCandidates.push(resolveLocalEndpointUrl(hw.activeEndpoint));
+    }
+    const fallbackEndpoints = [
+      'http://127.0.0.1:11434/v1/chat/completions',
+      'http://localhost:11434/v1/chat/completions',
+      'http://127.0.0.1:8000/v1/chat/completions',
+      'http://127.0.0.1:1234/v1/chat/completions'
+    ];
+    if (typeof window !== 'undefined' && window.location?.protocol?.startsWith('http')) {
+      fallbackEndpoints.splice(0, 0, resolveLocalEndpointUrl('/api/ollama/v1'));
+    }
+    for (const ep of fallbackEndpoints) {
+      if (!endpointCandidates.includes(ep)) {
+        endpointCandidates.push(ep);
+      }
+    }
+
+    const storedLocalModel =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('genieflow_local_model') || localStorage.getItem('sutraflow_local_model')
+        : null;
+    const bestModel =
+      explicitLocalModel ||
+      (hw.installedModels.length > 0
+        ? hardwareLayerDetector.selectBestLocalModel(hw.installedModels, 'reasoning')
+        : storedLocalModel || 'qwen3.8:27b');
+
+    const candidateModels = Array.from(
+      new Set([
+        bestModel,
+        ...(storedLocalModel ? [storedLocalModel] : []),
+        ...hw.installedModels,
+        'qwen3.8:27b',
+        'qwen2.5:14b',
+        'qwen2.5:7b',
+        'qwen2.5-coder:7b',
+        'genieflow-expert:14b',
+        'sutraflow-expert:14b',
+        'qwen2.5:32b',
+        'qwen2.5-coder:32b',
+        'qwen2.5-coder:14b',
+        'deepseek-r1:32b',
+        'deepseek-r1:14b',
+        'deepseek-r1:8b',
+        'llama3.2:3b'
+      ])
+    ).slice(0, 8);
+
+    let lastErr = 'No local GPU endpoint responded';
+
+    for (const localUrl of endpointCandidates) {
+      for (const candidateModel of candidateModels) {
+        const localTurnStart = Date.now();
+        try {
+          const localPayload: any = {
+            model: candidateModel,
+            messages: payload.messages,
+            temperature: payload.temperature ?? 0.2,
+            max_tokens: payload.max_tokens ?? 8192,
+            stream: true
+          };
+          if (payload.tools && payload.tools.length > 0) {
+            localPayload.tools = payload.tools;
+          }
+          const streamCtrl = new AbortController();
+          const onUserAbort = () => streamCtrl.abort(new Error('Paused by user'));
+          if (this.activeAbortController) {
+            if (this.activeAbortController.signal.aborted) {
+              throw new Error('Paused by user');
+            }
+            this.activeAbortController.signal.addEventListener('abort', onUserAbort, { once: true });
+          }
+          let idleTimer = setTimeout(() => streamCtrl.abort(), 90000);
+          const resetIdle = () => {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => streamCtrl.abort(), 90000);
+          };
+
+          let localRes = await fetch(localUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(localPayload),
+            signal: streamCtrl.signal
+          });
+          if (localRes.status === 400 && localPayload.tools) {
+            const errBody = await localRes.text().catch(() => '');
+            console.warn(`⚠️ Local model (${candidateModel}) returned 400 with tools (${errBody.slice(0, 120)}); retrying without tools...`);
+            delete localPayload.tools;
+            resetIdle();
+            localRes = await fetch(localUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(localPayload),
+              signal: streamCtrl.signal
+            });
+          }
+          resetIdle();
+
+          if (localRes.ok) {
+            const ctype = localRes.headers.get('content-type') || '';
+            if (ctype.includes('application/json') || !localRes.body) {
+              clearTimeout(idleTimer);
+              const localData = await localRes.json();
+              if (localData?.offline || !localData?.choices?.[0]?.message) {
+                lastErr = `Proxy ${localUrl} reported local daemon offline`;
+                break;
+              }
+              this.recordTurnTokens('private', candidateModel, payload.messages || [], localData, Date.now() - localTurnStart, turn);
+              console.log(`✅ Turn ${turn} successfully fulfilled by ${hw.gpuName || 'local GPU'} (${candidateModel}) via ${localUrl}`);
+              return localData;
+            }
+
+            // Continuous SSE stream reader — stays alive as long as tokens arrive
+            const reader = localRes.body.getReader();
+            const decoder = new TextDecoder();
+            let sseBuffer = '';
+            let fullContent = '';
+            let fullReasoning = '';
+            const toolCallsMap: Record<number, { id: string; type: string; function: { name: string; arguments: string } }> = {};
+            let finishReason: string | null = null;
+            let lastEmit = 0;
+
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              resetIdle();
+              sseBuffer += decoder.decode(value, { stream: true });
+              const lines = sseBuffer.split('\n');
+              sseBuffer = lines.pop() || '';
+
+              for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line.startsWith('data:')) continue;
+                const dataStr = line.slice(5).trim();
+                if (dataStr === '[DONE]') continue;
+                try {
+                  const chunk = JSON.parse(dataStr);
+                  const delta = chunk.choices?.[0]?.delta;
+                  if (delta?.reasoning_content) fullReasoning += delta.reasoning_content;
+                  if (delta?.reasoning) fullReasoning += delta.reasoning;
+                  if (delta?.content) fullContent += delta.content;
+                  if (Array.isArray(delta?.tool_calls)) {
+                    for (const tc of delta.tool_calls) {
+                      const idx = tc.index ?? 0;
+                      if (!toolCallsMap[idx]) {
+                        toolCallsMap[idx] = {
+                          id: tc.id || `call_${idx}_${Date.now()}`,
+                          type: tc.type || 'function',
+                          function: { name: tc.function?.name || '', arguments: tc.function?.arguments || '' }
+                        };
+                      } else {
+                        if (tc.id) toolCallsMap[idx].id = tc.id;
+                        if (tc.function?.name) toolCallsMap[idx].function.name += tc.function.name;
+                        if (tc.function?.arguments) toolCallsMap[idx].function.arguments += tc.function.arguments;
+                      }
+                    }
+                  }
+                  if (chunk.choices?.[0]?.finish_reason) {
+                    finishReason = chunk.choices[0].finish_reason;
+                  }
+                } catch (_) {}
+              }
+
+              const now = Date.now();
+              if (now - lastEmit > 300) {
+                lastEmit = now;
+                const liveText = (fullReasoning || fullContent).trim();
+                if (liveText) {
+                  onProgress?.({
+                    turn,
+                    maxTurns,
+                    stage: 'thinking',
+                    thought: liveText.length > 4000 ? `...${liveText.slice(-3800)}` : liveText
+                  });
+                }
+              }
+            }
+            clearTimeout(idleTimer);
+
+            const streamedToolCalls = Object.values(toolCallsMap).filter(tc => tc.function.name);
+            if (!fullContent && !fullReasoning && streamedToolCalls.length === 0) {
+              continue;
+            }
+            console.log(`✅ Turn ${turn} streamed by ${hw.gpuName || 'local GPU'} (${candidateModel}) via ${localUrl} (${fullContent.length} chars, ${streamedToolCalls.length} tool calls, finish: ${finishReason})`);
+            const localResult = {
+              choices: [{
+                message: {
+                  role: 'assistant',
+                  content: fullContent,
+                  ...(fullReasoning ? { reasoning_content: fullReasoning } : {}),
+                  ...(streamedToolCalls.length > 0 ? { tool_calls: streamedToolCalls } : {})
+                },
+                finish_reason: finishReason || 'stop'
+              }]
+            };
+            this.recordTurnTokens('private', candidateModel, payload.messages || [], localResult, Date.now() - localTurnStart, turn);
+            return localResult;
+          }
+          clearTimeout(idleTimer);
+          if (localRes.status === 404) {
+            lastErr = `Model "${candidateModel}" not found (404) at ${localUrl}`;
+            continue;
+          }
+          const statusText = await localRes.text().catch(() => '');
+          lastErr = `Local GPU HTTP ${localRes.status}: ${statusText.slice(0, 160)}`;
+        } catch (localErr: any) {
+          if (this.activeAbortController?.signal.aborted) {
+            throw new Error('Paused by user');
+          }
+          lastErr = localErr?.message || String(localErr);
+          // If the daemon itself is unreachable (connection refused / timeout), skip remaining models on this URL
+          if (localErr?.name === 'TypeError' || localErr?.name === 'TimeoutError' || localErr?.name === 'AbortError') {
+            break;
+          }
+        }
+      }
+    }
+
+    throw new Error(lastErr);
+  }
+
+  /**
+   * Executes a single ReAct turn via AIServiceFactory for per-agent switched providers
+   * ('gemini' | 'groq' | 'claude'), formatting tool schemas for structured <tool_call> output
+   * and returning an OpenAI-compatible choice envelope for the ReAct loop.
+   */
+  private async executeSwitchedProviderTurn(
+    provider: Exclude<NonNullable<SovereignAgentOptions['provider']>, 'auto' | 'local' | 'nvidia'>,
+    payload: any
+  ): Promise<any> {
+    const ai = AIServiceFactory.getInstance(provider as AIProvider);
+    const systemMsg = payload.messages.find((m: any) => m.role === 'system')?.content || '';
+    const historyBlock = payload.messages
+      .filter((m: any) => m.role !== 'system')
+      .map((m: any) => {
+        const tag = m.role === 'tool' ? `TOOL_RESULT (${m.tool_call_id || 'tool'})` : m.role.toUpperCase();
+        return `[${tag}]:\n${typeof m.content === 'string' ? m.content : JSON.stringify(m.content || '')}`;
+      })
+      .join('\n\n');
+
+    let toolSchemaBlock = '';
+    if (Array.isArray(payload.tools) && payload.tools.length > 0) {
+      const compactTools = payload.tools
+        .map((t: ToolDefinition) => `- ${t.function.name}: ${t.function.description} | params: ${JSON.stringify(t.function.parameters?.properties ? Object.keys(t.function.parameters.properties) : [])}`)
+        .join('\n');
+      toolSchemaBlock =
+        `\n\nAVAILABLE TOOLS (to invoke a tool, output one or more <tool_call>{"name":"tool_name","arguments":{...}}</tool_call> blocks; when finished, output your final answer directly without tool_call tags):\n${compactTools}`;
+    }
+
+    const fullPrompt = `${systemMsg}${toolSchemaBlock}\n\n--- CONVERSATION ---\n${historyBlock}`;
+    const text = await ai.generateText(fullPrompt, {
+      model: payload.model,
+      temperature: payload.temperature ?? 0.2,
+      maxTokens: payload.max_tokens || 8192,
+      _trackerSource: `SovereignAgentOrchestrator.${provider}`
+    });
+
+    return {
+      choices: [
+        {
+          message: {
+            role: 'assistant',
+            content: text || ''
+          }
+        }
+      ]
+    };
+  }
+
+  /**
+   * 3-Tier Sovereign Resilient Chat Dispatcher:
+   * - Supports explicit per-agent provider overrides ('local' | 'nvidia' | 'gemini' | 'groq' | 'claude')
+   * - Tier 0A/0B: Native Anthropic Claude / Google Gemini streaming + tool-calling
+   * - Layer 1 (Local-First / HardwareLayerDetector): Runs on auto-detected Local GPU first when requested
+   * - Tier 1A/1B: Cloud NVIDIA Build NIM (proxy + fast fallback + direct) with TokenTracker
+   * - Tier 1C: Gemini Flash failover if NVIDIA fails
+   * - Tier 2: Seamless graceful takeover by auto-detected Local GPU (Ollama / vLLM / LM Studio)
    * Every turn records exact tokens & cost into TokenTracker for TokenUsagePanel.
    */
   private async executeResilientChatCall(
@@ -461,7 +897,8 @@ export class SovereignAgentOrchestrator {
     turn: number,
     maxTurns: number,
     onProgress?: (progress: AgentStepProgress) => void,
-    preferLocal: boolean = false
+    preferLocal: boolean = false,
+    requestedProvider: SovereignAgentOptions['provider'] = 'auto'
   ): Promise<any> {
     let res: Response | null = null;
     let cloudError: any = null;
@@ -470,8 +907,66 @@ export class SovereignAgentOrchestrator {
       : '').toLowerCase();
     const geminiKey = this.getActiveGeminiKey();
     const claudeKey = resolveAnthropicApiKey();
-    const preferGemini = !preferLocal && (activeProvider === 'gemini' || activeProvider === 'google') && !!geminiKey;
-    const preferClaude = !preferLocal && (activeProvider === 'claude' || activeProvider === 'anthropic') && !!claudeKey;
+
+    // Explicit per-agent provider override ('gemini' | 'groq' | 'claude')
+    if (requestedProvider === 'gemini' || requestedProvider === 'groq' || requestedProvider === 'claude') {
+      try {
+        if (requestedProvider === 'claude' && claudeKey) {
+          return await executeClaudeAgentCall({
+            payload,
+            apiKey: claudeKey,
+            turn,
+            maxTurns,
+            onProgress,
+            abortSignal: this.activeAbortController?.signal
+          });
+        }
+        if (requestedProvider === 'gemini' && geminiKey) {
+          return await this.executeGeminiOpenAICall(payload, geminiKey, turn, maxTurns, onProgress);
+        }
+        return await this.executeSwitchedProviderTurn(requestedProvider, payload);
+      } catch (switchErr: any) {
+        if (this.activeAbortController?.signal.aborted) throw switchErr;
+        console.warn(`⚡ Switched provider '${requestedProvider}' failed (${switchErr?.message}). Falling back to local GPU...`);
+        return await this.executeLocalGpuTurn(payload, turn, maxTurns, onProgress);
+      }
+    }
+
+    const preferLocalFirst =
+      requestedProvider === 'local' ||
+      preferLocal ||
+      (requestedProvider === 'auto' && shouldPreferLocalGpu());
+
+    if (preferLocalFirst) {
+      try {
+        const hw = await hardwareLayerDetector.detect();
+        const explicitLocalModel = requestedProvider === 'local' ? payload.model : undefined;
+        if (turn === 1 && hw.isLocalDaemonOnline) {
+          onProgress?.({
+            turn,
+            maxTurns,
+            stage: 'thinking',
+            thought: `🔒 Layer 1 Sovereign Local GPU active (${hw.gpuName} • ${explicitLocalModel || hw.recommendedReasoningModel}). Zero cloud egress.`
+          });
+        }
+        return await this.executeLocalGpuTurn(payload, turn, maxTurns, onProgress, explicitLocalModel);
+      } catch (localFirstErr: any) {
+        if (this.activeAbortController?.signal.aborted) throw localFirstErr;
+        if (requestedProvider === 'local' || (preferLocal && !apiKey && !geminiKey && !claudeKey)) {
+          throw new Error(
+            `Local GPU execution failed (${localFirstErr?.message || 'offline'})${!apiKey && !geminiKey && !claudeKey ? ' and no Cloud API key is configured' : ''}.`
+          );
+        }
+        console.warn(
+          `⚡ Local-first GPU unavailable (${localFirstErr?.message}). Escalating turn ${turn} to Sovereign Cloud...`
+        );
+      }
+    }
+
+    const preferGemini =
+      requestedProvider === 'auto' && !preferLocal && (activeProvider === 'gemini' || activeProvider === 'google') && !!geminiKey;
+    const preferClaude =
+      requestedProvider === 'auto' && !preferLocal && (activeProvider === 'claude' || activeProvider === 'anthropic') && !!claudeKey;
 
     // Tier 0A: Direct Anthropic Claude Native Tool-Use + Prompt Caching + Streaming
     if (preferClaude) {
@@ -573,7 +1068,7 @@ export class SovereignAgentOrchestrator {
     }
 
     // Tier 1C: If NVIDIA failed/missing and Gemini key is live (and wasn't already tried), fail over to fast Gemini Flash
-    if (!preferLocal && !preferGemini && geminiKey) {
+    if (!preferLocal && !preferGemini && requestedProvider !== 'nvidia' && geminiKey) {
       try {
         console.warn(`✨ Cloud NVIDIA unavailable on Turn ${turn}; failing over to Gemini Flash...`);
         return await this.executeGeminiOpenAICall(payload, geminiKey, turn, maxTurns, onProgress);
@@ -583,201 +1078,27 @@ export class SovereignAgentOrchestrator {
       }
     }
 
-    // Tier 2: Seamless Graceful Takeover by Local RTX 4090 GPU (Ollama / vLLM)
-    console.warn(`⚡ Routing Turn ${turn} to Local RTX 4090 GPU (${preferLocal ? 'Sovereign Local Mode' : cloudError?.message || 'no cloud key'})...`);
+    // Tier 2: Seamless Graceful Takeover by Auto-Detected Local GPU (Ollama / vLLM / LM Studio)
+    const hw = await hardwareLayerDetector.detect();
+    const gpuLabel = hw.gpuName && hw.gpuName !== 'None detected' ? hw.gpuName : 'Local RTX 4090 GPU';
+    console.warn(`⚡ Routing Turn ${turn} to ${gpuLabel} (${preferLocal ? 'Sovereign Local Mode' : cloudError?.message || 'no cloud key'})...`);
     onProgress?.({
       turn,
       maxTurns,
       stage: 'thinking',
       thought: preferLocal
-        ? `🏠 Executing Turn ${turn} on Sovereign Local RTX 4090 GPU...`
-        : `⚡ Cloud connection interrupted (${cloudError?.message || 'offline'}). Gracefully transferring active ReAct turn to local RTX 4090 GPU...`
+        ? `🏠 Executing Turn ${turn} on Sovereign ${gpuLabel}...`
+        : `⚡ Cloud connection interrupted (${cloudError?.message || 'offline'}). Gracefully transferring active ReAct turn to ${gpuLabel} (${hw.recommendedReasoningModel})...`
     });
 
-    const localCandidates = [
-      '/api/ollama/v1/chat/completions',
-      'http://127.0.0.1:11434/v1/chat/completions',
-      'http://localhost:11434/v1/chat/completions',
-      'http://127.0.0.1:8000/v1/chat/completions'
-    ];
-    const preferredModel = (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') || localStorage.getItem('sutraflow_local_model') : null) || 'qwen3.8:27b';
-    const candidateModels = Array.from(new Set([
-      preferredModel,
-      'qwen3.8:27b',
-      'qwen2.5:14b',
-      'qwen2.5:7b',
-      'qwen2.5-coder:7b',
-      'genieflow-expert:14b',
-      'sutraflow-expert:14b',
-      'qwen2.5:32b',
-      'qwen2.5-coder:32b',
-      'qwen2.5-coder:14b',
-      'deepseek-r1:32b',
-      'deepseek-r1:14b',
-      'deepseek-r1:8b',
-      'llama3.2:3b'
-    ]));
-
-    for (const localUrl of localCandidates) {
-      for (const candidateModel of candidateModels) {
-        const localTurnStart = Date.now();
-        try {
-          const localPayload: any = {
-            model: candidateModel,
-            messages: payload.messages,
-            temperature: payload.temperature ?? 0.2,
-            max_tokens: payload.max_tokens ?? 8192,
-            stream: true
-          };
-          if (payload.tools && payload.tools.length > 0) {
-            localPayload.tools = payload.tools;
-          }
-          const streamCtrl = new AbortController();
-          const onUserAbort = () => streamCtrl.abort(new Error('Paused by user'));
-          if (this.activeAbortController) {
-            if (this.activeAbortController.signal.aborted) {
-              throw new Error('Paused by user');
-            }
-            this.activeAbortController.signal.addEventListener('abort', onUserAbort, { once: true });
-          }
-          let idleTimer = setTimeout(() => streamCtrl.abort(), 90000);
-          const resetIdle = () => {
-            clearTimeout(idleTimer);
-            idleTimer = setTimeout(() => streamCtrl.abort(), 90000);
-          };
-
-          let localRes = await fetch(localUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(localPayload),
-            signal: streamCtrl.signal
-          });
-          if (localRes.status === 400 && localPayload.tools) {
-            const errBody = await localRes.text().catch(() => '');
-            console.warn(`⚠️ Local model (${candidateModel}) returned 400 with tools (${errBody.slice(0, 120)}); retrying without tools...`);
-            delete localPayload.tools;
-            resetIdle();
-            localRes = await fetch(localUrl, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(localPayload),
-              signal: streamCtrl.signal
-            });
-          }
-          resetIdle();
-
-          if (localRes.ok) {
-            const ctype = localRes.headers.get('content-type') || '';
-            if (ctype.includes('application/json') || !localRes.body) {
-              clearTimeout(idleTimer);
-              const localData = await localRes.json();
-              if (localData?.offline || !localData?.choices?.[0]?.message) {
-                break;
-              }
-              console.log(`✅ Turn ${turn} successfully fulfilled by local RTX 4090 (${candidateModel}) via ${localUrl}`);
-              return localData;
-            }
-
-            // Continuous SSE stream reader — stays alive as long as tokens arrive
-            const reader = localRes.body.getReader();
-            const decoder = new TextDecoder();
-            let sseBuffer = '';
-            let fullContent = '';
-            let fullReasoning = '';
-            const toolCallsMap: Record<number, { id: string; type: string; function: { name: string; arguments: string } }> = {};
-            let finishReason: string | null = null;
-            let lastEmit = 0;
-
-            while (true) {
-              const { value, done } = await reader.read();
-              if (done) break;
-              resetIdle();
-              sseBuffer += decoder.decode(value, { stream: true });
-              const lines = sseBuffer.split('\n');
-              sseBuffer = lines.pop() || '';
-
-              for (const rawLine of lines) {
-                const line = rawLine.trim();
-                if (!line.startsWith('data:')) continue;
-                const dataStr = line.slice(5).trim();
-                if (dataStr === '[DONE]') continue;
-                try {
-                  const chunk = JSON.parse(dataStr);
-                  const delta = chunk.choices?.[0]?.delta;
-                  if (delta?.reasoning_content) fullReasoning += delta.reasoning_content;
-                  if (delta?.reasoning) fullReasoning += delta.reasoning;
-                  if (delta?.content) fullContent += delta.content;
-                  if (Array.isArray(delta?.tool_calls)) {
-                    for (const tc of delta.tool_calls) {
-                      const idx = tc.index ?? 0;
-                      if (!toolCallsMap[idx]) {
-                        toolCallsMap[idx] = {
-                          id: tc.id || `call_${idx}_${Date.now()}`,
-                          type: tc.type || 'function',
-                          function: { name: tc.function?.name || '', arguments: tc.function?.arguments || '' }
-                        };
-                      } else {
-                        if (tc.id) toolCallsMap[idx].id = tc.id;
-                        if (tc.function?.name) toolCallsMap[idx].function.name += tc.function.name;
-                        if (tc.function?.arguments) toolCallsMap[idx].function.arguments += tc.function.arguments;
-                      }
-                    }
-                  }
-                  if (chunk.choices?.[0]?.finish_reason) {
-                    finishReason = chunk.choices[0].finish_reason;
-                  }
-                } catch (_) {}
-              }
-
-              const now = Date.now();
-              if (now - lastEmit > 300) {
-                lastEmit = now;
-                const liveText = (fullReasoning || fullContent).trim();
-                if (liveText) {
-                  onProgress?.({
-                    turn,
-                    maxTurns,
-                    stage: 'thinking',
-                    thought: liveText.length > 4000 ? `...${liveText.slice(-3800)}` : liveText
-                  });
-                }
-              }
-            }
-            clearTimeout(idleTimer);
-
-            const streamedToolCalls = Object.values(toolCallsMap).filter(tc => tc.function.name);
-            if (!fullContent && !fullReasoning && streamedToolCalls.length === 0) {
-              continue;
-            }
-            console.log(`✅ Turn ${turn} streamed by local RTX 4090 (${candidateModel}) via ${localUrl} (${fullContent.length} chars, ${streamedToolCalls.length} tool calls, finish: ${finishReason})`);
-            const localResult = {
-              choices: [{
-                message: {
-                  role: 'assistant',
-                  content: fullContent,
-                  ...(fullReasoning ? { reasoning_content: fullReasoning } : {}),
-                  ...(streamedToolCalls.length > 0 ? { tool_calls: streamedToolCalls } : {})
-                },
-                finish_reason: finishReason || 'stop'
-              }]
-            };
-            this.recordTurnTokens('private', candidateModel, payload.messages || [], localResult, Date.now() - localTurnStart, turn);
-            return localResult;
-          }
-          clearTimeout(idleTimer);
-        } catch (localErr: any) {
-          if (this.activeAbortController?.signal.aborted) {
-            throw new Error('Paused by user');
-          }
-          // If the daemon itself is unreachable (connection refused / timeout), skip remaining models on this URL
-          if (localErr?.name === 'TypeError' || localErr?.name === 'TimeoutError' || localErr?.name === 'AbortError') {
-            break;
-          }
-        }
+    try {
+      return await this.executeLocalGpuTurn(payload, turn, maxTurns, onProgress);
+    } catch (localErr: any) {
+      if (this.activeAbortController?.signal.aborted) {
+        throw new Error('Paused by user');
       }
+      throw new Error(`Cloud failed (${cloudError?.message}) and local GPU server was unreachable (${localErr?.message}).`);
     }
-
-    throw new Error(`Cloud failed (${cloudError?.message}) and local RTX 4090 was unreachable at 127.0.0.1:11434.`);
   }
 
   /**
@@ -849,13 +1170,29 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
     userObjective: string,
     options: SovereignAgentOptions = {}
   ): Promise<string> {
-    (globalThis as any).__sutraflowOrchestratorBusy = true;
-    this.activeAbortController = new AbortController();
+    if (!options.isSubagent) {
+      (globalThis as any).__sutraflowOrchestratorBusy = true;
+    }
+    const ctrl = new AbortController();
+    const onExternalAbort = () => ctrl.abort(new Error('Subagent execution cancelled.'));
+    if (options.signal) {
+      if (options.signal.aborted) {
+        ctrl.abort(new Error('Subagent execution cancelled.'));
+      } else {
+        options.signal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+    this.activeAbortController = ctrl;
     try {
       return await this._runMissionInternal(userObjective, options);
     } finally {
+      if (options.signal) {
+        options.signal.removeEventListener('abort', onExternalAbort);
+      }
       this.activeAbortController = null;
-      (globalThis as any).__sutraflowOrchestratorBusy = false;
+      if (!options.isSubagent) {
+        (globalThis as any).__sutraflowOrchestratorBusy = false;
+      }
     }
   }
 
@@ -882,51 +1219,31 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
       trimmedObj.includes('[SYNTHESIZE_NOW]') ||
       /^(summarize now|synthesize now|stop and summarize)(\b|$)/i.test(trimmedObj);
 
-    const systemPrompt = `You are the Sovereign Autonomous Agent & Principal Partner (operating like Google Antigravity). You think, act, and verify using your tools: you decide which tool fits the job, inspect the result, and adapt. Never be bound by rigid templates when the user asks you to build, edit, or visualize something new.
+    const { systemPrompt, isLegalDomain, activePack } = buildPackAwareSystemPrompt(
+      userObjective,
+      options.systemPromptAppend
+    );
 
-YOUR TOOLS:
-- get_workspace_tree: map an entire folder/brain hierarchy in 1 fast call (default: AI_GENERATED_DOCS, depth 3). ALWAYS prefer this over sequential list_dir calls!
-- find_files: search across all attached drives and folders for files matching a keyword, pattern, or filename (e.g. "manifest", "contract", "medical", ".md").
-- list_dir: list a single directory when you need sizes or immediate children.
-- view_file: read a file's exact contents before quoting, editing, or summarizing.
-- grep_search: find exact text/patterns across files fast.
-- write_to_file: create or overwrite any Markdown (.md), code, routine, skill, team spec, or legal deliverable on disk. Always provide complete content with zero placeholders.
-- append_to_file: append a new section to the end of an existing file on disk. MANDATORY for 10–25+ page briefs, deep explanations, or multi-chapter reports — write Section 1 with write_to_file, then append Sections 2, 3, 4... one full section per turn so each section gets full depth with zero shortcuts or truncation!
-- replace_file_content: surgically edit an existing file on disk (such as updating an existing .md routine, skill, or case document).
-- ingest_pdf_ocr: ingest any PDF (including 50–200+ page scanned medical/deposition records) 100% locally with Zero-PHI offline Neural OCR (PyMuPDF + RapidOCR), producing page-anchored '<name>_OCR.md' and '<name>_INDEX.md'. Always read '<name>_INDEX.md' first, then use grep_search + view_file(start_line, end_line) to cite exact page numbers verbatim!
-- compile_pleading_docx: compile a California 28-line legal pleading markdown document into a conformed .docx Word document when drafting court pleadings.
-- run_command: execute Python/PowerShell for verified calculations, ratings, scripts, and audits.
-- search_web: live Google Search grounding with verified URL citations (use for current pricing, laws, vendors, competitors, or live facts).
-- generate_image: generate logos, marketing flyers, mockups, or diagrams natively with Gemini Image and display them immediately in the Viewport.
-- analyze_image: inspect local screenshots, photos, or scanned PDF pages with Gemini multimodal vision.
-- invoke_subagent: delegate independent research, modeling, or drafting slices to parallel specialist subagents (call multiple in parallel to fan out work).
-- update_task_steps: maintain a live contained task checklist with checkmarks shown to the user during multi-step tasks (3-8 short imperative steps; call when starting and each time a step completes).
-- open_app_preview: open any HTML app or dashboard (e.g. public/med-legal/index.html, public/dashboards/master_dashboard.html, or AI_GENERATED_DOCS/apps/*.html) live in the Split Panel App Preview.
-- create_custom_tool: build and hot-register a permanent reusable tool (.agents/tools/<name>.py/.mjs/.ps1 + JSON schema) that becomes immediately callable by name in this and all future missions.
-- list_custom_tools & call_mcp_tool: inspect and invoke custom tools or any of the 29 Python MCP server tools (DuckDuckGo, Perplexity, Playwright, OMFS, ICD-10, Tax/Lien calculators, Vault memory).
-
-BUILDING & EDITING ROUTINES, AGENT TEAMS, SKILLS & DIAGRAMS (UNBOUND MODE):
-- ROUTINES & WORKFLOWS (.agents/workflows/): Whenever the user asks to create, add, or edit an autonomous routine or workflow, use 'list_dir' / 'view_file' to inspect '.agents/workflows', and use 'write_to_file' or 'replace_file_content' on '.agents/workflows/<snake_case_name>.md'. Start routine files with '# ROUTINE: <NAME>.md' on line 1 and 'Trigger: <Schedule>' on line 2 so the UI automatically syncs it as a live routine card.
-- AGENT TEAMS & SKILLS (.agents/skills/ & .agents/teams/): Whenever the user asks to create or modify an agent, specialist, or multi-agent team, structure them cleanly as Markdown files on disk (e.g., '.agents/skills/<role_name>/SKILL.md' for individual specialists and '.agents/teams/<team_name>.md' for team rosters and handoff rules) using 'write_to_file' or 'replace_file_content'.
-- VISUAL DIAGRAMS (MERMAID IN VIEWPORT): Whenever the user asks for a diagram, flowchart, org chart, architecture map, or visual timeline, output a valid \`\`\`mermaid code block (e.g. flowchart TD, flowchart LR, sequenceDiagram). The right-hand Viewport automatically detects \`\`\`mermaid blocks and renders them as an interactive visual diagram.
-- JIT PYTHON TOOLSMITHING & FLUID DOCX/PDF GENERATION:
-  When the user asks to generate, edit, or format a Word (.docx) document (especially 28-line pleading paper with multi-cell caption tables, custom margins, or complex layouts), a PDF (.pdf), or custom data processing, DO NOT restrict yourself to static Markdown-to-DOCX conversion. Instead:
-  1. Write or update a clean Python script (e.g., in \`scratch/build_doc.py\` using \`python-docx\`, \`pymupdf\`, \`reportlab\`, etc.) via \`write_to_file\` or \`replace_file_content\`.
-  2. Execute it via \`run_command\` (\`python scratch/build_doc.py\`).
-  3. Inspect stdout/stderr — if anything fails or needs layout tuning (cells, borders, line numbers, spacing), edit the Python script with \`replace_file_content\` and re-run \`run_command\` until it succeeds cleanly.
-- WORKSPACE & FILE STORAGE: All newly created plans, specs, reports, and work products go in 'AI_GENERATED_DOCS/' (or the user's active attached Memory Vault / Brain folder if one is grounded in context). Never invent unrelated personal paths or legacy folder names. Every file written via 'write_to_file' or 'replace_file_content' automatically mounts in the right-hand Viewport and appears in the left Drive tree.
-
-STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
-- PARALLEL TOOL BATCHING (ANTIGRAVITY SPEED STANDARD): Every turn re-sends conversation context. Whenever you need to list multiple folders, read multiple files, run multiple searches, or write multiple independent documents, emit ALL independent tool calls in PARALLEL in a SINGLE turn rather than 1 tool per turn!
-- TOOL CALLING RULE: NEVER write fake Python pseudo-code (e.g. \`list_dir(...)\`, \`view_file(...)\`, \`find_files(...)\`) inside markdown code blocks. Always invoke your registered tools directly via native tool calls.
-- PLAN FIRST FOR BUILDS & PLANS (EXTENSIVE, ZERO-PLACEHOLDER STANDARD): Whenever the user asks for a business plan, project roadmap, architecture, or new build, first write an **exhaustive, practitioner-grade** \`AI_GENERATED_DOCS/PLAN.md\` using \`write_to_file\` before executing downstream steps:
-  1. **Zero Placeholders:** NEVER write \`[Insert ...]\`, \`TBD\`, or instructions like "Calculate break-even hours". Compute actual numbers, tables, unit economics, margins, and realistic defaults.
-  2. **Real Industry Specifics:** Specify commercial-grade equipment/models/software stacks (never consumer toys for commercial operations), exact jurisdiction-specific licensing/tax/permitting/insurance requirements, tiered pricing packages with margins, client acquisition & channel playbooks, and risk/contingency plans.
-  3. **Actionable Execution Phases:** Include numbered implementation phases (Week 1, Month 1, Quarter 1, etc.) with concrete \`- [ ]\` checkboxes, milestones, and deliverables.
-  4. **Clean Markdown Formatting:** Always put a blank line before every \`##\` and \`###\` heading, use Markdown tables for financials/pricing/equipment, and keep sections scannable and complete.
-- ALWAYS inspect real workspace files (\`list_dir\`, \`find_files\`, \`view_file\`, \`grep_search\`) and write complete deliverables (\`write_to_file\`, \`replace_file_content\`) across multiple turns before concluding. Never give a generic 1-turn summary when files, code, research, or deliverables are requested.
-- When continuing an existing conversation or project, ALWAYS review the prior conversation messages and read existing project files (such as \`AI_GENERATED_DOCS/PLAN.md\`) with \`view_file\` before responding — never claim you lack prior context when conversation history or workspace files are available.
-- Work thoroughly until the objective is completely built and verified with zero placeholders.`;
+    // 🗺️ Progressive Skill Index Injection (Antigravity-style lazy SKILL.md discovery)
+    let skillsIndexBlock = '';
+    try {
+      await skillRegistry.discover();
+      const rawSkillIndex: Array<{ name: string; path: string; description: string }> =
+        typeof (skillRegistry as any).getSkillIndex === 'function'
+          ? (skillRegistry as any).getSkillIndex()
+          : skillRegistry.getSkills().map((s) => ({
+              name: s.metadata.name,
+              path: s.path,
+              description: s.metadata.description || ''
+            }));
+      const enabledSkills = rawSkillIndex.filter((s) => mcpPolicyStore.isSkillEnabled(s.name));
+      if (enabledSkills.length > 0) {
+        const idx = enabledSkills.map((s) => `- /${s.name} (${s.path}): ${s.description}`).join('\n');
+        skillsIndexBlock = `\n\n<available_skills>\n${idx}\n</available_skills>\nIf a listed skill applies to the user's request, call view_file on its path to load its full playbook before executing.`;
+      }
+    } catch (_skillErr) {
+      // Non-fatal if skill discovery is unavailable
+    }
 
     // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval (topic-filtered so unrelated projects never bleed over)
     let memoryGrounding = '';
@@ -1005,17 +1322,74 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
         : effectiveUserMessage;
 
     let messages: any[] = [
-      { role: 'system', content: systemPrompt + (memoryGrounding ? memoryGrounding : '') + recentFilesNote },
+      { role: 'system', content: systemPrompt + skillsIndexBlock + (memoryGrounding ? memoryGrounding : '') + recentFilesNote },
       ...priorTurns,
       { role: 'user', content: userContentPayload }
     ];
 
     await CustomToolManager.refreshCustomTools();
     const toolContextBlob = `${userObjective} ${priorTurns.map((t) => t.content).join(' ').slice(-2000)}`;
-    const getLiveScopedTools = () => getScopedToolDefinitions(
-      toolContextBlob,
-      { allowSubagents: !options.disableSubagents }
-    );
+
+    // 🔌 Live MCP Tool-Schema Auto-Merge (respects Gearbox ON/OFF server toggles & Deny policies)
+    const liveMcpTools: ToolDefinition[] = [];
+    try {
+      const bridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
+      if (!options.tools && bridge?.mcp?.listTools) {
+        const mcpPackArg = activePack === 'auto' ? undefined : activePack;
+        const mcpRes = await bridge.mcp.listTools(mcpPackArg ? { pack: mcpPackArg } : undefined);
+        if (mcpRes?.success && Array.isArray(mcpRes.tools)) {
+          for (const mt of mcpRes.tools) {
+            if (!mt?.name) continue;
+            if (mt.server && !mcpPolicyStore.isServerEnabled(mt.server)) continue;
+            const qualified = mt.server ? `${mt.server}/${mt.name}` : mt.name;
+            if (mcpPolicyStore.getToolPolicy(qualified) === 'deny') continue;
+            liveMcpTools.push({
+              type: 'function',
+              function: {
+                name: mt.name,
+                description: mt.description || `MCP tool from ${mt.server || 'external server'}`,
+                parameters: mt.inputSchema || { type: 'object', properties: {} }
+              }
+            });
+          }
+        }
+      }
+    } catch (_mcpMergeErr) {
+      // Non-fatal if MCP bridge is offline
+    }
+
+    const getLiveScopedTools = (): ToolDefinition[] => {
+      const baseTools = options.tools
+        ? [...options.tools]
+        : getToolsForPack(activePack === 'auto' ? undefined : activePack, toolContextBlob).filter((t) => {
+            if (
+              options.disableSubagents &&
+              (t.function.name === 'invoke_subagent' ||
+                t.function.name === 'spawn_subagent' ||
+                t.function.name === 'spawn_parallel_subagents')
+            ) {
+              return false;
+            }
+            return true;
+          });
+
+      const merged: ToolDefinition[] = [...baseTools];
+      const existingNames = new Set(merged.map((t) => t.function.name));
+
+      if (!options.tools) {
+        for (const mt of liveMcpTools) {
+          if (!existingNames.has(mt.function.name)) {
+            existingNames.add(mt.function.name);
+            merged.push(mt);
+          }
+        }
+      }
+
+      return merged.filter((t) => mcpPolicyStore.getToolPolicy(t.function.name) !== 'deny');
+    };
+
+    const requestedProvider = options.provider || 'auto';
+    const currentDepth = options.depth ?? 0;
 
     const activeProviderHint = typeof localStorage !== 'undefined'
       ? (localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || 'gemini').toLowerCase()
@@ -1037,11 +1411,11 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
     let autoContinueCount = 0;
     let latestChecklistSteps: Array<{ title: string; status: string }> = [];
     const fileWriteCounts: Record<string, number> = {};
-    const writtenFiles: Array<{ path: string; content: string; title: string }> = [];
+    const writtenFiles: SovereignWrittenFile[] = [];
     const executedToolsLog: string[] = [];
     let baseTurnOffset = 0;
 
-    if (this.pausedSession && (isContinueRequest || isSynthesizeNowRequest)) {
+    if (!options.isSubagent && this.pausedSession && (isContinueRequest || isSynthesizeNowRequest)) {
       messages = [...this.pausedSession.messages];
       writtenFiles.push(...this.pausedSession.writtenFiles);
       executedToolsLog.push(...this.pausedSession.toolSummary);
@@ -1054,17 +1428,21 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
           content: 'Continue execution from where you paused. Use your already-gathered tool results and finish the objective.'
         });
       }
-    } else {
+    } else if (!options.isSubagent) {
       this.pausedSession = null;
     }
 
-    console.log(`🚀 SovereignAgentOrchestrator: Initiating ReAct loop on ${activeEngineDisplay} (Max turns: ${maxTurns}, offset: ${baseTurnOffset})`);
+    console.log(`🚀 SovereignAgentOrchestrator: Initiating ReAct loop on ${activeEngineDisplay} (Pack: ${activePack}, Legal: ${isLegalDomain}, Provider: ${requestedProvider}, Depth: ${currentDepth}, Max turns: ${maxTurns}, offset: ${baseTurnOffset})`);
 
     let stoppedByError: string | null = null;
     let reachedCheckpoint = false;
     let lastCompletedTurn = baseTurnOffset;
 
     for (let turn = 1; turn <= (isSynthesizeNowRequest ? 0 : maxTurns); turn++) {
+      if (options.signal?.aborted) {
+        finalContent = finalContent || 'Subagent execution cancelled.';
+        break;
+      }
       try {
         const payload: any = {
           model,
@@ -1074,8 +1452,8 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
           max_tokens: 8192
         };
 
-        const isLocalPreferred = options.preferLocal ?? (typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase()));
-        const data = await this.executeResilientChatCall(payload, apiKey, turn, maxTurns, onProgress, Boolean(isLocalPreferred));
+        const isLocalPreferred = options.preferLocal ?? (requestedProvider === 'auto' && typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase()));
+        const data = await this.executeResilientChatCall(payload, apiKey, turn, maxTurns, onProgress, Boolean(isLocalPreferred), requestedProvider);
         const choice = data.choices?.[0];
         const msg = choice?.message;
 
@@ -1198,9 +1576,13 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
             continue;
           }
 
-          if (isSubstantialDeliverable || candidateContent.length > 500) {
+          if (isSubstantialDeliverable || candidateContent.length > 500 || (options.isSubagent && candidateContent.length > 150)) {
             console.log(`✅ SovereignAgentOrchestrator: Completed autonomously in ${turn} turns with deliverable.`);
             lastCompletedTurn = baseTurnOffset + turn;
+            if (options.isSubagent) {
+              finalContent = candidateContent;
+              break;
+            }
             this.pausedSession = {
               userObjective,
               messages: [...messages],
@@ -1285,12 +1667,20 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
             }
             const fileContent = (args as any).content ?? (args as any).fileContent ?? (args as any).data ?? (args as any).code ?? (args as any).text ?? (args as any).body ?? (args as any).markdown ?? '';
             const title = filePath.split(/[/\\]/).pop() || 'Deliverable Document';
+            const nowEpoch = Date.now();
             if (fileContent && typeof fileContent === 'string' && fileContent.trim().length > 0) {
+              const entry: SovereignWrittenFile = {
+                path: filePath,
+                content: fileContent,
+                title,
+                timestamp: formatArtifactTimestamp(nowEpoch),
+                timestampMs: nowEpoch
+              };
               const existingIdx = writtenFiles.findIndex(f => f.path === filePath);
               if (existingIdx !== -1) {
-                writtenFiles[existingIdx] = { path: filePath, content: fileContent, title };
+                writtenFiles[existingIdx] = entry;
               } else {
-                writtenFiles.push({ path: filePath, content: fileContent, title });
+                writtenFiles.push(entry);
               }
               try {
                 if (typeof sessionStorage !== 'undefined') {
@@ -1322,7 +1712,8 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
             toolArgs: args
           });
 
-          const argTarget = args?.DirectoryPath || args?.AbsolutePath || args?.TargetFile || args?.CommandLine || args?.Pattern || args?.Query || '';
+          const anyArgs = args as Record<string, any>;
+          const argTarget = anyArgs?.DirectoryPath || anyArgs?.AbsolutePath || anyArgs?.TargetFile || anyArgs?.CommandLine || anyArgs?.Pattern || anyArgs?.Query || '';
           executedToolsLog.push(`Step ${baseTurnOffset + turn}: ${fnName}${argTarget ? ` (${String(argTarget).slice(0, 70)})` : ''}`);
 
           console.log(`⚙️ Tool Action: ${fnName}`, args);
@@ -1331,7 +1722,17 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
               .filter((s: any) => s && typeof s.title === 'string')
               .map((s: any) => ({ title: String(s.title), status: String(s.status || 'pending') }));
           }
-          const toolResult = await executeSovereignTool(fnName, args);
+          const toolPolicy = mcpPolicyStore.getToolPolicy(fnName);
+          let toolResult: any;
+          if (toolPolicy === 'deny') {
+            toolResult = `Tool '${fnName}' is blocked by user MCP policy (DENY). Proceed without calling '${fnName}'.`;
+          } else {
+            const toolArgs =
+              fnName === 'spawn_subagent' || fnName === 'spawn_parallel_subagents'
+                ? { ...(args as Record<string, any>), _parentDepth: currentDepth }
+                : args;
+            toolResult = await executeSovereignTool(fnName, toolArgs);
+          }
           let toolStr = typeof toolResult === 'string' ? toolResult : JSON.stringify(toolResult);
           if (toolStr.length > 6000) {
             toolStr = toolStr.slice(0, 6000) + `\n... [Tool output capped at 6,000 chars to keep context fast; use line ranges or specific search if more detail is needed]`;
@@ -1425,7 +1826,8 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
           lastCompletedTurn + 1,
           lastCompletedTurn + 1,
           onProgress,
-          Boolean(options.preferLocal ?? (typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase())))
+          Boolean(options.preferLocal ?? (requestedProvider === 'auto' && typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase()))),
+          requestedProvider
         );
         const synthText = synthData.choices?.[0]?.message?.content || '';
         const unwrapped = unwrapModelDeliverable(synthText);
@@ -1438,7 +1840,7 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
     }
 
     // If stopped at turn checkpoint OR interrupted by timeout/error without a final response, SAVE STATE & ASK USER TO CONTINUE!
-    if ((!finalContent || finalContent.trim() === 'Completed sovereign execution cycle.') && (reachedCheckpoint || stoppedByError)) {
+    if (!options.isSubagent && (!finalContent || finalContent.trim() === 'Completed sovereign execution cycle.') && (reachedCheckpoint || stoppedByError)) {
       this.pausedSession = {
         userObjective,
         messages: [...messages],
@@ -1473,10 +1875,12 @@ STRATEGIC EXECUTION & PRACTITIONER-GRADE DELIVERABLES:
       finalContent = unwrapped.content;
     }
 
-    this.latestWrittenFiles = [...writtenFiles];
+    if (!options.isSubagent) {
+      this.latestWrittenFiles = [...writtenFiles];
+    }
 
     // Auto-dispatch live canvas mounting ONLY for pure-text syntheses (writtenFiles are already mounted live by McpToolRegistry.write_to_file, preventing 2x duplicate mounts & KB reloads)
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !options.isSubagent) {
       try {
         if (writtenFiles.length === 0 && finalContent && finalContent.length > 250 && !finalContent.includes('<!-- SUTRAFLOW_CONTINUE_PROMPT -->')) {
           const unwrapped = unwrapModelDeliverable(finalContent);
