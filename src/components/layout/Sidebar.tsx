@@ -90,16 +90,10 @@ const sidebarSections: SidebarSection[] = [
     ],
   },
   {
-    title: 'Evidence & Precedents',
+    title: 'Vault & Knowledge',
     items: [
       {
-        title: 'Knowledge',
-        icon: Database,
-        href: '/knowledge',
-        color: 'text-cyan-500 font-medium',
-      },
-      {
-        title: 'Drive',
+        title: 'Vault & Drive',
         icon: FolderOpen,
         href: '/drive',
         color: 'text-teal-500 font-medium',
@@ -107,7 +101,7 @@ const sidebarSections: SidebarSection[] = [
       {
         title: 'Solutions',
         icon: Crown,
-        href: '/solutions/ca-workers-comp',
+        href: '/solutions',
         color: 'text-amber-400 font-medium',
       },
     ],

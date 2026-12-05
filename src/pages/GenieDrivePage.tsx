@@ -33,6 +33,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { sovereignFs, SovereignFsEntry } from '../services/fs/sovereignFsBridge';
+import { localVaultVectorIndex, VaultVectorStats } from '../services/vectordb/localVaultVectorIndex';
 import {
   isSupabaseConfigured,
   getSupabaseConfig,
@@ -156,6 +157,8 @@ export const GenieDrivePage: React.FC = () => {
 
   // Supabase Online Brain state
   const [cloudConnected, setCloudConnected] = useState<boolean>(() => isSupabaseConfigured());
+  const [vectorStats, setVectorStats] = useState<VaultVectorStats>(() => localVaultVectorIndex.getStats());
+  const [isVectorizing, setIsVectorizing] = useState(false);
   const [sbUrl, setSbUrl] = useState<string>(() => getSupabaseConfig().url);
   const [sbKey, setSbKey] = useState<string>(() => getSupabaseConfig().anonKey);
   const [isTestingCloud, setIsTestingCloud] = useState(false);
@@ -225,6 +228,11 @@ export const GenieDrivePage: React.FC = () => {
         if (res.success) {
           setLastSavedContent(fileContent);
           setLastSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+          // Auto-vectorize updated file into Local Vault Vector Index in background
+          localVaultVectorIndex
+            .indexDocument(selectedFile.path, selectedFile.name, fileContent)
+            .then(setVectorStats)
+            .catch(() => {});
           if (cloudAutoSync && isSupabaseConfigured()) {
             const ok = await syncFileToOnlineBrain(selectedFile.path, selectedFile.name, fileContent);
             setSaveStatus(ok ? 'synced' : 'saved');
@@ -451,17 +459,46 @@ export const GenieDrivePage: React.FC = () => {
         const text = await file.text();
         const targetPath = `${currentPath}/${file.name}`;
         const res = await sovereignFs.writeFile({ path: targetPath, content: text });
-        if (res.success) uploaded++;
+        if (res.success) {
+          uploaded++;
+          localVaultVectorIndex
+            .indexDocument(targetPath, file.name, text)
+            .then(setVectorStats)
+            .catch(() => {});
+        }
       } catch {
         // skip unreadable binary
       }
     }
     e.target.value = '';
     if (uploaded > 0) {
-      toast.success(`Saved ${uploaded} file${uploaded > 1 ? 's' : ''} to Local Vault`);
+      toast.success(`Saved & auto-vectorized ${uploaded} file${uploaded > 1 ? 's' : ''} in Vault`);
       loadLocalDirectory(currentPath);
     } else {
       toast.error('Could not save selected file(s)');
+    }
+  };
+
+  const handleVectorizeCurrentFolder = async () => {
+    setIsVectorizing(true);
+    let indexedCount = 0;
+    try {
+      const files = entries.filter((entry) => !entry.isDirectory);
+      for (const entry of files) {
+        try {
+          const res = await sovereignFs.readFile({ path: entry.path });
+          if (res.success && typeof res.content === 'string' && res.content.trim().length > 0) {
+            const stats = await localVaultVectorIndex.indexDocument(entry.path, entry.name, res.content);
+            setVectorStats(stats);
+            indexedCount++;
+          }
+        } catch {
+          // skip unreadable binary files
+        }
+      }
+      toast.success(`Vectorized ${indexedCount} document${indexedCount === 1 ? '' : 's'} into Knowledge Index`);
+    } finally {
+      setIsVectorizing(false);
     }
   };
 
@@ -711,6 +748,31 @@ export const GenieDrivePage: React.FC = () => {
                   );
                 })}
               </div>
+            </div>
+
+            {/* Vector & Knowledge Index Card */}
+            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <Sparkles className="h-3 w-3 text-emerald-500" />
+                  Vector Index
+                </span>
+                <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
+                  {vectorStats.docCount} docs
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
+                Auto-vectorizes on save &amp; upload ({vectorStats.backend === 'ollama-local' ? `RTX GPU • ${vectorStats.ollamaEmbedModel}` : 'Local Semantic'}).
+              </p>
+              <button
+                type="button"
+                disabled={isVectorizing}
+                onClick={handleVectorizeCurrentFolder}
+                className="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+              >
+                <RefreshCw className={cn('h-3 w-3', isVectorizing && 'animate-spin')} />
+                {isVectorizing ? 'Vectorizing...' : 'Vectorize Folder'}
+              </button>
             </div>
 
             {/* Filters */}

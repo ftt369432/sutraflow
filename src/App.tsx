@@ -464,7 +464,7 @@ const ProtectedAppRoutes = () => {
         <Route path="/enhancements" element={<ProtectedRoute><ErrorBoundary><EnhancementShowcase /></ErrorBoundary></ProtectedRoute>} />
         <Route path="/tasks" element={<ProtectedRoute><TasksPage /></ProtectedRoute>} />
         <Route path="/drive" element={<ProtectedRoute><GenieDrivePage /></ProtectedRoute>} />
-        <Route path="/knowledge" element={<ProtectedRoute><KnowledgeBasePage /></ProtectedRoute>} />
+        <Route path="/knowledge" element={<Navigate to="/drive" replace />} />
         <Route path="/knowledge/ai-processing" element={<ProtectedRoute><ErrorBoundary><AIProcessingPage /></ErrorBoundary></ProtectedRoute>} />
         <Route path="/test/notion" element={<ProtectedRoute><ErrorBoundary><NotionTestPage /></ErrorBoundary></ProtectedRoute>} />
         <Route path="/integrations" element={<ProtectedRoute><ErrorBoundary><IntegrationHub /></ErrorBoundary></ProtectedRoute>} />
