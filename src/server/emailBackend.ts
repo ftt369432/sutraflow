@@ -39,6 +39,7 @@ export interface StoredImapAccount {
     password?: string;
   };
   connected: boolean;
+  verified?: boolean;
   lastSynced: Date;
   createdAt: Date;
 }
@@ -51,10 +52,26 @@ const activeAccounts: Map<string, StoredImapAccount> = new Map();
  */
 function resolveAccount(req: Request): StoredImapAccount | null {
   const accountId = req.params.accountId;
-  
+
+  // Helper to find an already-verified account for the same email address
+  const findVerifiedByEmail = (email?: string): StoredImapAccount | undefined => {
+    if (!email) return undefined;
+    const norm = email.trim().toLowerCase();
+    for (const acc of activeAccounts.values()) {
+      if (acc.verified && acc.email.trim().toLowerCase() === norm && acc.credentials?.password) {
+        return acc;
+      }
+    }
+    return undefined;
+  };
+
   // 1. Check in-memory accounts map
   if (accountId && activeAccounts.has(accountId)) {
-    return activeAccounts.get(accountId)!;
+    const cached = activeAccounts.get(accountId)!;
+    if (cached.verified) return cached;
+    const verifiedPeer = findVerifiedByEmail(cached.email);
+    if (verifiedPeer) return verifiedPeer;
+    return cached;
   }
 
   // 2. Check stateless header 'x-imap-config'
@@ -62,14 +79,30 @@ function resolveAccount(req: Request): StoredImapAccount | null {
   if (imapConfigHeader) {
     try {
       const raw = JSON.parse(Buffer.from(imapConfigHeader, 'base64').toString('utf8'));
+      const cleanEmail = String(raw.email || '').trim();
+      const imapHost = String(raw.imapHost || '').trim();
+      const isGoogle = imapHost.toLowerCase().includes('gmail') || imapHost.toLowerCase().includes('google');
+      const cleanPassword = isGoogle
+        ? String(raw.password || '').trim().replace(/\s+/g, '')
+        : String(raw.password || '').trim();
+
+      // If we already have a verified connection for this exact email, reuse its working credentials
+      const verifiedPeer = findVerifiedByEmail(cleanEmail);
+      if (verifiedPeer) {
+        if (accountId) {
+          activeAccounts.set(accountId, { ...verifiedPeer, id: accountId });
+        }
+        return verifiedPeer;
+      }
+
       const account: StoredImapAccount = {
         id: accountId || uuidv4(),
         userId: 'sovereign-user',
-        email: raw.email,
-        name: raw.name || raw.email,
+        email: cleanEmail,
+        name: raw.name || cleanEmail,
         provider: 'imap',
         imapConfig: {
-          host: raw.imapHost,
+          host: imapHost,
           port: Number(raw.imapPort) || 993,
           useSSL: raw.useSSL !== false
         },
@@ -79,9 +112,10 @@ function resolveAccount(req: Request): StoredImapAccount | null {
           useSSL: raw.useSSL !== false
         },
         credentials: {
-          password: raw.password
+          password: cleanPassword
         },
         connected: true,
+        verified: false,
         lastSynced: new Date(),
         createdAt: new Date()
       };
@@ -335,9 +369,18 @@ export function createEmailApp() {
           password: cleanPassword
         },
         connected: true,
+        verified: true,
         lastSynced: new Date(),
         createdAt: new Date()
       };
+
+      // Deduplicate & refresh any stale cached entries for this exact email address
+      const normEmail = email.trim().toLowerCase();
+      for (const [existingId, existingAcc] of activeAccounts.entries()) {
+        if (existingAcc.email.trim().toLowerCase() === normEmail) {
+          activeAccounts.set(existingId, { ...account, id: existingId });
+        }
+      }
 
       activeAccounts.set(accountId, account);
 
