@@ -6,6 +6,8 @@ import { useAttachedDriveStore } from '../store/attachedDriveStore';
 import { useCalendarStore } from '../store/calendarStore';
 import { useTaskStore } from '../store/taskStore';
 import { useKnowledgeBaseStore } from '../store/knowledgeBaseStore';
+import { useHQStore } from '../store/hqStore';
+import { useChatStore } from '../store/chatStore';
 import { errorRecoverySystem } from '../services/ErrorRecoverySystem';
 import { supabase } from '../lib/supabase';
 
@@ -50,44 +52,40 @@ function ensureAccountIsolation(email?: string | null): void {
       (previousEmail && previousEmail !== normalized) ||
       (isNonOperator && previousIsolatedV2 !== normalized);
 
+    // Always stamp the active account key FIRST so user-scoped stores read/write the new user's namespace
+    localStorage.setItem(ACTIVE_ACCOUNT_EMAIL_KEY, normalized);
+    localStorage.setItem(ISOLATED_ACCOUNT_V2_KEY, normalized);
+
     if (shouldPurgeBleed) {
+      // Remove any legacy un-scoped keys so old single-tenant data never leaks across users
       for (const k of USER_SCOPED_STORAGE_KEYS) {
         localStorage.removeItem(k);
       }
 
-      // Filter local connected email accounts so another user's IMAP/Gmail never bleeds through
-      const rawEmails = localStorage.getItem('genieflow_connected_email_accounts');
-      if (rawEmails) {
-        try {
-          const parsed = JSON.parse(rawEmails);
-          if (Array.isArray(parsed)) {
-            const filtered = parsed.filter(
-              (acc: any) =>
-                acc?.email?.toLowerCase() === normalized ||
-                acc?.ownerEmail?.toLowerCase() === normalized
-            );
-            localStorage.setItem('genieflow_connected_email_accounts', JSON.stringify(filtered));
-          }
-        } catch {
-          localStorage.removeItem('genieflow_connected_email_accounts');
-        }
-      }
-
+      // Reset in-memory RAM across all user-data stores, then rehydrate from this user's isolated namespace
       useAttachedDriveStore.getState().resetForAccountSwitch?.();
       try {
         useCalendarStore.setState({ events: [] });
+        useCalendarStore.persist?.rehydrate?.();
       } catch {}
       try {
         useTaskStore.setState({ tasks: [] });
+        useTaskStore.persist?.rehydrate?.();
+      } catch {}
+      try {
+        useHQStore.setState({ missions: [], activeMissionId: null });
+        useHQStore.persist?.rehydrate?.();
+      } catch {}
+      try {
+        useChatStore.setState({ threads: [], pinnedThreads: [] });
+        useChatStore.persist?.rehydrate?.();
       } catch {}
       try {
         useKnowledgeBaseStore.setState({ documents: [], folders: [] });
       } catch {}
       window.dispatchEvent(new CustomEvent('sutraflow:memory-vault-updated', { detail: null }));
+      window.dispatchEvent(new CustomEvent('sutraflow:account-changed', { detail: { email: normalized } }));
     }
-
-    localStorage.setItem(ACTIVE_ACCOUNT_EMAIL_KEY, normalized);
-    localStorage.setItem(ISOLATED_ACCOUNT_V2_KEY, normalized);
   } catch {
     // ignore storage errors
   }

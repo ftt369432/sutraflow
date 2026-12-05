@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 import { Notebook as NotebookType, NotebookSection, NotebookBlock } from '../types/notebook';
 import { generateNotebookResponse, analyzeNotebook } from '../services/ai/notebookAI';
 
@@ -396,7 +397,7 @@ export const useNotebookStore = create<NotebookStore>()(
     }),
     {
       name: 'notebook-storage',
-      storage: createJSONStorage(() => localStorage),
+      storage: userScopedJsonStorage,
       merge: (persistedState: unknown, currentState: NotebookStore): NotebookStore => {
         if (typeof persistedState !== 'object' || persistedState === null) {
           return currentState; // No valid persisted state, return current

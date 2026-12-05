@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 import { AIEmployee, ApprovalItem, HighStakesAction, WorkstreamTask, ExecutiveMissionBriefing } from '../services/agents/employeeTypes';
 
 export const DEFAULT_AI_EMPLOYEES: AIEmployee[] = [
@@ -319,6 +320,7 @@ export const useAIEmployeeStore = create<AIEmployeeState>()(
     }),
     {
       name: 'sutraflow_ai_employees_vault',
+      storage: userScopedJsonStorage,
       partialize: (state) => ({
         employees: state.employees,
         approvalQueue: state.approvalQueue

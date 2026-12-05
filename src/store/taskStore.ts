@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { v4 as uuidv4 } from 'uuid';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 
 export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 export type TaskStatus = 'To Do' | 'In Progress' | 'Blocked' | 'Done' | 'Archived';
@@ -656,6 +657,7 @@ export const useTaskStore = create<TaskState>()(
     }),
     {
       name: 'task-storage',
+      storage: userScopedJsonStorage,
     }
   )
 ); 

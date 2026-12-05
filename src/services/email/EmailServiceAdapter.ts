@@ -63,9 +63,9 @@ export class EmailService {
           if (isOperator) return true;
           const accEmail = (acc?.email || '').trim().toLowerCase();
           const ownerEmail = (acc?.ownerEmail || '').trim().toLowerCase();
-          // Include legacy locally-saved IMAP accounts that have no ownerEmail set
-          if (!ownerEmail) return true;
-          return accEmail === normalizedActive || ownerEmail === normalizedActive;
+          // Strict tenant isolation: never leak another account's mailbox when ownerEmail is missing
+          if (!ownerEmail) return accEmail === normalizedActive;
+          return ownerEmail === normalizedActive;
         })
         .map((acc: any) => ({
         id: acc.id,
@@ -305,10 +305,24 @@ export class EmailService {
       try {
         const stored = localStorage.getItem('genieflow_connected_email_accounts');
         const list = stored ? JSON.parse(stored) : [];
-        const filtered = list.filter((a: any) => a.email.toLowerCase() !== config.email.toLowerCase());
+        const activeOwner = (
+          localStorage.getItem('sutraflow_active_account_email') ||
+          config.email ||
+          ''
+        )
+          .trim()
+          .toLowerCase();
+        const filtered = list.filter(
+          (a: any) =>
+            !(
+              a.email.toLowerCase() === config.email.toLowerCase() &&
+              ((a.ownerEmail || a.email || '').trim().toLowerCase() === activeOwner)
+            )
+        );
         filtered.push({
           id: accountId,
           email: config.email,
+          ownerEmail: activeOwner,
           name: config.email,
           provider: 'imap',
           connected: true,

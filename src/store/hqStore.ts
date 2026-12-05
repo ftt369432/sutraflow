@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 import { OrchestrationState } from '../services/agents/OrchestrationManifest';
 
 export interface MissionMessage {
@@ -214,6 +215,7 @@ export const useHQStore = create<HQState>()(
         }),
         {
             name: 'sutraflow-hq-storage',
+            storage: userScopedJsonStorage,
             version: 1,
             migrate: (persistedState: any, version: number) => {
                 if (version === 0) {

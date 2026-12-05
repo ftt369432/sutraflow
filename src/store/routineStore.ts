@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 
 export interface AutonomousRoutine {
   id: string;
@@ -270,6 +271,7 @@ export const useRoutineStore = create<RoutineState>()(
     }),
     {
       name: 'sutraflow_autonomous_routines',
+      storage: userScopedJsonStorage,
     }
   )
 );

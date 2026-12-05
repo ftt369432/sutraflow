@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 import type { LegalCase, ResearchResult, AIMessage } from '../types/legal';
 
 interface LegalState {
@@ -54,6 +55,7 @@ export const useLegalStore = create<LegalState>()(
     }),
     {
       name: 'legal-storage',
+      storage: userScopedJsonStorage,
     }
   )
 );

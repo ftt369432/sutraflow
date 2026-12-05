@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 
 export interface ChatMessage {
   id: string;
@@ -141,6 +142,7 @@ export const useChatStore = create<ChatStore>()(
     }),
     {
       name: 'chat-store',
+      storage: userScopedJsonStorage,
       version: 1,
       partialize: (state) => ({
         threads: state.threads,

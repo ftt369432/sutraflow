@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { userScopedJsonStorage } from '../lib/userScopedStorage';
 import { Project, Task, TeamMember } from '../components/projects/ProjectTypes';
 
 const defaultTeamMembers: TeamMember[] = [
@@ -159,7 +160,8 @@ export const useProjectStore = create<ProjectState>()(
       }
     }),
     {
-      name: 'genieflow_projects'
+      name: 'genieflow_projects',
+      storage: userScopedJsonStorage,
     }
   )
 );

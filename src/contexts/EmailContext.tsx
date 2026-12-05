@@ -303,7 +303,11 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             setMessages([]);
           }
         } else {
-          console.warn('EmailContext: No email accounts found');
+          console.warn('EmailContext: No email accounts found for active user');
+          setSelectedAccountId(null);
+          setMessages([]);
+          setFolders([]);
+          setLabels([]);
           setInitialized(true); // Still mark as initialized even with no accounts
           hasInitializedOnce.current = true;
         }
@@ -323,7 +327,23 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       loadInitialData();
     }, 300);
 
-    return () => clearTimeout(timeoutId);
+    const handleAccountChanged = () => {
+      hasInitializedOnce.current = false;
+      lastLoadTimestamp.current = 0;
+      setAccounts([]);
+      setSelectedAccountId(null);
+      setMessages([]);
+      setFolders([]);
+      setLabels([]);
+      setInitialized(false);
+      loadInitialData();
+    };
+    window.addEventListener('sutraflow:account-changed', handleAccountChanged);
+
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener('sutraflow:account-changed', handleAccountChanged);
+    };
   }, [user, authLoading, updatePaginationState]); // Removed 'initialized' to prevent re-runs
 
   // Add event listener for folder refresh
