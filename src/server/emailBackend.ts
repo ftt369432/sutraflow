@@ -53,24 +53,30 @@ const activeAccounts: Map<string, StoredImapAccount> = new Map();
 function resolveAccount(req: Request): StoredImapAccount | null {
   const accountId = req.params.accountId;
 
-  // Helper to find an already-verified account for the same email address
-  const findVerifiedByEmail = (email?: string): StoredImapAccount | undefined => {
+  // Helper to find the best cached account for the same email address (verified first, then newest)
+  const findBestPeerByEmail = (email?: string, excludeId?: string): StoredImapAccount | undefined => {
     if (!email) return undefined;
     const norm = email.trim().toLowerCase();
+    let best: StoredImapAccount | undefined;
     for (const acc of activeAccounts.values()) {
-      if (acc.verified && acc.email.trim().toLowerCase() === norm && acc.credentials?.password) {
-        return acc;
+      if (acc.id === excludeId) continue;
+      if (acc.email.trim().toLowerCase() !== norm || !acc.credentials?.password) continue;
+      if (acc.verified) return acc;
+      if (!best || acc.lastSynced.getTime() > best.lastSynced.getTime()) {
+        best = acc;
       }
     }
-    return undefined;
+    return best;
   };
 
   // 1. Check in-memory accounts map
   if (accountId && activeAccounts.has(accountId)) {
     const cached = activeAccounts.get(accountId)!;
     if (cached.verified) return cached;
-    const verifiedPeer = findVerifiedByEmail(cached.email);
-    if (verifiedPeer) return verifiedPeer;
+    const bestPeer = findBestPeerByEmail(cached.email, cached.id);
+    if (bestPeer && (bestPeer.verified || bestPeer.lastSynced.getTime() > cached.lastSynced.getTime())) {
+      return bestPeer;
+    }
     return cached;
   }
 
@@ -87,8 +93,8 @@ function resolveAccount(req: Request): StoredImapAccount | null {
         : String(raw.password || '').trim();
 
       // If we already have a verified connection for this exact email, reuse its working credentials
-      const verifiedPeer = findVerifiedByEmail(cleanEmail);
-      if (verifiedPeer) {
+      const verifiedPeer = findBestPeerByEmail(cleanEmail, accountId);
+      if (verifiedPeer && verifiedPeer.verified) {
         if (accountId) {
           activeAccounts.set(accountId, { ...verifiedPeer, id: accountId });
         }
@@ -455,6 +461,13 @@ export function createEmailApp() {
         };
 
         imap.once('ready', () => {
+          account.verified = true;
+          const norm = account.email.trim().toLowerCase();
+          for (const [eid, eacc] of activeAccounts.entries()) {
+            if (eacc.email.trim().toLowerCase() === norm) {
+              activeAccounts.set(eid, { ...account, id: eid, verified: true });
+            }
+          }
           imap.getBoxes((err, boxes) => {
             cleanup();
             if (err) return reject(err);
