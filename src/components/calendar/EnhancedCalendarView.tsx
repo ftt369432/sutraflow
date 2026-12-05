@@ -46,6 +46,7 @@ export function EnhancedCalendarView({ className = '' }: Props) {
     return saved ? Math.max(240, Math.min(650, parseInt(saved, 10))) : 320;
   });
   const [isResizingPanel, setIsResizingPanel] = useState(false);
+  const [dayDrawerDate, setDayDrawerDate] = useState<Date | null>(null);
   const [icsFeeds, setIcsFeeds] = useState<SavedIcsFeed[]>(() => loadSavedIcsFeeds());
   const [showIcsInput, setShowIcsInput] = useState(false);
   const [icsName, setIcsName] = useState('');
@@ -454,7 +455,7 @@ export function EnhancedCalendarView({ className = '' }: Props) {
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              setView('agenda');
+                              setDayDrawerDate(day);
                             }}
                             className="text-[10px] pl-1 font-semibold text-blue-600 dark:text-sky-400 hover:underline cursor-pointer"
                           >
@@ -972,6 +973,50 @@ export function EnhancedCalendarView({ className = '' }: Props) {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Day Overflow Agenda Drawer (+X more) */}
+      {dayDrawerDate && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-end bg-black/40 backdrop-blur-xs"
+          onClick={() => setDayDrawerDate(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md h-full p-5 overflow-y-auto border-l shadow-2xl ${
+              isDark ? 'bg-[#0b1120] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h3 className="text-sm font-bold">
+                  {dayDrawerDate.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+                </h3>
+                <p className="text-xs text-slate-500">{eventsFor(dayDrawerDate).length} scheduled events</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDayDrawerDate(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2">
+              {eventsFor(dayDrawerDate).map(evt => (
+                <CalendarEventPill
+                  key={evt.id}
+                  event={evt}
+                  onClick={(ev) => {
+                    setDayDrawerDate(null);
+                    setSelected(ev);
+                    setShowModal(true);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Event Modal ── */}
       {showModal && (

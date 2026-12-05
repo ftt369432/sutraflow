@@ -7,6 +7,7 @@ import { SutraSidePanel } from './SutraSidePanel';
 import { useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { SettingsModal } from '../settings/SettingsModal';
+import { ProactivePopupHost } from '../notifications/ProactivePopupHost';
 import { useUIStore } from '../../store/uiStore';
 
 interface AppLayoutProps {
@@ -151,6 +152,9 @@ export function AppLayout({ children }: AppLayoutProps) {
         isOpen={settingsModalOpen}
         onClose={() => setSettingsModalOpen(false)}
       />
+
+      {/* Proactive Alert & Reminder Popups (Snooze / Mute / Prep) */}
+      <ProactivePopupHost />
     </div>
   );
 } 

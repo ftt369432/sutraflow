@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronRight,
@@ -79,6 +79,17 @@ export function RightToolbar({ className }: RightToolbarProps) {
       localStorage.setItem(DOMAIN_STORAGE_KEY, next);
     } catch {}
   };
+
+  // Keep right-rail dock synced when Domain Pack switches in Gearbox / AIProviderSwitcher
+  useEffect(() => {
+    const syncWithPack = (e: Event) => {
+      const packId = (e as CustomEvent<{ packId?: string }>)?.detail?.packId;
+      if (packId === 'legal-sovereign') switchDomain('legal');
+      else if (packId === 'business-agentification' || packId === 'universal-core') switchDomain('workspace');
+    };
+    window.addEventListener('sutraflow:domain-pack-changed', syncWithPack);
+    return () => window.removeEventListener('sutraflow:domain-pack-changed', syncWithPack);
+  }, []);
 
   const togglePinWorkflow = useCallback((id: string, e?: React.MouseEvent) => {
     e?.stopPropagation();

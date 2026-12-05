@@ -343,3 +343,193 @@ export async function geminiAnalyzeMedia(params: {
   }
   return { success: false, analysis: '', error: lastErr || 'Media analysis failed.' };
 }
+
+/**
+ * 4. Video Understanding via Gemini (supports local .mp4/.mov/.webm base64 or video/YouTube URL)
+ */
+export async function geminiAnalyzeVideo(params: {
+  base64Data?: string;
+  mimeType?: string;
+  videoUrl?: string;
+  question: string;
+  label?: string;
+}): Promise<{ success: boolean; analysis: string; error?: string }> {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
+    return { success: false, analysis: '', error: 'No Gemini API key configured.' };
+  }
+
+  const parts: any[] = [];
+  if (params.base64Data) {
+    parts.push({
+      inline_data: {
+        mime_type: params.mimeType || 'video/mp4',
+        data: params.base64Data
+      }
+    });
+  } else if (params.videoUrl) {
+    parts.push({
+      file_data: {
+        mime_type: params.mimeType || 'video/mp4',
+        file_uri: params.videoUrl
+      }
+    });
+  } else {
+    return { success: false, analysis: '', error: 'Provide either a local video path or videoUrl.' };
+  }
+
+  parts.push({
+    text: params.question || 'Analyze this video chronologically with timestamps, key spoken points, visual events, and action items.'
+  });
+
+  const t0 = Date.now();
+  const candidates = orderGeminiModelsByHealth(['gemini-3-flash-preview', 'gemini-3.1-flash-lite']);
+  let lastErr = '';
+  for (const model of candidates) {
+    try {
+      const res = await fetch(buildGeminiNativeGenerateUrl(model, apiKey), {
+        method: 'POST',
+        headers: buildGeminiProxyHeaders(apiKey),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: { temperature: 0.15, maxOutputTokens: 4096 }
+        }),
+        signal: AbortSignal.timeout(60000)
+      });
+
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        if (res.status === 429 || res.status === 503 || res.status === 404) {
+          markGeminiModelCooldown(model, res.status);
+        }
+        lastErr = `${model} HTTP ${res.status}: ${errTxt.slice(0, 220)}`;
+        continue;
+      }
+
+      const data = await res.json();
+      const analysis = (data?.candidates?.[0]?.content?.parts || [])
+        .map((p: any) => p.text || '')
+        .join('\n')
+        .trim();
+
+      const usage = data?.usageMetadata;
+      TokenTracker.record({
+        provider: 'gemini',
+        model,
+        inputTokens: usage?.promptTokenCount ?? 2048,
+        outputTokens: usage?.candidatesTokenCount ?? estimateTokens(analysis),
+        promptText: `[AnalyzeVideo:${params.label || params.videoUrl || 'clip'}] ${params.question}`,
+        responseText: analysis.slice(0, 120),
+        source: 'Tool.analyze_video',
+        category: 'agentic',
+        success: true,
+        latencyMs: Date.now() - t0
+      });
+
+      return { success: true, analysis };
+    } catch (err: any) {
+      lastErr = `${model}: ${err?.message || String(err)}`;
+    }
+  }
+  return { success: false, analysis: '', error: lastErr || 'Video analysis failed.' };
+}
+
+/**
+ * 5. Video Generation via Google Veo (Gemini API `predictLongRunning`)
+ */
+export async function geminiGenerateVideo(params: {
+  prompt: string;
+  aspectRatio?: string;
+  durationSeconds?: number;
+  fileName?: string;
+}): Promise<{ success: boolean; savedPath?: string; modelUsed?: string; error?: string }> {
+  const apiKey = resolveGeminiApiKey();
+  if (!apiKey) {
+    return { success: false, error: 'No Gemini API key configured.' };
+  }
+
+  const veoModels = ['veo-2.0-generate-001', 'veo-3.0-generate-preview'];
+  let lastErr = '';
+
+  for (const model of veoModels) {
+    try {
+      const startRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:predictLongRunning?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            instances: [{ prompt: params.prompt }],
+            parameters: {
+              aspectRatio: params.aspectRatio || '16:9',
+              durationSeconds: params.durationSeconds || 5
+            }
+          }),
+          signal: AbortSignal.timeout(25000)
+        }
+      );
+
+      if (!startRes.ok) {
+        const errTxt = await startRes.text().catch(() => '');
+        lastErr = `${model} HTTP ${startRes.status}: ${errTxt.slice(0, 220)}`;
+        continue;
+      }
+
+      const opData = await startRes.json();
+      const opName: string | undefined = opData?.name;
+      if (!opName) {
+        lastErr = `${model}: No operation name returned.`;
+        continue;
+      }
+
+      // Poll up to 90s for video completion
+      for (let attempt = 0; attempt < 18; attempt++) {
+        await new Promise(r => setTimeout(r, 5000));
+        const pollRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/${opName}?key=${encodeURIComponent(apiKey)}`,
+          { signal: AbortSignal.timeout(15000) }
+        );
+        if (!pollRes.ok) continue;
+        const pollJson = await pollRes.json();
+        if (!pollJson.done) continue;
+
+        if (pollJson.error) {
+          lastErr = `${model}: ${pollJson.error.message || JSON.stringify(pollJson.error)}`;
+          break;
+        }
+
+        const sample =
+          pollJson.response?.generateVideoResponse?.generatedSamples?.[0] ||
+          pollJson.response?.generatedVideos?.[0];
+        const videoUri = sample?.video?.uri || sample?.uri;
+        if (!videoUri) {
+          return {
+            success: true,
+            savedPath: `Veo operation completed (${opName}), inspect response in Google AI Studio.`,
+            modelUsed: model
+          };
+        }
+
+        // Download and save via Electron bridge if available
+        const dlRes = await fetch(`${videoUri}${videoUri.includes('?') ? '&' : '?'}key=${encodeURIComponent(apiKey)}`);
+        const buf = await dlRes.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = btoa(bin);
+
+        const safeName = (params.fileName || `sutra_video_${Date.now()}.mp4`).replace(/[^a-zA-Z0-9._-]/g, '_');
+        const targetPath = `AI_GENERATED_DOCS/media/${safeName.endsWith('.mp4') ? safeName : `${safeName}.mp4`}`;
+        const bridge = typeof window !== 'undefined' ? (window as any).electronBridge : null;
+        if (bridge?.fs?.writeFile) {
+          await bridge.fs.writeFile({ path: targetPath, content: b64, encoding: 'base64' });
+        }
+        return { success: true, savedPath: targetPath, modelUsed: model };
+      }
+    } catch (err: any) {
+      lastErr = `${model}: ${err?.message || String(err)}`;
+    }
+  }
+
+  return { success: false, error: lastErr || 'Video generation failed (ensure Veo is enabled on your Gemini API key).' };
+}

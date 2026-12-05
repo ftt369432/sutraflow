@@ -588,6 +588,38 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'analyze_video',
+      description: 'Analyze a local video file (.mp4, .mov, .webm) or video/YouTube URL using Gemini multimodal video understanding.',
+      parameters: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'Local path to video file (optional if video_url is provided)' },
+          video_url: { type: 'string', description: 'YouTube or direct video URL (optional if path is provided)' },
+          question: { type: 'string', description: 'What to analyze, transcribe, or extract from the video' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'generate_video',
+      description: 'Generate a short video clip from a text prompt using Google Veo via Gemini API and save to AI_GENERATED_DOCS/media/.',
+      parameters: {
+        type: 'object',
+        properties: {
+          prompt: { type: 'string', description: 'Detailed visual & motion prompt for the video' },
+          aspect_ratio: { type: 'string', description: 'Aspect ratio (e.g. 16:9 or 9:16)' },
+          duration_seconds: { type: 'integer', description: 'Clip duration in seconds (default 5)' },
+          file_name: { type: 'string', description: 'Output filename (e.g. promo_clip.mp4)' }
+        },
+        required: ['prompt']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'invoke_subagent',
       description: 'Delegate a focused, independent sub-task (e.g. deep research, financial modeling, code review, drafting a separate file) to a parallel specialist subagent with its own clean context window. Call multiple invoke_subagent tools in parallel to fan out work.',
       parameters: {
@@ -1490,6 +1522,57 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         return `### Subagent Report (${role}):\n${subResult}`;
       } catch (e: any) {
         return `Subagent (${role}) execution error: ${e?.message || String(e)}`;
+      }
+    }
+
+    case 'analyze_video': {
+      const targetPath = String(args.path || args.file_path || '').trim();
+      const videoUrl = String(args.video_url || args.url || '').trim();
+      const question = String(args.question || 'Summarize this video with timestamps and key takeaways.').trim();
+      try {
+        const { geminiAnalyzeVideo } = await import('../ai/GeminiSuperTools');
+        let base64Data = '';
+        let mimeType = 'video/mp4';
+        if (targetPath && electron?.fs?.readFile) {
+          const lower = targetPath.toLowerCase();
+          if (lower.endsWith('.mov')) mimeType = 'video/quicktime';
+          else if (lower.endsWith('.webm')) mimeType = 'video/webm';
+          const readRes: any = await electron.fs.readFile({ path: targetPath, encoding: 'base64' });
+          if (readRes?.success && readRes.content) {
+            base64Data = readRes.content;
+          }
+        }
+        const vidRes = await geminiAnalyzeVideo({
+          base64Data: base64Data || undefined,
+          mimeType,
+          videoUrl: videoUrl || undefined,
+          question,
+          label: targetPath || videoUrl
+        });
+        return vidRes.success
+          ? `### Video Analysis:\n${vidRes.analysis}`
+          : `Video analysis error: ${vidRes.error || 'Unknown error'}`;
+      } catch (e: any) {
+        return `Video analysis error: ${e?.message || String(e)}`;
+      }
+    }
+
+    case 'generate_video': {
+      const prompt = String(args.prompt || '').trim();
+      if (!prompt) return 'Error: prompt is required for generate_video.';
+      try {
+        const { geminiGenerateVideo } = await import('../ai/GeminiSuperTools');
+        const vidRes = await geminiGenerateVideo({
+          prompt,
+          aspectRatio: args.aspect_ratio || args.aspectRatio,
+          durationSeconds: args.duration_seconds || args.durationSeconds,
+          fileName: args.file_name || args.fileName
+        });
+        return vidRes.success
+          ? `Successfully generated video via ${vidRes.modelUsed}.\nSaved Path: ${vidRes.savedPath}`
+          : `Video generation error: ${vidRes.error || 'Unknown error'}`;
+      } catch (e: any) {
+        return `Video generation error: ${e?.message || String(e)}`;
       }
     }
 

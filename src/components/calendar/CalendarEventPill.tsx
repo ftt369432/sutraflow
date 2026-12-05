@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CalendarEvent } from '../../store/calendarStore';
 import { useTheme } from '../../contexts/ThemeContext';
+import { proactiveAlertEngine } from '../../services/proactive/ProactiveAlertEngine';
 
 const EVENT_COLORS_DARK: Record<string, { pill: string; dot: string; accent: string; label: string }> = {
   'court-date': {
@@ -182,7 +183,7 @@ export function CalendarEventPill({ event, onClick, onDelete, compact = false }:
     const rectBottom = rect.bottom / zoom;
     const placeAbove = rectTop > cardH + 20 || rectBottom + cardH > vh;
     return {
-      top: placeAbove ? Math.max(12, rectTop - 8) : rectBottom + 8,
+      top: placeAbove ? Math.max(88, rectTop - 8) : Math.max(88, rectBottom + 8),
       left: clampedLeft,
       placeAbove,
     };
@@ -222,27 +223,23 @@ export function CalendarEventPill({ event, onClick, onDelete, compact = false }:
         }`
     : '';
 
-  const handleSendToWorkbench = () => {
-    const prompt = `Help me prepare for this calendar event:\n\n**Event:** ${event.title}\n**When:** ${fullDateLine}${
-      event.location ? `\n**Location:** ${event.location}` : ''
-    }${event.description ? `\n**Notes:** ${event.description}` : ''}\n\nGive me a crisp action checklist and prep notes.`;
+  const handleSendToWorkbench = async () => {
+    setPinnedPos(null);
+    const { prompt } = await proactiveAlertEngine.buildPrepPromptForEvent(event);
     try {
       sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
     } catch {}
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
-    setPinnedPos(null);
     navigate('/workbench');
   };
 
-  const handleSendToHQ = () => {
-    const prompt = `Create a preparation plan and follow-up tasks for calendar event "${event.title}" (${fullDateLine}).${
-      event.description ? `\nNotes: ${event.description}` : ''
-    }`;
+  const handleSendToHQ = async () => {
+    setPinnedPos(null);
+    const { prompt } = await proactiveAlertEngine.buildPrepPromptForEvent(event);
     try {
       sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
     } catch {}
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
-    setPinnedPos(null);
     navigate('/hq');
   };
 

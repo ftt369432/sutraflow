@@ -15,6 +15,7 @@ import { useUIStore } from '../../store/uiStore';
 import { DemoLaunchButton } from '../demo/DemoLaunchButton';
 import { GuidedTourModal } from '../demo/GuidedTourModal';
 import { ZoomControls } from './ZoomControls';
+import { ProactiveNotificationBell } from '../notifications/ProactiveNotificationBell';
 import { ThemeSkinSelector } from './ThemeSkinSelector';
 import { BRAND_CONFIG } from '../../config/brand';
 import { useQuickActions } from '../../hooks/useQuickActions';
@@ -464,6 +465,9 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
           >
             {isFullscreen ? <Minimize size={18} className="text-slate-600 dark:text-slate-300" /> : <Maximize size={18} className="text-slate-600 dark:text-slate-300" />}
           </button>
+
+          {/* Proactive Alerts & Reminders Bell */}
+          <ProactiveNotificationBell />
 
           {/* Settings Modal */}
           <button

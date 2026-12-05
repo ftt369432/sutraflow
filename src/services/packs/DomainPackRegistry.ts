@@ -57,6 +57,10 @@ export const UNIVERSAL_CORE_TOOLS: string[] = [
   'spawn_subagent',
   'spawn_parallel_subagents',
   'list_subagents',
+  'generate_image',
+  'analyze_image',
+  'analyze_video',
+  'generate_video',
 ];
 
 const BUILT_IN_PACKS: Record<Exclude<DomainPackId, 'auto'>, DomainPackManifest> = {
