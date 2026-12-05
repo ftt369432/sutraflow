@@ -478,6 +478,17 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
                   <Calendar className="h-3.5 w-3.5" />
                   Calendar ({selectedEmails.length})
                 </Button>
+
+                <Button
+                  onClick={onDelete}
+                  size="sm"
+                  variant="destructive"
+                  className="gap-1.5 bg-red-600 hover:bg-red-700 text-white font-semibold"
+                  title="Delete selected emails"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete ({selectedEmails.length})
+                </Button>
               </div>
             )}
           </div>
@@ -510,16 +521,39 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
               <Zap className="h-3 w-3 text-sky-400" />
               <span>Agent HQ ({selectedEmails.length})</span>
             </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="px-2.5 py-1 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white flex items-center gap-1 cursor-pointer"
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>Delete ({selectedEmails.length})</span>
+            </button>
           </div>
         </div>
       )}
 
-      {/* Enhanced Email Toolbar - Floats cleanly at bottom of email pane when emails are selected */}
-      {selectedEmails.length > 0 && (
+      {/* Enhanced Email Toolbar - Floats cleanly at bottom of viewport when emails are selected */}
+      {selectedEmails.length > 0 && (() => {
+        const messageMap = new Map<string, EmailMessage>();
+        (allMessages || []).forEach((m) => messageMap.set(m.id, m));
+        (messages || []).forEach((m) => messageMap.set(m.id, m));
+        const resolvedSelected = selectedEmails.map(
+          (id) =>
+            messageMap.get(id) ||
+            ({
+              id,
+              subject: '',
+              from: '',
+              to: [],
+              date: '',
+              read: true,
+              starred: false,
+            } as unknown as EmailMessage)
+        );
+        return (
         <EnhancedEmailToolbar
-          selectedEmails={(allMessages && allMessages.length > 0 ? allMessages : messages).filter((m) =>
-            selectedEmails.includes(m.id)
-          )}
+          selectedEmails={resolvedSelected}
           folders={folders}
           onArchive={onArchive}
           onDelete={onDelete}
@@ -556,7 +590,8 @@ export const EmailListToolbar: React.FC<EmailListToolbarProps> = ({
           }}
           availableTags={labels.map((l) => l.name)}
         />
-      )}
+        );
+      })()}
     </div>
   );
 };

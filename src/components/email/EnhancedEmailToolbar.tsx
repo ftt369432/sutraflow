@@ -82,7 +82,7 @@ export function EnhancedEmailToolbar({
   const hasUnstarred = selectedEmails.some(email => !email.starred);
 
   return (
-    <div className="absolute bottom-5 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl shadow-slate-900/20 dark:shadow-black/60 border border-slate-200 dark:border-slate-700 px-3.5 py-2 flex items-center gap-1.5 z-[9990] max-w-[95%] whitespace-nowrap">
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl shadow-slate-900/25 dark:shadow-black/60 border border-slate-200 dark:border-slate-700 px-3.5 py-2 flex items-center gap-1.5 z-[9990] max-w-[95vw] whitespace-nowrap">
       <div className="flex items-center gap-2 pr-2.5 mr-1 border-r border-slate-200 dark:border-slate-700">
         <Badge variant="secondary" className="text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-200 border border-blue-200/70 dark:border-blue-500/30">
           {selectedEmails.length} selected
