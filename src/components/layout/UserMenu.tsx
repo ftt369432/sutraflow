@@ -170,9 +170,19 @@ export function UserMenu() {
       localStorage.getItem('custom_user_avatar') ||
       user?.avatar;
 
+    const liveEmail =
+      supabaseUser?.email ||
+      (user?.email && user.email !== 'demo-judge@xprize.org' ? user.email : null) ||
+      'user@example.com';
+
     return {
-      fullName: user?.fullName || supabaseUser?.user_metadata?.full_name || supabaseUser?.user_metadata?.name || supabaseUser?.user_metadata?.fullName || 'User',
-      email: user?.email || supabaseUser?.email || 'user@example.com',
+      fullName:
+        supabaseUser?.user_metadata?.full_name ||
+        supabaseUser?.user_metadata?.name ||
+        supabaseUser?.user_metadata?.fullName ||
+        user?.fullName ||
+        'User',
+      email: liveEmail,
       avatar: candidateAvatar
     };
   }, [user, supabaseUser]);
