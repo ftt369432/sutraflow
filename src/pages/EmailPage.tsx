@@ -33,7 +33,7 @@ import { NotificationSystem, useNotifications } from '../components/notification
 import { CalendarEventService } from '../services/calendar/CalendarEventService';
 import { useEnhancedEmailCalendarIntegration } from '../hooks/calendar/useEnhancedEmailCalendarIntegration';
 import { useCalendarRefresh } from '../contexts/CalendarRefreshContext';
-import { TaskProgressPanel, useTaskProgressPanel } from '../components/tasks/TaskProgressPanel';
+
 import { EmailPageSidebar } from '../components/email/EmailPageSidebar';
 import { EmailAgentControlCenter } from '../components/email/EmailAgentControlCenter';
 import { EmailListToolbar } from '../components/email/EmailListToolbar';
@@ -188,7 +188,7 @@ function EmailPage() {
     try { localStorage.setItem('email_left_sidebar_open', String(showLeftSidebar)); } catch {}
   }, [showLeftSidebar]);
 
-  const taskProgressPanel = useTaskProgressPanel();
+
 
   // Resizable panels state
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -726,20 +726,6 @@ function EmailPage() {
       <div className="flex items-center justify-between p-4 border-b">
         <h1 className="text-2xl font-bold">My Emails</h1>
         <div className="flex items-center space-x-3">
-          <Button
-            onClick={() => (taskProgressPanel.isVisible ? taskProgressPanel.hide() : taskProgressPanel.show())}
-            variant="outline"
-            size="sm"
-            className={cn(
-              'gap-2 transition-colors',
-              taskProgressPanel.isVisible &&
-                'bg-slate-50 border-slate-300 text-slate-700 dark:bg-slate-800 dark:border-slate-600 dark:text-slate-300'
-            )}
-          >
-            <BarChart3 className="h-4 w-4" />
-            {taskProgressPanel.isVisible ? 'Hide Tasks' : 'Show Tasks'}
-          </Button>
-
           {!showAutomationPanel && (
             <div className="flex items-center gap-3 text-sm text-muted-foreground">
               <div className="flex items-center gap-1">
@@ -1137,14 +1123,6 @@ function EmailPage() {
         onDismiss={notifications.dismissNotification}
         onAction={notifications.handleAction}
       />
-
-      {taskProgressPanel.isVisible && (
-        <TaskProgressPanel
-          isMinimized={taskProgressPanel.isMinimized}
-          onClose={taskProgressPanel.hide}
-          onToggleMinimize={taskProgressPanel.toggleMinimize}
-        />
-      )}
 
       {showConnectModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
