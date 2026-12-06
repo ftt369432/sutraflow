@@ -745,19 +745,66 @@ export function SutraSidePanel() {
             );
           }
           return (
-            <div className="w-full h-full overflow-hidden bg-white dark:bg-slate-950">
-              <DocumentViewer
-                key={activeDoc.id}
-                document={{
-                  id: activeDoc.id,
-                  title: activeDoc.title,
-                  content: activeDoc.content,
-                  type: 'document',
-                  metadata: { source: activeDoc.path || 'SutraFlow', category: 'markdown' },
-                }}
-                onClose={toggleSidePanel}
-                hideHeader={true}
-              />
+            <div className="w-full h-full flex flex-col overflow-hidden bg-white dark:bg-slate-950">
+              <div className="h-9 px-3 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] shrink-0">
+                <span className="font-mono text-slate-600 dark:text-slate-300 truncate">
+                  {activeDoc.path || activeDoc.title}
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(activeDoc.content || '');
+                    }}
+                    className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium cursor-pointer"
+                    title="Copy Content"
+                  >
+                    Copy Content
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([activeDoc.content || ''], { type: 'text/plain;charset=utf-8' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = activeDoc.title || 'document.md';
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium cursor-pointer"
+                    title="Download File"
+                  >
+                    Download
+                  </button>
+                  {activeDoc.path && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(activeDoc.path || '');
+                      }}
+                      className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium cursor-pointer"
+                      title="Copy Path"
+                    >
+                      Copy Path
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="flex-1 min-h-0 overflow-hidden">
+                <DocumentViewer
+                  key={activeDoc.id}
+                  document={{
+                    id: activeDoc.id,
+                    title: activeDoc.title,
+                    content: activeDoc.content,
+                    type: 'document',
+                    metadata: { source: activeDoc.path || 'SutraFlow', category: 'markdown' },
+                  }}
+                  onClose={toggleSidePanel}
+                  hideHeader={true}
+                />
+              </div>
             </div>
           );
         })()}
