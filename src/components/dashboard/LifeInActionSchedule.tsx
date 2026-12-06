@@ -31,6 +31,7 @@ import { useCalendarStore } from '../../store/calendarStore';
 import { useRoutineStore } from '../../store/routineStore';
 import { useReviewQueueStore, ReviewQueueItem } from '../../store/reviewQueueStore';
 import { useHQStore } from '../../store/hqStore';
+import { loadSavedWorkspaces } from '../workbench/BrainGenesisModal';
 import { useEmail } from '../../contexts/EmailContext';
 import { analyzeEmailRow } from '../email/InboxTriageBar';
 import { supabase } from '../../lib/supabase';
@@ -92,9 +93,11 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
     removeItem: removeReviewItem,
     clearApproved
   } = useReviewQueueStore();
-  const [primaryTab, setPrimaryTab] = useState<'deliverables' | 'agenda'>('deliverables');
+  const [primaryTab, setPrimaryTab] = useState<'deliverables' | 'agenda' | 'routines'>('deliverables');
   const [reviewFilter, setReviewFilter] = useState<'all' | 'running' | 'ready_for_review' | 'approved'>('all');
   const [previewReviewId, setPreviewReviewId] = useState<string | null>(null);
+  const [quickTaskTitle, setQuickTaskTitle] = useState('');
+  const savedWorkspaces = useMemo(() => loadSavedWorkspaces(), []);
   const { messages: inboxMessages, folders: inboxFolders } = useEmail();
 
   // Auto-sync saved external ICS calendars + probe live MCP bridge + fetch recent leads
@@ -460,9 +463,11 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
             navigate(item.route || '/hq');
           };
 
+          const activeRoutinesList = (routines || []).filter((r) => r.isActive);
+
           return (
             <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/60 dark:border-slate-700/60 p-5">
-              {/* Unified Primary Switcher: Deliverables & Review | Agenda */}
+              {/* Unified Primary Switcher: Deliverables | Agenda | Routines */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
                 <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 w-fit">
                   <button
@@ -499,9 +504,24 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                       </span>
                     )}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrimaryTab('routines')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      primaryTab === 'routines'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <Clock className="h-3.5 w-3.5 text-indigo-500" />
+                    <span>Routines</span>
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                      {activeRoutinesList.length}
+                    </span>
+                  </button>
                 </div>
 
-                {primaryTab === 'deliverables' ? (
+                {primaryTab === 'deliverables' && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {(
                       [
@@ -538,22 +558,44 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                       </button>
                     )}
                   </div>
-                ) : (
-                  <div className="flex bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/50 dark:border-slate-700/50">
-                    {(['day', 'week'] as const).map((view) => (
-                      <button
-                        key={view}
-                        onClick={() => setAgendaView(view)}
-                        className={`px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                          agendaView === view
-                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        {view === 'day' ? 'Today' : '7-Day'}
-                      </button>
-                    ))}
+                )}
+
+                {primaryTab === 'agenda' && (
+                  <div className="flex items-center gap-2">
+                    <div className="flex bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/50 dark:border-slate-700/50">
+                      {(['day', 'week'] as const).map((view) => (
+                        <button
+                          key={view}
+                          type="button"
+                          onClick={() => setAgendaView(view)}
+                          className={`px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                            agendaView === view
+                              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          {view === 'day' ? 'Today' : '7-Day'}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/calendar')}
+                      className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer px-1"
+                    >
+                      Calendar →
+                    </button>
                   </div>
+                )}
+
+                {primaryTab === 'routines' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/hq')}
+                    className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Manage Schedules in HQ →
+                  </button>
                 )}
               </div>
 
@@ -693,40 +735,54 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                   })}
                 </div>
               ))}
-            </div>
-          );
-        })()}
 
-        {primaryTab === 'agenda' && (
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6 relative overflow-hidden">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-100 dark:border-slate-700">
-            <div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Briefcase className="h-5 w-5 text-indigo-500" />
-                <span>Agenda</span>
-              </h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Your scheduled timeline and events.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/50 dark:border-slate-700/50">
-                {(['day', 'week'] as const).map((view) => (
-                  <button
-                    key={view}
-                    onClick={() => setAgendaView(view)}
-                    className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      agendaView === view
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    {view === 'day' ? 'Today' : '7-Day'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+              {/* Routines Tab Inside Unified Command Card */}
+              {primaryTab === 'routines' && (
+                <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
+                  {(routines || []).length === 0 ? (
+                    <div className="p-6 text-center rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700">
+                      <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">No routines configured yet</p>
+                      <p className="text-[11px] text-slate-500 mt-1">Create recurring `.md` routines in Agent HQ to automate inbox, calendar, and audit sweeps.</p>
+                    </div>
+                  ) : (
+                    (routines || []).map((routine) => (
+                      <div
+                        key={routine.id}
+                        className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/60 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-300 dark:hover:border-indigo-700 transition"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${routine.isActive ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}`} />
+                            <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">{routine.title}</h4>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                              {routine.schedule}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">{routine.description}</p>
+                          {routine.lastReceipt && (
+                            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 truncate">
+                              {routine.lastReceipt}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleLaunchRoutineOnDashboard(routine)}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1.5 shrink-0 cursor-pointer hover:brightness-105"
+                          title="Run routine now in Agent HQ"
+                        >
+                          <Play className="h-3 w-3 text-blue-600" />
+                          <span>Run Now</span>
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Agenda Tab Inside Unified Command Card (Zero Duplicate Outer Box) */}
+              {primaryTab === 'agenda' && (
+                <div>
 
           {/* Day View Timeline */}
           {agendaView === 'day' && (
@@ -865,8 +921,11 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
               </span>
             ))}
           </div>
-        </div>
-        )}
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Universal Quick-Capture Bar (Tasks · Calendar · Agent HQ) */}
         <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm space-y-2.5">
@@ -925,37 +984,74 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
         </form>
       </div>
 
-      {/* Right Column: Priority Tasks, Leads & Client Ops, Proactive Planner, Routines */}
+      {/* Right Column: Balanced 2-Card Universal Rail (Priority Tasks + Inbox & Workspaces) */}
       <div className="space-y-6">
-        {/* Real Priority Tasks Pane */}
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-700">
-            <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+        {/* Card 1: Priority Tasks + Inline Quick Add */}
+        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+          <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <CheckSquare className="h-4 w-4 text-indigo-500" />
               <span>Priority Tasks</span>
+              {activeTasks.length > 0 && (
+                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                  {activeTasks.length}
+                </span>
+              )}
             </h3>
             <button
               onClick={() => navigate('/tasks')}
-              className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
             >
               <span>View All</span>
-              <ArrowRight className="w-2.5 h-2.5" />
+              <ArrowRight className="w-3 h-3" />
             </button>
           </div>
 
-          <div className="space-y-2.5">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = quickTaskTitle.trim();
+              if (!clean) return;
+              addTask({
+                title: clean,
+                status: 'todo',
+                priority: 'high'
+              } as any);
+              setQuickTaskTitle('');
+              toast.success(`Added task: "${clean}"`);
+            }}
+            className="flex items-center gap-1.5 mb-3"
+          >
+            <input
+              type="text"
+              value={quickTaskTitle}
+              onChange={(e) => setQuickTaskTitle(e.target.value)}
+              placeholder="+ Add priority task…"
+              className="flex-1 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 dark:text-white"
+            />
+            {quickTaskTitle.trim() && (
+              <button
+                type="submit"
+                className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Add
+              </button>
+            )}
+          </form>
+
+          <div className="space-y-2 max-h-[260px] overflow-y-auto pr-0.5">
             {activeTasks.length === 0 ? (
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-2">
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-1">
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">All clear — 0 open tasks</p>
                 <p className="text-[11px] text-slate-400">
-                  Use Quick Capture (`+ Task`) or open Tasks to add work or personal items.
+                  Type above to capture a task in 1 second.
                 </p>
               </div>
             ) : (
               activeTasks.map((task: any) => (
                 <div
                   key={task.id}
-                  className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500 rounded-xl flex items-start gap-2.5 hover:shadow-xs transition-all"
+                  className="p-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500 rounded-xl flex items-start gap-2.5 hover:shadow-xs transition-all"
                 >
                   <input
                     type="checkbox"
@@ -968,20 +1064,15 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                     className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
                   />
                   <div onClick={() => navigate('/tasks')} className="flex-1 min-w-0 cursor-pointer">
-                    <div className="flex justify-between items-start gap-2 mb-0.5">
+                    <div className="flex justify-between items-start gap-2">
                       <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">{task.title}</h4>
                       <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase shrink-0 ${
-                        task.priority === 'Urgent' ? 'bg-rose-500/10 text-rose-600' :
-                        task.priority === 'High' ? 'bg-amber-500/10 text-amber-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        task.priority === 'Urgent' || task.priority === 'urgent' ? 'bg-rose-500/10 text-rose-600' :
+                        task.priority === 'High' || task.priority === 'high' ? 'bg-amber-500/10 text-amber-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
                       }`}>
                         {task.priority || 'Normal'}
                       </span>
                     </div>
-                    {task.description && (
-                      <p className="text-[10px] text-slate-600 dark:text-slate-400 line-clamp-1 leading-normal">
-                        {task.description}
-                      </p>
-                    )}
                   </div>
                 </div>
               ))
@@ -989,130 +1080,37 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           </div>
         </div>
 
-        {/* Live Funnel Leads & Client Brain Launcher */}
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5 space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Users className="h-4 w-4 text-teal-500" />
-              <span>Client Pipeline &amp; Onboarding</span>
-            </h3>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-300">
-              {recentLeads.length} Recent
-            </span>
-          </div>
-
-          {recentLeads.length === 0 ? (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              New inquiries from <span className="font-mono">sutraflow.us</span> appear here automatically.
-            </p>
-          ) : (
-            <div className="space-y-1.5">
-              {recentLeads.slice(0, 3).map((lead) => (
-                <div
-                  key={lead.id}
-                  className="px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between text-xs"
-                >
-                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                    {lead.company_name}
-                  </span>
-                  <span className="text-[10px] text-teal-600 dark:text-teal-400 shrink-0 ml-2">
-                    {lead.industry || 'Inbound'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                const prompt =
-                  'Use client-brain-unpacker to onboard a new client into 5 isolated .md Vault files (Law Firm, Lien Collections, Doctor, Clinic, or QME Office). Ask me which client type and name we are setting up.';
-                try {
-                  sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
-                } catch {}
-                window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
-                navigate('/hq');
-              }}
-              className="py-2 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition cursor-pointer"
-            >
-              + Unpack Client
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/demo')}
-              className="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition cursor-pointer"
-            >
-              Open Sandbox
-            </button>
-          </div>
-        </div>
-
-        {/* AI Proactive Planner */}
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
-          <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-700">
-            <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Shield className="h-4 w-4 text-emerald-500" />
-              <span>AI Proactive Planner</span>
-            </h3>
-            <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {proactiveLogs.slice(0, 4).map((log) => (
-              <div key={log.id} className="flex gap-2.5 text-xs">
-                <span className="text-[10px] text-indigo-500 font-semibold bg-indigo-50 dark:bg-indigo-950/30 px-1.5 py-0.5 h-fit rounded border border-indigo-100/50 font-mono">
-                  {log.time}
-                </span>
-                <p className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed">
-                  {log.text}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <button
-            onClick={handleRealScanCalendarAndEmails}
-            className="w-full mt-4 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-750 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <RefreshCw className="h-3 w-3" />
-            <span>Scan Calendar & Emails</span>
-          </button>
-        </div>
-
-        {/* Active Routines & Inbox Pulse — Quick View & 1-Click Launch */}
+        {/* Card 2: Inbox Pulse & Mobility Hub (Workspaces + 1-Click Sync) */}
         <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5 space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
+          <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-700">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-blue-500" />
-              <span>Routines & Inbox Pulse</span>
+              <Compass className="h-4 w-4 text-indigo-500" />
+              <span>Inbox &amp; Workspaces</span>
             </h3>
             <button
               type="button"
-              onClick={() => navigate('/hq')}
-              className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+              onClick={handleRealScanCalendarAndEmails}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400 transition cursor-pointer"
+              title="Scan inbox and calendar for priority items"
             >
-              Manage →
+              <RefreshCw className="h-3 w-3" />
+              <span>Sync</span>
             </button>
           </div>
 
           {/* Live Inbox Pulse Row */}
           <div
             onClick={() => navigate('/email')}
-            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-blue-400 transition cursor-pointer"
+            className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 transition cursor-pointer"
           >
             <div className="flex items-center justify-between text-xs mb-1">
               <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                <Mail className="h-3.5 w-3.5 text-blue-500" />
+                <Mail className="h-3.5 w-3.5 text-indigo-500" />
                 Inbox ({inboxPulse.total})
               </span>
               <div className="flex items-center gap-1.5 text-[10px] font-semibold">
                 <span className="px-1.5 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300">
-                  {inboxPulse.actionCount} Action
+                  {inboxPulse.actionCount} Priority
                 </span>
                 <span className="px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {inboxPulse.noiseCount} Noise
@@ -1120,39 +1118,63 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
               </div>
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {inboxPulse.topSubject ? `Top: ${inboxPulse.topSubject}` : 'Click to open inbox & triage'}
+              {inboxPulse.topSubject ? `Latest: ${inboxPulse.topSubject}` : 'Click to open inbox & triage'}
             </p>
           </div>
 
-          {/* Active Routines Quick Launch */}
+          {/* Fast Workspace Jumpers (Universal for Any Practice / Business) */}
           <div className="space-y-2">
-            {(routines || []).filter((r) => r.isActive).slice(0, 3).map((routine) => (
-              <div
-                key={routine.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-700/70"
+            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span>Quick Jump</span>
+              <button
+                type="button"
+                onClick={() => navigate('/workbench')}
+                className="text-indigo-600 dark:text-indigo-400 hover:underline normal-case font-semibold cursor-pointer"
               >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{routine.title}</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{routine.schedule}</p>
-                </div>
+                + New Workspace
+              </button>
+            </div>
+
+            {savedWorkspaces.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {savedWorkspaces.slice(0, 5).map((ws) => (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    onClick={() => navigate('/workbench')}
+                    className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 dark:bg-slate-900 dark:hover:bg-indigo-950/40 border border-slate-200/80 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition cursor-pointer truncate max-w-full"
+                  >
+                    {ws.profile.title}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => handleLaunchRoutineOnDashboard(routine)}
-                  className="px-2.5 py-1 rounded-lg text-[10px] font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1 shrink-0 cursor-pointer hover:brightness-105"
-                  title="Launch routine in Agent HQ"
+                  onClick={() => navigate('/workbench')}
+                  className="py-2 px-3 rounded-xl sutra-silver-create shimmer-button-energy text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:brightness-105"
                 >
-                  <Play className="h-2.5 w-2.5 text-blue-600" />
-                  <span>Run</span>
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
+                  <span>Workbench</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/hq')}
+                  className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Brain className="h-3.5 w-3.5 text-purple-500" />
+                  <span>Agent HQ</span>
                 </button>
               </div>
-            ))}
+            )}
           </div>
         </div>
 
-        {/* Pending Conflicts */}
+        {/* Pending Conflicts (Only Appears When Real Calendar Conflicts Exist) */}
         {pendingConflicts.length > 0 && (
-          <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
-            <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-3">
+          <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-3">
               <AlertTriangle className="h-4 w-4 text-amber-500 animate-pulse" />
               <span>Schedule Conflicts ({pendingConflicts.length})</span>
             </h3>
@@ -1180,7 +1202,6 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
             </div>
           </div>
         )}
-
       </div>
     </div>
     </div>
