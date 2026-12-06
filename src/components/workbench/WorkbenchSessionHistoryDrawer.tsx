@@ -47,7 +47,7 @@ interface WorkbenchSessionHistoryDrawerProps {
   onSelectSession: (sessionId: string) => void;
   onNewSession: () => void;
   onDeleteSession: (sessionId: string) => void;
-  onDuplicateSession: (sessionId: string) => void;
+  onDuplicateSession?: (sessionId: string) => void;
   onBatchDeleteSessions?: (sessionIds: string[]) => void;
   onClearInactiveSessions?: () => void;
 }
@@ -462,17 +462,19 @@ export const WorkbenchSessionHistoryDrawer: React.FC<WorkbenchSessionHistoryDraw
 
                     {/* Actions Menu */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        title="Duplicate session"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDuplicateSession(session.id);
-                        }}
-                        className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-                      >
-                        <Copy className="w-3 h-3" />
-                      </button>
-                      {sessions.length > 1 && (
+                      {typeof onDuplicateSession === 'function' && (
+                        <button
+                          title="Duplicate session"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDuplicateSession(session.id);
+                          }}
+                          className="p-1 rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </button>
+                      )}
+                      {sessions.length > 1 && typeof onDeleteSession === 'function' && (
                         <button
                           title="Delete session"
                           onClick={(e) => {
