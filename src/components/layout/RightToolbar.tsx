@@ -17,11 +17,17 @@ import {
   Check,
   Sparkles,
   Cpu,
+  Stethoscope,
+  DollarSign,
+  Briefcase,
+  Code2,
+  Layers,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { getAllWorkflows } from '../workbench/workflowData';
 import { renderWorkflowIcon } from '../workbench/DynamicWorkflowCarousel';
+import { useReviewQueueStore } from '../../store/reviewQueueStore';
 import rocketIcon from '../../assets/icons/3d/rocket.png';
 import booksIcon from '../../assets/icons/3d/books.png';
 import brainIcon from '../../assets/icons/3d/brain.png';
@@ -33,7 +39,15 @@ interface RightToolbarProps {
   className?: string;
 }
 
-type DockDomain = 'workspace' | 'legal';
+type DockDomain = 'workspace' | 'legal' | 'medical' | 'lien' | 'business' | 'coding';
+
+const PRACTICE_PACKS: Array<{ id: Exclude<DockDomain, 'workspace'>; label: string; header: string }> = [
+  { id: 'legal', label: 'Legal / WCAB', header: 'Legal & WCAB Engines' },
+  { id: 'medical', label: 'Medical / QME', header: 'Clinical & QME Engines' },
+  { id: 'lien', label: 'Lien Recovery', header: 'Lien & Billing Engines' },
+  { id: 'business', label: 'Business Ops', header: 'Operations & Growth' },
+  { id: 'coding', label: 'Engineering', header: 'Engineering & DevOps' },
+];
 
 interface DockTool {
   id: string;
@@ -55,12 +69,29 @@ export function RightToolbar({ className }: RightToolbarProps) {
   const navigate = useNavigate();
 
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const reviewItems = useReviewQueueStore((s) => s.items);
+  const runningReviewCount = reviewItems.filter((i) => i.status === 'running').length;
+  const readyReviewCount = reviewItems.filter((i) => i.status === 'ready_for_review').length;
+
   const [domain, setDomain] = useState<DockDomain>(() => {
     try {
-      return localStorage.getItem(DOMAIN_STORAGE_KEY) === 'legal' ? 'legal' : 'workspace';
+      const saved = localStorage.getItem(DOMAIN_STORAGE_KEY) as DockDomain | null;
+      if (saved && ['workspace', 'legal', 'medical', 'lien', 'business', 'coding'].includes(saved)) {
+        return saved;
+      }
+      return 'workspace';
     } catch {
       return 'workspace';
     }
+  });
+  const [lastPracticePack, setLastPracticePack] = useState<Exclude<DockDomain, 'workspace'>>(() => {
+    try {
+      const saved = localStorage.getItem(DOMAIN_STORAGE_KEY) as DockDomain | null;
+      if (saved && saved !== 'workspace' && ['legal', 'medical', 'lien', 'business', 'coding'].includes(saved)) {
+        return saved as Exclude<DockDomain, 'workspace'>;
+      }
+    } catch {}
+    return 'legal';
   });
   const [showWorkflowPicker, setShowWorkflowPicker] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
@@ -75,6 +106,9 @@ export function RightToolbar({ className }: RightToolbarProps) {
 
   const switchDomain = (next: DockDomain) => {
     setDomain(next);
+    if (next !== 'workspace') {
+      setLastPracticePack(next);
+    }
     try {
       localStorage.setItem(DOMAIN_STORAGE_KEY, next);
     } catch {}
@@ -266,6 +300,182 @@ export function RightToolbar({ className }: RightToolbarProps) {
             e
           ),
       },
+
+      // Medical / QME / Clinic Pack
+      {
+        id: 'med-omfs',
+        title: 'OMFS ML201–204 Calc',
+        subtitle: '8 CCR § 9795 Fee Schedule',
+        domain: 'medical',
+        icon: <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+        accentBg: 'from-emerald-50 to-teal-50/60 dark:from-emerald-500/20 dark:to-teal-500/10',
+        accentBorder: 'border-emerald-200/70 dark:border-emerald-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Audit medical-legal billing under 8 CCR § 9795 (OMFS ML201–ML204): verify page count thresholds, modifiers, and compliant reimbursement totals.',
+            e
+          ),
+      },
+      {
+        id: 'med-qme-matrix',
+        title: 'QME Record Review Matrix',
+        subtitle: 'Chronology, WPI & Apportionment',
+        domain: 'medical',
+        icon: <Stethoscope className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+        accentBg: 'from-sky-50 to-blue-50/60 dark:from-sky-500/20 dark:to-blue-500/10',
+        accentBorder: 'border-sky-200/70 dark:border-sky-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Synthesize attached medical records into a structured QME/PQME Record Review with chronological index, AMA Guides 5th Ed WPI anchors, and Escobedo apportionment factors.',
+            e
+          ),
+      },
+      {
+        id: 'med-ur-rebuttal',
+        title: 'UR / IMR MTUS Rebuttal',
+        subtitle: 'Medical Necessity Appeal',
+        domain: 'medical',
+        icon: <ShieldCheck className="w-4 h-4 text-violet-600 dark:text-violet-400" />,
+        accentBg: 'from-violet-50 to-purple-50/60 dark:from-violet-500/20 dark:to-purple-500/10',
+        accentBorder: 'border-violet-200/70 dark:border-violet-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Draft a formal MTUS/ACOEM clinical rebuttal to the Utilization Review denial citing objective exam findings and failed conservative care.',
+            e
+          ),
+      },
+      {
+        id: 'med-hipaa-shield',
+        title: 'HIPAA Zero-PHI Shield',
+        subtitle: 'Local De-identification Audit',
+        domain: 'medical',
+        icon: <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
+        accentBg: 'from-rose-50 to-pink-50/60 dark:from-rose-500/20 dark:to-pink-500/10',
+        accentBorder: 'border-rose-200/70 dark:border-rose-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Audit this document for HIPAA Safe Harbor 18 identifiers and scrub all patient PHI prior to external export.',
+            e
+          ),
+      },
+
+      // Lien Recovery Pack
+      {
+        id: 'lien-eor-audit',
+        title: 'EOR Underpayment Auditor',
+        subtitle: 'Detect Unlawful Reductions',
+        domain: 'lien',
+        icon: <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+        accentBg: 'from-emerald-50 to-teal-50/60 dark:from-emerald-500/20 dark:to-teal-500/10',
+        accentBorder: 'border-emerald-200/70 dark:border-emerald-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Audit the attached EORs and billing ledger for unlawful carrier reductions, calculate 10% penalties and 7% interest under LC § 4622 / § 4603.2, and draft a settlement demand.',
+            e
+          ),
+      },
+      {
+        id: 'lien-conference',
+        title: 'Lien Conference Packet',
+        subtitle: 'Exhibit Index & Settlement Memo',
+        domain: 'lien',
+        icon: <Scale className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
+        accentBg: 'from-amber-50 to-orange-50/60 dark:from-amber-500/20 dark:to-orange-500/10',
+        accentBorder: 'border-amber-200/70 dark:border-amber-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Compile a WCAB Lien Conference Statement, Exhibit Index, and carrier objection waiver analysis from the attached records.',
+            e
+          ),
+      },
+      {
+        id: 'lien-omfs-check',
+        title: 'OMFS Fee Reconciliation',
+        subtitle: 'CPT / ML Code Compliance',
+        domain: 'lien',
+        icon: <Calculator className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+        accentBg: 'from-sky-50 to-blue-50/60 dark:from-sky-500/20 dark:to-blue-500/10',
+        accentBorder: 'border-sky-200/70 dark:border-sky-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Reconcile billed CPT and ML201–204 codes against California OMFS fee schedules and highlight recoverable balances.',
+            e
+          ),
+      },
+
+      // Business Operations Pack
+      {
+        id: 'biz-workflow-audit',
+        title: 'Workflow Bottleneck Audit',
+        subtitle: 'Identify High-ROI Automations',
+        domain: 'business',
+        icon: <Briefcase className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />,
+        accentBg: 'from-indigo-50 to-blue-50/60 dark:from-indigo-500/20 dark:to-blue-500/10',
+        accentBorder: 'border-indigo-200/70 dark:border-indigo-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Analyze our operational bottlenecks and propose the top 3 high-ROI reusable workflows to automate first, with inputs, review gates, and outputs.',
+            e
+          ),
+      },
+      {
+        id: 'biz-tax-opt',
+        title: 'Entity Tax & Margin Model',
+        subtitle: 'S-Corp / LLC & Unit Economics',
+        domain: 'business',
+        icon: <Calculator className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />,
+        accentBg: 'from-emerald-50 to-teal-50/60 dark:from-emerald-500/20 dark:to-teal-500/10',
+        accentBorder: 'border-emerald-200/70 dark:border-emerald-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Build an Entity Tax & Unit Economics breakdown analyzing margins, CAC/LTV, and pass-through tax optimization.',
+            e
+          ),
+      },
+      {
+        id: 'biz-html-dash',
+        title: 'Interactive KPI Dashboard',
+        subtitle: 'Single-File HTML Tracker',
+        domain: 'business',
+        icon: <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />,
+        accentBg: 'from-amber-50 to-orange-50/60 dark:from-amber-500/20 dark:to-orange-500/10',
+        accentBorder: 'border-amber-200/70 dark:border-amber-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Generate an interactive, zero-dependency, single-file HTML KPI dashboard for this workspace with filters, cards, and localStorage persistence.',
+            e
+          ),
+      },
+
+      // Engineering Pack
+      {
+        id: 'eng-rfc',
+        title: 'System Architecture RFC',
+        subtitle: 'Diagrams, Contracts & Tradeoffs',
+        domain: 'coding',
+        icon: <Code2 className="w-4 h-4 text-sky-600 dark:text-sky-400" />,
+        accentBg: 'from-sky-50 to-blue-50/60 dark:from-sky-500/20 dark:to-blue-500/10',
+        accentBorder: 'border-sky-200/70 dark:border-sky-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Draft a production System Architecture RFC covering component boundaries, typed API contracts, failure modes, and rollout steps.',
+            e
+          ),
+      },
+      {
+        id: 'eng-owasp',
+        title: 'OWASP Security Audit',
+        subtitle: 'Auth, Injection & Secret Check',
+        domain: 'coding',
+        icon: <ShieldCheck className="w-4 h-4 text-rose-600 dark:text-rose-400" />,
+        accentBg: 'from-rose-50 to-pink-50/60 dark:from-rose-500/20 dark:to-pink-500/10',
+        accentBorder: 'border-rose-200/70 dark:border-rose-400/25',
+        action: (e) =>
+          triggerWorkbenchWorkflow(
+            'Run a strict OWASP Top 10 security audit on the attached code and return concrete remediated patches.',
+            e
+          ),
+      },
     ],
     [navigate, triggerWorkbenchWorkflow]
   );
@@ -337,13 +547,13 @@ export function RightToolbar({ className }: RightToolbarProps) {
 
       {/* Domain Switcher (Expanded) */}
       {!isCollapsed && (
-        <div className="px-3 pt-3 pb-1 shrink-0">
+        <div className="px-3 pt-3 pb-1 shrink-0 space-y-2">
           <div className="grid grid-cols-2 p-0.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-bold">
             <button
               type="button"
               onClick={() => switchDomain('workspace')}
               className={cn(
-                'py-1.5 rounded-lg transition-all',
+                'py-1.5 rounded-lg transition-all cursor-pointer',
                 domain === 'workspace'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -353,31 +563,82 @@ export function RightToolbar({ className }: RightToolbarProps) {
             </button>
             <button
               type="button"
-              onClick={() => switchDomain('legal')}
+              onClick={() => switchDomain(lastPracticePack)}
               className={cn(
-                'py-1.5 rounded-lg transition-all',
-                domain === 'legal'
+                'py-1.5 rounded-lg transition-all cursor-pointer',
+                domain !== 'workspace'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               )}
             >
-              Legal / WCAB
+              Practice Pack
             </button>
           </div>
+
+          {domain !== 'workspace' && (
+            <select
+              value={domain}
+              onChange={(e) => switchDomain(e.target.value as DockDomain)}
+              className="w-full px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 cursor-pointer"
+              title="Switch Practice Pack"
+            >
+              {PRACTICE_PACKS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Compact Live Review Queue Pill (Peripheral Awareness Across Every Page) */}
+          {(runningReviewCount > 0 || readyReviewCount > 0) && (
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition cursor-pointer"
+              title="Jump to Dashboard Deliverables Review Deck"
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {runningReviewCount > 0 ? `${runningReviewCount} Running` : ''}
+                  {runningReviewCount > 0 && readyReviewCount > 0 ? ' · ' : ''}
+                  {readyReviewCount > 0 ? `${readyReviewCount} Ready` : ''}
+                </span>
+              </span>
+              <span className="text-[10px] font-bold underline shrink-0">Review</span>
+            </button>
+          )}
         </div>
       )}
 
       {/* Dock Tools List */}
       <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-2">
+        {isCollapsed && (runningReviewCount > 0 || readyReviewCount > 0) && (
+          <button
+            type="button"
+            onClick={() => navigate('/dashboard')}
+            title={`Review Queue: ${runningReviewCount} running · ${readyReviewCount} ready`}
+            className="relative w-9 h-9 mx-auto rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 flex items-center justify-center hover:scale-105 transition cursor-pointer"
+          >
+            <Layers className="w-4 h-4" />
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center">
+              {runningReviewCount + readyReviewCount}
+            </span>
+          </button>
+        )}
+
         {!isCollapsed && (
           <div className="flex items-center justify-between px-1 pt-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-              {domain === 'workspace' ? 'Builder & MCP Tools' : 'Workers Comp Engines'}
+              {domain === 'workspace'
+                ? 'Builder & MCP Tools'
+                : (PRACTICE_PACKS.find((p) => p.id === domain)?.header || 'Practice Engines')}
             </span>
             <button
               type="button"
               onClick={() => setShowWorkflowPicker((v) => !v)}
-              className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+              className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
             >
               <Plus className="w-3 h-3" /> Pin
             </button>

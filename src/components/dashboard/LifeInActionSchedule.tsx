@@ -92,6 +92,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
     removeItem: removeReviewItem,
     clearApproved
   } = useReviewQueueStore();
+  const [primaryTab, setPrimaryTab] = useState<'deliverables' | 'agenda'>('deliverables');
   const [reviewFilter, setReviewFilter] = useState<'all' | 'running' | 'ready_for_review' | 'approved'>('all');
   const [previewReviewId, setPreviewReviewId] = useState<string | null>(null);
   const { messages: inboxMessages, folders: inboxFolders } = useEmail();
@@ -461,66 +462,102 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
 
           return (
             <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/60 dark:border-slate-700/60 p-5">
+              {/* Unified Primary Switcher: Deliverables & Review | Agenda */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <Layers className="h-4 w-4 text-indigo-500" />
-                    <span>Completed &amp; In-Progress Deliverables</span>
-                    {readyCount > 0 && (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                        {readyCount} Ready
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 w-fit">
+                  <button
+                    type="button"
+                    onClick={() => setPrimaryTab('deliverables')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      primaryTab === 'deliverables'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <Layers className="h-3.5 w-3.5 text-indigo-500" />
+                    <span>Deliverables</span>
+                    {(readyCount + runningCount) > 0 && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                        {readyCount + runningCount}
                       </span>
                     )}
-                    {runningCount > 0 && (
-                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 animate-pulse">
-                        {runningCount} Running
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrimaryTab('agenda')}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                      primaryTab === 'agenda'
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <Briefcase className="h-3.5 w-3.5 text-indigo-500" />
+                    <span>Agenda</span>
+                    {scheduleEvents.length > 0 && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                        {scheduleEvents.length}
                       </span>
                     )}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Finished Workbench drafts, Agent HQ missions, and scheduled routines land here for 1-click review.
-                  </p>
+                  </button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: 'all', label: 'All' },
-                      { id: 'running', label: `Running (${runningCount})` },
-                      { id: 'ready_for_review', label: `Review (${readyCount})` },
-                      { id: 'approved', label: `Approved (${approvedCount})` }
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setReviewFilter(tab.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                        reviewFilter === tab.id
-                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
-                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                  {approvedCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        clearApproved();
-                        toast.success('Cleared approved items');
-                      }}
-                      className="px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition cursor-pointer"
-                      title="Clear approved deliverables"
-                    >
-                      Clear Approved
-                    </button>
-                  )}
-                </div>
+                {primaryTab === 'deliverables' ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: 'All' },
+                        { id: 'running', label: `Running (${runningCount})` },
+                        { id: 'ready_for_review', label: `Review (${readyCount})` },
+                        { id: 'approved', label: `Approved (${approvedCount})` }
+                      ] as const
+                    ).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setReviewFilter(tab.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                          reviewFilter === tab.id
+                            ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                            : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                    {approvedCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearApproved();
+                          toast.success('Cleared approved items');
+                        }}
+                        className="px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                        title="Clear approved deliverables"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/50 dark:border-slate-700/50">
+                    {(['day', 'week'] as const).map((view) => (
+                      <button
+                        key={view}
+                        onClick={() => setAgendaView(view)}
+                        className={`px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                          agendaView === view
+                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                            : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
+                        }`}
+                      >
+                        {view === 'day' ? 'Today' : '7-Day'}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {visibleItems.length === 0 ? (
+              {primaryTab === 'deliverables' && (visibleItems.length === 0 ? (
                 <div className="p-5 text-center rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700">
                   <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                     No deliverables in this view yet
@@ -546,7 +583,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
                   {visibleItems.map((item) => {
                     const isPreviewOpen = previewReviewId === item.id;
                     const sourceBadge =
@@ -655,11 +692,12 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                     );
                   })}
                 </div>
-              )}
+              ))}
             </div>
           );
         })()}
 
+        {primaryTab === 'agenda' && (
         <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-100 dark:border-slate-700">
             <div>
@@ -828,6 +866,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
             ))}
           </div>
         </div>
+        )}
 
         {/* Universal Quick-Capture Bar (Tasks · Calendar · Agent HQ) */}
         <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm space-y-2.5">

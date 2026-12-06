@@ -169,7 +169,7 @@ export function DashboardPage() {
     <div className="min-h-screen bg-transparent">
       <div className="container mx-auto px-4 py-6 max-w-7xl">
         {/* Executive Header Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-200/80 dark:border-slate-800/80">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 pb-4 border-b border-slate-200/80 dark:border-slate-800/80">
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -207,52 +207,6 @@ export function DashboardPage() {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             </div>
           </div>
-        </div>
-
-        {/* Quick Launch Action Strip */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 no-scrollbar">
-          <button
-            onClick={() => navigate('/agent-hq')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-2 shadow-2xs hover:brightness-105 transition cursor-pointer shrink-0"
-          >
-            <Zap className="w-3.5 h-3.5 text-blue-500" />
-            <span>Agent HQ</span>
-          </button>
-          <button
-            onClick={() => navigate('/workbench')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
-          >
-            <Compass className="w-3.5 h-3.5 text-purple-500" />
-            <span>Workbench</span>
-          </button>
-          <button
-            onClick={() => navigate('/calendar')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
-          >
-            <Calendar className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Full Calendar</span>
-          </button>
-          <button
-            onClick={() => navigate('/tasks')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
-          >
-            <CheckSquare className="w-3.5 h-3.5 text-amber-500" />
-            <span>Tasks</span>
-          </button>
-          <button
-            onClick={() => navigate('/email')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
-          >
-            <Mail className="w-3.5 h-3.5 text-indigo-500" />
-            <span>Email</span>
-          </button>
-          <button
-            onClick={() => navigate('/drive')}
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 flex items-center gap-2 shadow-2xs transition cursor-pointer shrink-0"
-          >
-            <HardDrive className="w-3.5 h-3.5 text-teal-500" />
-            <span>Drives & Vaults</span>
-          </button>
         </div>
 
         {/* Core Life in Action Surface */}
