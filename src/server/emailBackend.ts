@@ -982,13 +982,16 @@ export function createEmailApp() {
     const { folderId = 'INBOX' } = req.query;
 
     try {
+        imapConfig = account.imapConfig;
       const imap = new Imap({
         user: account.email,
         password: account.credentials.password,
-        host: account.imapConfig.host,
-        port: account.imapConfig.port,
-        tls: account.imapConfig.useSSL,
-        tlsOptions: { rejectUnauthorized: false }
+        host: imapConfig.host,
+        port: imapConfig.port,
+        tls: imapConfig.useSSL,
+        tlsOptions: { rejectUnauthorized: false },
+        authTimeout: 15000,
+        connTimeout: 15000
       });
 
       await new Promise<void>((resolve, reject) => {
@@ -998,10 +1001,24 @@ export function createEmailApp() {
 
             const uid = parseInt(messageId, 10);
             imap.addFlags(uid, ['\\Deleted'], (flagErr) => {
-              if (flagErr) { imap.end(); return reject(flagErr); }
+              if (flagErr) {
+                const msg = (flagErr.message || '').toLowerCase();
+                if (msg.includes('no matching') || msg.includes('nonexistent')) {
+                  imap.end();
+                  return resolve();
+                }
+                imap.end();
+                return reject(flagErr);
+              }
               imap.expunge((expErr) => {
                 imap.end();
-                if (expErr) return reject(expErr);
+                if (expErr) {
+                  const msg = (expErr.message || '').toLowerCase();
+                  if (msg.includes('no matching') || msg.includes('nonexistent')) {
+                    return resolve();
+                  }
+                  return reject(expErr);
+                }
                 resolve();
               });
             });
