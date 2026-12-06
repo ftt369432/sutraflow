@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { userScopedJsonStorage } from '../lib/userScopedStorage';
+import { useReviewQueueStore } from './reviewQueueStore';
 import { OrchestrationState } from '../services/agents/OrchestrationManifest';
 
 export interface MissionMessage {
@@ -98,11 +99,48 @@ export const useHQStore = create<HQState>()(
             },
 
             updateMission: (id, updates) => {
-                set((state) => ({
-                    missions: state.missions.map((m) =>
-                        m.id === id ? { ...m, ...updates, updatedAt: new Date().toISOString() } : m
-                    ),
-                }));
+                set((state) => {
+                    const existing = state.missions.find((m) => m.id === id);
+                    if (existing && updates.status) {
+                        const reviewId = `hq-${id}`;
+                        const rq = useReviewQueueStore.getState();
+                        if (updates.status === 'running') {
+                            rq.startRun({
+                                id: reviewId,
+                                title: updates.title || existing.title || 'Agent HQ Mission',
+                                workspace: updates.workspace || existing.workspace || 'Agent HQ',
+                                source: 'hq',
+                                sessionId: id,
+                                route: '/hq',
+                                summary: updates.lastMessage || existing.goal || 'Running in Agent HQ…'
+                            });
+                        } else if (updates.status === 'completed') {
+                            const hasEntry = rq.items.some((i) => i.id === reviewId);
+                            if (!hasEntry) {
+                                rq.startRun({
+                                    id: reviewId,
+                                    title: updates.title || existing.title || 'Agent HQ Mission',
+                                    workspace: updates.workspace || existing.workspace || 'Agent HQ',
+                                    source: 'hq',
+                                    sessionId: id,
+                                    route: '/hq'
+                                });
+                            }
+                            const finalContent = updates.lastMessage || existing.lastMessage || existing.goal || 'Mission completed in Agent HQ.';
+                            rq.completeRun(reviewId, {
+                                title: updates.title || existing.title,
+                                summary: finalContent.replace(/[#*_`>\n]+/g, ' ').trim().slice(0, 140),
+                                content: finalContent,
+                                status: 'ready_for_review'
+                            });
+                        }
+                    }
+                    return {
+                        missions: state.missions.map((m) =>
+                            m.id === id ? { ...m, ...updates, updatedAt: new Date().toISOString() } : m
+                        ),
+                    };
+                });
             },
 
             deleteMission: (id) => {

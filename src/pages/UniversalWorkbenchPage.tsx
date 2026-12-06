@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useActiveContext } from '../hooks/useActiveContext';
 import { AgenticToolRegistry, Tool } from '../services/agents/ToolRegistry';
 import { useAttachedDriveStore } from '../store/attachedDriveStore';
+import { useReviewQueueStore } from '../store/reviewQueueStore';
 import { sovereignFs } from '../services/fs/sovereignFsBridge';
 import { GenieDriveTree } from '../components/geniedrive/GenieDriveTree';
 import { LayoutMode, MessageSuggestion, ThoughtTraceStep, RightTab } from '../components/workbench/types';
@@ -36,6 +37,61 @@ import {
   handleSovereignReActExecution,
   IntentContext
 } from '../services/workbench/workbenchIntentRouter';
+
+// Module-level registry so Workbench runs survive page navigation & support instant Stop
+const activeWorkbenchRuns = new Map<
+  string,
+  { cancelled: boolean; reviewId: string; assistantMsgId: string; title: string; workspace: string }
+>();
+
+function persistWorkbenchSessionOutcomeToStorage(
+  sessionId: string,
+  assistantMsgId: string,
+  patch: {
+    userMsg?: any;
+    assistantContent?: string;
+    deliverableOutput?: string;
+    thoughtDuration?: string;
+    thoughtSteps?: ThoughtTraceStep[];
+    artifacts?: any[];
+    auditScore?: number;
+  }
+) {
+  try {
+    const raw = localStorage.getItem('sutraflow_workbench_sessions');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return;
+    const idx = parsed.findIndex((s: any) => s.id === sessionId);
+    if (idx === -1) return;
+    const sess = { ...parsed[idx] };
+    const msgs = Array.isArray(sess.messages) ? [...sess.messages] : [];
+    if (patch.userMsg && !msgs.some((m: any) => m.id === patch.userMsg.id)) {
+      msgs.push(patch.userMsg);
+    }
+    const existingIdx = msgs.findIndex((m: any) => m.id === assistantMsgId);
+    if (patch.assistantContent !== undefined) {
+      const updatedAssistant = {
+        ...(existingIdx >= 0 ? msgs[existingIdx] : { id: assistantMsgId, role: 'assistant', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }),
+        content: patch.assistantContent,
+        isStreaming: false,
+        ...(patch.thoughtDuration ? { thoughtDuration: patch.thoughtDuration } : {}),
+        ...(patch.thoughtSteps ? { thoughtSteps: patch.thoughtSteps } : {}),
+        ...(patch.artifacts ? { artifacts: patch.artifacts } : {}),
+        ...(patch.auditScore !== undefined ? { auditScore: patch.auditScore } : {})
+      };
+      if (existingIdx >= 0) msgs[existingIdx] = updatedAssistant;
+      else msgs.push(updatedAssistant);
+    }
+    sess.messages = msgs;
+    if (patch.deliverableOutput) {
+      sess.generatedOutput = patch.deliverableOutput;
+    }
+    sess.updatedAt = Date.now();
+    parsed[idx] = sess;
+    localStorage.setItem('sutraflow_workbench_sessions', JSON.stringify(parsed));
+  } catch {}
+}
 
 export const UniversalWorkbenchPage: React.FC = () => {
   const navigate = useNavigate();
@@ -80,10 +136,26 @@ export const UniversalWorkbenchPage: React.FC = () => {
 
   // Active Pane Tab State
   const [activeRightTab, setActiveRightTab] = useState<RightTab>('deliverable');
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+  const [isProcessing, setIsProcessing] = useState<boolean>(() => activeWorkbenchRuns.has(activeSessionId));
   const [progressStep, setProgressStep] = useState<string>('');
   const [savedDiskPath, setSavedDiskPath] = useState<string>('');
   const [auditReport, setAuditReport] = useState<AnalystAuditReport | null>(null);
+
+  // Sync running indicator when switching sessions or returning to Workbench from another page
+  useEffect(() => {
+    setIsProcessing(activeWorkbenchRuns.has(activeSessionId));
+  }, [activeSessionId]);
+
+  // Honor Jump-to-Thread requests from Dashboard Review Queue
+  useEffect(() => {
+    try {
+      const targetSession = sessionStorage.getItem('sutraflow_target_workbench_session');
+      if (targetSession) {
+        sessionStorage.removeItem('sutraflow_target_workbench_session');
+        handleSelectSession(targetSession);
+      }
+    } catch {}
+  }, [handleSelectSession]);
   const [chatInput, setChatInput] = useState<string>(() => {
     try {
       const pending = sessionStorage.getItem('sutraflow_pending_workbench_prompt');
@@ -361,6 +433,27 @@ export const UniversalWorkbenchPage: React.FC = () => {
     setLiveThoughtSteps([]);
     markSessionRunning(currentSessionId, true);
 
+    const runTitle = (textToSend || `Analyze ${attachedFileName || 'document'}`).replace(/\s+/g, ' ').trim().slice(0, 90);
+    const reviewId = useReviewQueueStore.getState().startRun({
+      title: runTitle,
+      workspace: activeProfile.title,
+      source: 'workbench',
+      sessionId: currentSessionId,
+      route: '/workbench',
+      summary: 'Running in Workbench…'
+    });
+    const runRecord = {
+      cancelled: false,
+      reviewId,
+      assistantMsgId,
+      title: runTitle,
+      workspace: activeProfile.title
+    };
+    activeWorkbenchRuns.set(currentSessionId, runRecord);
+    persistWorkbenchSessionOutcomeToStorage(currentSessionId, assistantMsgId, { userMsg });
+
+    let latestDeliverable = '';
+    let latestDiskPath = '';
     const startTime = Date.now();
     const thoughtTraceSteps: ThoughtTraceStep[] = [];
 
@@ -414,9 +507,13 @@ export const UniversalWorkbenchPage: React.FC = () => {
         if (arts[0]) setActiveArtifactId(arts[0].id);
       },
       onDeliverableOutput: (content, diskPath) => {
+        if (runRecord.cancelled) return;
+        latestDeliverable = content;
+        if (diskPath) latestDiskPath = diskPath;
         setGeneratedOutput(content);
         if (diskPath) setSavedDiskPath(diskPath);
         setActiveRightTab('deliverable');
+        if (layoutMode === 'chatOnly') setLayoutMode('split');
         persistDeliverableToDisk(textToSend.slice(0, 30), content);
       }
     };
@@ -474,9 +571,35 @@ export const UniversalWorkbenchPage: React.FC = () => {
         thoughtTraceSteps
       );
     } finally {
+      if (activeWorkbenchRuns.get(currentSessionId)?.assistantMsgId === assistantMsgId) {
+        activeWorkbenchRuns.delete(currentSessionId);
+      }
       setIsProcessing(false);
       markSessionRunning(currentSessionId, false);
     }
+  };
+
+  const handleStopExecution = () => {
+    const activeRun = activeWorkbenchRuns.get(activeSessionId);
+    if (activeRun) {
+      activeRun.cancelled = true;
+      activeWorkbenchRuns.delete(activeSessionId);
+      useReviewQueueStore.getState().cancelRun(activeRun.reviewId, 'Stopped by user in Workbench');
+      const stopMsg = '⏹ Stopped by user.';
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === activeRun.assistantMsgId
+            ? { ...msg, content: msg.content || stopMsg, isStreaming: false }
+            : msg
+        )
+      );
+      persistWorkbenchSessionOutcomeToStorage(activeSessionId, activeRun.assistantMsgId, {
+        assistantContent: stopMsg
+      });
+    }
+    setIsProcessing(false);
+    markSessionRunning(activeSessionId, false);
+    toast.info('Workbench run stopped.');
   };
 
   const finishExecution = (
@@ -487,6 +610,10 @@ export const UniversalWorkbenchPage: React.FC = () => {
     artifacts?: any[],
     auditScore?: number
   ) => {
+    const activeRun = Array.from(activeWorkbenchRuns.entries()).find(([, r]) => r.assistantMsgId === msgId);
+    if (activeRun && activeRun[1].cancelled) {
+      return;
+    }
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     const finalizedSteps = thoughtSteps.map((s) => ({ ...s, status: s.status === 'warning' ? 'warning' : 'completed' as const }));
     setMessages((prev) =>
@@ -505,6 +632,28 @@ export const UniversalWorkbenchPage: React.FC = () => {
           : msg
       )
     );
+
+    if (activeRun) {
+      const [sessId, meta] = activeRun;
+      const finalDeliverable = content || '';
+      persistWorkbenchSessionOutcomeToStorage(sessId, msgId, {
+        assistantContent: content,
+        deliverableOutput: finalDeliverable.length > 250 ? finalDeliverable : undefined,
+        thoughtDuration: `${elapsed}s`,
+        thoughtSteps: finalizedSteps,
+        artifacts,
+        auditScore
+      });
+      const summaryLine = content.replace(/[#*_`>\n]+/g, ' ').trim().slice(0, 140) || 'Completed in Workbench';
+      useReviewQueueStore.getState().completeRun(meta.reviewId, {
+        summary: summaryLine,
+        content,
+        status: 'ready_for_review'
+      });
+      if (window.location.pathname !== '/workbench') {
+        toast.success(`Workbench finished: "${meta.title.slice(0, 42)}" — Ready for Review on Dashboard`);
+      }
+    }
   };
 
   const handleCopyOutput = () => {
@@ -787,6 +936,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
               setChatInput={setChatInput}
               onSubmit={() => handleSendMessage()}
               onSend={() => handleSendMessage()}
+              onStop={handleStopExecution}
               isProcessing={isProcessing}
               isListening={isListening}
               toggleListening={() => setIsListening(!isListening)}

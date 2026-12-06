@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Paperclip, Mic, MicOff, Send, X, FileText, HardDrive, Upload, Sparkles, Pin, FolderPlus } from 'lucide-react';
+import { Paperclip, Mic, MicOff, Send, Square, X, FileText, HardDrive, Upload, Sparkles, Pin, FolderPlus } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { useAttachedDriveStore } from '../../store/attachedDriveStore';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ interface WorkbenchPromptInputProps {
   setChatInput: (val: string) => void;
   onSubmit?: () => void;
   onSend?: () => void;
+  onStop?: () => void;
   isProcessing: boolean;
   // Voice Dictation
   isListening?: boolean;
@@ -32,6 +33,7 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
   setChatInput,
   onSubmit,
   onSend,
+  onStop,
   isProcessing,
   isListening = false,
   toggleListening,
@@ -283,16 +285,29 @@ export const WorkbenchPromptInput: React.FC<WorkbenchPromptInputProps> = ({
             </button>
           </div>
 
-          {/* Right Action: Send */}
-          <Button
-            size="sm"
-            onClick={handleSend}
-            disabled={isProcessing || (!chatInput.trim() && !attachedFileName && (!pinnedFiles || pinnedFiles.length === 0))}
-            className="h-7 px-3 text-xs sutra-silver-create shimmer-button-energy font-semibold flex items-center gap-1.5 shadow-2xs hover:brightness-105 active:scale-95 transition"
-          >
-            <span>Execute</span>
-            <Send className="w-3 h-3" />
-          </Button>
+          {/* Right Action: Stop (when running) or Execute */}
+          {isProcessing && onStop ? (
+            <Button
+              size="sm"
+              type="button"
+              onClick={onStop}
+              className="h-7 px-3 text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold flex items-center gap-1.5 shadow-2xs active:scale-95 transition"
+              title="Stop active Workbench run"
+            >
+              <Square className="w-3 h-3 fill-current" />
+              <span>Stop</span>
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              onClick={handleSend}
+              disabled={isProcessing || (!chatInput.trim() && !attachedFileName && (!pinnedFiles || pinnedFiles.length === 0))}
+              className="h-7 px-3 text-xs sutra-silver-create shimmer-button-energy font-semibold flex items-center gap-1.5 shadow-2xs hover:brightness-105 active:scale-95 transition"
+            >
+              <span>Execute</span>
+              <Send className="w-3 h-3" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

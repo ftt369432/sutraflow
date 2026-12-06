@@ -20,11 +20,17 @@ import {
   Play,
   Mail,
   Clock,
-  Trash2
+  Trash2,
+  Eye,
+  CheckCircle2,
+  ExternalLink,
+  Layers
 } from 'lucide-react';
 import { useTaskStore } from '../../store/taskStore';
 import { useCalendarStore } from '../../store/calendarStore';
 import { useRoutineStore } from '../../store/routineStore';
+import { useReviewQueueStore, ReviewQueueItem } from '../../store/reviewQueueStore';
+import { useHQStore } from '../../store/hqStore';
 import { useEmail } from '../../contexts/EmailContext';
 import { analyzeEmailRow } from '../email/InboxTriageBar';
 import { supabase } from '../../lib/supabase';
@@ -80,6 +86,14 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   const { tasks, addTask, completeTask } = useTaskStore();
   const { events: allCalendarEvents, addEvent, updateEvent } = useCalendarStore();
   const { routines } = useRoutineStore();
+  const {
+    items: reviewItems,
+    approveItem,
+    removeItem: removeReviewItem,
+    clearApproved
+  } = useReviewQueueStore();
+  const [reviewFilter, setReviewFilter] = useState<'all' | 'running' | 'ready_for_review' | 'approved'>('all');
+  const [previewReviewId, setPreviewReviewId] = useState<string | null>(null);
   const { messages: inboxMessages, folders: inboxFolders } = useEmail();
 
   // Auto-sync saved external ICS calendars + probe live MCP bridge + fetch recent leads
@@ -419,6 +433,233 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Timeline Column */}
       <div className="lg:col-span-2 space-y-6">
+        {/* Completed & In-Progress Deliverables Review Deck (Walk Away & Come Back) */}
+        {(() => {
+          const runningCount = reviewItems.filter((i) => i.status === 'running').length;
+          const readyCount = reviewItems.filter((i) => i.status === 'ready_for_review').length;
+          const approvedCount = reviewItems.filter((i) => i.status === 'approved').length;
+          const visibleItems = reviewItems
+            .filter((i) => i.status !== 'cancelled')
+            .filter((i) => (reviewFilter === 'all' ? true : i.status === reviewFilter))
+            .slice(0, 8);
+
+          const handleJumpToThread = (item: ReviewQueueItem) => {
+            if (item.source === 'workbench' && item.sessionId) {
+              try {
+                sessionStorage.setItem('sutraflow_target_workbench_session', item.sessionId);
+              } catch {}
+              navigate('/workbench');
+              return;
+            }
+            if (item.source === 'hq' && item.sessionId) {
+              useHQStore.getState().setActiveMission(item.sessionId);
+              navigate('/hq');
+              return;
+            }
+            navigate(item.route || '/hq');
+          };
+
+          return (
+            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/60 dark:border-slate-700/60 p-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-indigo-500" />
+                    <span>Completed &amp; In-Progress Deliverables</span>
+                    {readyCount > 0 && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                        {readyCount} Ready
+                      </span>
+                    )}
+                    {runningCount > 0 && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 animate-pulse">
+                        {runningCount} Running
+                      </span>
+                    )}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Finished Workbench drafts, Agent HQ missions, and scheduled routines land here for 1-click review.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'all', label: 'All' },
+                      { id: 'running', label: `Running (${runningCount})` },
+                      { id: 'ready_for_review', label: `Review (${readyCount})` },
+                      { id: 'approved', label: `Approved (${approvedCount})` }
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setReviewFilter(tab.id)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                        reviewFilter === tab.id
+                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                          : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                  {approvedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearApproved();
+                        toast.success('Cleared approved items');
+                      }}
+                      className="px-2 py-1 rounded-lg text-[10px] font-semibold text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                      title="Clear approved deliverables"
+                    >
+                      Clear Approved
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {visibleItems.length === 0 ? (
+                <div className="p-5 text-center rounded-xl bg-slate-50/70 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700">
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    No deliverables in this view yet
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                    Kick off a draft in Workbench, launch a mission in Agent HQ, or run a scheduled routine—you can walk away and review the finished product right here.
+                  </p>
+                  <div className="mt-3 flex items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/workbench')}
+                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      Open Workbench
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/hq')}
+                      className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white text-[11px] font-semibold cursor-pointer"
+                    >
+                      Open Agent HQ
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {visibleItems.map((item) => {
+                    const isPreviewOpen = previewReviewId === item.id;
+                    const sourceBadge =
+                      item.source === 'workbench'
+                        ? 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20'
+                        : item.source === 'routine'
+                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20'
+                          : 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20';
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-900/40 p-3.5 transition hover:border-indigo-300 dark:hover:border-indigo-700"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                              <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded border ${sourceBadge}`}>
+                                {item.source === 'workbench' ? 'Workbench' : item.source === 'routine' ? 'Scheduled' : 'Agent HQ'}
+                              </span>
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate max-w-[180px]">
+                                {item.workspace}
+                              </span>
+                              {item.status === 'running' && (
+                                <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 animate-pulse">
+                                  ● Running
+                                </span>
+                              )}
+                              {item.status === 'ready_for_review' && (
+                                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                  ● Ready for Review
+                                </span>
+                              )}
+                              {item.status === 'approved' && (
+                                <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                  ✓ Approved {item.approvedAt ? new Date(item.approvedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                                </span>
+                              )}
+                              <span className="text-[10px] text-slate-400 ml-auto">
+                                {new Date(item.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+
+                            <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                              {item.title}
+                            </div>
+                            {item.summary && (
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                                {item.summary}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {item.content && (
+                              <button
+                                type="button"
+                                onClick={() => setPreviewReviewId(isPreviewOpen ? null : item.id)}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-indigo-400 cursor-pointer"
+                                title="Preview deliverable"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>{isPreviewOpen ? 'Hide' : 'Preview'}</span>
+                              </button>
+                            )}
+                            {item.status === 'ready_for_review' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  approveItem(item.id);
+                                  toast.success(`Approved: ${item.title.slice(0, 40)}`);
+                                }}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
+                                title="Mark Human Reviewed & Approved"
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>Approve</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleJumpToThread(item)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 text-[11px] font-semibold cursor-pointer"
+                              title="Jump back into the exact thread"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                              <span>Thread</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeReviewItem(item.id)}
+                              className="p-1 rounded-lg text-slate-400 hover:text-rose-500 cursor-pointer"
+                              title="Remove from queue"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {isPreviewOpen && item.content && (
+                          <div className="mt-3 p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 max-h-64 overflow-y-auto text-xs text-slate-700 dark:text-slate-200 whitespace-pre-wrap font-mono leading-relaxed">
+                            {item.content}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6 relative overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8 pb-4 border-b border-slate-100 dark:border-slate-700">
             <div>

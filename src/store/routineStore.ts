@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { userScopedJsonStorage } from '../lib/userScopedStorage';
+import { useReviewQueueStore } from './reviewQueueStore';
 
 export interface AutonomousRoutine {
   id: string;
@@ -174,6 +175,22 @@ export const useRoutineStore = create<RoutineState>()(
         const merged = existing ? { ...existing, ...updates } : null;
         if (merged?.fileName && merged?.instructionsMarkdown) {
           void persistRoutineMarkdownToDisk(merged.fileName, merged.instructionsMarkdown);
+        }
+        if (existing && updates.lastReceipt && updates.lastReceipt !== existing.lastReceipt) {
+          const rq = useReviewQueueStore.getState();
+          const runId = rq.startRun({
+            title: existing.title,
+            workspace: `Scheduled · ${existing.schedule}`,
+            source: 'routine',
+            sessionId: existing.id,
+            route: '/hq',
+            summary: updates.lastReceipt
+          });
+          rq.completeRun(runId, {
+            summary: updates.lastReceipt,
+            content: `# ${existing.title}\n\n**Schedule:** ${existing.schedule}\n**Completed:** ${updates.lastRunTimestamp || new Date().toLocaleTimeString()}\n\n## Receipt\n${updates.lastReceipt}`,
+            status: 'ready_for_review'
+          });
         }
         set((state) => ({
           routines: state.routines.map((r) =>
