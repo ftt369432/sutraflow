@@ -27,6 +27,7 @@ import { useCalendarStore } from '../../store/calendarStore';
 import { useRoutineStore } from '../../store/routineStore';
 import { useEmail } from '../../contexts/EmailContext';
 import { analyzeEmailRow } from '../email/InboxTriageBar';
+import { supabase } from '../../lib/supabase';
 import { toast } from 'sonner';
 
 export interface ScheduleEventItem {
@@ -73,14 +74,40 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   const navigate = useNavigate();
   const [agendaView, setAgendaView] = useState<'day' | 'week'>('day');
   const [commandInput, setCommandInput] = useState('');
-  const { tasks } = useTaskStore();
+  const [captureMode, setCaptureMode] = useState<'auto' | 'task' | 'event' | 'hq'>('auto');
+  const [mcpToolCount, setMcpToolCount] = useState<number | null>(null);
+  const [recentLeads, setRecentLeads] = useState<Array<{ id: string; company_name: string; industry?: string; created_at: string }>>([]);
+  const { tasks, addTask, completeTask } = useTaskStore();
   const { events: allCalendarEvents, addEvent, updateEvent } = useCalendarStore();
   const { routines } = useRoutineStore();
   const { messages: inboxMessages, folders: inboxFolders } = useEmail();
 
-  // Auto-sync saved external ICS calendars (Google/Outlook) when viewing Home/Dashboard
+  // Auto-sync saved external ICS calendars + probe live MCP bridge + fetch recent leads
   useEffect(() => {
     syncAllSavedIcsFeedsIfStale(10).catch(() => {});
+
+    fetch('/api/mcp/tools')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && typeof data.count === 'number') {
+          setMcpToolCount(data.count);
+        }
+      })
+      .catch(() => {});
+
+    supabase
+      .from('agentification_leads')
+      .select('id, company_name, industry, created_at')
+      .order('created_at', { ascending: false })
+      .limit(4)
+      .then(
+        ({ data }) => {
+          if (Array.isArray(data)) {
+            setRecentLeads(data);
+          }
+        },
+        () => {}
+      );
   }, []);
 
   const inboxPulse = useMemo(() => {
@@ -141,13 +168,16 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   }, []);
 
   const activeTasks = useMemo(() => {
-    const pending = (tasks || []).filter(t => !t.completed);
-    if (pending.length > 0) return pending.slice(0, 4);
-    return [
-      { id: 't1', title: 'Audit Client Evidentiary Dossier', description: 'Review medical-legal reports and unbilled penalty items.', priority: 'High', estimatedTime: 45 },
-      { id: 't2', title: 'Compile 28-Line Penalty Brief', description: 'Cross-reference Labor Code citations against exhibit index.', priority: 'Urgent', estimatedTime: 30 },
-      { id: 't3', title: 'Synchronize Storage Vault Records', description: 'Verify attached drive nodes and updated manifest entries.', priority: 'Medium', estimatedTime: 15 }
-    ];
+    const isDemo = typeof localStorage !== 'undefined' && localStorage.getItem('genieflow_demo_mode_active') === 'true';
+    const xprizeSeedTitles = new Set([
+      'XPRIZE Final Submission System Audit',
+      'Legal Precedent Synthesis & Risk Matrix',
+      'Financial Revenue & Margin Forecast',
+      'Auto-Tasking: Enterprise Security Compliance',
+    ]);
+    return (tasks || [])
+      .filter((t) => !t.completed && (isDemo || !xprizeSeedTitles.has(t.title)))
+      .slice(0, 5);
   }, [tasks]);
 
   // Compute live 7-day timeline from real calendarStore events
@@ -194,12 +224,55 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
     return days;
   }, [allCalendarEvents]);
 
-  const handleCommandSubmit = (e: React.FormEvent) => {
+  const handleCommandSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const raw = commandInput.trim();
     if (!raw) return;
 
     const lower = raw.toLowerCase();
+
+    // Route 1: Direct to Agent HQ (with MCP tools)
+    if (captureMode === 'hq' || /^(ask|hq|agent):/i.test(raw)) {
+      const prompt = raw.replace(/^(ask|hq|agent):\s*/i, '');
+      try {
+        sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
+      } catch {}
+      window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+      setCommandInput('');
+      navigate('/hq');
+      return;
+    }
+
+    // Route 2: Quick Task Creation ("task: ..." or "+ Task" mode)
+    if (captureMode === 'task' || /^(task|todo):/i.test(raw)) {
+      const title = raw.replace(/^(task|todo):\s*/i, '').trim() || raw;
+      const priority = /\b(urgent|asap|p0)\b/i.test(title)
+        ? 'Urgent'
+        : /\b(high|important)\b/i.test(title)
+        ? 'High'
+        : 'Medium';
+      const inferredType = /\bqme\b/i.test(title)
+        ? 'qme_evaluation'
+        : /\b(msc|wcab|hearing)\b/i.test(title)
+        ? 'msc_hearing'
+        : /\blien\b/i.test(title)
+        ? 'lien_conference'
+        : /\baudit\b/i.test(title)
+        ? 'client_audit'
+        : undefined;
+      await addTask({
+        title,
+        description: 'Captured from Dashboard Command Hub',
+        priority,
+        status: 'To Do',
+        taskType: inferredType,
+      });
+      const msg = `Added task: "${title}"`;
+      onAddLog(msg);
+      toast.success(msg);
+      setCommandInput('');
+      return;
+    }
 
     // Pattern 1: "Push <keyword> back <N> mins/hours"
     const pushMatch = /push\s+(.+?)\s+back\s+(\d+)\s*(min|mins|minute|minutes|hr|hrs|hour|hours)/i.exec(raw);
@@ -285,7 +358,64 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
     setCommandInput('');
   };
 
+  const upcoming7DayCount = useMemo(
+    () => weekEvents.reduce((sum, d) => sum + d.events.length, 0),
+    [weekEvents]
+  );
+
   return (
+    <div className="space-y-6">
+      {/* Today's Brief + System & MCP Health Strip */}
+      <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700/60 px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+            <span className="font-bold text-slate-900 dark:text-white">Today's Brief:</span>{' '}
+            <button onClick={() => navigate('/email')} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+              {inboxPulse.actionCount} priority email{inboxPulse.actionCount === 1 ? '' : 's'}
+            </button>{' '}
+            ·{' '}
+            <button onClick={() => navigate('/calendar')} className="font-semibold text-slate-900 dark:text-white hover:underline cursor-pointer">
+              {upcoming7DayCount} event{upcoming7DayCount === 1 ? '' : 's'} this week
+            </button>{' '}
+            ·{' '}
+            <button onClick={() => navigate('/tasks')} className="font-semibold text-slate-900 dark:text-white hover:underline cursor-pointer">
+              {activeTasks.length} open task{activeTasks.length === 1 ? '' : 's'}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <button
+            onClick={() => navigate('/mcp')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-semibold cursor-pointer"
+            title="View MCP Tools & Stack"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            {mcpToolCount !== null ? `${mcpToolCount} MCP Tools Live` : '36 Built-in Tools'}
+          </button>
+          <button
+            onClick={() => navigate('/email')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${inboxPulse.total > 0 ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+            Email ({inboxPulse.total})
+          </button>
+          <button
+            onClick={() => navigate('/drive')}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-medium cursor-pointer"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Vault &amp; Cloud Sync
+          </button>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-mono">
+            {activeEngineLabel}
+          </span>
+        </div>
+      </div>
+
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Timeline Column */}
       <div className="lg:col-span-2 space-y-6">
@@ -458,8 +588,34 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           </div>
         </div>
 
-        {/* Schedule Command Bar */}
-        <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm">
+        {/* Universal Quick-Capture Bar (Tasks · Calendar · Agent HQ) */}
+        <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              Quick Capture — Work, Life &amp; Agent Dispatch
+            </span>
+            <div className="flex items-center gap-1">
+              {[
+                { id: 'auto', label: 'Smart Auto' },
+                { id: 'task', label: '+ Task' },
+                { id: 'event', label: '+ Event' },
+                { id: 'hq', label: '→ Agent HQ' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setCaptureMode(m.id as any)}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${
+                    captureMode === m.id
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white/70 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:bg-white'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex items-center gap-3">
             <div className="bg-indigo-500 text-white p-2 rounded-lg shadow-xs">
               <Sparkles className="h-4 w-4" />
@@ -469,8 +625,14 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                 type="text"
                 value={commandInput}
                 onChange={(e) => setCommandInput(e.target.value)}
-                placeholder="Adjust schedule dynamically... (e.g., 'Push prep back 30 mins' or 'Block 2 hours for focus')"
-                className="w-full bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-4 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 dark:text-white transition-all"
+                placeholder={
+                  captureMode === 'task'
+                    ? "Type a task... (e.g., 'Draft QME chronology for Smith' or 'Workout Pull A')"
+                    : captureMode === 'hq'
+                    ? "Ask Agent HQ with your 29 MCP tools... (e.g., 'Check LC 4600 rules')"
+                    : "Quick capture: 'task: Call Dr. Lee', 'Block 2 hours tomorrow at 2pm', or 'Push prep back 30 mins'"
+                }
+                className="w-full bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-lg py-2.5 px-4 pr-9 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/50 dark:text-white transition-all"
               />
               <button
                 type="submit"
@@ -483,9 +645,9 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
         </form>
       </div>
 
-      {/* Right Column: Tasks, Proactive Planner, Workspace Hub */}
+      {/* Right Column: Priority Tasks, Leads & Client Ops, Proactive Planner, Routines */}
       <div className="space-y-6">
-        {/* Tasks Pane */}
+        {/* Real Priority Tasks Pane */}
         <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-6">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100 dark:border-slate-700">
             <h3 className="text-md font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -502,26 +664,108 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           </div>
 
           <div className="space-y-2.5">
-            {activeTasks.map((task: any) => (
-              <div
-                key={task.id}
-                onClick={() => navigate('/tasks')}
-                className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500 rounded-xl cursor-pointer hover:shadow-xs transition-all"
-              >
-                <div className="flex justify-between items-start mb-1">
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate pr-2">{task.title}</h4>
-                  <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase ${
-                    task.priority === 'Urgent' ? 'bg-rose-500/10 text-rose-600' :
-                    task.priority === 'High' ? 'bg-amber-500/10 text-amber-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                  }`}>
-                    {task.priority || 'Normal'}
-                  </span>
-                </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 line-clamp-1 leading-normal">
-                  {task.description || 'Active operational task item.'}
+            {activeTasks.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/40 border border-dashed border-slate-200 dark:border-slate-700 text-center space-y-2">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">All clear — 0 open tasks</p>
+                <p className="text-[11px] text-slate-400">
+                  Use Quick Capture (`+ Task`) or open Tasks to add work or personal items.
                 </p>
               </div>
-            ))}
+            ) : (
+              activeTasks.map((task: any) => (
+                <div
+                  key={task.id}
+                  className="p-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 border-l-4 border-l-indigo-500 rounded-xl flex items-start gap-2.5 hover:shadow-xs transition-all"
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(task.completed)}
+                    onChange={() => {
+                      completeTask(task.id);
+                      toast.success(`Completed "${task.title}"`);
+                    }}
+                    title="Mark task done"
+                    className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 cursor-pointer shrink-0"
+                  />
+                  <div onClick={() => navigate('/tasks')} className="flex-1 min-w-0 cursor-pointer">
+                    <div className="flex justify-between items-start gap-2 mb-0.5">
+                      <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">{task.title}</h4>
+                      <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded uppercase shrink-0 ${
+                        task.priority === 'Urgent' ? 'bg-rose-500/10 text-rose-600' :
+                        task.priority === 'High' ? 'bg-amber-500/10 text-amber-600' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      }`}>
+                        {task.priority || 'Normal'}
+                      </span>
+                    </div>
+                    {task.description && (
+                      <p className="text-[10px] text-slate-600 dark:text-slate-400 line-clamp-1 leading-normal">
+                        {task.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Live Funnel Leads & Client Brain Launcher */}
+        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5 space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-teal-500" />
+              <span>Client Pipeline &amp; Onboarding</span>
+            </h3>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-600 dark:text-teal-300">
+              {recentLeads.length} Recent
+            </span>
+          </div>
+
+          {recentLeads.length === 0 ? (
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              New inquiries from <span className="font-mono">sutraflow.us</span> appear here automatically.
+            </p>
+          ) : (
+            <div className="space-y-1.5">
+              {recentLeads.slice(0, 3).map((lead) => (
+                <div
+                  key={lead.id}
+                  className="px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between text-xs"
+                >
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                    {lead.company_name}
+                  </span>
+                  <span className="text-[10px] text-teal-600 dark:text-teal-400 shrink-0 ml-2">
+                    {lead.industry || 'Inbound'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                const prompt =
+                  'Use client-brain-unpacker to onboard a new client into 5 isolated .md Vault files (Law Firm, Lien Collections, Doctor, Clinic, or QME Office). Ask me which client type and name we are setting up.';
+                try {
+                  sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
+                } catch {}
+                window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+                navigate('/hq');
+              }}
+              className="py-2 px-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold transition cursor-pointer"
+            >
+              + Unpack Client
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/demo')}
+              className="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold transition cursor-pointer"
+            >
+              Open Sandbox
+            </button>
           </div>
         </div>
 
@@ -658,6 +902,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
         )}
 
       </div>
+    </div>
     </div>
   );
 };
