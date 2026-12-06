@@ -3,8 +3,10 @@ import {
   Zap, Bot, BookOpen, Settings, HardDrive,
   ChevronDown, ChevronRight, ChevronLeft, Folder, Sparkles,
   X, Plus, Activity, Search, Clock, Play, FileCode, CheckCircle2,
-  PanelLeftClose, PanelLeftOpen, Trash2, RefreshCw, Pencil
+  PanelLeftClose, PanelLeftOpen, Trash2, RefreshCw, Pencil, Layers, ExternalLink
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useReviewQueueStore } from '../../store/reviewQueueStore';
 import { cn } from '../../lib/utils';
 import { Badge } from '../ui/Badge';
 import { Switch } from '../ui/Switch';
@@ -67,7 +69,9 @@ export function HQSidebar({
   onOpenHireModal,
   onExecuteRoutineNow
 }: HQSidebarProps) {
+  const navigate = useNavigate();
   const { routines, toggleRoutine, deleteRoutine, syncFromDisk } = useRoutineStore();
+  const { items: reviewItems, approveItem, removeItem: removeReviewItem } = useReviewQueueStore();
   const runningMissionId = useHQStore((s) => s.runningMissionId);
   const { user } = useAuth();
   const drives = useAttachedDriveStore((s) => s.drives);
@@ -226,10 +230,19 @@ export function HQSidebar({
     };
   }, [isResizing, sidebarWidth]);
 
-  const filteredAssistants = assistants.filter(a => 
-    a.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    (a.description || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const activeReviewItems = reviewItems.filter((item) => item.status !== 'cancelled');
+  const pendingReviewCount = activeReviewItems.filter(
+    (item) => item.status === 'ready_for_review' || item.status === 'running'
+  ).length;
+  const filteredReviewItems = activeReviewItems.filter((item) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.workspace.toLowerCase().includes(q) ||
+      (item.summary || '').toLowerCase().includes(q)
+    );
+  });
 
   const filteredRoutines = routines.filter(r => 
     r.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -306,9 +319,10 @@ export function HQSidebar({
                 },
                 {
                   id: 'assistants' as const,
-                  label: 'Assistants',
-                  icon: Bot,
-                  badge: assistants.length,
+                  label: 'Review Queue',
+                  icon: Layers,
+                  badge: pendingReviewCount,
+                  liveDot: activeReviewItems.some((i) => i.status === 'running'),
                 },
                 {
                   id: 'settings' as const,
@@ -378,7 +392,7 @@ export function HQSidebar({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={sidebarTab === 'assistants' ? "Search assistants..." : "Search routines..."}
+                  placeholder={sidebarTab === 'assistants' ? "Search deliverables..." : "Search routines..."}
                   className="w-full pl-8 pr-2.5 py-1 text-xs bg-white dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-lg outline-none font-medium placeholder:text-slate-400"
                 />
               </div>
@@ -394,54 +408,100 @@ export function HQSidebar({
                   <Plus className="h-3.5 w-3.5" />
                 </button>
               )}
-              {sidebarTab === 'assistants' && onOpenHireModal && (
-                <button
-                  onClick={onOpenHireModal}
-                  title="Create or Hire Assistant"
-                  className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs shrink-0 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              )}
             </div>
           )}
 
           {/* Scrollable Container */}
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {/* TAB 1: ASSISTANTS */}
+            {/* TAB 1: REVIEW QUEUE (SYNCED 1:1 WITH DASHBOARD) */}
             {sidebarTab === 'assistants' && (
-              <div className="space-y-1">
-                {filteredAssistants.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-400">
-                    No matching assistants found.
+              <div className="space-y-1.5">
+                {filteredReviewItems.length === 0 ? (
+                  <div className="p-5 text-center text-xs text-slate-400 space-y-1.5">
+                    <Layers className="w-6 h-6 mx-auto text-slate-300 dark:text-slate-600" />
+                    <p className="font-semibold text-slate-600 dark:text-slate-300">No deliverables yet</p>
+                    <p className="text-[11px] leading-relaxed">
+                      Completed Workbench drafts, Agent HQ missions, and scheduled routines land here and on your Dashboard for 1-click review.
+                    </p>
                   </div>
                 ) : (
-                  filteredAssistants.map((assistant) => (
+                  filteredReviewItems.map((item) => (
                     <div
-                      key={assistant.id}
-                      onClick={() => handleStartNewMission(undefined, assistant.id)}
-                      className={cn(
-                        "p-2.5 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-white/10 hover:bg-white dark:hover:bg-white/[0.04] transition-all cursor-pointer group flex items-start gap-2.5",
-                        activeMissionId && missions.find(m => m.id === activeMissionId)?.assistantId === assistant.id
-                          ? "bg-white dark:bg-white/[0.06] border-slate-200 dark:border-white/10 shadow-xs"
-                          : ""
-                      )}
+                      key={item.id}
+                      onClick={() => {
+                        if (item.source === 'hq' && item.sessionId) {
+                          setActiveMission(item.sessionId);
+                          setSidebarTab('workspaces');
+                          return;
+                        }
+                        if (item.source === 'workbench' && item.sessionId) {
+                          try {
+                            sessionStorage.setItem('sutraflow_target_workbench_session', item.sessionId);
+                          } catch {}
+                          navigate('/workbench');
+                          return;
+                        }
+                        if (item.content) {
+                          window.dispatchEvent(new CustomEvent('genieflow:create-canvas', {
+                            detail: { id: item.id, title: item.title, content: item.content, type: 'document' }
+                          }));
+                          setActiveViewportFile(item.id);
+                        }
+                      }}
+                      className="p-2.5 rounded-xl border border-slate-200/70 dark:border-white/10 bg-white/80 dark:bg-white/[0.03] hover:border-blue-400/60 transition-all cursor-pointer group space-y-1.5"
                     >
-                      <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-blue-500/10 to-indigo-500/10 dark:from-blue-500/20 dark:to-indigo-500/20 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 font-bold text-xs group-hover:scale-105 transition-transform">
-                        {assistant.name.slice(0, 2).toUpperCase()}
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300">
+                          {item.source === 'workbench' ? 'Workbench' : item.source === 'routine' ? 'Scheduled' : 'Agent HQ'}
+                        </span>
+                        <span className={cn(
+                          'text-[9px] font-bold',
+                          item.status === 'running'
+                            ? 'text-amber-600 dark:text-amber-400 animate-pulse'
+                            : item.status === 'ready_for_review'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-slate-400'
+                        )}>
+                          {item.status === 'running' ? '● Running' : item.status === 'ready_for_review' ? '● Review' : '✓ Approved'}
+                        </span>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                            {assistant.name}
-                          </h4>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {(assistant as any).tier || 'Assistant'}
+                      <div className="text-xs font-bold text-slate-800 dark:text-slate-100 line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                        {item.title}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                        {item.workspace} · {formatCompactAge(item.updatedAt)}
+                      </div>
+                      <div className="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-white/5">
+                        <div className="flex items-center gap-1">
+                          {item.status === 'ready_for_review' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                approveItem(item.id);
+                              }}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold cursor-pointer"
+                            >
+                              <CheckCircle2 className="h-2.5 w-2.5" />
+                              <span>Approve</span>
+                            </button>
+                          )}
+                          <span className="inline-flex items-center gap-0.5 text-[10px] text-blue-600 dark:text-blue-400 font-medium px-1">
+                            <ExternalLink className="h-2.5 w-2.5" />
+                            <span>Open</span>
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">
-                          {assistant.description || 'Specialized reasoning agent.'}
-                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeReviewItem(item.id);
+                          }}
+                          className="p-0.5 text-slate-400 hover:text-rose-500 cursor-pointer"
+                          title="Remove from queue"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
                       </div>
                     </div>
                   ))
