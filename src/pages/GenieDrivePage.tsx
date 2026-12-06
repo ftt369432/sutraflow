@@ -964,13 +964,61 @@ export const GenieDrivePage: React.FC = () => {
                 ) : (
                   <div className="rounded-2xl bg-white dark:bg-[#0e1428] border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
                     {cloudFiles.map((f) => (
-                      <div key={f.id} className="flex items-center justify-between px-4 py-3 text-xs">
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={async () => {
+                          if (f.is_folder) {
+                            if (f.folder_path) {
+                              setDriveMode('local');
+                              setCurrentPath(String(f.folder_path).replace(/\\/g, '/'));
+                            }
+                            return;
+                          }
+                          const targetPath = f.folder_path || f.name;
+                          setSelectedFile({
+                            name: f.name,
+                            path: targetPath,
+                            isDirectory: false,
+                            size: f.size || 0,
+                          });
+                          setIsEditing(false);
+                          setSaveStatus('idle');
+                          const inlineText = f.content || f.content_preview;
+                          if (inlineText) {
+                            setFileContent(inlineText);
+                            setLastSavedContent(inlineText);
+                            return;
+                          }
+                          setIsLoadingPreview(true);
+                          try {
+                            const res = await sovereignFs.readFile({ path: targetPath });
+                            if (res.success && res.content !== undefined) {
+                              setFileContent(res.content);
+                              setLastSavedContent(res.content);
+                            } else {
+                              setFileContent('(No text preview synced for this cloud file yet — open in Local Vault to read full file)');
+                              setLastSavedContent('');
+                            }
+                          } catch {
+                            setFileContent('(No text preview synced for this cloud file yet)');
+                            setLastSavedContent('');
+                          } finally {
+                            setIsLoadingPreview(false);
+                          }
+                        }}
+                        className="w-full flex items-center justify-between px-4 py-3 text-xs text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                      >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                          {f.is_folder ? (
+                            <Folder className="h-4 w-4 text-amber-500 shrink-0" />
+                          ) : (
+                            <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                          )}
                           <span className="font-semibold truncate">{f.name}</span>
                         </div>
-                        <span className="text-slate-400">{formatBytes(f.size)}</span>
-                      </div>
+                        <span className="text-slate-400 shrink-0 ml-2">{formatBytes(f.size)}</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -1267,7 +1315,7 @@ export const GenieDrivePage: React.FC = () => {
         )}
 
         {/* Draggable Resize Handle + Right Preview & Quick-Edit Panel — ONLY mounted when a file is selected! */}
-        {selectedFile && driveMode === 'local' && (
+        {selectedFile && (
           <>
             <div
               onMouseDown={(e) => {
