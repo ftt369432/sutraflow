@@ -25,11 +25,15 @@ import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOper
 import { LayoutMode } from './types';
 import { ChatModelSelector } from '../chat/ChatModelSelector';
 import { useAttachedDriveStore } from '../../store/attachedDriveStore';
+import { SavedClientWorkspace } from './BrainGenesisModal';
 
 interface WorkbenchHeaderProps {
   activeProfile: DomainProfile;
   activeDomainType: DomainType;
   profiles: Record<DomainType, DomainProfile>;
+  savedWorkspaces?: SavedClientWorkspace[];
+  onSelectSavedWorkspace?: (ws: SavedClientWorkspace) => void;
+  onEscalateToHQ?: () => void;
   showDomainDropdown: boolean;
   setShowDomainDropdown: (show: boolean) => void;
   onSelectDomain: (key: DomainType) => void;
@@ -78,6 +82,9 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
   activeProfile,
   activeDomainType,
   profiles,
+  savedWorkspaces = [],
+  onSelectSavedWorkspace,
+  onEscalateToHQ,
   showDomainDropdown,
   setShowDomainDropdown,
   onSelectDomain,
@@ -159,13 +166,40 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
           </button>
 
           {showDomainDropdown && (
-            <div className="absolute left-0 mt-1.5 w-72 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute left-0 mt-1.5 w-76 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[75vh] overflow-y-auto">
+              {savedWorkspaces.length > 0 && onSelectSavedWorkspace && (
+                <div className="mb-1.5 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                    Saved Workspaces ({savedWorkspaces.length})
+                  </div>
+                  {savedWorkspaces.map((ws) => (
+                    <button
+                      key={ws.id}
+                      onClick={() => onSelectSavedWorkspace(ws)}
+                      className={`w-full flex items-center justify-between p-2 rounded-lg text-left text-xs transition cursor-pointer ${
+                        activeProfile.title === ws.profile.title
+                          ? 'sutra-steel-active font-semibold'
+                          : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {getDomainIcon(ws.profile.icon)}
+                        <div className="truncate">
+                          <div className="truncate font-semibold">{ws.profile.title}</div>
+                          <div className="text-[10px] text-slate-400 truncate">{ws.profile.organization}</div>
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
               <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Operating Brains & Personas
+                Core Modes &amp; Presets
               </div>
               {(Object.keys(profiles) as DomainType[]).map((key) => {
                 const p = profiles[key];
-                const isSelected = activeDomainType === key;
+                const isSelected = activeDomainType === key && !savedWorkspaces.some((w) => w.profile.title === activeProfile.title);
                 return (
                   <button
                     key={key}
@@ -189,15 +223,26 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
               <div className="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
                 <button
                   onClick={onOpenCustomModal}
-                  className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                  className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
-                  <span>Configure Custom Practice Brain...</span>
+                  <span>+ Create New Workspace...</span>
                 </button>
               </div>
             </div>
           )}
         </div>
+
+        {onEscalateToHQ && (
+          <button
+            type="button"
+            onClick={onEscalateToHQ}
+            title="Send current Workbench session & context straight to Agent HQ autonomous swarm"
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer shadow-xs"
+          >
+            <span>→ Agent HQ</span>
+          </button>
+        )}
       </div>
 
       {/* Center: Pane Layout Toggle (ChevronLeft, Split, ChevronRight) - Matches photo's Segmented List/Grid View */}

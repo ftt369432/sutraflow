@@ -23,7 +23,7 @@ import { WorkbenchPromptInput } from '../components/workbench/WorkbenchPromptInp
 import { WorkbenchDeliverablePane } from '../components/workbench/WorkbenchDeliverablePane';
 import { DynamicWorkflowCarousel } from '../components/workbench/DynamicWorkflowCarousel';
 import { NewWorkflowModal } from '../components/workbench/NewWorkflowModal';
-import { BrainGenesisModal } from '../components/workbench/BrainGenesisModal';
+import { BrainGenesisModal, loadSavedWorkspaces, SavedClientWorkspace } from '../components/workbench/BrainGenesisModal';
 import { WorkflowItem } from '../components/workbench/workflowData';
 import { SYNTHETIC_DEMO_RECORD_TEXT, SYNTHETIC_DEMO_OBJECTIVE } from '../data/demo/syntheticDemoCase';
 import { WorkbenchSessionHistoryDrawer } from '../components/workbench/WorkbenchSessionHistoryDrawer';
@@ -135,7 +135,8 @@ export const UniversalWorkbenchPage: React.FC = () => {
   const [showNewWorkflowModal, setShowNewWorkflowModal] = useState<boolean>(false);
   const [showCustomModal, setShowCustomModal] = useState<boolean>(false);
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string | undefined>(undefined);
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>('split');
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>('chatOnly');
+  const [savedWorkspaces, setSavedWorkspaces] = useState<SavedClientWorkspace[]>(() => loadSavedWorkspaces());
   const [leftPanelPercent, setLeftPanelPercent] = useState<number>(() => {
     try {
       const stored = localStorage.getItem('workbench_panel_split');
@@ -544,6 +545,28 @@ export const UniversalWorkbenchPage: React.FC = () => {
         activeProfile={activeProfile}
         activeDomainType={activeDomainType}
         profiles={profiles}
+        savedWorkspaces={savedWorkspaces}
+        onSelectSavedWorkspace={(ws) => {
+          setProfiles((prev) => ({ ...prev, custom: ws.profile }));
+          setActiveDomainType('custom');
+          setCustomWorkflows((prev) => {
+            const exists = prev.some((w) => w.title === ws.workflow.title);
+            return exists ? prev : [ws.workflow, ...prev];
+          });
+          setShowDomainDropdown(false);
+          if (messages.every((m) => m.role !== 'user')) {
+            setMessages([]);
+          }
+        }}
+        onEscalateToHQ={() => {
+          const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
+          const prompt = `[WORKBENCH HANDOFF — Workspace: ${activeProfile.title}]\n${lastUser || 'Continue and execute the active Workbench deliverable with full MCP tools.'}${generatedOutput ? `\n\nCurrent Draft Excerpt:\n${generatedOutput.slice(0, 3000)}` : ''}`;
+          try {
+            sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
+          } catch {}
+          window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+          window.location.assign('/hq');
+        }}
         showDomainDropdown={showDomainDropdown}
         setShowDomainDropdown={setShowDomainDropdown}
         onSelectDomain={(key) => {
@@ -856,6 +879,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
         isOpen={showCustomModal}
         onClose={() => setShowCustomModal(false)}
         onBrainActivated={(newProfile, newWf) => {
+          setSavedWorkspaces(loadSavedWorkspaces());
           setProfiles((prev) => ({ ...prev, custom: newProfile as any }));
           setActiveDomainType('custom');
           setSelectedWorkflowId(newWf.id);

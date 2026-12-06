@@ -2,8 +2,39 @@ import React, { useState } from 'react';
 import { X, Sparkles, Upload, FileText, CheckCircle2, ArrowRight, ShieldCheck, Zap, Scale, Hammer, Stethoscope, BarChart3, Building2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { genesisBrainService, GenesisOutput } from '../../services/genesis/GenesisBrainService';
+import { getActiveUserScope } from '../../lib/userScopedStorage';
 import { WorkflowItem } from './workflowData';
-import { DomainProfile, DomainType } from './types';
+import { DomainProfile, DomainType } from '../../services/ai/UniversalDomainOperator';
+
+export interface SavedClientWorkspace {
+  id: string;
+  profile: DomainProfile;
+  workflow: WorkflowItem;
+  createdAt: string;
+}
+
+export function loadSavedWorkspaces(): SavedClientWorkspace[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(`sutraflow_saved_workspaces::${getActiveUserScope()}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveClientWorkspace(ws: SavedClientWorkspace): SavedClientWorkspace[] {
+  const existing = loadSavedWorkspaces().filter(
+    (w) => w.profile.title.toLowerCase() !== ws.profile.title.toLowerCase()
+  );
+  const next = [ws, ...existing].slice(0, 20);
+  try {
+    localStorage.setItem(`sutraflow_saved_workspaces::${getActiveUserScope()}`, JSON.stringify(next));
+  } catch {}
+  return next;
+}
 
 interface BrainGenesisModalProps {
   isOpen: boolean;
@@ -12,12 +43,12 @@ interface BrainGenesisModalProps {
 }
 
 const PRESET_DOMAINS = [
-  { id: 'civil_pi', label: 'Civil & Personal Injury Law', iconName: 'scale', standards: 'California Civil Code, CCP, Insurance Code § 790.03', placeholder: 'e.g. Sterling & Sterling Injury Attorneys' },
-  { id: 'general_contractor', label: 'General Contracting & Trades', iconName: 'hammer', standards: 'CSLB Regulations, Mechanics Lien Law (Civil Code § 8000), OSHA', placeholder: 'e.g. Apex Commercial Builders Inc.' },
-  { id: 'medical_clinic', label: 'Medical Practice & Billing', iconName: 'stethoscope', standards: 'HIPAA Security Rule, CMS Billing Guidelines, CPT / ICD-10 Compliance', placeholder: 'e.g. Coastal Orthopedic Specialists' },
-  { id: 'tax_accounting', label: 'Tax Advisory & Accounting', iconName: 'bar-chart-3', standards: 'Internal Revenue Code (IRC), GAAP Accounting, Treasury Regs', placeholder: 'e.g. Summit Wealth Advisory & Tax' },
-  { id: 'real_estate', label: 'Real Estate & Property Management', iconName: 'building', standards: 'California DRE Standards, RESPA, Civil Code § 1946 (Tenancy)', placeholder: 'e.g. Horizon Commercial Realty' },
-  { id: 'custom', label: 'Custom Enterprise / Agency', iconName: 'zap', standards: 'General commercial contract principles and ethical trade rules', placeholder: 'e.g. Sovereign Operations Group' }
+  { id: 'law_firm', label: 'Law Firm / Legal Ops', iconName: 'scale', standards: 'CA SB 574 (Eff. Jan 1, 2027), State Bar 2026 Agentic AI, CA Labor Code & 8 CCR', placeholder: 'e.g. Garcia & Associates Law Group' },
+  { id: 'lien_collections', label: 'Lien Collections & Recovery', iconName: 'bar-chart-3', standards: 'LC § 4903 / 8 CCR, OMFS Fee Schedule, CA SB 574, Zero-Retention', placeholder: 'e.g. Apex Lien Recovery Services' },
+  { id: 'doctor_ptp', label: 'Doctor / Solo Physician', iconName: 'stethoscope', standards: 'CA AB 3030 Human-Review Gate, SB 1120, HIPAA / CMIA Zero-PHI', placeholder: 'e.g. Dr. Rivera Orthopedic Practice' },
+  { id: 'medical_clinic', label: 'Medical Clinic / Practice', iconName: 'building', standards: 'CA AB 3030, SB 1120, CPPA ADMT (Jan 1, 2027), HIPAA Zero-PHI', placeholder: 'e.g. Coastal Multi-Specialty Clinic' },
+  { id: 'qme_office', label: 'QME / Med-Legal Office', iconName: 'hammer', standards: '8 CCR 30-Day Report Clocks, AB 3030, SB 1120, SB 574, Zero-PHI Local', placeholder: 'e.g. Pacific QME Evaluation Group' },
+  { id: 'business_ops', label: 'Business Operations & Agency', iconName: 'zap', standards: 'SOP Automation, Client Onboarding, Revenue & Pipeline Ops', placeholder: 'e.g. Sovereign Operations Group' }
 ];
 
 const renderDomainIcon = (iconName: string) => {
@@ -104,7 +135,7 @@ export const BrainGenesisModal: React.FC<BrainGenesisModalProps> = ({
   const handleLaunchSuperpower = () => {
     if (!result) return;
 
-    const newProfile: DomainProfile = {
+    const newProfile = {
       type: 'custom' as DomainType,
       title: result.businessName,
       organization: result.businessName,
@@ -112,8 +143,14 @@ export const BrainGenesisModal: React.FC<BrainGenesisModalProps> = ({
       standards: governingStandards || 'Deterministic sovereign reasoning.',
       deliverableFormat: `${selectedDomain.label} Master Document`,
       actionStarters: [result.workflowItem.title, 'Run Compliance Audit', 'Draft Deliverable']
-    };
+    } as unknown as DomainProfile;
 
+    saveClientWorkspace({
+      id: `ws_${Date.now()}`,
+      profile: newProfile,
+      workflow: result.workflowItem,
+      createdAt: new Date().toISOString(),
+    });
     onBrainActivated(newProfile, result.workflowItem);
     onClose();
   };
@@ -130,10 +167,10 @@ export const BrainGenesisModal: React.FC<BrainGenesisModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                Brain Genesis: Zero-Hardcoding Setup
+                Workspace Setup — Customize Your Practice
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Teach the sovereign engine your exact business, sample works, and governing laws.
+                Choose your entity type, add your office name, and optionally drop a sample doc to generate an isolated .md workspace.
               </p>
             </div>
           </div>
