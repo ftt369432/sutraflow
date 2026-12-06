@@ -37,7 +37,16 @@ export interface BrowserPanelProps {
   onSave?: (html: string, title: string) => void;
 }
 
-// ─── Legal Research Sites Whitelist ──────────────────────────────────────────
+// ─── Domain-Aware Quick Presets (Not Locked to Legal) ─────────────────────────
+
+const UNIVERSAL_SITES = [
+  { label: '🚀 SutraFlow Live', url: 'https://sutraflow.us' },
+  { label: '🧪 Redacted Sandbox', url: 'https://sutraflow.us/demo' },
+  { label: '⚡ Supabase Console', url: 'https://supabase.com/dashboard' },
+  { label: '💳 Stripe Dashboard', url: 'https://dashboard.stripe.com/' },
+  { label: '🧩 Smithery MCP Hub', url: 'https://smithery.ai/' },
+  { label: '🎬 YouTube Studio', url: 'https://studio.youtube.com/' },
+];
 
 const LEGAL_SITES = [
   { label: '⚖️ WCAB / DWC', url: 'https://www.dir.ca.gov/dwc/' },
@@ -48,16 +57,34 @@ const LEGAL_SITES = [
   { label: '📄 PDRS / PD Ratings', url: 'https://www.dir.ca.gov/dwc/pdrs.htm' },
 ];
 
-const ALLOWED_DOMAINS = [
-  'dir.ca.gov', 'eams.dir.ca.gov', 'courtlistener.com',
-  'leginfo.legislature.ca.gov', 'courts.ca.gov', 'wcab.ca.gov',
-  'ama-cmr.com', 'lni.wa.gov', 'labor.ca.gov'
+const MEDICAL_SITES = [
+  { label: '🧬 PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/' },
+  { label: '💊 OpenFDA', url: 'https://open.fda.gov/' },
+  { label: '🧪 ClinicalTrials.gov', url: 'https://clinicaltrials.gov/' },
+  { label: '🏥 CA AB 3030 Text', url: 'https://leginfo.legislature.ca.gov/' },
 ];
+
+function getPresetSitesForActivePack(): { groupLabel: string; sites: Array<{ label: string; url: string }> } {
+  try {
+    const pack = (localStorage.getItem('sutraflow_active_domain_pack') || '').toLowerCase();
+    if (pack.includes('legal') || pack.includes('wcab')) {
+      return { groupLabel: 'Legal & Regulatory', sites: LEGAL_SITES };
+    }
+    if (pack.includes('med') || pack.includes('clinical') || pack.includes('life')) {
+      return { groupLabel: 'Medical & Clinical', sites: MEDICAL_SITES };
+    }
+  } catch {}
+  return { groupLabel: 'Workspace & Web', sites: UNIVERSAL_SITES };
+}
 
 function isDomainAllowed(url: string): boolean {
   try {
-    const hostname = new URL(url).hostname.replace(/^www\./, '');
-    return ALLOWED_DOMAINS.some(d => hostname === d || hostname.endsWith('.' + d));
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -261,7 +288,7 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
                 type="text"
                 value={urlInput}
                 onChange={e => setUrlInput(e.target.value)}
-                placeholder="Enter legal research URL..."
+                placeholder="Enter any URL or choose a preset..."
                 className={cn(
                   'w-full text-xs px-3 py-1.5 rounded-lg border outline-none transition-all',
                   isDark
@@ -290,19 +317,19 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
                 isDark ? 'hover:bg-white/10 text-slate-400' : 'hover:bg-slate-200 text-slate-500'
               )}
             >
-              <Scale className="h-3.5 w-3.5" />
+              <Globe className="h-3.5 w-3.5" />
               <ChevronDown className="h-3 w-3" />
             </button>
             {showSiteMenu && (
               <div className={cn(
-                'absolute right-0 top-full mt-1 w-52 rounded-xl border shadow-xl z-50 py-1 overflow-hidden',
+                'absolute right-0 top-full mt-1 w-56 rounded-xl border shadow-xl z-50 py-1 overflow-hidden max-h-80 overflow-y-auto',
                 isDark ? 'bg-[#1a1a2e] border-white/10' : 'bg-white border-slate-200'
               )}>
                 <div className={cn('px-3 py-1.5 text-xs font-semibold tracking-wider uppercase',
                   isDark ? 'text-slate-500' : 'text-slate-400')}>
-                  Legal Research
+                  {getPresetSitesForActivePack().groupLabel}
                 </div>
-                {LEGAL_SITES.map(site => (
+                {getPresetSitesForActivePack().sites.map(site => (
                   <button
                     key={site.url}
                     onClick={() => { navigateTo(site.url); setShowSiteMenu(false); }}
@@ -456,13 +483,13 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
 
         {/* Empty URL state */}
         {mode === 'url' && !activeUrl && !blocked && (
-          <div className="flex flex-col items-center justify-center h-full gap-4">
-            <Scale className={cn('h-10 w-10 opacity-30', isDark ? 'text-slate-400' : 'text-slate-400')} />
-            <p className={cn('text-sm', isDark ? 'text-slate-400' : 'text-slate-500')}>
-              Select a legal research site or type a URL above
+          <div className="flex flex-col items-center justify-center h-full gap-4 px-4">
+            <Globe className={cn('h-10 w-10 opacity-30', isDark ? 'text-slate-400' : 'text-slate-400')} />
+            <p className={cn('text-sm text-center', isDark ? 'text-slate-400' : 'text-slate-500')}>
+              Choose a workspace preset or enter any URL above
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {LEGAL_SITES.map(s => (
+              {getPresetSitesForActivePack().sites.map(s => (
                 <button
                   key={s.url}
                   onClick={() => navigateTo(s.url)}
@@ -497,7 +524,7 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
           <iframe
             ref={iframeRef}
             src={activeUrl}
-            title="Legal Research Browser"
+            title="SutraFlow Web Browser"
             className="w-full h-full border-none"
             onLoad={() => setIsLoading(false)}
             referrerPolicy="no-referrer"
