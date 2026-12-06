@@ -982,7 +982,7 @@ export function createEmailApp() {
     const { folderId = 'INBOX' } = req.query;
 
     try {
-        imapConfig = account.imapConfig;
+      const imapConfig = account.imapConfig;
       const imap = new Imap({
         user: account.email,
         password: account.credentials.password,
