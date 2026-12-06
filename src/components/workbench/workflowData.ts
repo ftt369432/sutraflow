@@ -1,3 +1,5 @@
+import { getActiveUserScope } from '../../lib/userScopedStorage';
+
 export interface WorkflowItem {
   id: string;
   name: string;
@@ -144,7 +146,7 @@ export const BUILTIN_WORKFLOWS: WorkflowItem[] = [
     category: 'petition',
     domain: 'legal',
     icon: 'landmark',
-    prompt: 'Format and compile the provided brief into California 28-line legal pleading paper format with Gutierrez law firm caption, table of authorities, numbered line layout, and formal prayer for relief.',
+    prompt: 'Format and compile the provided brief into California 28-line legal pleading paper format with your firm caption, table of authorities, numbered line layout, and formal prayer for relief.',
     filename: '.agents/workflows/compile-civil-pleading.md'
   },
   {
@@ -231,6 +233,54 @@ export const BUILTIN_WORKFLOWS: WorkflowItem[] = [
     icon: 'stethoscope',
     prompt: 'Audit the medical-legal billing packet under 8 CCR § 9795 (OMFS). Verify page count threshold for ML201 vs ML202, complexity modifiers under ML203, and generate a conforming billing reconciliation statement.',
     filename: '.agents/workflows/omfs-billing-audit.md'
+  },
+  {
+    id: 'qme-record-review-summary',
+    name: 'qme-record-review-summary',
+    title: 'QME / PQME Record Review & WPI Matrix',
+    description: 'Synthesizes massive medical packets into an itemized QME/PQME record review with AMA Guides WPI & apportionment.',
+    category: 'qme',
+    domain: 'medical',
+    icon: 'clipboard-list',
+    prompt: 'Synthesize the attached medical records into a structured QME/PQME Record Review Summary with chronological index, objective diagnostic findings, AMA Guides 5th Edition WPI anchors, and apportionment factors under Escobedo.',
+    filename: '.agents/workflows/qme-record-review-summary.md'
+  },
+  {
+    id: 'ur-rfa-denial-rebuttal',
+    name: 'ur-rfa-denial-rebuttal',
+    title: 'UR / IMR Treatment Denial Rebuttal',
+    description: 'Drafts a clinical MTUS/ACOEM rebuttal package for denied Requests for Authorization (RFA).',
+    category: 'clinical',
+    domain: 'medical',
+    icon: 'shield-check',
+    prompt: 'Analyze the Utilization Review (UR) denial and clinical notes, then draft a structured MTUS/ACOEM medical necessity rebuttal and IMR appeal packet citing objective exam findings and failed conservative care.',
+    filename: '.agents/workflows/ur-rfa-denial-rebuttal.md'
+  },
+
+  // ==========================================
+  // LIEN COLLECTIONS & RECOVERY WORKFLOWS
+  // ==========================================
+  {
+    id: 'lien-eor-underpayment-audit',
+    name: 'lien-eor-underpayment-audit',
+    title: 'EOR Underpayment & LC § 4622 Calculator',
+    description: 'Audits carrier EORs for unlawful reductions, calculates 10% statutory penalty + 7% interest, and drafts demand.',
+    category: 'lien',
+    domain: 'lien',
+    icon: 'dollar-sign',
+    prompt: 'Audit the attached EORs, bills, and payment history for underpayments and late payments. Calculate exact 10% penalties and 7% annual interest under LC § 4622 / § 4603.2 and draft a formal settlement demand letter.',
+    filename: '.agents/workflows/lien-eor-underpayment-audit.md'
+  },
+  {
+    id: 'lien-conference-statement',
+    name: 'lien-conference-statement',
+    title: 'Lien Conference Statement & Exhibit Packet',
+    description: 'Prepares a WCAB Lien Conference exhibit index, proof of service checklist, and settlement posture memo.',
+    category: 'lien',
+    domain: 'lien',
+    icon: 'scale',
+    prompt: 'Prepare a complete WCAB Lien Conference Statement and Exhibit Index from the attached billing ledger, EORs, and medical reports, highlighting statutory fee schedule compliance and carrier waiver of objections.',
+    filename: '.agents/workflows/lien-conference-statement.md'
   },
 
   // ==========================================
@@ -394,46 +444,34 @@ export const BUILTIN_WORKFLOWS: WorkflowItem[] = [
   {
     id: 'socratic-brain-genesis',
     name: 'socratic-brain-genesis',
-    title: 'Socratic Brain Customizer',
-    description: 'Interactive guided interview to tailor industry vertical, deliverables, and sovereign workflows for your business.',
-    category: 'genesis',
+    title: 'Interactive Workspace Builder',
+    description: 'Interactive 3-step interview in chat to tailor workflows, deliverables, and rules for this workspace.',
+    category: 'setup',
     domain: 'custom',
     icon: 'sparkles',
-    prompt: 'I want to customize this brain for my business. Walk me through the 3-step setup interview to configure our industry vertical, core work products, and governing standards.',
+    prompt: 'Walk me through a quick 3-step interactive interview to customize this workspace: ask about my exact practice/business model, top 3 recurring deliverables, and compliance rules, then propose tailored workflows I can save.',
     filename: '.agents/workflows/socratic-brain-genesis.md'
   },
   {
     id: 'agentify-business-audit',
     name: 'agentify-business-audit',
-    title: '48-Hr Business Agentification Audit',
-    description: 'Forensic click-path and friction analysis to transform manual business workflows into sovereign local AI agent workforces.',
+    title: 'Workflow Bottleneck & Automation Audit',
+    description: 'Maps repetitive manual click-paths and document bottlenecks into turnkey reusable workflows.',
     category: 'audit',
     domain: 'custom',
     icon: 'zap',
-    prompt: 'Conduct a comprehensive 48-Hour Business Agentification Audit. Analyze manual click-paths, repetitive document-heavy bottlenecks, human data entry friction, and output requirements to design turnkey, local-first agent skills and an implementation roadmap.',
+    prompt: 'Analyze our current operational bottlenecks and repetitive document workflows. Propose the top 3 high-ROI reusable workflows we should automate first, with exact inputs, review checkpoints, and outputs.',
     filename: '.agents/workflows/agentify_business_audit.md'
-  },
-  {
-    id: 'agnetics-launch-roadmap',
-    name: 'agnetics-launch-roadmap',
-    title: 'AGNETICS Executive Launch Plan',
-    description: 'Comprehensive business formation, 3-tier ATaaS service architecture, 90-day sprint, and unit economics.',
-    category: 'strategy',
-    domain: 'custom',
-    icon: 'rocket',
-    prompt: 'Load and review the master launch plan for AGNETICS (Agentic Transformation as a Service). Synthesize market positioning, client tiering (Skill Library, Skill Forge, Platform OS), and immediate 90-day sprint execution tasks.',
-    filename: 'AGNETICS/AGNETICS_MASTER_PLAN.md'
   },
   {
     id: 'sovereign-dashboard-builder',
     name: 'sovereign-dashboard-builder',
-    title: 'Sovereign HTML Dashboard Builder',
-    description: 'Generates zero-dependency, local-storage persistent command center HTML dashboards for any business domain.',
+    title: 'Interactive HTML Dashboard Builder',
+    description: 'Generates a zero-dependency interactive HTML dashboard or tracker for the active workspace.',
     category: 'custom',
     domain: 'all',
     icon: 'bar-chart-3',
-    prompt: 'Generate an interactive, zero-dependency, single-file HTML command center dashboard with metric cards, Kanban board, status filters, dark mode toggle, and localStorage persistence.',
-    filename: 'AGNETICS/dashboards/AGNETICS_COMMAND_CENTER.html'
+    prompt: 'Generate an interactive, zero-dependency, single-file HTML command center dashboard tailored to this workspace with KPI cards, status filters, dark mode toggle, and localStorage persistence.',
   },
 
   // ==========================================
@@ -491,11 +529,13 @@ export const BUILTIN_WORKFLOWS: WorkflowItem[] = [
   }
 ];
 
-const CUSTOM_WORKFLOWS_KEY = 'genieflow_custom_workflows';
+function getCustomWorkflowsKey(): string {
+  return `genieflow_custom_workflows::${getActiveUserScope()}`;
+}
 
 export function getCustomWorkflows(): WorkflowItem[] {
   try {
-    const raw = localStorage.getItem(CUSTOM_WORKFLOWS_KEY);
+    const raw = localStorage.getItem(getCustomWorkflowsKey());
     if (!raw) return [];
     return JSON.parse(raw);
   } catch (_e) {
@@ -509,19 +549,83 @@ export function getAllWorkflows(): WorkflowItem[] {
 }
 
 /**
+ * Infers the effective vertical from an explicit domain + workspace profile metadata
+ * so custom saved workspaces (e.g. "Apex Lien Recovery", "Dr. Smith QME") automatically
+ * surface relevant presets instead of static generic ones.
+ */
+export function resolveEffectiveWorkflowDomain(domain?: string, workspaceContextText?: string): string {
+  if (domain && domain !== 'custom' && domain !== 'all') return domain;
+  const text = (workspaceContextText || '').toLowerCase();
+  if (/(lien|collection|eor|4622|4603|billing recovery)/.test(text)) return 'lien';
+  if (/(qme|pqme|ime|doctor|physician|clinic|medical|mtus|omfs|patient|ptp)/.test(text)) return 'medical';
+  if (/(law|legal|wcab|attorney|litigation|pleading|counsel|firm)/.test(text)) return 'legal';
+  if (/(tax|cpa|accounting|p&l|bookkeep|finance)/.test(text)) return 'accounting';
+  if (/(real estate|lease|zoning|property|escrow)/.test(text)) return 'real_estate';
+  if (/(software|engineering|code|devops|api|architecture)/.test(text)) return 'coding';
+  if (/(biotech|fda|clinical trial|pharma)/.test(text)) return 'biotech';
+  if (/(operations|agency|executive|revenue|ops|business)/.test(text)) return 'business_ops';
+  return domain || 'custom';
+}
+
+/**
  * Returns workflows filtered by active domain.
  * Includes domain-specific workflows, universal ('all') workflows, and user custom workflows.
  */
-export function getWorkflowsForDomain(domain?: string): WorkflowItem[] {
+export function getWorkflowsForDomain(domain?: string, workspaceContextText?: string): WorkflowItem[] {
   const all = getAllWorkflows();
-  if (!domain || domain === 'all') return all;
-  
+  const effective = resolveEffectiveWorkflowDomain(domain, workspaceContextText);
+  if (!effective || effective === 'all') return all;
+
   return all.filter(w => {
-    if (w.isCustom) return true;
+    if (w.isCustom) return !w.domain || w.domain === 'all' || w.domain === effective || w.domain === domain;
     if (w.domain === 'all') return true;
-    if (w.domain === domain) return true;
+    if (w.domain === effective) return true;
+    // Lien workspaces also benefit from legal lien/petition tools and OMFS billing audit
+    if (effective === 'lien' && (w.category === 'lien' || w.id === 'omfs-billing-audit' || w.id === 'penalty-petition-drafting' || w.id === 'forensic-document-review-audit')) {
+      return true;
+    }
     return false;
   });
+}
+
+/**
+ * Context-aware workflow ranker: adapts to both the active workspace vertical AND
+ * recent chat context so suggested actions evolve interactively mid-conversation.
+ */
+export function getContextualWorkflows(params: {
+  domain?: string;
+  workspaceContextText?: string;
+  chatContextText?: string;
+}): { items: WorkflowItem[]; effectiveDomain: string; contextMatchedIds: Set<string> } {
+  const effectiveDomain = resolveEffectiveWorkflowDomain(params.domain, params.workspaceContextText);
+  const base = getWorkflowsForDomain(params.domain, params.workspaceContextText);
+  const chatLower = (params.chatContextText || '').toLowerCase().trim();
+
+  if (!chatLower) {
+    return { items: base, effectiveDomain, contextMatchedIds: new Set<string>() };
+  }
+
+  const tokens = Array.from(new Set(chatLower.split(/[^a-z0-9§]+/).filter(t => t.length >= 3)));
+  const scored = base.map(wf => {
+    const haystack = `${wf.title} ${wf.description} ${wf.category} ${wf.prompt}`.toLowerCase();
+    let score = wf.isCustom ? 2 : 0;
+    let hits = 0;
+    for (const tok of tokens) {
+      if (haystack.includes(tok)) {
+        score += 3;
+        hits += 1;
+      }
+    }
+    return { wf, score, hits };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const contextMatchedIds = new Set(scored.filter(s => s.hits >= 2).slice(0, 4).map(s => s.wf.id));
+  return {
+    items: scored.map(s => s.wf),
+    effectiveDomain,
+    contextMatchedIds
+  };
 }
 
 export function saveCustomWorkflow(wf: WorkflowItem): WorkflowItem[] {
@@ -535,7 +639,7 @@ export function saveCustomWorkflow(wf: WorkflowItem): WorkflowItem[] {
     updated = [{ ...wf, isCustom: true }, ...custom];
   }
   try {
-    localStorage.setItem(CUSTOM_WORKFLOWS_KEY, JSON.stringify(updated));
+    localStorage.setItem(getCustomWorkflowsKey(), JSON.stringify(updated));
   } catch (_e) {}
   return [...BUILTIN_WORKFLOWS, ...updated];
 }
@@ -543,7 +647,7 @@ export function saveCustomWorkflow(wf: WorkflowItem): WorkflowItem[] {
 export function deleteCustomWorkflow(id: string): WorkflowItem[] {
   const custom = getCustomWorkflows().filter(c => c.id !== id);
   try {
-    localStorage.setItem(CUSTOM_WORKFLOWS_KEY, JSON.stringify(custom));
+    localStorage.setItem(getCustomWorkflowsKey(), JSON.stringify(custom));
   } catch (_e) {}
   return [...BUILTIN_WORKFLOWS, ...custom];
 }

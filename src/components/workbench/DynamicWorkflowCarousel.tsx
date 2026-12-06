@@ -6,7 +6,7 @@ import {
   Landmark, BarChart3, TrendingUp, Receipt, Building2,
   Dna, FlaskConical, Target, Rocket, Calculator, BookOpen, Workflow
 } from 'lucide-react';
-import { WorkflowItem, getWorkflowsForDomain, deleteCustomWorkflow } from './workflowData';
+import { WorkflowItem, getContextualWorkflows, deleteCustomWorkflow } from './workflowData';
 
 export function renderWorkflowIcon(iconName: string, className = "w-3 h-3") {
   const name = (iconName || '').toLowerCase().trim();
@@ -38,35 +38,56 @@ export function renderWorkflowIcon(iconName: string, className = "w-3 h-3") {
 interface DynamicWorkflowCarouselProps {
   onSelectWorkflow: (workflow: WorkflowItem) => void;
   onOpenNewModal: () => void;
+  onAskAiBuildWorkflow?: () => void;
   selectedWorkflowId?: string;
   activeDomainType?: string;
+  activeWorkspaceLabel?: string;
+  workspaceContextText?: string;
+  chatContextText?: string;
 }
 
 export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = ({
   onSelectWorkflow,
   onOpenNewModal,
+  onAskAiBuildWorkflow,
   selectedWorkflowId,
-  activeDomainType = 'legal'
+  activeDomainType = 'legal',
+  activeWorkspaceLabel,
+  workspaceContextText = '',
+  chatContextText = ''
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [workflows, setWorkflows] = useState<WorkflowItem[]>([]);
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [activeCategory, setActiveCategory] = useState<string>('suggested');
 
   useEffect(() => {
-    const refresh = () => setWorkflows(getWorkflowsForDomain(activeDomainType));
-    refresh();
-    setActiveCategory('all');
+    const refresh = () => setRefreshTick(t => t + 1);
     window.addEventListener('sutraflow:workflows-updated', refresh);
     return () => window.removeEventListener('sutraflow:workflows-updated', refresh);
-  }, [activeDomainType]);
+  }, []);
+
+  const { items: workflows, effectiveDomain, contextMatchedIds } = useMemo(
+    () => getContextualWorkflows({
+      domain: activeDomainType,
+      workspaceContextText,
+      chatContextText
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeDomainType, workspaceContextText, chatContextText, refreshTick]
+  );
+
+  useEffect(() => {
+    setActiveCategory(contextMatchedIds.size > 0 ? 'suggested' : 'all');
+  }, [activeDomainType, workspaceContextText, contextMatchedIds.size]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
     workflows.forEach(w => {
       if (w.category) cats.add(w.category);
     });
-    return ['all', ...Array.from(cats)];
-  }, [workflows]);
+    const base = contextMatchedIds.size > 0 ? ['suggested', 'all'] : ['all'];
+    return [...base, ...Array.from(cats)];
+  }, [workflows, contextMatchedIds.size]);
 
   const handleScroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
@@ -78,23 +99,31 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
   const handleDelete = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     deleteCustomWorkflow(id);
-    setWorkflows(getWorkflowsForDomain(activeDomainType));
+    setRefreshTick(t => t + 1);
   };
 
-  const filteredWorkflows = activeCategory === 'all'
-    ? workflows
-    : workflows.filter(w => w.category === activeCategory || (activeCategory === 'custom' && w.isCustom));
+  const filteredWorkflows = useMemo(() => {
+    if (activeCategory === 'suggested' && contextMatchedIds.size > 0) {
+      return workflows.filter(w => contextMatchedIds.has(w.id) || w.isCustom);
+    }
+    if (activeCategory === 'all' || activeCategory === 'suggested') return workflows;
+    return workflows.filter(w => w.category === activeCategory || (activeCategory === 'custom' && w.isCustom));
+  }, [activeCategory, workflows, contextMatchedIds]);
 
   return (
     <div className="shrink-0 border-t border-slate-200/60 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 px-3 py-1.5 transition">
       <div className="flex items-center justify-between gap-2 mb-1">
-        <div className="flex items-center gap-1.5">
-          <Sparkles className="w-3 h-3 text-amber-500" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Workflows & Actions
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Sparkles className="w-3 h-3 text-amber-500 shrink-0" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">
+            {contextMatchedIds.size > 0
+              ? 'Suggested for Chat'
+              : activeWorkspaceLabel
+                ? `Actions · ${activeWorkspaceLabel}`
+                : `Actions · ${effectiveDomain.replace('_', ' ')}`}
           </span>
-          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
-            {workflows.length}
+          <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono shrink-0">
+            {filteredWorkflows.length}
           </span>
         </div>
 
@@ -154,9 +183,23 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
           <span>New Workflow</span>
         </button>
 
+        {/* Interactive AI Workflow Builder in Chat */}
+        {onAskAiBuildWorkflow && (
+          <button
+            type="button"
+            onClick={onAskAiBuildWorkflow}
+            className="shrink-0 h-6 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 transition cursor-pointer"
+            title="Interactively design a custom workflow for this workspace right in chat"
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>Build in Chat</span>
+          </button>
+        )}
+
         {/* Rendered Workflow Pills */}
         {filteredWorkflows.map((wf) => {
           const isSelected = selectedWorkflowId === wf.id;
+          const isSuggested = contextMatchedIds.has(wf.id);
           return (
             <div
               key={wf.id}
@@ -164,7 +207,9 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
               className={`shrink-0 group relative h-6 px-2.5 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition cursor-pointer select-none border ${
                 isSelected
                   ? 'bg-blue-600 text-white border-blue-500 shadow-xs'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850'
+                  : isSuggested
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-300/80 dark:border-emerald-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-850'
               }`}
               title={wf.description}
             >

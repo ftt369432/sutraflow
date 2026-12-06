@@ -713,6 +713,18 @@ export const UniversalWorkbenchPage: React.FC = () => {
 
             {(() => {
               const hasActiveChat = messages.some((m) => m.role === 'user');
+              const recentChatContext = [
+                ...messages.slice(-2).map((m) => m.content || ''),
+                chatInput || '',
+                attachedFileName || ''
+              ].join(' ').trim();
+              const workspaceContextText = [
+                activeProfile.title,
+                activeProfile.organization || '',
+                (activeProfile as any).standards || '',
+                (activeProfile as any).description || ''
+              ].join(' ');
+
               if (!hasActiveChat || showWorkflowsBar) {
                 return (
                   <div className="relative">
@@ -723,12 +735,15 @@ export const UniversalWorkbenchPage: React.FC = () => {
                           onClick={() => setShowWorkflowsBar(false)}
                           className="text-[10px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                         >
-                          Hide Workflows ✕
+                          Hide Suggestions ✕
                         </button>
                       </div>
                     )}
                     <DynamicWorkflowCarousel
                       activeDomainType={activeDomainType}
+                      activeWorkspaceLabel={activeProfile.title}
+                      workspaceContextText={workspaceContextText}
+                      chatContextText={recentChatContext}
                       selectedWorkflowId={selectedWorkflowId}
                       onSelectWorkflow={(wf) => {
                         setSelectedWorkflowId(wf.id);
@@ -736,6 +751,12 @@ export const UniversalWorkbenchPage: React.FC = () => {
                         setShowWorkflowsBar(false);
                       }}
                       onOpenNewModal={() => setShowNewWorkflowModal(true)}
+                      onAskAiBuildWorkflow={() => {
+                        setShowWorkflowsBar(false);
+                        void handleSendMessage(
+                          `Help me design 3 custom reusable workflows tailored specifically to my "${activeProfile.title}" workspace. Ask me 2 quick questions about my daily deliverables first, then give me ready-to-run workflow prompts.`
+                        );
+                      }}
                     />
                   </div>
                 );
@@ -747,7 +768,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
                     onClick={() => setShowWorkflowsBar(true)}
                     className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition cursor-pointer"
                   >
-                    <span>⚡ Workflows &amp; Actions</span>
+                    <span>✨ Suggested Actions for {activeProfile.title}</span>
                     <span className="text-[10px] opacity-70">▾</span>
                   </button>
                 </div>
