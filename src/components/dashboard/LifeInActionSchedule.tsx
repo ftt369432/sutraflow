@@ -657,37 +657,6 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           </div>
         )}
 
-        {/* Executive Workspace Launch Hub */}
-        <div className="bg-slate-900 rounded-2xl p-5 text-white relative overflow-hidden shadow-xl border border-slate-800">
-          <div className="relative z-10 space-y-3">
-            <div className="flex items-center gap-2">
-              <span className="text-[9px] font-bold tracking-widest uppercase bg-blue-600 px-2 py-0.5 rounded text-white">
-                Core Engine
-              </span>
-              <span className="text-xs font-mono text-slate-300 truncate">{activeEngineLabel}</span>
-            </div>
-            <h3 className="text-sm font-black">Executive Reasoning Hub</h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Launch into the Workbench or Agent HQ to synthesize briefs, analyze attached drives, and execute autonomous routines.
-            </p>
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <button
-                onClick={() => navigate('/workbench')}
-                className="py-2 px-3 bg-white hover:bg-slate-100 text-slate-900 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
-              >
-                <Compass className="h-3.5 w-3.5 text-blue-600" />
-                <span>Workbench</span>
-              </button>
-              <button
-                onClick={() => navigate('/agent-hq')}
-                className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-slate-700"
-              >
-                <Brain className="h-3.5 w-3.5 text-purple-400" />
-                <span>Agent HQ</span>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
