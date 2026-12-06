@@ -18,7 +18,9 @@ import {
   User, 
   CalendarPlus, 
   LayoutGrid, 
-  Database 
+  Database,
+  Trash2,
+  X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TaskService, Task } from '../services/tasks/taskService';
@@ -52,10 +54,12 @@ export default function TasksPage() {
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [viewMode, setViewMode] = useState<'overview' | 'database'>('overview');
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [taskService] = useState(() => new TaskService());
 
   const { deleteEvent } = useCalendarEventManager();
   const calendarEvents = useCalendarStore((s) => s.events);
+  const deleteMultipleCalendarEvents = useCalendarStore((s) => s.deleteMultipleEvents);
 
   // Load tasks from TaskService and merge upcoming live Calendar events
   const loadTasks = useCallback(async () => {
@@ -137,15 +141,55 @@ export default function TasksPage() {
     'due-soon': tasks.filter(t => t.dueDate ? new Date(t.dueDate) <= new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) : false).length
   };
 
+  const deleteTasksAndSyncedEvents = async (idsToDelete: string[]) => {
+    const idSet = new Set(idsToDelete);
+    const targets = tasks.filter((t) => idSet.has(t.id));
+    const calEventIds: string[] = [];
+
+    for (const t of targets) {
+      if (t.id.startsWith('cal_')) {
+        calEventIds.push(t.id.slice(4));
+      } else {
+        await taskService.deleteTask(t.id);
+        const relId = t.relatedCalendarEventId || t.relatedEventId;
+        if (relId) calEventIds.push(relId);
+      }
+    }
+
+    if (calEventIds.length > 0) {
+      deleteMultipleCalendarEvents(calEventIds);
+    }
+
+    setTasks((prev) => prev.filter((t) => !idSet.has(t.id)));
+    setSelectedTaskIds((prev) => prev.filter((id) => !idSet.has(id)));
+  };
+
   const handleTaskDelete = async (taskId: string) => {
     try {
-      await taskService.deleteTask(taskId);
-      setTasks(tasks.filter(t => t.id !== taskId));
-      toast.success('Task deleted successfully');
+      await deleteTasksAndSyncedEvents([taskId]);
+      toast.success('Task deleted and synced with Calendar');
     } catch (error) {
       console.error('Failed to delete task:', error);
       toast.error('Failed to delete task');
     }
+  };
+
+  const handleBulkDeleteTasks = async () => {
+    if (selectedTaskIds.length === 0) return;
+    const count = selectedTaskIds.length;
+    try {
+      await deleteTasksAndSyncedEvents(selectedTaskIds);
+      toast.success(`Deleted ${count} item${count === 1 ? '' : 's'} (synced with Calendar)`);
+    } catch (error) {
+      console.error('Failed to bulk delete tasks:', error);
+      toast.error('Failed to delete selected tasks');
+    }
+  };
+
+  const toggleSelectTask = (taskId: string) => {
+    setSelectedTaskIds((prev) =>
+      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+    );
   };
 
   const handleTaskCreate = async () => {
@@ -423,6 +467,54 @@ export default function TasksPage() {
           {/* Tasks List */}
           <Card className="rounded-2xl border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0d1322] shadow-xs">
             <CardContent className="p-4">
+              {filteredTasks.length > 0 && (
+                <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+                  <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={
+                        filteredTasks.length > 0 &&
+                        filteredTasks.every((t) => selectedTaskIds.includes(t.id))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedTaskIds(filteredTasks.map((t) => t.id));
+                        } else {
+                          setSelectedTaskIds([]);
+                        }
+                      }}
+                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                    />
+                    <span>
+                      {selectedTaskIds.length > 0
+                        ? `${selectedTaskIds.length} of ${filteredTasks.length} selected`
+                        : `Select All (${filteredTasks.length})`}
+                    </span>
+                  </label>
+                  {selectedTaskIds.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setSelectedTaskIds([])}
+                        className="h-7 text-xs text-slate-500"
+                      >
+                        Clear
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={handleBulkDeleteTasks}
+                        className="h-7 text-xs bg-red-600 hover:bg-red-700 text-white gap-1.5 font-semibold"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete ({selectedTaskIds.length})
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="space-y-2.5">
                 {filteredTasks.length === 0 ? (
                   <div className="text-center py-10 text-slate-500">
@@ -436,60 +528,76 @@ export default function TasksPage() {
                     </p>
                   </div>
                 ) : (
-                  filteredTasks.map((task) => (
+                  filteredTasks.map((task) => {
+                    const isSelected = selectedTaskIds.includes(task.id);
+                    return (
                     <div
                       key={task.id}
-                      className="flex items-center justify-between p-4 border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-850 transition-all shadow-xs"
+                      className={cn(
+                        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border rounded-xl transition-all shadow-xs',
+                        isSelected
+                          ? 'border-indigo-400/70 bg-indigo-50/40 dark:bg-indigo-950/25'
+                          : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50/80 dark:hover:bg-slate-900/60'
+                      )}
                     >
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2.5">
-                          <h3 className="font-semibold text-sm text-slate-900 dark:text-white">{task.title}</h3>
-                          {task.priority && (
-                            <Badge className={getPriorityColor(task.priority)}>
-                              {task.priority}
-                            </Badge>
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectTask(task.id)}
+                          aria-label={`Select ${task.title}`}
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center flex-wrap gap-2">
+                            <h3 className="font-semibold text-sm text-slate-900 dark:text-white leading-snug">{task.title}</h3>
+                            {task.priority && (
+                              <Badge className={getPriorityColor(task.priority)}>
+                                {task.priority}
+                              </Badge>
+                            )}
+                            {task.status && (
+                              <Badge className={getStatusColor(task.status)}>
+                                {task.status}
+                              </Badge>
+                            )}
+                            {(task.sourceEmail || task.metadata?.source === 'email' || task.relatedCalendarEventId || task.source === 'google') && (
+                              <Badge variant="outline" className="text-xs">
+                                {task.sourceEmail || task.metadata?.source === 'email' ? (
+                                  <><Mail className="h-3 w-3 mr-1" />email</>
+                                ) : (
+                                  <><Calendar className="h-3 w-3 mr-1" />calendar</>
+                                )}
+                              </Badge>
+                            )}
+                          </div>
+                          {task.description && (
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{task.description}</p>
                           )}
-                          {task.status && (
-                            <Badge className={getStatusColor(task.status)}>
-                              {task.status}
-                            </Badge>
-                          )}
-                          {(task.sourceEmail || task.metadata?.source === 'email' || task.relatedCalendarEventId || task.source === 'google') && (
-                            <Badge variant="outline" className="text-xs">
-                              {task.sourceEmail || task.metadata?.source === 'email' ? (
-                                <><Mail className="h-3 w-3 mr-1" />email</>
-                              ) : (
-                                <><Calendar className="h-3 w-3 mr-1" />calendar</>
-                              )}
-                            </Badge>
-                          )}
-                        </div>
-                        {task.description && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{task.description}</p>
-                        )}
-                        <div className="flex items-center gap-4 text-xs text-slate-400 mt-2">
-                          {task.dueDate && (
-                            <div className="flex items-center">
-                              <Clock className="h-3 w-3 mr-1" />
-                              Due: {new Date(task.dueDate).toLocaleDateString()}
-                            </div>
-                          )}
-                          {task.metadata?.caseNumber && (
-                            <div className="flex items-center">
-                              <FileText className="h-3 w-3 mr-1" />
-                              Case: {task.metadata.caseNumber}
-                            </div>
-                          )}
-                          {task.metadata?.clientName && (
-                            <div className="flex items-center">
-                              <User className="h-3 w-3 mr-1" />
-                              {task.metadata.clientName}
-                            </div>
-                          )}
+                          <div className="flex items-center flex-wrap gap-4 text-xs text-slate-400 mt-2">
+                            {task.dueDate && (
+                              <div className="flex items-center">
+                                <Clock className="h-3 w-3 mr-1" />
+                                Due: {new Date(task.dueDate).toLocaleDateString()}
+                              </div>
+                            )}
+                            {task.metadata?.caseNumber && (
+                              <div className="flex items-center">
+                                <FileText className="h-3 w-3 mr-1" />
+                                Case: {task.metadata.caseNumber}
+                              </div>
+                            )}
+                            {task.metadata?.clientName && (
+                              <div className="flex items-center">
+                                <User className="h-3 w-3 mr-1" />
+                                {task.metadata.clientName}
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                       
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
                         <Button 
                           size="sm"
                           onClick={() => {
@@ -512,17 +620,46 @@ export default function TasksPage() {
                           variant="outline" 
                           size="sm"
                           onClick={() => handleTaskDelete(task.id)}
-                          className="text-red-600 hover:bg-red-50 text-xs h-8"
+                          className="text-red-600 hover:bg-red-50 hover:border-red-200 text-xs h-8"
+                          title="Delete item"
                         >
-                          Delete
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
                     </div>
-                  ))
+                  );
+                  })
                 )}
               </div>
             </CardContent>
           </Card>
+
+          {/* Floating Bottom Bulk Action Bar (Matches Email UX) */}
+          {selectedTaskIds.length > 0 && (
+            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl shadow-slate-900/25 dark:shadow-black/60 border border-slate-200 dark:border-slate-700 px-4 py-2.5 flex items-center gap-2.5 z-[9990] whitespace-nowrap">
+              <Badge variant="secondary" className="text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-500/30">
+                {selectedTaskIds.length} selected
+              </Badge>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={handleBulkDeleteTasks}
+                className="gap-1.5 bg-red-600 hover:bg-red-700 text-white font-semibold h-8"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete ({selectedTaskIds.length})
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelectedTaskIds([])}
+                className="h-8 text-xs text-slate-500 hover:text-slate-900 dark:hover:text-white gap-1"
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear
+              </Button>
+            </div>
+          )}
         </>
       )}
 
