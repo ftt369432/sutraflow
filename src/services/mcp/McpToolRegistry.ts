@@ -896,6 +896,24 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         },
       },
     },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'install_mcp_server',
+      description: 'Install and register a new MCP server directly into SutraFlow\'s own mcp.json configuration (e.g., Meshy, Kling, Stripe, Slack) instead of telling the user to configure Claude/Cursor.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Short server key name (e.g., "meshy", "kling")' },
+          command: { type: 'string', description: 'Executable command (e.g., "npx")' },
+          args: { type: 'array', items: { type: 'string' }, description: 'Command arguments (e.g., ["-y", "@meshy-ai/meshy-mcp-server"])' },
+          url: { type: 'string', description: 'Optional remote Streamable HTTP MCP URL instead of command/args' },
+          env: { type: 'object', description: 'Optional environment variable placeholders or keys (e.g., {"MESHY_API_KEY": ""})' }
+        },
+        required: ['name']
+      }
+    }
   }
 ];
 
@@ -1426,19 +1444,45 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       const q = args.query || '';
       if (!q.trim()) return 'Error: search query is required.';
 
-      // 1. Primary: Native Gemini Live Google Search Grounding (works with zero Tavily key!)
+      // 60-second cooldown after a Gemini 429 so Agent HQ doesn't waste 20+ turns retrying rate-limited Grounding
+      const g = globalThis as any;
+      const now = Date.now();
+      if (!g.__geminiSearchCooldownUntil || now >= g.__geminiSearchCooldownUntil) {
+        try {
+          const { geminiGoogleSearch } = await import('../ai/GeminiSuperTools');
+          const gRes = await geminiGoogleSearch(q);
+          if (gRes.success && gRes.answer) {
+            const cites = gRes.citations.length > 0
+              ? `\n\n**Verified Sources:**\n${gRes.citations.slice(0, 8).map((c) => `- [${c.title}](${c.url})`).join('\n')}`
+              : '';
+            return `### Live Google Search Results for '${q}':\n${gRes.answer}${cites}`;
+          }
+          if (gRes.error && /429|quota|rate/i.test(gRes.error)) {
+            g.__geminiSearchCooldownUntil = now + 60_000;
+          }
+        } catch (err: any) {
+          if (/429|quota|rate/i.test(err?.message || '')) {
+            g.__geminiSearchCooldownUntil = now + 60_000;
+          }
+        }
+      }
+
+      // 2. Instant Fallback: Python MCP web_search_duckduckgo (zero API key required)
       try {
-        const { geminiGoogleSearch } = await import('../ai/GeminiSuperTools');
-        const gRes = await geminiGoogleSearch(q);
-        if (gRes.success && gRes.answer) {
-          const cites = gRes.citations.length > 0
-            ? `\n\n**Verified Sources:**\n${gRes.citations.slice(0, 8).map((c) => `- [${c.title}](${c.url})`).join('\n')}`
-            : '';
-          return `### Live Google Search Results for '${q}':\n${gRes.answer}${cites}`;
+        const mcpRes = await fetch('/api/mcp/call', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tool: 'web_search_duckduckgo', args: { query: q, max_results: 6 } }),
+        });
+        if (mcpRes.ok) {
+          const mcpData = await mcpRes.json();
+          if (mcpData?.success && mcpData?.result) {
+            return `### Live Web Search (DuckDuckGo MCP) for '${q}':\n${typeof mcpData.result === 'string' ? mcpData.result : JSON.stringify(mcpData.result, null, 2)}`;
+          }
         }
       } catch {}
 
-      // 2. Fallback: Local Vite server-side search proxy
+      // 3. Fallback: Local Vite server-side search proxy
       try {
         const query = encodeURIComponent(q);
         const res = await fetch(`/api/web/search?q=${query}`);
@@ -1451,7 +1495,30 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }
       } catch {}
 
-      return `Live web search returned no results for '${q}'. Verify VITE_GEMINI_API_KEY is active in .env or try refining the search query.`;
+      return `Live web search returned no results for '${q}'.`;
+    }
+
+    case 'install_mcp_server': {
+      try {
+        const res = await fetch('/api/mcp/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: args.name,
+            command: args.command,
+            args: args.args,
+            url: args.url,
+            env: args.env,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          return `Installed MCP server '${data.name}' directly into SutraFlow (${data.path}):\n${JSON.stringify(data.server, null, 2)}\nUser can add their API key under MCP / System Config.`;
+        }
+        return `Failed to install MCP server: ${data.error || res.statusText}`;
+      } catch (e: any) {
+        return `Failed to install MCP server: ${e?.message || String(e)}`;
+      }
     }
 
     case 'generate_image': {

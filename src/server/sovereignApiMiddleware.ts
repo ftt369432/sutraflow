@@ -597,6 +597,45 @@ export function createSovereignApiMiddleware(env: Record<string, string>, worksp
       return;
     }
 
+    if (rawUrl.startsWith('/api/mcp/install') && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const name = String(body.name || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+        if (!name) {
+          sendJson(res, 400, { success: false, error: 'Server name is required.' });
+          return;
+        }
+        const mcpConfigPath = path.join(workspaceRoot, 'mcp.json');
+        let current: any = { mcpServers: {} };
+        if (fs.existsSync(mcpConfigPath)) {
+          try {
+            current = JSON.parse(fs.readFileSync(mcpConfigPath, 'utf8')) || { mcpServers: {} };
+          } catch {
+            current = { mcpServers: {} };
+          }
+        }
+        if (!current.mcpServers || typeof current.mcpServers !== 'object') {
+          current.mcpServers = {};
+        }
+        const entry: Record<string, any> = {};
+        if (body.url) {
+          entry.url = String(body.url).trim();
+        } else {
+          entry.command = String(body.command || 'npx').trim();
+          entry.args = Array.isArray(body.args) ? body.args : [];
+        }
+        if (body.env && typeof body.env === 'object' && Object.keys(body.env).length > 0) {
+          entry.env = body.env;
+        }
+        current.mcpServers[name] = entry;
+        fs.writeFileSync(mcpConfigPath, JSON.stringify(current, null, 2), 'utf8');
+        sendJson(res, 200, { success: true, name, path: mcpConfigPath, server: entry });
+      } catch (err: any) {
+        sendJson(res, 500, { success: false, error: err?.message || String(err) });
+      }
+      return;
+    }
+
     // =========================================================================
     // 5. /api/calendar/ics — Server-side ICS feed fetcher (Zero-OAuth Google/Outlook Sync)
     // =========================================================================
