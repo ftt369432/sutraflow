@@ -26,6 +26,7 @@ import { MarkdownMessage } from '../ai/MarkdownMessage';
 import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
 import { WorkbenchIntroPanel } from './WorkbenchIntroPanel';
 import type { WorkbenchSession } from './WorkbenchSessionHistoryDrawer';
+import type { SavedClientWorkspace } from './BrainGenesisModal';
 import { LiveTaskChecklistCard, type LiveTaskStep } from '../ui/LiveTaskChecklistCard';
 import { TurnTimelineScrubber } from '../ui/TurnTimelineScrubber';
 import { saveCustomWorkflow, WorkflowItem } from './workflowData';
@@ -111,6 +112,9 @@ interface WorkbenchChatFeedProps {
   activeSessionId?: string;
   onResumeSession?: (sessionId: string) => void;
   onOpenHistory?: () => void;
+  onOpenCreateWorkspace?: () => void;
+  savedWorkspaces?: SavedClientWorkspace[];
+  onSelectSavedWorkspace?: (ws: SavedClientWorkspace) => void;
 }
 
 export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
@@ -128,7 +132,10 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
   recentSessions,
   activeSessionId,
   onResumeSession,
-  onOpenHistory
+  onOpenHistory,
+  onOpenCreateWorkspace,
+  savedWorkspaces,
+  onSelectSavedWorkspace
 }) => {
   const isFreshSession = messages.length === 0 || messages.every((m) => m.role !== 'user');
   // Individual step expansion map (for behind-the-scenes deep inspection)
@@ -442,6 +449,9 @@ export const WorkbenchChatFeed: React.FC<WorkbenchChatFeedProps> = ({
           activeSessionId={activeSessionId}
           onResumeSession={onResumeSession}
           onOpenHistory={onOpenHistory}
+          onOpenCreateWorkspace={onOpenCreateWorkspace}
+          savedWorkspaces={savedWorkspaces}
+          onSelectSavedWorkspace={onSelectSavedWorkspace}
         />
       )}
 

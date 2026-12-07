@@ -50,6 +50,54 @@ interface SideTab {
 export function SutraSidePanel() {
   const { sidePanelOpen, sidePanelTab, setSidePanelTab, toggleSidePanel } = useUIStore();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [panelWidth, setPanelWidth] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('sutraflow_sidepanel_width'));
+      if (saved && saved >= 320 && saved <= 1400) return saved;
+    } catch {}
+    return 580;
+  });
+  const [isResizing, setIsResizing] = useState(false);
+  const resizeStartXRef = useRef<number>(0);
+  const resizeStartWidthRef = useRef<number>(580);
+
+  const handleStartResize = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    resizeStartXRef.current = e.clientX;
+    resizeStartWidthRef.current = panelWidth;
+    setIsResizing(true);
+  }, [panelWidth]);
+
+  useEffect(() => {
+    if (!isResizing) return;
+    const handleMouseMove = (e: MouseEvent) => {
+      const deltaX = resizeStartXRef.current - e.clientX;
+      const maxW = Math.max(480, Math.floor(window.innerWidth * 0.82));
+      const next = Math.max(320, Math.min(maxW, resizeStartWidthRef.current + deltaX));
+      setPanelWidth(next);
+    };
+    const handleMouseUp = () => {
+      setIsResizing(false);
+      setPanelWidth((current) => {
+        try {
+          localStorage.setItem('sutraflow_sidepanel_width', String(Math.round(current)));
+        } catch {}
+        return current;
+      });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, [isResizing]);
+
+  useEffect(() => {
+    if (isExpanded) {
+      setPanelWidth((prev) => Math.max(prev, Math.min(960, Math.floor(window.innerWidth * 0.65))));
+    }
+  }, [isExpanded]);
   const [dashboardView, setDashboardView] = useState<'app' | 'master'>('master');
   const [showAddMenu, setShowAddMenu] = useState(false);
   const addBtnRef = useRef<HTMLButtonElement>(null);
@@ -312,11 +360,32 @@ export function SutraSidePanel() {
 
   return (
     <aside
+      style={{ width: `${panelWidth}px` }}
       className={cn(
-        "h-full flex flex-col border-l border-slate-200 dark:border-slate-800 bg-white/98 dark:bg-[#0c1017]/98 backdrop-blur-xl transition-all duration-300 z-40 shadow-2xl overflow-hidden shrink-0 select-none",
-        isExpanded ? "w-full md:w-[760px] lg:w-[940px]" : "w-full md:w-[500px] lg:w-[580px]"
+        "relative h-full flex flex-col border-l border-slate-200 dark:border-slate-800 bg-white/98 dark:bg-[#0c1017]/98 backdrop-blur-xl z-40 shadow-2xl overflow-hidden shrink-0 select-none max-w-[85vw]",
+        isResizing ? "transition-none" : "transition-[width] duration-150"
       )}
     >
+      {/* Left-Edge Manual Drag Resize Handle (Double-click to reset) */}
+      <div
+        onMouseDown={handleStartResize}
+        onDoubleClick={() => {
+          setIsExpanded(false);
+          setPanelWidth(580);
+          try {
+            localStorage.setItem('sutraflow_sidepanel_width', '580');
+          } catch {}
+        }}
+        title="Drag left or right to resize Split Panel (double-click to reset)"
+        className="group absolute left-0 top-0 bottom-0 w-2 -ml-0.5 cursor-col-resize z-[60] flex items-center justify-center hover:bg-indigo-500/20 active:bg-indigo-500/40 transition-colors"
+      >
+        <div className="w-0.5 h-10 rounded-full bg-slate-300 dark:bg-slate-600 group-hover:bg-indigo-500 group-active:bg-indigo-600 transition-colors" />
+      </div>
+
+      {/* Transparent Drag Overlay so iframes (App Preview / Browser) never swallow mouse events while resizing */}
+      {isResizing && (
+        <div className="fixed inset-0 z-[9999] cursor-col-resize bg-transparent" />
+      )}
       {/* 🧭 COMPACT ANTIGRAVITY-STYLE TAB BAR */}
       <div className="h-9 border-b border-slate-200/90 dark:border-slate-800/90 px-2 flex items-center justify-between bg-slate-100/70 dark:bg-slate-900/80 shrink-0 relative z-50">
 

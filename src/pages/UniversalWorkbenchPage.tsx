@@ -850,6 +850,15 @@ export const UniversalWorkbenchPage: React.FC = () => {
               activeSessionId={activeSessionId}
               onResumeSession={(id) => handleSelectSession(id)}
               onOpenHistory={() => setShowHistoryDrawer(true)}
+              onOpenCreateWorkspace={() => setShowCustomModal(true)}
+              savedWorkspaces={savedWorkspaces}
+              onSelectSavedWorkspace={(ws) => {
+                setProfiles((prev) => ({ ...prev, custom: ws.profile }));
+                setActiveDomainType('custom');
+                if (messages.every((m) => m.role !== 'user')) {
+                  setMessages([]);
+                }
+              }}
               activeDomainType={activeDomainType}
               activeProfile={activeProfile}
               onLoadDemoCase={() => {

@@ -167,6 +167,17 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
 
           {showDomainDropdown && (
             <div className="absolute left-0 mt-1.5 w-76 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-100 max-h-[75vh] overflow-y-auto">
+              {/* Primary CTA pinned at top — never buried under scroll */}
+              <div className="mb-1.5 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                <button
+                  onClick={onOpenCustomModal}
+                  className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs font-bold bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200/70 dark:border-emerald-800/60 transition cursor-pointer"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>+ Create New Workspace...</span>
+                </button>
+              </div>
+
               {savedWorkspaces.length > 0 && onSelectSavedWorkspace && (
                 <div className="mb-1.5 pb-1.5 border-b border-slate-100 dark:border-slate-800">
                   <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -220,15 +231,6 @@ export const WorkbenchHeader: React.FC<WorkbenchHeaderProps> = ({
                   </button>
                 );
               })}
-              <div className="border-t border-slate-100 dark:border-slate-800 mt-1 pt-1">
-                <button
-                  onClick={onOpenCustomModal}
-                  className="w-full flex items-center gap-2 p-2 rounded-lg text-left text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>+ Create New Workspace...</span>
-                </button>
-              </div>
             </div>
           )}
         </div>

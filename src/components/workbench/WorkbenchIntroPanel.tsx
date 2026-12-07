@@ -19,10 +19,14 @@ import {
   ArrowRight,
   Database,
   Clock,
-  MessageSquare
+  MessageSquare,
+  Plus,
+  Building2,
+  DollarSign
 } from 'lucide-react';
 import { DomainType, DomainProfile } from '../../services/ai/UniversalDomainOperator';
 import type { WorkbenchSession } from './WorkbenchSessionHistoryDrawer';
+import type { SavedClientWorkspace } from './BrainGenesisModal';
 
 interface StarterCard {
   id: string;
@@ -43,6 +47,9 @@ interface WorkbenchIntroPanelProps {
   activeSessionId?: string;
   onResumeSession?: (sessionId: string) => void;
   onOpenHistory?: () => void;
+  onOpenCreateWorkspace?: () => void;
+  savedWorkspaces?: SavedClientWorkspace[];
+  onSelectSavedWorkspace?: (ws: SavedClientWorkspace) => void;
 }
 
 export const WorkbenchIntroPanel: React.FC<WorkbenchIntroPanelProps> = ({
@@ -53,7 +60,10 @@ export const WorkbenchIntroPanel: React.FC<WorkbenchIntroPanelProps> = ({
   recentSessions,
   activeSessionId,
   onResumeSession,
-  onOpenHistory
+  onOpenHistory,
+  onOpenCreateWorkspace,
+  savedWorkspaces = [],
+  onSelectSavedWorkspace
 }) => {
   // Domain-specific starter cards
   const getCards = (): StarterCard[] => {
@@ -281,15 +291,114 @@ export const WorkbenchIntroPanel: React.FC<WorkbenchIntroPanelProps> = ({
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto pt-6 pb-2 px-1 space-y-8">
-      {/* Header */}
-      <div className="space-y-1">
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-          {activeProfile.title}
-        </p>
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-          What are we working on?
-        </h2>
+    <div className="w-full max-w-2xl mx-auto pt-5 pb-3 px-1 space-y-6">
+      {/* Header + Primary Interactive Workspace Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+            {activeProfile.title}
+          </p>
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+            What are we working on?
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenCreateWorkspace && (
+            <button
+              type="button"
+              onClick={onOpenCreateWorkspace}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Workspace</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              onSelectWorkflow(
+                'Walk me step-by-step through creating my custom agentic workspace. Ask me 3 quick questions: (1) my practice/business type & name, (2) my top 2 repetitive bottlenecks, and (3) my compliance/output rules—then unpack my tailored .md workspace and starter workflows.',
+                'Interactive Workspace Walkthrough'
+              )
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy shadow-xs hover:brightness-105 transition cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+            <span>Guided Setup in Chat</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Saved Workspaces Quick-Switch Row (when user has created workspaces) */}
+      {savedWorkspaces.length > 0 && onSelectSavedWorkspace && (
+        <div className="space-y-1.5">
+          <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Your Saved Workspaces
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {savedWorkspaces.map((ws) => {
+              const isCurrent = activeProfile.title === ws.profile.title;
+              return (
+                <button
+                  key={ws.id}
+                  type="button"
+                  onClick={() => onSelectSavedWorkspace(ws)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    isCurrent
+                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-indigo-400'
+                  }`}
+                >
+                  <Building2 className="w-3 h-3 opacity-70" />
+                  <span>{ws.profile.title}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Interactive Entity Starter Grid (First-Time / Fluid Workspace Entry) */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Start or customize by practice type
+          </h3>
+          {onOpenCreateWorkspace && (
+            <button
+              type="button"
+              onClick={onOpenCreateWorkspace}
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+            >
+              Custom Wizard →
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {[
+            { label: 'Law Firm / Legal Ops', icon: Scale, prompt: 'Set up an interactive Law Firm / Legal Ops workspace for my firm. Ask my firm name, practice area, and top 2 document bottlenecks, then scaffold our rules and starter workflows.' },
+            { label: 'Lien Collections', icon: DollarSign, prompt: 'Set up an interactive Lien Collections & Recovery workspace. Ask our office name, primary billing/EOR workflow, and target recovery metrics, then build our starter audit workflows.' },
+            { label: 'Doctor / Solo MD', icon: Stethoscope, prompt: 'Set up an interactive Solo Physician / PTP workspace. Ask my specialty, daily reporting load (PR-2 / UR / chart notes), and HIPAA zero-retention preferences.' },
+            { label: 'Medical Clinic', icon: Building2, prompt: 'Set up an interactive Medical Clinic operations workspace. Ask our clinic size, intake/billing bottlenecks, and compliance guardrails.' },
+            { label: 'QME / Med-Legal', icon: ClipboardList, prompt: 'Set up an interactive QME / Med-Legal Office workspace. Ask my specialty, average record review packet size, and OMFS ML201–204 billing workflow.' },
+            { label: 'Business & Agency', icon: Briefcase, prompt: 'Set up an interactive Business Operations & Agency workspace. Ask my business model, top 3 recurring deliverables, and client onboarding flow.' }
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => onSelectWorkflow(item.prompt, item.label)}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 text-left transition cursor-pointer group"
+              >
+                <Icon className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-500 shrink-0" />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Pick up where you left off */}
