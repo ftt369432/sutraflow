@@ -385,7 +385,7 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await waitForGoogleToken();
       if (user && !authLoading) {
         await fetchFoldersAndLabels(accountId); 
-        await fetchMessages(accountId, { folderId: 'INBOX', pageSize: 25 });
+        await fetchMessages(accountId, { folderId: 'INBOX', pageSize: 50 });
       } else {
         console.log("selectAccount: User not ready, skipping fetches.");
       }
@@ -408,39 +408,51 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [user, authLoading]);
 
+  const resolveTargetAccountId = useCallback((accountId: string, messageId?: string) => {
+    if (accountId !== 'ALL_INBOXES') return accountId;
+    if (messageId) {
+      const found = messages.find((m) => m.id === messageId) as any;
+      if (found?.accountId && found.accountId !== 'ALL_INBOXES') return found.accountId;
+    }
+    return accounts[0]?.id || accountId;
+  }, [messages, accounts]);
+
   const markAsRead = useCallback(async (accountId: string, messageId: string) => {
     if (!user) return;
     try {
-      await emailServiceAdapter.markAsRead(accountId, messageId);
+      const targetAcc = resolveTargetAccountId(accountId, messageId);
+      await emailServiceAdapter.markAsRead(targetAcc, messageId);
       setMessages(prev => prev.map(m => m.id === messageId ? { ...m, unread: false, read: true } : m));
     } catch (error) {
       console.error('Failed to mark as read:', error);
       toast.error('Failed to mark message as read.');
     }
-  }, [user]);
+  }, [user, resolveTargetAccountId]);
 
   const markAsUnread = useCallback(async (accountId: string, messageId: string) => {
     if (!user) return;
     try {
-      await emailServiceAdapter.markAsUnread(accountId, messageId);
+      const targetAcc = resolveTargetAccountId(accountId, messageId);
+      await emailServiceAdapter.markAsUnread(targetAcc, messageId);
       setMessages(prev => prev.map(m => m.id === messageId ? { ...m, unread: true, read: false } : m));
     } catch (error) {
       console.error('Failed to mark as unread:', error);
       toast.error('Failed to mark message as unread.');
     }
-  }, [user]);
+  }, [user, resolveTargetAccountId]);
 
   const moveToFolder = useCallback(async (accountId: string, messageId: string, folderId: string) => {
     if (!user) return;
     try {
-      await emailServiceAdapter.moveToFolder(accountId, messageId, folderId);
+      const targetAcc = resolveTargetAccountId(accountId, messageId);
+      await emailServiceAdapter.moveToFolder(targetAcc, messageId, folderId);
       setMessages(prev => prev.filter(m => m.id !== messageId)); 
       toast.success('Message moved.');
     } catch (error) {
       console.error('Failed to move message:', error);
       toast.error('Failed to move message.');
     }
-  }, [user]);
+  }, [user, resolveTargetAccountId]);
 
   const applyLabel = useCallback(async (accountId: string, messageId: string, labelId: string) => {
     if (!user) return;
@@ -469,14 +481,15 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteMessage = useCallback(async (accountId: string, messageId: string) => {
     if (!user) return;
     try {
-      await emailServiceAdapter.deleteMessage(accountId, messageId);
+      const targetAcc = resolveTargetAccountId(accountId, messageId);
+      await emailServiceAdapter.deleteMessage(targetAcc, messageId);
       setMessages(prev => prev.filter(m => m.id !== messageId)); // Corrected arrow function
       toast.success('Message deleted.');
     } catch (error) {
       console.error('Failed to delete message:', error);
       toast.error('Failed to delete message.');
     }
-  }, [user]);
+  }, [user, resolveTargetAccountId]);
 
   const removeAccount = useCallback(async (accountId: string) => {
     if (!accountId) return;

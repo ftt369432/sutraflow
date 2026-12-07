@@ -112,7 +112,7 @@ function EmailPage() {
       setCurrentFolderId(decodedFolder);
     }
     if (accId) {
-      getMessagesRef.current(accId, { folderId: decodedFolder, pageSize: 25 });
+      getMessagesRef.current(accId, { folderId: decodedFolder, pageSize: 50 });
     }
   }, [routeAccountId, routeFolderId, selectedAccountId]);
 
@@ -823,6 +823,11 @@ function EmailPage() {
               labels={labels}
               width={sidebarWidth}
               onCollapse={() => setShowLeftSidebar(false)}
+              onSelectAccount={(accId) => {
+                setSelectedEmails([]);
+                setCurrentFolderId('INBOX');
+                void selectAccount(accId);
+              }}
               onSelectFolder={(folderId) => {
                 setCurrentFolderId(folderId);
                 if (selectedAccountId) {
@@ -932,7 +937,12 @@ function EmailPage() {
                           );
                         }}
                         onClick={(clickedEmail) => {
-                          const accountToNavigate = selectedAccountId || routeAccountId || accounts[0]?.id;
+                          const realEmailAccount = (clickedEmail as any)?.accountId;
+                          const accountToNavigate =
+                            (selectedAccountId === 'ALL_INBOXES' ? realEmailAccount : selectedAccountId) ||
+                            realEmailAccount ||
+                            routeAccountId ||
+                            accounts[0]?.id;
                           const folderToNavigate = routeFolderId ? decodeURIComponent(routeFolderId) : currentFolderId || 'INBOX';
                           if (accountToNavigate && folderToNavigate) {
                             navigate(`/email/message/${accountToNavigate}/${encodeURIComponent(folderToNavigate)}/${encodeURIComponent(clickedEmail.id)}`);

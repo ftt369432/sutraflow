@@ -405,6 +405,16 @@ export class EmailService {
   
   // Folder and label methods
   async getFolders(accountId: string): Promise<{ folders: EmailFolder[] }> {
+    if (accountId === 'ALL_INBOXES') {
+      return {
+        folders: [
+          { id: 'INBOX', name: 'All Inboxes', gmailLabel: 'INBOX', unreadCount: 0, type: 'system', totalCount: 0 },
+          { id: 'SENT', name: 'Sent', gmailLabel: 'SENT', unreadCount: 0, type: 'system', totalCount: 0 },
+          { id: 'DRAFT', name: 'Drafts', gmailLabel: 'DRAFT', unreadCount: 0, type: 'system', totalCount: 0 },
+          { id: 'TRASH', name: 'Trash', gmailLabel: 'TRASH', unreadCount: 0, type: 'system', totalCount: 0 },
+        ]
+      };
+    }
     try {
       const imapClient = await this.getIMAPClient(accountId);
       const folders = await imapClient.getFolders();
@@ -444,6 +454,37 @@ export class EmailService {
   // Message methods
   async getMessages(accountId: string, query: EmailQuery = {}): Promise<EmailServiceApiEmailResponse> {
     console.log('📧 EmailServiceAdapter.getMessages called:', { accountId, query });
+
+    if (accountId === 'ALL_INBOXES') {
+      const allAccounts = await this.getAccounts();
+      const perAccountLimit = Math.max(15, Math.ceil((query.pageSize || 50) / Math.max(1, allAccounts.length)));
+      const settled = await Promise.allSettled(
+        allAccounts.map(async (acc) => {
+          const res = await this.getMessages(acc.id, { ...query, pageSize: perAccountLimit });
+          return (res.messages || []).map((m: any) => ({
+            ...m,
+            accountId: acc.id,
+            accountEmail: acc.email,
+          }));
+        })
+      );
+      const merged: EmailMessage[] = [];
+      for (const r of settled) {
+        if (r.status === 'fulfilled' && Array.isArray(r.value)) {
+          merged.push(...r.value);
+        }
+      }
+      merged.sort((a: any, b: any) => {
+        const ta = new Date(a.date || a.receivedAt || 0).getTime() || 0;
+        const tb = new Date(b.date || b.receivedAt || 0).getTime() || 0;
+        return tb - ta;
+      });
+      return {
+        messages: merged,
+        nextPageToken: null,
+        resultSizeEstimate: merged.length
+      };
+    }
     
     try {
       const imapClient = await this.getIMAPClient(accountId);
