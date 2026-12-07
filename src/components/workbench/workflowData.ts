@@ -628,6 +628,117 @@ export function getContextualWorkflows(params: {
   };
 }
 
+/**
+ * Extracts genuine, live next-step actions directly from the AI's latest response
+ * (numbered steps, unchecked checklist items, created/referenced files, and open questions)
+ * so Suggested Actions reflect the actual conversation instead of static hardcoded templates.
+ */
+export function extractLiveFollowUpActions(
+  lastAssistantText: string,
+  lastUserText = '',
+  workspaceTitle = ''
+): Array<{ id: string; label: string; title: string; prompt: string; icon: string; description: string }> {
+  const text = (lastAssistantText || '').trim();
+  if (!text) return [];
+
+  const actions: Array<{ id: string; label: string; title: string; prompt: string; icon: string; description: string }> = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (item: { id: string; label: string; title: string; prompt: string; icon: string; description: string }) => {
+    const key = item.title.toLowerCase().slice(0, 32);
+    if (seen.has(key) || actions.length >= 4) return;
+    seen.add(key);
+    actions.push(item);
+  };
+
+  // 1. Parse real numbered steps / unchecked checkboxes / "Step N:" headings from the reply
+  const stepLines: string[] = [];
+  const lines = text.split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const m =
+      line.match(/^(?:[-*]\s*\[\s*\]\s*|(?:#{1,4}\s*)?Step\s+\d+[:.\-]\s*|\d+[.)]\s+)(.+)$/i);
+    if (m && m[1]) {
+      const cleaned = m[1]
+        .replace(/\*\*/g, '')
+        .replace(/`/g, '')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .trim();
+      const shortTitle = cleaned.split(/[:.—–-]\s+/)[0].trim();
+      if (shortTitle.length >= 4 && shortTitle.length <= 70 && !/^(note|warning|summary|overview)$/i.test(shortTitle)) {
+        stepLines.push(shortTitle);
+      }
+    }
+  }
+
+  for (let i = 0; i < Math.min(2, stepLines.length); i++) {
+    const stepTitle = stepLines[i];
+    pushUnique({
+      id: `live-step-${i}`,
+      label: `▶ ${stepTitle}`,
+      title: `Execute: ${stepTitle}`,
+      prompt: `Proceed with "${stepTitle}" based on our discussion above and produce the concrete deliverable or implementation now.`,
+      icon: i === 0 ? 'zap' : 'target',
+      description: `Run next step from the assistant's reply: ${stepTitle}`
+    });
+  }
+
+  // 2. Parse real created/referenced filenames (e.g. PLAN.md, index.html, report.docx)
+  const fileMatches = Array.from(text.matchAll(/\b([A-Za-z0-9_\-]+\.(?:md|html|docx|pdf|py|ts|tsx|json|csv))\b/gi))
+    .map((m) => m[1])
+    .filter((f, idx, arr) => arr.findIndex((x) => x.toLowerCase() === f.toLowerCase()) === idx);
+
+  if (fileMatches.length > 0) {
+    const topFile = fileMatches[0];
+    pushUnique({
+      id: 'live-file-refine',
+      label: `📄 Refine ${topFile}`,
+      title: `Refine ${topFile}`,
+      prompt: `Review and refine ${topFile}: tighten any rough sections, fill in missing specifics, and save the updated version.`,
+      icon: 'file',
+      description: `Edit and improve ${topFile}`
+    });
+  }
+
+  // 3. If the assistant asked clarifying questions, offer a 1-click "Proceed with recommended defaults"
+  if (/\?\s*$/.test(text) || (text.match(/\?/g) || []).length >= 2) {
+    pushUnique({
+      id: 'live-defaults',
+      label: '⚡ Use Recommended Defaults & Build',
+      title: 'Use Recommended Defaults',
+      prompt: 'Use your recommended best-practice defaults for the questions you raised and build the complete deliverable now.',
+      icon: 'sparkles',
+      description: 'Skip back-and-forth and execute using recommended defaults'
+    });
+  }
+
+  // 4. Contextual wrap-up / turn into reusable workflow
+  const topicSnippet = (lastUserText || workspaceTitle || 'this task').replace(/\s+/g, ' ').trim().slice(0, 48);
+  if (actions.length < 4) {
+    pushUnique({
+      id: 'live-audit',
+      label: '🛡️ Verify & Polish Output',
+      title: 'Verify & Polish Output',
+      prompt: `Audit the output above for gaps, placeholders, or compliance issues, and give me a clean final version ready to use.`,
+      icon: 'shield',
+      description: 'Run a quality & accuracy check on the current response'
+    });
+  }
+  if (actions.length < 4) {
+    pushUnique({
+      id: 'live-reusable',
+      label: '✨ Save as Reusable Workflow',
+      title: 'Save as Reusable Workflow',
+      prompt: `Distill what we just did for "${topicSnippet}" into a clean reusable workflow prompt I can run in one click next time.`,
+      icon: 'brain',
+      description: 'Package this exact process into a repeatable workflow'
+    });
+  }
+
+  return actions;
+}
+
 export function saveCustomWorkflow(wf: WorkflowItem): WorkflowItem[] {
   const custom = getCustomWorkflows();
   const existingIndex = custom.findIndex(c => c.id === wf.id);

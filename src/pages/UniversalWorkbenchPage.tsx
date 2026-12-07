@@ -25,7 +25,7 @@ import { WorkbenchDeliverablePane } from '../components/workbench/WorkbenchDeliv
 import { DynamicWorkflowCarousel } from '../components/workbench/DynamicWorkflowCarousel';
 import { NewWorkflowModal } from '../components/workbench/NewWorkflowModal';
 import { BrainGenesisModal, loadSavedWorkspaces, SavedClientWorkspace } from '../components/workbench/BrainGenesisModal';
-import { WorkflowItem } from '../components/workbench/workflowData';
+import { WorkflowItem, extractLiveFollowUpActions } from '../components/workbench/workflowData';
 import { SYNTHETIC_DEMO_RECORD_TEXT, SYNTHETIC_DEMO_OBJECTIVE } from '../data/demo/syntheticDemoCase';
 import { WorkbenchSessionHistoryDrawer } from '../components/workbench/WorkbenchSessionHistoryDrawer';
 import { useWorkbenchSessions } from './UniversalWorkbench/useWorkbenchSessions';
@@ -337,8 +337,17 @@ export const UniversalWorkbenchPage: React.FC = () => {
     });
   }, [activeSessionId, activeProfile, setActiveGlobalContext]);
 
-  // Contextual Suggestion Pills Engine
+  // Contextual Suggestion Pills Engine (Live reply-derived first, zero hardcoded repetition)
   const getDynamicSuggestions = useCallback((lastText: string, domain: string): MessageSuggestion[] => {
+    const live = extractLiveFollowUpActions(lastText, '', domain);
+    if (live.length > 0) {
+      return live.map((a) => ({
+        id: a.id,
+        label: a.label,
+        prompt: a.prompt,
+        icon: (['zap', 'target', 'shield', 'folder', 'brain', 'scale'].includes(a.icon) ? a.icon : 'zap') as any
+      }));
+    }
     const lower = (lastText || '').toLowerCase();
 
     if (domain === 'coding' || lower.includes('typescript') || lower.includes('architecture') || lower.includes('api')) {
@@ -883,6 +892,9 @@ export const UniversalWorkbenchPage: React.FC = () => {
                 (activeProfile as any).description || ''
               ].join(' ');
 
+              const lastAssistantMessage = [...messages].reverse().find((m) => m.role === 'assistant' && m.content)?.content || '';
+              const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user' && m.content)?.content || '';
+
               if (!hasActiveChat || showWorkflowsBar) {
                 return (
                   <div className="relative">
@@ -902,6 +914,8 @@ export const UniversalWorkbenchPage: React.FC = () => {
                       activeWorkspaceLabel={activeProfile.title}
                       workspaceContextText={workspaceContextText}
                       chatContextText={recentChatContext}
+                      lastAssistantText={lastAssistantMessage}
+                      lastUserText={lastUserMessage}
                       selectedWorkflowId={selectedWorkflowId}
                       onSelectWorkflow={(wf) => {
                         setSelectedWorkflowId(wf.id);

@@ -6,7 +6,7 @@ import {
   Landmark, BarChart3, TrendingUp, Receipt, Building2,
   Dna, FlaskConical, Target, Rocket, Calculator, BookOpen, Workflow
 } from 'lucide-react';
-import { WorkflowItem, getContextualWorkflows, deleteCustomWorkflow } from './workflowData';
+import { WorkflowItem, getContextualWorkflows, extractLiveFollowUpActions, deleteCustomWorkflow } from './workflowData';
 
 export function renderWorkflowIcon(iconName: string, className = "w-3 h-3") {
   const name = (iconName || '').toLowerCase().trim();
@@ -44,6 +44,8 @@ interface DynamicWorkflowCarouselProps {
   activeWorkspaceLabel?: string;
   workspaceContextText?: string;
   chatContextText?: string;
+  lastAssistantText?: string;
+  lastUserText?: string;
 }
 
 export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = ({
@@ -54,7 +56,9 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
   activeDomainType = 'legal',
   activeWorkspaceLabel,
   workspaceContextText = '',
-  chatContextText = ''
+  chatContextText = '',
+  lastAssistantText = '',
+  lastUserText = ''
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -66,7 +70,20 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
     return () => window.removeEventListener('sutraflow:workflows-updated', refresh);
   }, []);
 
-  const { items: workflows, effectiveDomain, contextMatchedIds } = useMemo(
+  const liveFollowUps: WorkflowItem[] = useMemo(() => {
+    return extractLiveFollowUpActions(lastAssistantText, lastUserText, activeWorkspaceLabel).map((a) => ({
+      id: a.id,
+      name: a.id,
+      title: a.title,
+      description: a.description,
+      category: 'suggested',
+      domain: 'all',
+      icon: a.icon,
+      prompt: a.prompt
+    }));
+  }, [lastAssistantText, lastUserText, activeWorkspaceLabel]);
+
+  const { items: domainWorkflows, effectiveDomain, contextMatchedIds } = useMemo(
     () => getContextualWorkflows({
       domain: activeDomainType,
       workspaceContextText,
@@ -76,18 +93,24 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
     [activeDomainType, workspaceContextText, chatContextText, refreshTick]
   );
 
+  const hasLiveSuggestions = liveFollowUps.length > 0;
+  const workflows = useMemo(
+    () => (hasLiveSuggestions ? [...liveFollowUps, ...domainWorkflows] : domainWorkflows),
+    [hasLiveSuggestions, liveFollowUps, domainWorkflows]
+  );
+
   useEffect(() => {
-    setActiveCategory(contextMatchedIds.size > 0 ? 'suggested' : 'all');
-  }, [activeDomainType, workspaceContextText, contextMatchedIds.size]);
+    setActiveCategory(hasLiveSuggestions || contextMatchedIds.size > 0 ? 'suggested' : 'all');
+  }, [activeDomainType, workspaceContextText, hasLiveSuggestions, contextMatchedIds.size]);
 
   const categories = useMemo(() => {
     const cats = new Set<string>();
-    workflows.forEach(w => {
+    domainWorkflows.forEach(w => {
       if (w.category) cats.add(w.category);
     });
-    const base = contextMatchedIds.size > 0 ? ['suggested', 'all'] : ['all'];
+    const base = hasLiveSuggestions || contextMatchedIds.size > 0 ? ['suggested', 'all'] : ['all'];
     return [...base, ...Array.from(cats)];
-  }, [workflows, contextMatchedIds.size]);
+  }, [domainWorkflows, hasLiveSuggestions, contextMatchedIds.size]);
 
   const handleScroll = (direction: 'left' | 'right') => {
     if (scrollRef.current) {
@@ -103,12 +126,13 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
   };
 
   const filteredWorkflows = useMemo(() => {
-    if (activeCategory === 'suggested' && contextMatchedIds.size > 0) {
-      return workflows.filter(w => contextMatchedIds.has(w.id) || w.isCustom);
+    if (activeCategory === 'suggested') {
+      if (liveFollowUps.length > 0) return liveFollowUps;
+      if (contextMatchedIds.size > 0) return workflows.filter(w => contextMatchedIds.has(w.id) || w.isCustom);
     }
     if (activeCategory === 'all' || activeCategory === 'suggested') return workflows;
     return workflows.filter(w => w.category === activeCategory || (activeCategory === 'custom' && w.isCustom));
-  }, [activeCategory, workflows, contextMatchedIds]);
+  }, [activeCategory, workflows, liveFollowUps, contextMatchedIds]);
 
   return (
     <div className="shrink-0 border-t border-slate-200/60 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/40 px-3 py-1.5 transition">
@@ -199,7 +223,7 @@ export const DynamicWorkflowCarousel: React.FC<DynamicWorkflowCarouselProps> = (
         {/* Rendered Workflow Pills */}
         {filteredWorkflows.map((wf) => {
           const isSelected = selectedWorkflowId === wf.id;
-          const isSuggested = contextMatchedIds.has(wf.id);
+          const isSuggested = wf.category === 'suggested' || contextMatchedIds.has(wf.id);
           return (
             <div
               key={wf.id}
