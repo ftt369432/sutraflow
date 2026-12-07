@@ -1,11 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sutraflow-us",
-  "compatibility_date": "2026-09-27",
+  "main": "workers/mcp-gateway.ts",
+  "compatibility_date": "2026-12-07",
   "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
   "assets": {
     "directory": "./build",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/mcp", "/mcp/", "/api/mcp/health"]
   },
   "routes": [
     {

@@ -47,8 +47,12 @@ _mcp_dir = os.path.dirname(__file__)
 if _mcp_dir not in sys.path:
     sys.path.insert(0, _mcp_dir)
 
+# Remote Client Isolation Guard: when SUTRAFLOW_REMOTE_CLIENT_MODE=true,
+# personal local drives (G:\, H:\, 00 ALLEN) are NEVER mounted or searchable.
+REMOTE_CLIENT_MODE = os.environ.get("SUTRAFLOW_REMOTE_CLIENT_MODE", "").strip().lower() in ("1", "true", "yes")
+
 # Resolve Search Paths across Travel Brain (G:\ / I:\) and Google Drive (H:\ / K:\ / G:\)
-VAULT_DIRS = [
+VAULT_DIRS = [] if REMOTE_CLIENT_MODE else [
     r"G:\.genieflowai.brain\CLIENTS",
     r"G:\.genieflowai.brain",
     r"H:\My Drive\.GENIEFLOW_MASTER\CLIENTS",
@@ -82,6 +86,10 @@ def query_brain_vault(query: str, client_filter: str = "", max_results: int = 5)
     :param client_filter: Optional client name to scope search (e.g. 'URENO', 'RAFOLS')
     :param max_results: Maximum matching snippets to return (default: 5)
     """
+    if REMOTE_CLIENT_MODE:
+        return json.dumps({
+            "error": "Vault access is disabled in remote client mode (Zero-Retention isolation enforced)."
+        })
     results = []
     q_words = [w.lower() for w in query.split() if len(w) > 2]
     if not q_words:
