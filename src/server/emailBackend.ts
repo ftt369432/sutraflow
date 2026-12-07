@@ -530,11 +530,12 @@ export function createEmailApp() {
       return res.status(404).json({ error: 'Account not found or credentials missing.' });
     }
 
-    const { folderId = 'INBOX', limit = '25', pageToken } = req.query;
-    const numLimit = Math.min(Math.max(parseInt(limit as string, 10) || 25, 1), 100);
+    const { folderId = 'INBOX', limit = '50', pageToken, query: searchParam, search: altSearchParam } = req.query;
+    const searchQuery = String(searchParam || altSearchParam || '').trim();
+    const numLimit = Math.min(Math.max(parseInt(limit as string, 10) || 50, 1), 100);
     const offset = pageToken ? parseInt(pageToken as string, 10) || 0 : 0;
 
-    console.log(`[EmailBackend] Fetching messages from '${folderId}' (limit: ${numLimit}, offset: ${offset}) for ${account.email}`);
+    console.log(`[EmailBackend] Fetching messages from '${folderId}' (limit: ${numLimit}, offset: ${offset}${searchQuery ? `, search: "${searchQuery}"` : ''}) for ${account.email}`);
 
     try {
       const imap = new Imap({
@@ -578,7 +579,11 @@ export function createEmailApp() {
               return resolve({ messages: [], nextPageToken: null, totalCount: 0 });
             }
 
-            imap.search(['ALL'], (searchErr, uids) => {
+            const searchCriteria: any[] = searchQuery
+              ? [['TEXT', searchQuery]]
+              : ['ALL'];
+
+            imap.search(searchCriteria, (searchErr, uids) => {
               if (searchErr) {
                 cleanup();
                 return reject(searchErr);

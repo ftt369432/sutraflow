@@ -102,12 +102,13 @@ export class EmailService {
       return emailService.getAccounts();
     }
 
-    const localAccounts = this.getLocalAccounts();
+    let activeAuthEmail: string | null = null;
     let dbAccounts: EmailAccount[] = [];
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
+        activeAuthEmail = user.email || null;
         const rawDbAccounts = await supabaseEmailService.getEmailAccounts(user.id);
         
         // If no accounts found but user is authenticated, try to auto-link
@@ -127,6 +128,8 @@ export class EmailService {
     } catch (error) {
       console.warn('EmailServiceAdapter: Supabase account fetch skipped/failed:', error);
     }
+
+    const localAccounts = this.getLocalAccounts(activeAuthEmail);
 
     // Merge accounts, avoiding duplicate email addresses
     const emailMap = new Map<string, EmailAccount>();
@@ -148,6 +151,14 @@ export class EmailService {
     });
 
     const accounts = Array.from(emailMap.values());
+    if (activeAuthEmail) {
+      const target = activeAuthEmail.trim().toLowerCase();
+      accounts.sort((a, b) => {
+        const aMatch = (a.email || '').trim().toLowerCase() === target ? 0 : 1;
+        const bMatch = (b.email || '').trim().toLowerCase() === target ? 0 : 1;
+        return aMatch - bMatch;
+      });
+    }
     if (accounts.length === 0) {
       const isDemoMode =
         typeof localStorage !== 'undefined' &&
@@ -440,7 +451,7 @@ export class EmailService {
       const response = await imapClient.getMessages({
         folder: query.folderId || 'INBOX',
         query: query.search,
-        maxResults: query.pageSize || 25,
+        maxResults: query.pageSize || 50,
         pageToken: query.pageToken || undefined
       });
       return {
