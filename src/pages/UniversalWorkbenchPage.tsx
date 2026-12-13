@@ -41,7 +41,15 @@ import {
 // Module-level registry so Workbench runs survive page navigation & support instant Stop
 const activeWorkbenchRuns = new Map<
   string,
-  { cancelled: boolean; reviewId: string; assistantMsgId: string; title: string; workspace: string }
+  {
+    cancelled: boolean;
+    reviewId: string;
+    assistantMsgId: string;
+    title: string;
+    workspace: string;
+    latestDeliverable?: string;
+    latestDiskPath?: string;
+  }
 >();
 
 function persistWorkbenchSessionOutcomeToStorage(
@@ -84,8 +92,14 @@ function persistWorkbenchSessionOutcomeToStorage(
       else msgs.push(updatedAssistant);
     }
     sess.messages = msgs;
-    if (patch.deliverableOutput) {
-      sess.generatedOutput = patch.deliverableOutput;
+    const finalDeliv = patch.deliverableOutput || (patch.assistantContent && patch.assistantContent.length > 250 ? patch.assistantContent : '');
+    if (finalDeliv) {
+      sess.generatedOutput = finalDeliv;
+      if (Array.isArray(sess.artifacts) && sess.artifacts.length > 0) {
+        sess.artifacts = [{ ...sess.artifacts[0], content: finalDeliv }, ...sess.artifacts.slice(1)];
+      } else {
+        sess.artifacts = [{ id: 'doc-primary', title: 'Deliverable', content: finalDeliv, timestamp: 'Active' }];
+      }
     }
     sess.updatedAt = Date.now();
     parsed[idx] = sess;
@@ -456,13 +470,13 @@ export const UniversalWorkbenchPage: React.FC = () => {
       reviewId,
       assistantMsgId,
       title: runTitle,
-      workspace: activeProfile.title
+      workspace: activeProfile.title,
+      latestDeliverable: '',
+      latestDiskPath: ''
     };
     activeWorkbenchRuns.set(currentSessionId, runRecord);
     persistWorkbenchSessionOutcomeToStorage(currentSessionId, assistantMsgId, { userMsg });
 
-    let latestDeliverable = '';
-    let latestDiskPath = '';
     const startTime = Date.now();
     const thoughtTraceSteps: ThoughtTraceStep[] = [];
 
@@ -531,8 +545,8 @@ export const UniversalWorkbenchPage: React.FC = () => {
       },
       onDeliverableOutput: (content, diskPath) => {
         if (runRecord.cancelled) return;
-        latestDeliverable = content;
-        if (diskPath) latestDiskPath = diskPath;
+        runRecord.latestDeliverable = content;
+        if (diskPath) runRecord.latestDiskPath = diskPath;
         setGeneratedOutput(content);
         if (diskPath) setSavedDiskPath(diskPath);
         setActiveRightTab('deliverable');
@@ -658,19 +672,34 @@ export const UniversalWorkbenchPage: React.FC = () => {
 
     if (activeRun) {
       const [sessId, meta] = activeRun;
-      const finalDeliverable = content || '';
+      const finalDeliverable = meta.latestDeliverable || (content && content.length > 250 ? content : '');
       persistWorkbenchSessionOutcomeToStorage(sessId, msgId, {
         assistantContent: content,
-        deliverableOutput: finalDeliverable.length > 250 ? finalDeliverable : undefined,
+        deliverableOutput: finalDeliverable || undefined,
         thoughtDuration: `${elapsed}s`,
         thoughtSteps: finalizedSteps,
         artifacts,
         auditScore
       });
+      window.dispatchEvent(
+        new CustomEvent('sutraflow:workbench-run-finished', {
+          detail: {
+            sessionId: sessId,
+            msgId,
+            content,
+            deliverableOutput: finalDeliverable || undefined,
+            thoughtDuration: `${elapsed}s`,
+            thoughtSteps: finalizedSteps,
+            artifacts,
+            auditScore
+          }
+        })
+      );
       const summaryLine = content.replace(/[#*_`>\n]+/g, ' ').trim().slice(0, 140) || 'Completed in Workbench';
       useReviewQueueStore.getState().completeRun(meta.reviewId, {
         summary: summaryLine,
-        content,
+        content: finalDeliverable || content,
+        filePath: meta.latestDiskPath || undefined,
         status: 'ready_for_review'
       });
       if (window.location.pathname !== '/workbench') {

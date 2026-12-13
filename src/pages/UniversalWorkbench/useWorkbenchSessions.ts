@@ -36,6 +36,7 @@ export const INITIAL_DEMO_SESSIONS: WorkbenchSession[] = [
       }
     ],
     generatedOutput: `# REQUEST FOR APPROVAL TO ANSWER WCJ REPORT\n\n**Case No.:** ADJ20377197 **Applicant:** Yolanda Ramirez **Defendant:** Country Villa / Pacific Hospital Supply\n\n[Full 28-Line Pleading compiled in AI_GENERATED_DOCS/RAMIREZ_YOLANDA/]`,
+    liveThoughtSteps: [],
     artifacts: [
       {
         id: 'doc-ram-1',
@@ -96,6 +97,58 @@ export function useWorkbenchSessions(profiles: Record<DomainType, DomainProfile>
   // Track active session changes and sync to master sessions
   const activeSessionIdRef = useRef(activeSessionId);
   activeSessionIdRef.current = activeSessionId;
+
+  // Sync live state immediately when a background Workbench run finishes
+  useEffect(() => {
+    const onRunFinished = (e: Event) => {
+      const d = (e as CustomEvent)?.detail;
+      if (!d?.sessionId) return;
+      if (d.sessionId === activeSessionIdRef.current) {
+        setMessages((prev) => {
+          const exists = prev.some((m) => m.id === d.msgId);
+          if (exists) {
+            return prev.map((m) =>
+              m.id === d.msgId
+                ? {
+                    ...m,
+                    content: d.content,
+                    artifacts: d.artifacts,
+                    auditScore: d.auditScore,
+                    isStreaming: false,
+                    thoughtDuration: d.thoughtDuration,
+                    thoughtSteps: d.thoughtSteps
+                  }
+                : m
+            );
+          }
+          return [
+            ...prev,
+            {
+              id: d.msgId,
+              role: 'assistant' as const,
+              content: d.content,
+              timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              artifacts: d.artifacts,
+              auditScore: d.auditScore,
+              isStreaming: false,
+              thoughtDuration: d.thoughtDuration,
+              thoughtSteps: d.thoughtSteps
+            }
+          ];
+        });
+        if (d.deliverableOutput) {
+          setGeneratedOutput(d.deliverableOutput);
+        }
+      }
+      setRunningSessionIds((prev) => {
+        const next = { ...prev };
+        delete next[d.sessionId];
+        return next;
+      });
+    };
+    window.addEventListener('sutraflow:workbench-run-finished', onRunFinished as EventListener);
+    return () => window.removeEventListener('sutraflow:workbench-run-finished', onRunFinished as EventListener);
+  }, []);
 
   // Debounced auto-save active session state to localStorage
   useEffect(() => {
