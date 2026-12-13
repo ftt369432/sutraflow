@@ -356,14 +356,22 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
       const writtenFiles = sovereignAgentOrchestrator.getLatestWrittenFiles();
       let artifactBadges: ArtifactBadge[] = [];
 
+      const stripContinueMarker = (txt: string) =>
+        (txt || '')
+          .replace(/\n*---\s*\n+\*\*Autonomy stopped after Step \d+\.\*\*[\s\S]*?<!--\s*SUTRAFLOW_CONTINUE_PROMPT\s*-->/gi, '')
+          .replace(/<!--\s*SUTRAFLOW_CONTINUE_PROMPT\s*-->/gi, '')
+          .trim();
+
+      const cleanResultText = stripContinueMarker(resultText);
+
       if (writtenFiles && writtenFiles.length > 0) {
         const primaryDoc = writtenFiles[0];
-        ctx.onDeliverableOutput(primaryDoc.content, primaryDoc.path);
+        ctx.onDeliverableOutput(stripContinueMarker(primaryDoc.content), primaryDoc.path);
 
         const newArtifacts = writtenFiles.map((wf, idx) => ({
           id: `doc-${Date.now()}-${idx}`,
           title: wf.title || wf.path.split(/[\\/]/).pop() || `Deliverable ${idx + 1}`,
-          content: wf.content,
+          content: stripContinueMarker(wf.content),
           timestamp: (wf as any).timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           diskPath: wf.path
         }));
@@ -376,9 +384,9 @@ export async function handleSovereignReActExecution(ctx: IntentContext): Promise
           type: wf.path.endsWith('.docx') ? 'docx' : wf.path.endsWith('.md') ? 'md' : 'text'
         }));
       } else {
-        const partitioned = partitionDiscussionAndWorkProduct(resultText);
+        const partitioned = partitionDiscussionAndWorkProduct(cleanResultText);
         if (partitioned.workProduct) {
-          ctx.onDeliverableOutput(partitioned.workProduct, partitioned.diskPath);
+          ctx.onDeliverableOutput(stripContinueMarker(partitioned.workProduct), partitioned.diskPath);
         }
       }
 
