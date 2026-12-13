@@ -1574,8 +1574,10 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
             break;
           }
 
+          const explicitDiskOrToolAsk = /\b(write_to_file|plan\.md|file|files|folder|directory|codebase|search|inspect|audit|read|edit|fix|run_command|install)\b/i.test(userObjective);
           const needsToolAction = /\b(build|create|write|edit|update|fix|find|search|inspect|analyze|audit|read|check|generate|draft|make|setup|install|hook|plan|roadmap)\b/i.test(userObjective);
-          if (turn <= 2 && executedToolsLog.length === 0 && needsToolAction && turn < maxTurns) {
+          const alreadySubstantialOrAsking = candidateContent.trim().length > 1200 || /\?\s*$/.test(candidateContent.trim());
+          if (turn === 1 && executedToolsLog.length === 0 && needsToolAction && (explicitDiskOrToolAsk || !alreadySubstantialOrAsking) && turn < maxTurns) {
             console.log(`⚠️ Turn ${turn} returned 0 tool calls on an action/plan objective. Nudging model to execute tools before concluding.`);
             messages.push({
               role: 'user',

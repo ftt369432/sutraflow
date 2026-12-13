@@ -467,6 +467,20 @@ export const UniversalWorkbenchPage: React.FC = () => {
     const thoughtTraceSteps: ThoughtTraceStep[] = [];
 
     const handleThought = (step: string, detail?: string) => {
+      const elapsedSec = Number(((Date.now() - startTime) / 1000).toFixed(1));
+      const isStreamingThought = /^Reasoning Process/i.test(step);
+      const lastStep = thoughtTraceSteps[thoughtTraceSteps.length - 1];
+
+      // Collapse streamed thinking chunks into ONE self-contained block (just like Agent HQ)
+      if (isStreamingThought && lastStep && /^Reasoning Process/i.test(lastStep.title)) {
+        lastStep.detail = detail;
+        lastStep.timeSeconds = elapsedSec;
+        lastStep.status = 'running';
+        setLiveThoughtSteps([...thoughtTraceSteps]);
+        setProgressStep(step);
+        return;
+      }
+
       // Mark all previous live steps as completed so no stuck spinning clocks remain
       for (const prev of thoughtTraceSteps) {
         if (prev.status === 'running') prev.status = 'completed';
@@ -476,7 +490,7 @@ export const UniversalWorkbenchPage: React.FC = () => {
         title: step,
         detail,
         status: /^Tool Completed:/i.test(step) ? 'completed' : 'running',
-        timeSeconds: Number(((Date.now() - startTime) / 1000).toFixed(1))
+        timeSeconds: elapsedSec
       };
       thoughtTraceSteps.push(trace);
       setLiveThoughtSteps([...thoughtTraceSteps]);
