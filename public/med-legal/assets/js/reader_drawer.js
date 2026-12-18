@@ -176,11 +176,11 @@
             const prevBtn = document.getElementById('drawerPrevBtn');
             const nextBtn = document.getElementById('drawerNextBtn');
             if (prevBtn) {
-                prevBtn.innerText = '<span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous Chapter';
+                prevBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous Chapter';
                 prevBtn.disabled = (currentChapterIdx <= 0);
             }
             if (nextBtn) {
-                nextBtn.innerText = 'Next Chapter →';
+                nextBtn.innerHTML = 'Next Chapter <span class="material-symbols-outlined" style="font-size: 0.9rem; margin-left: 3px;">arrow_forward</span>';
                 nextBtn.disabled = (currentChapterIdx >= flatChaptersList.length - 1);
             }
         }
@@ -214,11 +214,11 @@
             const prevBtn = document.getElementById('drawerPrevBtn');
             const nextBtn = document.getElementById('drawerNextBtn');
             if (prevBtn) {
-                prevBtn.innerText = '<span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous Precedent';
+                prevBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous Precedent';
                 prevBtn.disabled = (currentCaseIdx <= 0);
             }
             if (nextBtn) {
-                nextBtn.innerText = 'Next Precedent →';
+                nextBtn.innerHTML = 'Next Precedent <span class="material-symbols-outlined" style="font-size: 0.9rem; margin-left: 3px;">arrow_forward</span>';
                 nextBtn.disabled = (currentCaseIdx >= caseLawData.length - 1);
             }
         }
@@ -251,67 +251,57 @@
             const prevBtn = document.getElementById('drawerPrevBtn');
             const nextBtn = document.getElementById('drawerNextBtn');
             if (prevBtn) {
-                prevBtn.innerText = '<span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous Trap';
+                prevBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous Trap';
                 prevBtn.disabled = (currentTrapIdx <= 0);
             }
             if (nextBtn) {
-                nextBtn.innerText = 'Next Trap →';
+                nextBtn.innerHTML = 'Next Trap <span class="material-symbols-outlined" style="font-size: 0.9rem; margin-left: 3px;">arrow_forward</span>';
                 nextBtn.disabled = (currentTrapIdx >= defenseTraps.length - 1);
             }
         }
 
         function copyCurrentChapter() {
+            let textToCopy = '';
             if (activeReaderType === 'case') {
                 if (currentCaseIdx < 0 || currentCaseIdx >= caseLawData.length) return;
                 const c = caseLawData[currentCaseIdx];
-                const textToCopy = c.full_content || `# ${c.name}\n${c.citation} (${c.year}) • ${c.court}\nAuthority: ${c.authority}\n\n${c.holding}`;
-                navigator.clipboard.writeText(textToCopy).then(() => {
-                    showToast('Copied complete case brief markdown to clipboard!');
-                });
-                return;
-            }
-            if (activeReaderType === 'trap') {
+                textToCopy = c.full_content || `# ${c.name}\n${c.citation} (${c.year}) • ${c.court}\nAuthority: ${c.authority}\n\n${c.holding}`;
+            } else if (activeReaderType === 'trap') {
                 if (currentTrapIdx < 0 || currentTrapIdx >= defenseTraps.length) return;
                 const t = defenseTraps[currentTrapIdx];
-                const textToCopy = t.full_content || `# ${t.name}\n${t.code} • Precedent: ${t.case}\n\nBlunder: ${t.blunder}\nRemedy: ${t.remedy}\n\nRoadmap:\n${t.roadmap}`;
-                navigator.clipboard.writeText(textToCopy).then(() => {
-                    showToast('Copied defense trap strategy to clipboard!');
-                });
-                return;
+                textToCopy = t.full_content || `# ${t.name}\n${t.code} • Precedent: ${t.case}\n\nBlunder: ${t.blunder}\nRemedy: ${t.remedy}\n\nRoadmap:\n${t.roadmap}`;
+            } else {
+                if (currentChapterIdx < 0 || currentChapterIdx >= flatChaptersList.length) return;
+                const ch = flatChaptersList[currentChapterIdx];
+                textToCopy = `# ${ch.title}\nDivision ${ch.divNumber}: ${ch.divTitle}\nAuthorities: ${Array.isArray(ch.codes) ? ch.codes.join(', ') : ch.codes}\n\n${ch.full_content || ch.summary}`;
             }
-            if (currentChapterIdx < 0 || currentChapterIdx >= flatChaptersList.length) return;
-            const ch = flatChaptersList[currentChapterIdx];
-            const textToCopy = `# ${ch.title}\nDivision ${ch.divNumber}: ${ch.divTitle}\nAuthorities: ${Array.isArray(ch.codes) ? ch.codes.join(', ') : ch.codes}\n\n${ch.full_content || ch.summary}`;
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                showToast('Copied complete chapter markdown to clipboard!');
-            });
+            if (typeof copyText === 'function') {
+                copyText(textToCopy);
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(textToCopy).then(() => showToast('Copied full markdown to clipboard!'));
+            }
         }
 
         function copyCurrentCite() {
+            let cite = '';
             if (activeReaderType === 'case') {
                 if (currentCaseIdx < 0 || currentCaseIdx >= caseLawData.length) return;
                 const c = caseLawData[currentCaseIdx];
-                const cite = `${c.name} (${c.year}) ${c.citation}`;
-                navigator.clipboard.writeText(cite).then(() => {
-                    showToast('Copied case citation to clipboard!');
-                });
-                return;
-            }
-            if (activeReaderType === 'trap') {
+                cite = `${c.name} (${c.year}) ${c.citation}`;
+            } else if (activeReaderType === 'trap') {
                 if (currentTrapIdx < 0 || currentTrapIdx >= defenseTraps.length) return;
                 const t = defenseTraps[currentTrapIdx];
-                const cite = `${t.code}: ${t.name}; Precedent: ${t.case}`;
-                navigator.clipboard.writeText(cite).then(() => {
-                    showToast('Copied trap citation to clipboard!');
-                });
-                return;
+                cite = `${t.code}: ${t.name}; Precedent: ${t.case}`;
+            } else {
+                if (currentChapterIdx < 0 || currentChapterIdx >= flatChaptersList.length) return;
+                const ch = flatChaptersList[currentChapterIdx];
+                cite = `${ch.title}, Division ${ch.divNumber}: ${ch.divTitle}, California Workers' Compensation Medical-Legal Practice Treatise (2026 Edition).`;
             }
-            if (currentChapterIdx < 0 || currentChapterIdx >= flatChaptersList.length) return;
-            const ch = flatChaptersList[currentChapterIdx];
-            const cite = `${ch.title}, Division ${ch.divNumber}: ${ch.divTitle}, California Workers' Compensation Medical-Legal Practice Treatise (2026 Edition).`;
-            navigator.clipboard.writeText(cite).then(() => {
-                showToast('Copied formal legal citation!');
-            });
+            if (typeof copyText === 'function') {
+                copyText(cite);
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(cite).then(() => showToast('Copied formal legal citation!'));
+            }
         }
 
         function parseMarkdownToHtml(md) {

@@ -819,7 +819,11 @@ export default defineConfig(({ mode }) => {
             motion: ['framer-motion'],
             icons: ['lucide-react'],
             markdown: ['react-markdown', 'remark-gfm', 'react-syntax-highlighter'],
-            diagrams: ['mermaid', '3dmol'],
+            mermaid: ['mermaid'],
+            mol3d: ['3dmol'],
+            docs: ['docx', 'mammoth', 'pdfjs-dist', 'react-pdf', 'tesseract.js'],
+            livekit: ['livekit-client', '@livekit/components-react'],
+            calendar: ['react-big-calendar', 'moment', 'date-fns', 'dayjs'],
             utils: [
               'lodash.debounce',
               'zustand',

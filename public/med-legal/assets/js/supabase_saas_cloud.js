@@ -23,12 +23,19 @@ function setSavedNotebooks(list) {
     updateCloudHeaderBadge();
 }
 
+// Default Production Supabase Configuration
+const DEFAULT_SUPABASE_URL = 'https://jifofdnqfvykvnlfnlbb.supabase.co';
+const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImppZm9mZG5xZnZ5a3ZubGZubGJiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE4NDc1MzAsImV4cCI6MjA3NzQyMzUzMH0.ywjKX2V53lEMqF1CL9tmFlzxQ_uQx5GevryU0SgIAyw';
+
 function getSupabaseConfig() {
     try {
         const raw = localStorage.getItem(SUPABASE_CONFIG_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.url && parsed.anonKey) return parsed;
+        }
     } catch (e) {}
-    return { url: '', anonKey: '' };
+    return { url: DEFAULT_SUPABASE_URL, anonKey: DEFAULT_SUPABASE_ANON_KEY };
 }
 
 function getSupabaseSession() {
@@ -235,6 +242,42 @@ function saveSupabaseConnection() {
     localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey }));
     updateCloudHeaderBadge();
     showToast(url && anonKey ? 'Supabase Cloud endpoint saved!' : 'Switched to Local Sovereign Storage Mode.');
+}
+
+async function signUpSupabaseUser() {
+    const cfg = getSupabaseConfig();
+    const email = (document.getElementById('supaEmailInput')?.value || '').trim();
+    const password = (document.getElementById('supaPasswordInput')?.value || '').trim();
+    if (!email || !password) {
+        showToast('Please enter both email and password to sign up.');
+        return;
+    }
+    if (password.length < 6) {
+        showToast('Password must be at least 6 characters.');
+        return;
+    }
+    try {
+        const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+            method: 'POST',
+            headers: {
+                'apikey': cfg.anonKey,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error_description || data.msg || data.message || 'Signup failed');
+        if (data.session) {
+            localStorage.setItem(SUPABASE_SESSION_KEY, JSON.stringify(data.session));
+            updateCloudHeaderBadge();
+            showToast(`Account created and signed in as ${email}!`);
+            await syncNotebooksWithSupabase();
+        } else {
+            showToast('Account created! Check your email to confirm registration.');
+        }
+    } catch (err) {
+        showToast('Supabase Signup Error: ' + err.message);
+    }
 }
 
 async function signInSupabaseUser() {

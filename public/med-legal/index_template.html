@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CA Workers' Comp Reference & Trial Manual (2026 Edition)</title>
+    <!-- Google Material Symbols & Modern Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <!-- Modular Stylesheets (<500 Lines Each) -->
+    <link rel="stylesheet" href="assets/css/core.css">
+    <link rel="stylesheet" href="assets/css/navigation.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/drawer_and_trial.css">
+    <link rel="stylesheet" href="assets/css/cloud_saas.css">
+    <!-- Compiled Treatise & Case Law Data Store -->
+    <script src="content/suite_data.js"></script>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="brand-cluster">
+            <div class="brand-logo"><span class="material-symbols-outlined" style="font-size: 1.7rem; color: var(--gold);">gavel</span></div>
+            <div>
+                <div class="brand-title">CA WORK COMP REFERENCE</div>
+                <div class="brand-subtitle">California WCAB, Medical-Legal & Trial Bench Practice Guide</div>
+            </div>
+        </div>
+        <div class="nav-controls" style="display: flex; align-items: center; gap: 0.5rem;">
+            <div id="searchMeterBadge" class="search-meter-badge" style="display: none;"></div>
+            <select id="saasTierSelect" onchange="setActiveSaasTier(this.value)" style="background: var(--bg-card); color: var(--gold-light); border: 1px solid var(--border-accent); border-radius: var(--radius-md); padding: 0.35rem 0.6rem; font-size: 0.76rem; font-weight: 600; outline: none; cursor: pointer;">
+                <option value="owner">👑 Owner (Unlimited)</option>
+                <option value="free">🔍 Free Preview (5 Searches)</option>
+                <option value="search_999">💳 $9.99/mo Search Pass</option>
+                <option value="pro_59">⚖️ $59/mo Pro Trial Litigator</option>
+                <option value="firm_199">🏛️ $199/mo Firm (5 Seats)</option>
+            </select>
+            <button class="btn btn-secondary" onclick="openCloudModal()" style="border-color: var(--gold); color: var(--gold-light);">
+                <span class="material-symbols-outlined" style="font-size: 1rem; margin-right: 4px;">cloud_sync</span> Notebooks (<span id="headerNotebookCount">0</span>)
+            </button>
+            <button class="btn btn-secondary" onclick="toggleTheme()"><span class="material-symbols-outlined" style="font-size: 1rem; margin-right: 4px;">contrast</span> Theme</button>
+            <button class="btn btn-secondary" onclick="window.print()"><span class="material-symbols-outlined" style="font-size: 1rem; margin-right: 4px;">print</span> Print</button>
+        </div>
+    </header>
+
+    <!-- Practice Legal & AI Research Disclaimer Banner -->
+    <div class="disclaimer-banner" style="background: rgba(212, 175, 55, 0.08); border-bottom: 1px solid var(--border); padding: 0.45rem 1.5rem; font-size: 0.72rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
+        <div>
+            <strong style="color: var(--gold);"><span class="material-symbols-outlined" style="font-size: 0.95rem; vertical-align: -2px; margin-right: 2px;">warning</span> PRACTITIONER NOTICE:</strong> This reference system is synthesized in part with AI-assisted legal intelligence. Provided strictly as a research and educational tool. Final verification rests solely with the practicing representative. Independently verify all citations before formal WCAB filing.
+        </div>
+        <div style="font-size: 0.68rem; opacity: 0.85; white-space: nowrap; font-weight: 600; letter-spacing: 0.5px;">CALIFORNIA PRACTICE GUIDE</div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside id="suiteSidebar">
+            <div class="sidebar-header-bar">
+                <div class="sidebar-header-title">Treatise Reference</div>
+                <div style="display: flex; gap: 0.35rem; align-items: center;">
+                    <button class="sidebar-tool-btn" onclick="toggleSidebar()" title="Collapse Sidebar (Ctrl+B)">
+                        <span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 2px;">chevron_left</span> Collapse
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Input -->
+            <div class="nav-search">
+                <span class="nav-search-icon material-symbols-outlined">search</span>
+                <input type="text" id="searchInput" placeholder="Search rules, cases, LC §§, chapters..." oninput="doOmnisearch()" onkeyup="doOmnisearch()">
+                <button id="clearSearchBtn" class="clear-search-btn" onclick="clearSearch()" title="Clear Search"><span class="material-symbols-outlined" style="font-size: 1rem;">close</span></button>
+            </div>
+
+            <!-- Dynamic Recent Searches -->
+            <div class="quick-chips-container">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
+                    <div class="section-label" style="font-size: 0.65rem; margin-bottom: 0;"><span class="material-symbols-outlined" style="font-size: 0.85rem; vertical-align: -2px; margin-right: 3px;">history</span> RECENT SEARCHES:</div>
+                    <button id="clearRecentBtn" onclick="clearRecentSearches()" style="background: none; border: none; color: var(--text-muted); font-size: 0.65rem; cursor: pointer; text-decoration: underline; padding: 0;">Clear</button>
+                </div>
+                <div class="search-chips" id="recentSearchesChips"></div>
+            </div>
+
+            <!-- View Mode Switcher: TOC Tree vs Sequential List Order vs Trial Manual -->
+            <div class="sidebar-mode-toggle">
+                <button class="mode-btn active" id="btnModeToc" onclick="setSidebarMode('toc')" title="View expandable Divisions & Subjects like Table of Contents">
+                    <span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -1px; margin-right: 3px;">account_tree</span> Subject TOC
+                </button>
+                <button class="mode-btn" id="btnModeList" onclick="setSidebarMode('list')" title="View all chapters in sequential list order">
+                    <span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -1px; margin-right: 3px;">format_list_numbered</span> List Order
+                </button>
+                <button class="mode-btn" id="btnModeTrial" onclick="setSidebarMode('trial')" title="Open WCAB Trial Attorney Master Manual & Exhibit Striker">
+                    <span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -1px; margin-right: 3px; color: var(--gold);">balance</span> Trial Manual
+                </button>
+            </div>
+
+            <!-- TOC Quick Actions & Sub-bar -->
+            <div id="tocControlsBar" style="display: flex; align-items: center; justify-content: space-between; margin-top: 0.15rem;">
+                <div class="section-label" style="margin-bottom: 0; font-size: 0.68rem;" id="navCountLabel">13 Divisions • 115 Chapters</div>
+                <div style="display: flex; gap: 0.3rem;">
+                    <button class="sidebar-tool-btn" style="padding: 0.15rem 0.4rem; font-size: 0.68rem;" onclick="expandAllDivisions()" title="Expand All Divisions">Expand All</button>
+                    <button class="sidebar-tool-btn" style="padding: 0.15rem 0.4rem; font-size: 0.68rem;" onclick="collapseAllDivisions()" title="Collapse All Divisions">Collapse All</button>
+                </div>
+            </div>
+
+            <!-- Width Presets -->
+            <div class="width-preset-bar">
+                <span>Width:</span>
+                <div style="display: flex; gap: 0.25rem;">
+                    <button class="width-preset-btn" onclick="setSidebarWidth(280)">280px</button>
+                    <button class="width-preset-btn" onclick="setSidebarWidth(380)">380px</button>
+                    <button class="width-preset-btn" onclick="setSidebarWidth(520)">520px</button>
+                </div>
+            </div>
+
+            <!-- Tree TOC Container -->
+            <div class="toc-container" id="navTree"></div>
+
+            <!-- Sequential List Container -->
+            <div class="list-order-container" id="navListOrder" style="display: none;"></div>
+
+            <!-- Trial Attorney Master Manual Sidebar TOC -->
+            <div class="list-order-container" id="navTrialManual" style="display: none;">
+                <div style="display: flex; flex-direction: column; gap: 0.45rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--border); margin-bottom: 0.4rem;">
+                    <button class="btn btn-primary" style="width: 100%; justify-content: center; font-size: 0.78rem; padding: 0.55rem;" onclick="printTrialManualOnly()">
+                        <span class="material-symbols-outlined" style="font-size: 1rem;">print</span> Print Trial Manual to PDF
+                    </button>
+                    <button class="btn btn-secondary" style="width: 100%; justify-content: center; font-size: 0.78rem; padding: 0.5rem; border-color: var(--gold); color: var(--gold-light);" onclick="jumpToTrialSection('sec-striker')">
+                        <span class="material-symbols-outlined" style="font-size: 1rem;">bolt</span> Live Defense Exhibit Striker
+                    </button>
+                </div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-1')"><span class="list-ch-num-badge">Sec. 1</span> <strong>The Evidentiary Paradox</strong> (LC §§ 5708–5709)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-2')"><span class="list-ch-num-badge">Sec. 2</span> <strong>Pre-Trial & MSC Cutoff</strong> (LC § 5502)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-3')"><span class="list-ch-num-badge">Sec. 3</span> <strong>Policing the Judge & MOH</strong> (8 CCR § 10787)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-4')"><span class="list-ch-num-badge">Sec. 4</span> <strong>12 Golden Exhibit Objections</strong> (Hegglin/Suon)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-5')"><span class="list-ch-num-badge">Sec. 5</span> <strong>Witness Control & § 766</strong> (Garza)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-6')"><span class="list-ch-num-badge">Sec. 6</span> <strong>Shutting Down Bill Reviewers</strong> (Evid. Code § 720)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-7')"><span class="list-ch-num-badge">Sec. 7</span> <strong>20 Spoken Trial Objections</strong> (Evid. Code §§ 350-1523)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-8')"><span class="list-ch-num-badge">Sec. 8</span> <strong>Closing Summaries & SOE Audit</strong> (LC § 5313)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-9')"><span class="list-ch-num-badge">Sec. 9</span> <strong>Reconsideration vs Removal</strong> (LC § 5900)</div>
+                <div class="list-chapter-card" onclick="jumpToTrialSection('sec-10')"><span class="list-ch-num-badge">Sec. 10</span> <strong>Trial Day Checklist & Scripts</strong> (Pull-Out Card)</div>
+
+            </div>
+        </aside>
+
+        <!-- Sidebar Resizer Handle -->
+        <div class="sidebar-resizer" id="sidebarResizer" title="Drag to resize sidebar (260px - 720px) • Double-click for wide view"></div>
+
+        <!-- Floating Button to Re-expand Sidebar when Collapsed -->
+        <button id="floatingSidebarToggle" class="floating-sidebar-toggle" onclick="toggleSidebar()">
+            <span class="material-symbols-outlined" style="font-size: 1rem; vertical-align: -2px; margin-right: 4px;">menu_book</span> Expand Table of Contents
+        </button>
+
+        <!-- Main Workspace -->
+        <main>
+            <div class="tab-bar">
+                <button class="tab-btn active" data-tab="crosswalk" onclick="switchTab('crosswalk', this)"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px;">sync_alt</span> Rule Crosswalk (8 CCR)</button>
+                <button class="tab-btn" data-tab="calculator" onclick="switchTab('calculator', this)"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px;">calculate</span> 8 CCR § 9795 Fee Calculator</button>
+                <button class="tab-btn" data-tab="caselaw" onclick="switchTab('caselaw', this)"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px;">gavel</span> Controlling En Banc Precedents</button>
+                <button class="tab-btn" data-tab="traps" onclick="switchTab('traps', this)"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px;">shield</span> Sanctions & Defense Traps</button>
+                <button class="tab-btn" data-tab="divisions" onclick="switchTab('divisions', this)"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px;">menu_book</span> Master Chapters & Tactics</button>
+                <button class="tab-btn" data-tab="trialmanual" onclick="switchTab('trialmanual', this)" style="border: 1px solid rgba(212, 175, 55, 0.45);"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px; color: var(--gold);">balance</span> Trial Bench & Objections Manual</button>
+                <button class="tab-btn" id="omniTabBtn" data-tab="omnisearch" onclick="switchTab('omnisearch', this)" style="display: none; background: linear-gradient(135deg, #d97706 0%, #b45309 100%); color: #fff;"><span class="material-symbols-outlined" style="font-size: 1.05rem; vertical-align: -2px; margin-right: 4px;">search</span> Search Results (<span id="omniTotalCount">0</span>)</button>
+            </div>
+
+            <!-- Tab 1: Concordance Crosswalk -->
+            <div id="tab-crosswalk" class="tab-pane active">
+                <div class="hero-banner">
+                    <h1>Active 8 CCR Regulatory Concordance Matrix</h1>
+                    <p>Cross-reference legacy pre-2020 Workers' Compensation Appeals Board rules directly to the modern active 2026 regulations. Use the tactical "Hammers" below to dismiss defense objections and enforce statutory penalties.</p>
+                </div>
+                <div class="card-grid" id="crosswalkGrid"></div>
+            </div>
+
+            <!-- Tab 2: 8 CCR § 9795 Calculator -->
+            <div id="tab-calculator" class="tab-pane">
+                <div class="hero-banner">
+                    <h1>2026 Medical-Legal Fee Schedule Calculator</h1>
+                    <p>Calculate compliant fees under <strong>8 CCR § 9795</strong> (effective April 2021 through 2026). Generates total statutory billing and copy-ready Attestation Declarations under 8 CCR § 9795(c).</p>
+                </div>
+                <div class="calc-panel">
+                    <div class="calc-inputs">
+                        <div class="form-group">
+                            <label>Evaluation Billing Code</label>
+                            <select id="calcCode" onchange="updateCalc()">
+                                <option value="201">ML 201 — Comprehensive Medical-Legal Evaluation ($2,015.00)</option>
+                                <option value="202">ML 202 — Follow-up Evaluation ($1,315.00)</option>
+                                <option value="203">ML 203 — Supplemental Medical-Legal Evaluation ($650.00)</option>
+                                <option value="204">ML 204 — Medical-Legal Testimony / Deposition ($455.00/hr)</option>
+                                <option value="205">ML 205 — Review of Records / Deposition Prep ($455.00/hr)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Total Record Review Pages Received</label>
+                            <input type="number" id="calcPages" value="450" min="0" oninput="updateCalc()">
+                        </div>
+                        <div class="form-group" id="hoursGroup" style="display: none;">
+                            <label>Deposition / Record Review Hours</label>
+                            <input type="number" id="calcHours" value="2.5" step="0.5" min="0" oninput="updateCalc()">
+                        </div>
+                        <div class="form-group">
+                            <label>Additional Expenses (e.g. Certified Interpreter / Records Cost)</label>
+                            <input type="number" id="calcAdditional" value="0.00" step="10" min="0" oninput="updateCalc()">
+                        </div>
+                    </div>
+                    <div class="calc-results">
+                        <div class="fee-display">
+                            <span class="fee-label">Total Statutory Medical-Legal Fee</span>
+                            <span class="fee-value" id="totalFeeDisplay">$2,765.00</span>
+                        </div>
+                        <div class="calc-breakdown" id="feeBreakdown"></div>
+                        <div>
+                            <div class="section-label" style="margin-bottom: 0.5rem;">Mandatory Statutory Attestation Declaration</div>
+                            <div class="pleading-box" id="attestationBox"></div>
+                            <button class="btn btn-secondary" style="margin-top: 0.75rem; width: 100%; justify-content: center;" onclick="copyAttestation(this)"><span class="material-symbols-outlined" style="font-size: 0.95rem; vertical-align: -2px; margin-right: 4px;">content_copy</span> Copy Attestation Declaration</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Controlling En Banc Precedents -->
+            <div id="tab-caselaw" class="tab-pane">
+                <div class="hero-banner">
+                    <h1>Controlling En Banc & Supreme Court Precedents</h1>
+                    <p>Instant access to foundational California Workers' Compensation authorities including <em>Suon v. California Dairies</em>, <em>Maxham</em>, <em>McAllister</em>, <em>Colamonico</em>, and <em>DPR Construction</em>. One-click citations formatted for California pleading paper.</p>
+                </div>
+                <div class="card-grid" id="caselawGrid"></div>
+            </div>
+
+            <!-- Tab 4: Sanctions & Defense Traps -->
+            <div id="tab-traps" class="tab-pane">
+                <div class="hero-banner">
+                    <h1>The En Banc Sanctions & Defense Traps Playbook</h1>
+                    <p>Step-by-step procedural roadmaps to exploit common carrier procedural blunders and secure attorney's fees under Labor Code §§ 5813 and 5814.5.</p>
+                </div>
+                <div class="card-grid" id="trapsGrid"></div>
+            </div>
+
+            <!-- Tab 5: Master Divisions -->
+            <div id="tab-divisions" class="tab-pane">
+                <div class="hero-banner">
+                    <h1>The 13 Master Divisions & 115 Tactical Chapters (2026 Edition)</h1>
+                    <p>Comprehensive tactical procedures for handling injury causation, medical discovery, pre-trial conferences, courtroom objections, and appellate writs.</p>
+                </div>
+                <div id="divisionsList" style="display: flex; flex-direction: column; gap: 2rem;"></div>
+            </div>
+
+            <!-- Tab 6: WCAB Trial Attorney Master Manual & Live Exhibit Striker (Injected via trial_manual_engine.js) -->
+            <div id="tab-trialmanual" class="tab-pane"></div>
+
+            <!-- Tab 7: Unified Omnisearch Results -->
+            <div id="tab-omnisearch" class="tab-pane">
+                <div class="hero-banner" id="omniBanner">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h1 id="omniHeading">Global Search Results</h1>
+                            <p id="omniSubheading">Searching across all 112 Precedents, 19 Regulatory Rules, 12 Defense Traps, and 115 Practice Chapters.</p>
+                        </div>
+                        <button class="btn btn-secondary" onclick="clearSearch()"><span class="material-symbols-outlined" style="font-size: 1rem; margin-right: 4px;">close</span> Clear Search</button>
+                    </div>
+                </div>
+                <div class="omni-filter-bar">
+                    <button class="filter-pill active" data-filter="all" onclick="filterOmniCategory('all', this)">All Results (<span id="countAll">0</span>)</button>
+                    <button class="filter-pill" data-filter="cases" onclick="filterOmniCategory('cases', this)"><span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -2px; margin-right: 3px;">gavel</span> Case Law (<span id="countCases">0</span>)</button>
+                    <button class="filter-pill" data-filter="rules" onclick="filterOmniCategory('rules', this)"><span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -2px; margin-right: 3px;">sync_alt</span> 8 CCR Rules (<span id="countRules">0</span>)</button>
+                    <button class="filter-pill" data-filter="traps" onclick="filterOmniCategory('traps', this)"><span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -2px; margin-right: 3px;">shield</span> Defense Traps (<span id="countTraps">0</span>)</button>
+                    <button class="filter-pill" data-filter="chapters" onclick="filterOmniCategory('chapters', this)"><span class="material-symbols-outlined" style="font-size: 0.9rem; vertical-align: -2px; margin-right: 3px;">menu_book</span> Chapters & Tactics (<span id="countChapters">0</span>)</button>
+                </div>
+                <div id="omniResultsGrid" class="card-grid"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Slide-Out Full Chapter & Precedent Reader Drawer -->
+    <div id="drawerOverlay" class="drawer-overlay" onclick="closeChapterDrawer()"></div>
+    <aside id="chapterDrawer" class="chapter-drawer" role="dialog" aria-modal="true" aria-labelledby="drawerChTitle">
+        <div class="drawer-header">
+            <div class="drawer-title-group">
+                <div class="drawer-pill-row">
+                    <span class="drawer-badge" id="drawerDivBadge">DIVISION I</span>
+                    <span class="drawer-badge-sec" id="drawerChBadge">CHAPTER 1</span>
+                </div>
+                <h2 id="drawerChTitle">Chapter Title</h2>
+                <div class="drawer-codes" id="drawerCodes">Labor Code § 3600 | 8 CCR § 10670</div>
+            </div>
+            <div class="drawer-header-actions">
+                <button class="btn btn-secondary btn-sm" onclick="copyCurrentChapter()" title="Copy Full Text to Clipboard"><span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">content_copy</span> Copy Text</button>
+                <button class="btn btn-secondary btn-sm" onclick="copyCurrentCite()" title="Copy Citation"><span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">gavel</span> Copy Cite</button>
+                <button class="drawer-close-btn" onclick="closeChapterDrawer()" title="Close Reader (Esc)"><span class="material-symbols-outlined">close</span></button>
+            </div>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+        <div class="drawer-footer">
+            <button class="btn btn-secondary" id="drawerPrevBtn" onclick="navigateChapter(-1)"><span class="material-symbols-outlined" style="font-size: 0.9rem; margin-right: 3px;">arrow_back</span> Previous</button>
+            <span id="drawerProgressIndicator" class="drawer-progress">Precedent 1 of 112</span>
+            <button class="btn btn-secondary" id="drawerNextBtn" onclick="navigateChapter(1)">Next <span class="material-symbols-outlined" style="font-size: 0.9rem; margin-left: 3px;">arrow_forward</span></button>
+        </div>
+    </aside>
+
+    <!-- Commercial 3-Tier SaaS Paywall Modal -->
+    <div id="saasPaywallModal" class="paywall-modal-overlay" onclick="if(event.target===this) closePaywallModal()">
+        <div class="paywall-modal">
+            <div class="cloud-modal-header" style="background: linear-gradient(135deg, rgba(212, 175, 55, 0.2) 0%, rgba(17, 24, 39, 0.9) 100%);">
+                <div>
+                    <h3 id="paywallReasonTitle" style="font-family: 'Cinzel', serif; color: var(--gold-light); margin: 0; font-size: 1.15rem;">Upgrade Your WCAB Litigation Intelligence</h3>
+                    <div id="paywallReasonDesc" style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.35rem;">Unlock unlimited research or full courtroom litigator tools.</div>
+                </div>
+                <button class="drawer-close-btn" onclick="closePaywallModal()"><span class="material-symbols-outlined">close</span></button>
+            </div>
+            <div class="cloud-modal-body">
+                <div class="pricing-tier-grid">
+                    <!-- Tier 1: $9.99 / mo -->
+                    <div class="pricing-plan-card">
+                        <div>
+                            <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--accent-blue); font-weight: 700;">Research Tier</div>
+                            <h4 style="margin: 0.25rem 0; font-family: 'Cinzel', serif; color: var(--text-primary);">Case Law & Search</h4>
+                            <div class="plan-price-tag">$9.99<span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);"> / mo</span></div>
+                            <ul class="plan-feature-list" style="margin-top: 0.75rem;">
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Unlimited Omnisearches</strong> (No 5-search pause)</li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> Full Access to 3,982 Case Citations</li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> Full 112 En Banc Precedent Briefs</li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> Active 8 CCR Concordance Crosswalk</li>
+                                <li style="opacity: 0.45;"><span class="material-symbols-outlined" style="color: var(--accent-red); font-size: 0.95rem;">block</span> 1-Click Pleading Copy Locked</li>
+                                <li style="opacity: 0.45;"><span class="material-symbols-outlined" style="color: var(--accent-red); font-size: 0.95rem;">block</span> Trial Exhibit Striker Locked</li>
+                            </ul>
+                        </div>
+                        <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="selectPlanFromPaywall('search_999')">
+                            Choose $9.99 / mo
+                        </button>
+                    </div>
+
+                    <!-- Tier 2: $59 / mo (Featured) -->
+                    <div class="pricing-plan-card featured">
+                        <div style="position: absolute; top: -11px; right: 15px; background: var(--gold); color: #000; font-size: 0.65rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 999px; text-transform: uppercase;">Most Popular</div>
+                        <div>
+                            <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--gold-light); font-weight: 700;">Litigator Tier</div>
+                            <h4 style="margin: 0.25rem 0; font-family: 'Cinzel', serif; color: var(--gold-light);">Pro Trial Litigator</h4>
+                            <div class="plan-price-tag">$59<span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);"> / mo</span></div>
+                            <ul class="plan-feature-list" style="margin-top: 0.75rem;">
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Everything in $9.99 Search Pass</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>1-Click Pleading Citation Copy</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Argument Builders & 115 Chapters</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>12 Sanctions & Traps Roadmaps</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Live Defense Exhibit Striker</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Motion in Limine .MD Exporter</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Bill Reviewer Voir Dire & 7 Tricks</strong></li>
+                            </ul>
+                        </div>
+                        <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="selectPlanFromPaywall('pro_59')">
+                            Unlock Pro Litigator ($59/mo)
+                        </button>
+                    </div>
+
+                    <!-- Tier 3: $199 / mo Firm -->
+                    <div class="pricing-plan-card">
+                        <div>
+                            <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--accent-purple); font-weight: 700;">Firm Tier</div>
+                            <h4 style="margin: 0.25rem 0; font-family: 'Cinzel', serif; color: var(--text-primary);">Firm Multi-Seat</h4>
+                            <div class="plan-price-tag">$199<span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);"> / mo</span></div>
+                            <ul class="plan-feature-list" style="margin-top: 0.75rem;">
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>5 Attorney / Rep Seat Licenses</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> <strong>Shared Cloud Trial Notebooks</strong></li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> All Pro Trial Litigator Capabilities</li>
+                                <li><span class="material-symbols-outlined" style="color: var(--accent-green); font-size: 0.95rem;">check</span> Priority Case Law & Rule Updates</li>
+                            </ul>
+                        </div>
+                        <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="selectPlanFromPaywall('firm_199')">
+                            Activate Firm ($199/mo)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supabase Cloud SaaS & Saved Trial Notebooks Modal -->
+    <div id="cloudNotebookModal" class="cloud-modal-overlay" onclick="if(event.target===this) closeCloudModal()">
+        <div class="cloud-modal">
+            <div class="cloud-modal-header">
+                <div style="display: flex; align-items: center; gap: 0.65rem;">
+                    <span class="material-symbols-outlined" style="color: var(--gold); font-size: 1.5rem;">cloud_sync</span>
+                    <div>
+                        <h3 style="font-family: 'Cinzel', serif; color: var(--gold-light); margin: 0; font-size: 1.1rem;">Trial Notebooks & Supabase Cloud SaaS Sync</h3>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">Hybrid Offline Travel-Drive Storage + Multi-Tenant Supabase PostgreSQL RLS</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <span id="cloudStatusPill" class="cloud-status-pill local">⚡ Local Sovereign Mode</span>
+                    <button class="drawer-close-btn" onclick="closeCloudModal()"><span class="material-symbols-outlined">close</span></button>
+                </div>
+            </div>
+            <div class="cloud-modal-body">
+                <div class="phi-shield-badge">
+                    <span class="material-symbols-outlined" style="font-size: 1.05rem;">verified_user</span>
+                    <span><strong>Zero-PHI Egress Shield Active:</strong> Saved Exhibit Strike Sheets store only generic exhibit descriptions, ADJ aliases, and statutory objections (HIPAA / Cal. Civ. Code § 56.10 compliant).</span>
+                </div>
+
+                <!-- Saved Trial Strike Sheets Section -->
+                <div class="cloud-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <strong style="color: var(--gold-light); font-size: 0.92rem;">📚 Saved Defense Exhibit Strike Sheets (<span id="savedNotebooksCount">0</span>)</strong>
+                        <div style="display: flex; gap: 0.4rem;">
+                            <button class="btn btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.74rem;" onclick="exportAllNotebooksJson()">
+                                <span class="material-symbols-outlined" style="font-size: 0.85rem;">download</span> Export JSON Backup
+                            </button>
+                            <label class="btn btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.74rem; cursor: pointer; margin: 0;">
+                                <span class="material-symbols-outlined" style="font-size: 0.85rem;">upload</span> Import JSON
+                                <input type="file" accept=".json" style="display: none;" onchange="importNotebooksJson(event)">
+                            </label>
+                        </div>
+                    </div>
+                    <div id="savedNotebooksContainer" class="notebook-list"></div>
+                </div>
+
+                <!-- Supabase Cloud Connection & Auth Grid -->
+                <div class="cloud-grid-2">
+                    <div class="cloud-box">
+                        <strong style="color: var(--gold-light); font-size: 0.88rem;">1. Supabase Project Endpoint (SaaS Backend)</strong>
+                        <div class="form-group">
+                            <label style="font-size: 0.74rem;">Supabase Project URL</label>
+                            <input type="text" id="supaUrlInput" placeholder="https://your-project.supabase.co" style="padding: 0.5rem; font-size: 0.8rem;">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size: 0.74rem;">Supabase Anon Public Key</label>
+                            <input type="password" id="supaAnonKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI..." style="padding: 0.5rem; font-size: 0.8rem;">
+                        </div>
+                        <button class="btn btn-secondary" style="justify-content: center; font-size: 0.78rem;" onclick="saveSupabaseConnection()">
+                            <span class="material-symbols-outlined" style="font-size: 0.9rem;">save</span> Save Cloud Endpoint
+                        </button>
+                    </div>
+
+                    <div class="cloud-box">
+                        <strong style="color: var(--gold-light); font-size: 0.88rem;">2. Subscriber Sign-In & Cloud Sync</strong>
+                        <div class="form-group">
+                            <label style="font-size: 0.74rem;">Subscriber Email</label>
+                            <input type="email" id="supaEmailInput" placeholder="attorney@firm.com" style="padding: 0.5rem; font-size: 0.8rem;">
+                        </div>
+                        <div class="form-group">
+                            <label style="font-size: 0.74rem;">Password</label>
+                            <input type="password" id="supaPasswordInput" placeholder="••••••••" style="padding: 0.5rem; font-size: 0.8rem;">
+                        </div>
+                        <div style="display: flex; gap: 0.4rem;">
+                            <button class="btn btn-primary" style="flex: 1; justify-content: center; font-size: 0.78rem;" onclick="signInSupabaseUser()">
+                                <span class="material-symbols-outlined" style="font-size: 0.9rem;">login</span> Sign In & Sync
+                            </button>
+                            <button class="btn btn-secondary" style="justify-content: center; font-size: 0.78rem;" onclick="syncNotebooksWithSupabase()" title="Sync Now">
+                                <span class="material-symbols-outlined" style="font-size: 0.9rem;">sync</span>
+                            </button>
+                            <button class="btn btn-secondary" style="justify-content: center; font-size: 0.78rem;" onclick="signOutSupabaseUser()" title="Sign Out">
+                                <span class="material-symbols-outlined" style="font-size: 0.9rem;">logout</span>
+                            </button>
+                        </div>
+                        <div id="supaAuthStatusText" style="font-size: 0.72rem; color: var(--text-muted);">Operating in 100% Offline Travel-Drive Mode (LocalStorage).</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modular Application Scripts (<500 Lines Each) -->
+    <script src="assets/js/app_core.js"></script>
+    <script src="assets/js/views_and_calc.js"></script>
+    <script src="assets/js/sidebar_nav.js"></script>
+    <script src="assets/js/reader_drawer.js"></script>
+    <script src="assets/js/trial_manual_part1.js"></script>
+    <script src="assets/js/trial_manual_part2.js"></script>
+    <script src="assets/js/trial_manual_engine.js"></script>
+    <script src="assets/js/supabase_saas_cloud.js"></script>
+    <script src="assets/js/paywall_and_metering.js"></script>
+</body>
+</html>

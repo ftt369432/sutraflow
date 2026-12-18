@@ -18,6 +18,8 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { switchAIProvider, getCurrentAIProvider, type AIProvider } from '../../services/ai/aiServiceFactory';
+import { checkAgyBridgeHealth } from '../../services/acp/agyAcpService';
+import type { BridgeHealth } from '../../services/acp/AgyAcpClient';
 import {
   DomainPackRegistry,
   DOMAIN_PACK_CHANGED_EVENT,
@@ -79,7 +81,21 @@ export const AIProviderSwitcher: React.FC = () => {
   const [customModel, setCustomModel] = useState(
     () => localStorage.getItem('genieflow_local_model') || ''
   );
+  const [agyHealth, setAgyHealth] = useState<BridgeHealth | null>(null);
+  const [probingAgy, setProbingAgy] = useState(false);
   const { toast } = useToast();
+
+  const checkAgyBridge = useCallback(async () => {
+    setProbingAgy(true);
+    try {
+      const health = await checkAgyBridgeHealth();
+      setAgyHealth(health);
+    } catch {
+      setAgyHealth(null);
+    } finally {
+      setProbingAgy(false);
+    }
+  }, []);
 
   const checkLocalGpu = useCallback(async () => {
     setProbingGpu(true);
@@ -185,6 +201,9 @@ export const AIProviderSwitcher: React.FC = () => {
     setCurrentProvider(active);
     checkKeyStatus(active);
     checkLocalGpu();
+    if (active === 'antigravity') {
+      void checkAgyBridge();
+    }
 
     const handlePackChanged = (evt: Event) => {
       const customEvt = evt as CustomEvent<{ packId?: DomainPackId }>;
@@ -226,6 +245,9 @@ export const AIProviderSwitcher: React.FC = () => {
       setApiKeyInput(key);
       setCustomGpuUrl(localStorage.getItem('genieflow_local_gpu_url') || '');
       setCustomModel(localStorage.getItem('genieflow_local_model') || '');
+    } else if (provider === 'antigravity') {
+      setHasKey(true);
+      void checkAgyBridge();
     } else {
       setHasKey(true);
     }
@@ -238,6 +260,9 @@ export const AIProviderSwitcher: React.FC = () => {
       checkKeyStatus(provider);
       if (provider === 'private') {
         checkLocalGpu();
+      } else if (provider === 'antigravity') {
+        void checkAgyBridge();
+        setShowKeyInput(true);
       }
       toast.success(`Switched to ${provider.toUpperCase()}`);
     } catch {
@@ -361,6 +386,8 @@ export const AIProviderSwitcher: React.FC = () => {
         return <Sparkles className="w-4 h-4 text-orange-500" />;
       case 'nvidia':
         return <Sparkles className="w-4 h-4 text-purple-400" />;
+      case 'antigravity':
+        return <Brain className="w-4 h-4 text-sky-500" />;
       default:
         return <Sparkles className="w-4 h-4 text-purple-500" />;
     }
@@ -375,6 +402,8 @@ export const AIProviderSwitcher: React.FC = () => {
         return 'Groq (Cloud Fast)';
       case 'gemini':
         return 'Gemini (Cloud)';
+      case 'antigravity':
+        return 'Google AI Subscription (Antigravity CLI)';
       case 'private':
         return shortGpu ? `Private / Local ${shortGpu}` : 'Private / Local GPU';
       case 'hybrid':
@@ -480,6 +509,12 @@ export const AIProviderSwitcher: React.FC = () => {
             <div className="flex items-center gap-2">
               <Brain className="w-4 h-4 text-green-500" />
               <span>Gemini (Google Cloud)</span>
+            </div>
+          </SelectItem>
+          <SelectItem value="antigravity">
+            <div className="flex items-center gap-2">
+              <Brain className="w-4 h-4 text-sky-500" />
+              <span>Google AI Subscription (Local Antigravity CLI — No API Key)</span>
             </div>
           </SelectItem>
           <SelectItem value="groq">
@@ -685,6 +720,76 @@ export const AIProviderSwitcher: React.FC = () => {
                 />
               </div>
             </>
+          ) : currentProvider === 'antigravity' ? (
+            <>
+              <div className="flex items-center justify-between text-[11px] font-semibold text-foreground">
+                <span className="flex items-center gap-1.5">
+                  <Brain className="w-3.5 h-3.5 text-sky-500" />
+                  Google AI Subscription (agy acp)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void checkAgyBridge()}
+                  className="p-0.5 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-muted-foreground cursor-pointer"
+                  title="Re-check SutraFlow Local Bridge (http://127.0.0.1:4789/health)"
+                >
+                  <RefreshCw className={`w-3 h-3 ${probingAgy ? 'animate-spin text-sky-500' : ''}`} />
+                </button>
+              </div>
+
+              {!agyHealth || !agyHealth.ok ? (
+                <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 space-y-1.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 font-medium text-amber-400">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>SutraFlow Local Bridge is offline (127.0.0.1:4789)</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    Run in your SutraFlow repo to connect your Google AI subscription with zero API key:
+                  </p>
+                  <code className="block px-2 py-1 rounded bg-slate-950 text-sky-300 text-[10px] select-all">
+                    cd bridge && npm start
+                  </code>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-6 text-[10px] px-2 cursor-pointer"
+                    onClick={() => void checkAgyBridge()}
+                  >
+                    Re-check Bridge
+                  </Button>
+                </div>
+              ) : !agyHealth.agyInstalled ? (
+                <div className="p-2 rounded border border-amber-500/40 bg-amber-500/10 space-y-1.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 font-medium text-amber-400">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Bridge online, but Antigravity CLI (`agy`) not found</span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">
+                    Install Google Antigravity CLI and run <code>agy</code> once to sign in with Google.
+                  </p>
+                  <a
+                    href="https://antigravity.google/docs/install/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-medium"
+                  >
+                    Install Antigravity CLI
+                  </a>
+                </div>
+              ) : (
+                <div className="p-2 rounded border border-emerald-500/40 bg-emerald-500/10 space-y-1 text-[11px]">
+                  <div className="flex items-center gap-1.5 font-medium text-emerald-400">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Connected to Local Antigravity (`agy acp`)</span>
+                  </div>
+                  {agyHealth.agyPath && (
+                    <div className="text-[10px] text-muted-foreground truncate" title={agyHealth.agyPath}>
+                      CLI: {agyHealth.agyPath}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           ) : (
             <>
               <div className="flex items-center justify-between text-[11px] font-semibold text-foreground">
@@ -712,16 +817,37 @@ export const AIProviderSwitcher: React.FC = () => {
               className="h-6 text-[11px] px-2 cursor-pointer"
               onClick={() => setShowKeyInput(false)}
             >
-              Cancel
+              {currentProvider === 'antigravity' ? 'Close' : 'Cancel'}
             </Button>
-            <Button
-              size="sm"
-              className="h-6 text-[11px] px-3 bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
-              onClick={handleSaveKey}
-            >
-              Save Config
-            </Button>
+            {currentProvider !== 'antigravity' && (
+              <Button
+                size="sm"
+                className="h-6 text-[11px] px-3 bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                onClick={handleSaveKey}
+              >
+                Save Config
+              </Button>
+            )}
           </div>
+        </div>
+      )}
+
+      {currentProvider === 'antigravity' && !showKeyInput && (
+        <div className="flex items-center justify-between text-xs text-muted-foreground mt-1 px-1">
+          <span className="truncate">
+            {agyHealth?.ok && agyHealth.agyInstalled
+              ? '🟢 Connected to Local Antigravity (agy acp)'
+              : agyHealth?.ok
+                ? '🟡 Bridge online — install agy CLI'
+                : '🟡 Local Bridge offline (127.0.0.1:4789)'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowKeyInput(true)}
+            className="text-[10px] text-sky-400 hover:underline cursor-pointer shrink-0 ml-2"
+          >
+            Status
+          </button>
         </div>
       )}
 

@@ -7,8 +7,9 @@ import HybridAIService from './hybridService';
 import { getEnv } from '../../config/env';
 import { TokenTracker, estimateTokens } from './TokenTracker';
 import { nvidiaBuild } from './NvidiaBuildService';
+import { executeAgyAcpPrompt } from '../acp/agyAcpService';
 
-export type AIProvider = 'groq' | 'gemini' | 'google' | 'private' | 'hybrid' | 'claude' | 'nvidia';
+export type AIProvider = 'groq' | 'gemini' | 'google' | 'private' | 'hybrid' | 'claude' | 'nvidia' | 'antigravity';
 
 // Simple interface for AI services
 export interface SimpleAIService {
@@ -99,11 +100,11 @@ export class AIServiceFactory {
     }
 
     // Validate provider
-    if (!requestedProvider || !['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(requestedProvider)) {
+    if (!requestedProvider || !['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia', 'antigravity'].includes(requestedProvider)) {
       console.warn(`⚠️ Invalid provider "${requestedProvider}" from env/storage, defaulting to ${env.aiProvider === 'google' ? 'gemini' : env.aiProvider}`);
       requestedProvider = (env.aiProvider === 'google' ? 'gemini' : env.aiProvider) as AIProvider;
 
-      if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(requestedProvider)) {
+      if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia', 'antigravity'].includes(requestedProvider)) {
         requestedProvider = 'groq';
       }
 
@@ -358,7 +359,7 @@ export class AIServiceFactory {
     if (provider === 'google') {
       provider = 'gemini';
     }
-    if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia'].includes(provider)) {
+    if (!['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia', 'antigravity'].includes(provider)) {
       console.warn(`⚠️  Invalid provider: ${provider}, forcing to groq`);
       provider = 'groq';
     }
@@ -423,6 +424,20 @@ export class AIServiceFactory {
         console.log('✅ Now using NVIDIA Build');
         break;
 
+      case 'antigravity':
+        this.currentProvider = 'antigravity';
+        this.instance = {
+          generateText: async (prompt: string, options?: any) => {
+            return executeAgyAcpPrompt({
+              prompt,
+              source: options?._trackerSource || 'AIServiceFactory.antigravity',
+              category: options?._trackerCategory || 'chat',
+            });
+          }
+        };
+        console.log('✅ Now using Google AI Subscription (Local Antigravity CLI — agy acp)');
+        break;
+
       default:
         console.warn(`⚠️  Unknown provider: ${provider}, falling back to Groq`);
         this.instance = groqService;
@@ -440,7 +455,7 @@ export class AIServiceFactory {
     }
     try {
       const saved = localStorage.getItem('genieflow_ai_provider') as AIProvider;
-      if (saved && ['groq', 'gemini', 'private', 'hybrid', 'claude'].includes(saved)) {
+      if (saved && ['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia', 'antigravity'].includes(saved)) {
         this.currentProvider = saved;
         return saved;
       }
@@ -448,7 +463,7 @@ export class AIServiceFactory {
 
     const env = getEnv();
     const envProvider = (env.aiProvider === 'google' ? 'gemini' : env.aiProvider) as AIProvider;
-    if (envProvider && ['groq', 'gemini', 'private', 'hybrid', 'claude'].includes(envProvider)) {
+    if (envProvider && ['groq', 'gemini', 'private', 'hybrid', 'claude', 'nvidia', 'antigravity'].includes(envProvider)) {
       this.currentProvider = envProvider;
       return envProvider;
     }
@@ -467,6 +482,14 @@ export class AIServiceFactory {
       case 'gemini': return geminiService;
       case 'private': return privateService;
       case 'nvidia': return nvidiaBuild as any;
+      case 'antigravity':
+        return {
+          generateText: (p, o) => executeAgyAcpPrompt({
+            prompt: p,
+            source: o?._trackerSource || 'AIServiceFactory.antigravity',
+            category: o?._trackerCategory || 'chat',
+          })
+        };
       case 'claude':
         return {
           generateText: async (p, o) => {
@@ -487,6 +510,14 @@ export class AIServiceFactory {
       case 'groq': return groqService;
       case 'gemini': return geminiService;
       case 'private': return privateService;
+      case 'antigravity':
+        return {
+          generateText: (p, o) => executeAgyAcpPrompt({
+            prompt: p,
+            source: o?._trackerSource || 'AIServiceFactory.antigravity',
+            category: o?._trackerCategory || 'chat',
+          })
+        };
       case 'claude':
         const { AIService } = await import('./aiService');
         const svc = await AIService.getInstance();

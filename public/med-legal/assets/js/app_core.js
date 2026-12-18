@@ -16,18 +16,67 @@ let allBookCases = (window.SUITE_DATA && window.SUITE_DATA.case_citations) ? win
             chapters: []
         };
 
-        // Initialize App
+        // Lazy Render State & Pre-Computed Full-Text Search Index
+        const renderedTabs = { crosswalk: false, caselaw: false, traps: false, divisions: false };
+        let searchIndexBuilt = false;
+
+        function buildSearchIndex() {
+            if (searchIndexBuilt) return;
+            caseLawData.forEach(c => {
+                c._norm = normalizeText(`${c.name} ${c.citation} ${c.category} ${c.authority} ${c.holding} ${c.quote || ''} ${c.court} ${c.year} ${c.full_content || ''}`);
+            });
+            allBookCases.forEach(bc => {
+                bc._norm = normalizeText(`${bc.case_name} ${bc.division || ''} ${bc.chapter_title || ''} ${bc.context || ''}`);
+            });
+            concordanceRules.forEach(r => {
+                r._norm = normalizeText(`${r.old_rule} ${r.new_rule} ${r.title} ${r.hammer} ${r.authority}`);
+            });
+            defenseTraps.forEach(t => {
+                t._norm = normalizeText(`${t.name} ${t.code} ${t.case} ${t.blunder} ${t.remedy} ${t.roadmap} ${t.full_content || ''}`);
+            });
+            masterDivisions.forEach(d => {
+                const dCodes = Array.isArray(d.codes) ? d.codes.join(' ') : (d.codes || '');
+                d.chapters.forEach(c => {
+                    const cCodes = Array.isArray(c.codes) ? c.codes.join(' ') : (c.codes || '');
+                    c._norm = normalizeText(`Division ${d.number} ${d.title} ${dCodes} ${c.title} ${cCodes} ${c.key_cases || ''} ${c.summary || ''} ${c.full_content || ''}`);
+                });
+            });
+            searchIndexBuilt = true;
+        }
+
+        function ensureTabRendered(tabId) {
+            if (tabId === 'crosswalk' && !renderedTabs.crosswalk) {
+                renderConcordance();
+                renderedTabs.crosswalk = true;
+            } else if (tabId === 'caselaw' && !renderedTabs.caselaw) {
+                renderCaseLaw();
+                renderedTabs.caselaw = true;
+            } else if (tabId === 'traps' && !renderedTabs.traps) {
+                renderTraps();
+                renderedTabs.traps = true;
+            } else if (tabId === 'divisions' && !renderedTabs.divisions) {
+                renderDivisions();
+                renderedTabs.divisions = true;
+            }
+        }
+
+        // Initialize App (Render active tab immediately; defer heavy tabs & index to idle)
         document.addEventListener('DOMContentLoaded', () => {
-            renderConcordance();
-            renderCaseLaw();
-            renderTraps();
-            renderDivisions();
-            renderNavTree();
+            ensureTabRendered('crosswalk');
             updateCalc();
+            if (typeof updateLienPenaltyCalc === 'function') updateLienPenaltyCalc();
             renderRecentSearches();
+            const idleFn = window.requestIdleCallback || ((cb) => setTimeout(cb, 80));
+            idleFn(() => {
+                buildSearchIndex();
+                ensureTabRendered('caselaw');
+                ensureTabRendered('traps');
+                ensureTabRendered('divisions');
+            });
         });
 
         function switchTab(tabId, clickedBtn) {
+            ensureTabRendered(tabId);
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.remove('active'));
             
@@ -137,20 +186,18 @@ let allBookCases = (window.SUITE_DATA && window.SUITE_DATA.case_citations) ? win
                 .trim();
         }
 
+        function normMatches(h, normalizedQ, cleanTokens) {
+            if (!h || !normalizedQ) return false;
+            if (h.includes(normalizedQ)) return true;
+            return cleanTokens.every(tok => h.includes(tok));
+        }
+
         function textMatches(haystack, query) {
             if (!haystack || !query) return false;
             const h = normalizeText(haystack);
-            const rawTokens = query.toLowerCase().split(/\s+/).filter(t => t.length > 0);
-            
-            // Check full phrase match first
             const normalizedQ = normalizeText(query);
-            if (h.includes(normalizedQ)) return true;
-
-            // Check individual token presence
-            return rawTokens.every(tok => {
-                const cleanTok = normalizeText(tok);
-                return cleanTok ? h.includes(cleanTok) : true;
-            });
+            const cleanTokens = normalizedQ.split(' ').filter(Boolean);
+            return normMatches(h, normalizedQ, cleanTokens);
         }
 
         function escapeHtmlAttr(str) {
@@ -177,8 +224,23 @@ let allBookCases = (window.SUITE_DATA && window.SUITE_DATA.case_citations) ? win
             }
         }
 
-        // Fluid Omnisearch Engine
+        // Fluid Omnisearch Engine (140ms Debounced + Pre-Indexed Full-Text Search)
         let searchDebounceTimer = null;
+        let omniRenderTimer = null;
+
+        function scheduleOmnisearch() {
+            const input = document.getElementById('searchInput');
+            const q = input ? input.value.trim() : '';
+            const clearBtn = document.getElementById('clearSearchBtn');
+            if (clearBtn) clearBtn.style.display = q.length > 0 ? 'block' : 'none';
+            clearTimeout(omniRenderTimer);
+            if (q.length === 0) {
+                clearSearch();
+                return;
+            }
+            omniRenderTimer = setTimeout(doOmnisearch, 140);
+        }
+
         function doOmnisearch() {
             const input = document.getElementById('searchInput');
             const q = input.value.trim();
@@ -212,35 +274,20 @@ let allBookCases = (window.SUITE_DATA && window.SUITE_DATA.case_citations) ? win
             omniBtn.style.display = 'inline-flex';
             switchTab('omnisearch', omniBtn);
 
-            // Filter Across All 4 Data Stores
-            cachedOmniMatches.cases = caseLawData.filter(c => {
-                const s = `${c.name} ${c.citation} ${c.category} ${c.authority} ${c.holding} ${c.quote} ${c.court} ${c.year}`;
-                return textMatches(s, q);
-            });
+            buildSearchIndex();
+            const normalizedQ = normalizeText(q);
+            const cleanTokens = normalizedQ.split(' ').filter(Boolean);
 
-            // Filter across all 3,098 Treatise Book Cases
-            cachedOmniMatches.bookCases = allBookCases.filter(bc => {
-                const s = `${bc.case_name} ${bc.division || ''} ${bc.chapter_title || ''} ${bc.context || ''}`;
-                return textMatches(s, q);
-            });
-
-            cachedOmniMatches.rules = concordanceRules.filter(r => {
-                const s = `${r.old_rule} ${r.new_rule} ${r.title} ${r.hammer} ${r.authority}`;
-                return textMatches(s, q);
-            });
-
-            cachedOmniMatches.traps = defenseTraps.filter(t => {
-                const s = `${t.name} ${t.code} ${t.case} ${t.blunder} ${t.remedy} ${t.roadmap}`;
-                return textMatches(s, q);
-            });
+            // Filter Across All 4 Data Stores (Using Pre-Indexed Full Text)
+            cachedOmniMatches.cases = caseLawData.filter(c => normMatches(c._norm, normalizedQ, cleanTokens));
+            cachedOmniMatches.bookCases = allBookCases.filter(bc => normMatches(bc._norm, normalizedQ, cleanTokens));
+            cachedOmniMatches.rules = concordanceRules.filter(r => normMatches(r._norm, normalizedQ, cleanTokens));
+            cachedOmniMatches.traps = defenseTraps.filter(t => normMatches(t._norm, normalizedQ, cleanTokens));
 
             cachedOmniMatches.chapters = [];
             masterDivisions.forEach(d => {
                 d.chapters.forEach(c => {
-                    const dCodes = Array.isArray(d.codes) ? d.codes.join(' ') : (d.codes || '');
-                    const cCodes = Array.isArray(c.codes) ? c.codes.join(' ') : (c.codes || '');
-                    const s = `Division ${d.number} ${d.title} ${dCodes} ${c.title} ${cCodes} ${c.key_cases || ''} ${c.summary || ''}`;
-                    if (textMatches(s, q)) {
+                    if (normMatches(c._norm, normalizedQ, cleanTokens)) {
                         cachedOmniMatches.chapters.push({
                             ...c,
                             divisionNumber: d.number,

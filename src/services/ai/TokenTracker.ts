@@ -13,7 +13,7 @@
 export interface TokenEvent {
   id: string;
   timestamp: number;
-  provider: 'gemini' | 'claude' | 'groq' | 'nvidia' | 'mock' | 'openai' | 'private';
+  provider: 'gemini' | 'claude' | 'groq' | 'nvidia' | 'mock' | 'openai' | 'private' | 'antigravity';
   model: string;
   inputTokens: number;
   outputTokens: number;

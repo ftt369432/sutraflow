@@ -454,26 +454,73 @@ export const GenieDrivePage: React.FC = () => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
     let uploaded = 0;
+    let cloudSynced = 0;
+    const isTextLike = (name: string) =>
+      /\.(md|txt|csv|json|ts|tsx|js|jsx|py|html|css|sql|sh|yaml|yml|xml|log)$/i.test(name);
+
     for (const file of Array.from(files)) {
       try {
-        const text = await file.text();
         const targetPath = `${currentPath}/${file.name}`;
-        const res = await sovereignFs.writeFile({ path: targetPath, content: text });
-        if (res.success) {
-          uploaded++;
-          localVaultVectorIndex
-            .indexDocument(targetPath, file.name, text)
-            .then(setVectorStats)
-            .catch(() => {});
+        let localOk = false;
+
+        if (isTextLike(file.name)) {
+          const text = await file.text();
+          const res = await sovereignFs.writeFile({ path: targetPath, content: text });
+          if (res.success) {
+            localOk = true;
+            localVaultVectorIndex
+              .indexDocument(targetPath, file.name, text)
+              .then(setVectorStats)
+              .catch(() => {});
+          }
+        } else {
+          const arrBuf = await file.arrayBuffer();
+          const bytes = new Uint8Array(arrBuf);
+          let binary = '';
+          for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          const res = await fetch('/api/fs/write-binary', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: targetPath, base64: btoa(binary) }),
+          });
+          if (res.ok) localOk = true;
         }
+
+        // Mirror to Cloud AI Drive when Cloud mode or Cloud Auto-Sync is active
+        if ((driveMode === 'cloud' || cloudAutoSync) && isSupabaseConfigured()) {
+          try {
+            const client = getSupabaseClient();
+            const { data: authData } = await client.auth.getUser();
+            if (authData?.user) {
+              const { AIDriveService } = await import('../services/drive/aiDriveService');
+              const driveSvc = new AIDriveService(client);
+              await driveSvc.uploadFile(file, null);
+              cloudSynced++;
+            }
+          } catch (cloudErr) {
+            console.warn('[GenieDrivePage] Cloud upload failed:', cloudErr);
+          }
+        }
+
+        if (localOk || cloudSynced > 0) uploaded++;
       } catch {
-        // skip unreadable binary
+        // skip failed file
       }
     }
     e.target.value = '';
     if (uploaded > 0) {
-      toast.success(`Saved & auto-vectorized ${uploaded} file${uploaded > 1 ? 's' : ''} in Vault`);
-      loadLocalDirectory(currentPath);
+      toast.success(
+        cloudSynced > 0
+          ? `Saved ${uploaded} file${uploaded > 1 ? 's' : ''} to Vault & synced ${cloudSynced} to Cloud AI Drive`
+          : `Saved ${uploaded} file${uploaded > 1 ? 's' : ''} in Vault`
+      );
+      if (driveMode === 'cloud') {
+        loadCloudFiles();
+      } else {
+        loadLocalDirectory(currentPath);
+      }
     } else {
       toast.error('Could not save selected file(s)');
     }

@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 83: Petition For Removal
 
 LC§5310
@@ -105,10 +104,7 @@ File at local board that has the case.
 
 R§10843
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 297
-
 
 <!-- PAGE 299 -->
 QUICK REFERENCE _
@@ -134,7 +130,6 @@ record, file will be returned to WCJ to properly complete the record
 Hernandez v. AMS Staff Leasing (2011) 76
 CCC 343 (WCAB - significant panel
 decision)
-
 
 ## Chapter 84: Petition To Reopen
 
@@ -201,9 +196,6 @@ WCAB 33 CCC 345; Nolan v. WCAB (1977)
 42 CCC 401, 5 CWCR 91 (estoppel); General
 Foundry Service v. WCAB (Jackson) (1986)
 51 CCC 375, 14 CWCR 205 (asbestos)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 300 -->
 QUICK REFERENCE
@@ -315,10 +307,7 @@ after date of injury when there has been no award in the case.
 Betancourt v. Von’s (2014) 42 CWCR 42
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 299
-
 
 <!-- PAGE 301 -->
 QUICK REFERENCE
@@ -425,9 +414,6 @@ Glendale Adventist Medical Center v. WCAB
 w/attorney fees granted)
 
 300
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 302 -->
 QUICK REFERENCE _
@@ -547,10 +533,7 @@ period of TD period began prior to expiration of 5 years from DOI.
 Connecticut Indemnity v. WCAB (Barnett)
 (2011) 76 CCC 1204 (CA 6th — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 301
-
 
 <!-- PAGE 303 -->
 QUICK REFERENCE
@@ -670,9 +653,6 @@ Form 42, R§10454, 10458, Custard v. WCAB
 
 302
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 304 -->
 QUICK REFERENCE
 
@@ -775,10 +755,7 @@ the award and no petition to reduce that award had been filed.
 Nguyen v. WCAB (2014) 79 CCC 348 (CA 1*
 - wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 303
-
 
 <!-- PAGE 305 -->
 QUICK REFERENCE _
@@ -878,14 +855,10 @@ evidence of such must be obtained within 5 years of injury date.
 Taylor v. Wilson Welding (2016) 44 CWCR
 186 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 306 -->
 QUICK REFERENCE
 
 AFTER AWARD
-
 
 ## Chapter 85: Petition For Commutation
 
@@ -950,7 +923,7 @@ decision is served by mail the petition must be filed within 20+5
 days (25 days) of date served by mail. Decisions are usually served
 by mail.
 
-LC§5903; CCP §1013; R8 CCR § 10605 [formerly Rule 10507 - Service Extension: +5 Days for Mail/Fax/Email in CA]; Pixpay, Inc.
+LC§5903; CCP §1013; R8 CCR § 10605 [formerly 8 CCR § 10605 (formerly § 10507) - Service Extension: +5 Days for Mail/Fax/Email in CA]; Pixpay, Inc.
 v. WCAB 63 CCC 334 (wd) (deemed timely
 filed even though presented after clerk’s
 office closed); Marriott International v.
@@ -988,10 +961,7 @@ effected a substantial and material change in the award.
 Nestle Ice Cream Co. v. WCAB (Ryerson)
 (2007) 72 CCC 13 (CA 1* pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 305
-
 
 <!-- PAGE 307 -->
 QUICK REFERENCE
@@ -1121,9 +1091,6 @@ petition for removal.
 Ahmed v. Hartford Acc. & Indemn. Co. (1998)
 26 CWCR 294
 
-306 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 308 -->
 QUICK REFERENCE
 
@@ -1232,10 +1199,7 @@ The petition must fairly state all the material evidence relative to the
 
 R§10842; Dougherty v. WCAB 43 CCC 634
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 307
-
 
 <!-- PAGE 309 -->
 QUICK REFERENCE
@@ -1359,9 +1323,6 @@ Untimely filed petition. At any time within 60 days of any order or | LC§5900(b
 
 308
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 310 -->
 QUICK REFERENCE
 
@@ -1474,10 +1435,7 @@ WCJ must accept uncontradicted & unimpeached evidence.
 Garza v. WCAB (McDonnell-Douglas) (1970)
 3 C.3d 312, 318, 90 CR 355,
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 309
-
 
 <!-- PAGE 311 -->
 QUICK REFERENCE
@@ -1562,9 +1520,6 @@ and all reasonable doubts as to whether an injury arose out of
 employment are to be resolved in favor of the employee.
 
 LC§3202, Power, supra
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 312 -->
 QUICK REFERENCE
@@ -1656,10 +1611,7 @@ But constitutional issues can be raised for the first time on appeal.
 Mathews v. WCAB 37 CCC 124; Sakotas v.
 WCAB 65 CCC 366
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 311
-
 
 <!-- PAGE 313 -->
 QUICK REFERENCE
@@ -1689,7 +1641,6 @@ does not change the binding effect of an en Banc decision.
 Diggle v. Sierra Sands Unified School District
 (2005) 70 CCC 1480, 33 CWCR 282
 (WCAB-significant panel decision)
-
 
 ## Chapter 87: Petition For Writ Of Review
 
@@ -1782,9 +1733,6 @@ reconsideration. (Second Appellate District (213)897-2307)
 Rules of Court, Rule 44, 57
 
 312
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 314 -->
 QUICK REFERENCE
@@ -1890,9 +1838,6 @@ Order, decision or award must be final.
 
 Safeway Stores, Inc. v. WCAB 104 Cal.App.3d
 528 (“‘threshold” issue under LC 5900)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 313
-
 
 <!-- PAGE 315 -->
 QUICK REFERENCE
@@ -2012,9 +1957,6 @@ Rules of Court 977
 
 314
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 316 -->
 QUICK REFERENCE
 
@@ -2123,10 +2065,7 @@ Answer.
 
 Rules of Court, Rule 57(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 315
-
 
 <!-- PAGE 317 -->
 QUICK REFERENCE
@@ -2246,9 +2185,6 @@ CA4th 1079, 65 CCC 1253, 28 CWCR 161
 
 316
 
-2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 318 -->
 QUICK REFERENCE
 
@@ -2348,14 +2284,10 @@ fees, clerical work, etc.
 Kang v. Star Insurance & Radiator USA
 (2015) 43 CWCR 152 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 317
-
-
 <!-- PAGE 319 -->
 QUICK REFERENCE
 
 AFTER AWARD
-
 
 ## Chapter 8: Petition For Contribution From Other
 INS. COMPANIES
@@ -2454,9 +2386,6 @@ CIGA v. WCAB (Weitzman) (2005) 70 CCC
 556, 33 CWCR 95 (CA 2™-pub)
 
 318
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 320 -->
 QUICK REFERENCE
@@ -2576,19 +2505,13 @@ stipulation
 Chartis v. WCAB (Hardin) (2010) 75 CCC
 891 (CA 1*—wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 319
-
 
 <!-- PAGE 321 -->
 QUICK REFERENCE AFTER AWARD
 
 Because arbitration in contribution proceedings is de novo, arbitrator | LA Unified School District v. WCAB
 may make findings contrary to those by WCJ in case in chief. (Gonzales) (2012) 77 CCC 572 (CA 2nd-wd)
-
-320 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 322 -->
 QUICK REFERENCE
@@ -2686,10 +2609,7 @@ welfare benefit plans, a Taft-Hartley health and welfare fund, and
 
 LC §4903.05 (c)(1) & §4903 .06(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 uw
-
 
 <!-- PAGE 323 -->
 QUICK REFERENCE
@@ -2785,9 +2705,6 @@ determines a lien would have been allowed if it had been duly
 requested is amended to exempt medical expense liens.
 
 LC §4905
-
-322 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 324 -->
 QUICK REFERENCE
@@ -2904,9 +2821,6 @@ Angelotti Chiropractic v. Baker, et. al (2015)
 43 CWCR 141, 80 CCC 671 (USCA- 9"
 Circuit)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 325 -->
 QUICK REFERENCE
 
@@ -2994,9 +2908,6 @@ the compensability issue.
 LC §4603.2 (e)(4)
 
 LC §4603.6(a)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 326 -->
 QUICK REFERENCE

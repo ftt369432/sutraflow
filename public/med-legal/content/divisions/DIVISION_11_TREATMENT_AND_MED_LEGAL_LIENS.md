@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 89: Medical Treatment Liens
 
 SB 863 created new procedural requirements which are discussed
@@ -72,15 +71,11 @@ them.
 
 LC§4903.1(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 325
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 327 -->
 QUICK REFERENCE
@@ -196,9 +191,6 @@ Zenith Insurance Co. v WCAB (Capi) (2006)
 71 CCC 374 (CA 4"- pub)
 
 326
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 328 -->
 QUICK REFERENCE
@@ -318,10 +310,7 @@ Southland Spine & Rehabilitation Medical
 Center v. WCAB (Salas) (2015) 81 CCC 89
 (CA 4""— wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 327
-
 
 <!-- PAGE 329 -->
 QUICK REFERENCE
@@ -427,9 +416,6 @@ subsequent or amended liens.
 
 R§10770(£)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 330 -->
 QUICK REFERENCE
 
@@ -527,9 +513,6 @@ information.
 claimant has been given notice and an opportunity to be heard.”
 
 R8 CCR § 10702 [formerly Rule 10886 - Service of Settlements on Lien Claimants]
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 329
-
 
 <!-- PAGE 331 -->
 QUICK REFERENCE ai =
@@ -632,13 +615,9 @@ R§9792.1
 
 330
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 332 -->
 QUICK REFERENCE
@@ -746,16 +725,12 @@ Beverly Hills Center for Arthroscopic &
 Outpatient Surgery v. WCAB (Estrella) (2017)
 82 CCC 369 (CA 2™ — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 331
-
 
 <!-- PAGE 333 -->
 QUICK REFERENCE _ =
 
 EXPENSES & LIENS
-
 
 ## Chapter 90: Medical-Legal Expenses
 
@@ -841,13 +816,9 @@ payment of QME’s bill of $750, late payment of interest and
 Jackson v. SCIF (2007) 35 CWCR 215
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 334 -->
 QUICK REFERENCE
@@ -954,10 +925,7 @@ reasonable time has passed.
 Apex Medical Group v. WCAB 59 CCC 743
 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 333
-
 
 <!-- PAGE 335 -->
 QUICK REFERENCE _
@@ -1067,13 +1035,10 @@ R§10771.5(a)(1)
 
 Defendant objects to reasonable and necessity of billing. Defendant LC§4622(c)
 to serve objection on provider and applicant’s attorney.
-334 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 336 -->
 QUICK REFERENCE
@@ -1187,13 +1152,9 @@ description of the information is required.
 
 R§9794(c)(2)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 335
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 337 -->
 QUICK REFERENCE
@@ -1275,7 +1236,6 @@ Attorney who referred applicant to reporting physician is irrelevant.
 
 Supra (civil, third party attorney referred)
 
-
 ## Chapter 91: Copy Service Liens
 
 SB 863 changed almost everything about liens. Review the section
@@ -1295,13 +1255,9 @@ of the employer or adjuster.
 
 LC §5307.9, effective 07/01/2015
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 338 -->
 QUICK REFERENCE
@@ -1407,10 +1363,7 @@ must be paid by CIGA.
 Opinion of lead counsel for CIGA and David
 J Chang.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 337
-
 
 <!-- PAGE 339 -->
 QUICK REFERENCE ___ = =
@@ -1478,7 +1431,6 @@ discovery records.
 Necessity is shown by the order form from the attorney who ordered
 the records or the physician who requested the records.
 
-When Med-Legal, LLC subpoenas medical records it sends prior
 notice to all parties offering them a copy at reduced cost and giving
 them an opportunity to inform it that the records have already been
 obtained and have been served on the applicant’s attorney, thereby
@@ -1491,9 +1443,6 @@ ever received.
 
 Williams v. First Student (2017) 45 CWCR 43
 (WCAB)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 340 -->
 QUICK REFERENCE
@@ -1526,7 +1475,7 @@ attorney because attorney’s fee is based upon a percentage.
 legal or litigation expense. Non-medical records can be relevant to a
 medical report, e.g. employment records in a psyche case.
 
-LC§5811, R8 CCR § 10635 [formerly Rule 10616 - Duty to Serve Employer-Maintained Records] (employment records
+LC§5811, R8 CCR § 10635 [formerly 8 CCR § 10635 (formerly § 10616) - Duty to Serve Employer-Maintained Records] (employment records
 containing physician communication is
 medical)
 
@@ -1594,15 +1543,11 @@ ever received.
 
 Records not served by defendant are deemed necessary. R§9781(d)(3)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 339
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 341 -->
 JUICK REFERENCE. _
@@ -1642,7 +1587,6 @@ which case records are ordered.
 
 City of National City v WCAB 60 CCC 217
 
-
 ## Chapter 92: Edd Liens
 
 EDD lien allowed v. TD payable by CIGA
@@ -1666,7 +1610,6 @@ after receiving notice of EDD’s lien.
 
 Borbeck v. Ace Building Maintenance (2015)
 44 CWCR 11 (WCAB)
-
 
 ## Chapter 93: Child Support Liens
 
@@ -1713,13 +1656,9 @@ Service lien)
 
 340
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 342 -->
 QUICK REFERENCE
@@ -1838,10 +1777,7 @@ the lien.
 
 R§10770(b) revised
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 341
-
 
 <!-- PAGE 343 -->
 QUICK REFERENCE
@@ -1969,9 +1905,6 @@ R§10500; CEB §15.81
 
 342
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 344 -->
 QUICK REFERENCE
 
@@ -1984,7 +1917,6 @@ paid to the applicant the compensation from which the lien was to be
 paid.”
 
 CEB §15.72
-
 
 ## Chapter 95: Case-In-Chief Proceeds To Trial
 
@@ -2043,7 +1975,7 @@ MSC.
 
 Beverly Hills Multispecialty Group, Inc. v.
 WCAB (Pinkney) 26 CA4th 789, 32 CR2d
-293, 59 CCC 461, R8 CCR § 10635 [formerly Rule 10608 - Duty to Serve Medical Reports within 10 Days], 10615, 10886
+293, 59 CCC 461, R8 CCR § 10635 [formerly 8 CCR § 10635 (formerly § 10608) - Duty to Serve Medical Reports within 10 Days], 10615, 10886
 
 Lien claimant need not attend the conference if it has a person with
 settlement authority available by telephone.
@@ -2089,15 +2021,11 @@ at trial that have not been listed.
 
 R§10500 last sentence; LC§5502(d)(3)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 343
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 345 -->
 QUICK REFERENCE
@@ -2198,13 +2126,9 @@ Order to adjust means defendant is liable for reasonable value (no Foust 8
 need to establish prima facie case.)
 If defendant contests liability for lien, lien amount should be LC§4903(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 346 -->
 QUICK REFERENCE
@@ -2313,10 +2237,7 @@ reduced by the Gregory formula.
 State of Calif., Dept. of Corrections v. WCAB
 (Drake) (2000) 65 CCC 132, 28 CWCR 40
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 345
-
 
 <!-- PAGE 347 -->
 QUICK REFERENCE
@@ -2329,7 +2250,6 @@ expenses should not be included in the denominator of the formula.
 
 Reliance Steele v. WCAB (Rodgers) (2005) 70
 CCC 1190 (CA 2”- wd)
-
 
 ## Chapter 96: Lien Procedures After Case-In-Chief
 
@@ -2393,7 +2313,7 @@ Lien claimant to send discovery letter requesting: all reports, records
 C&R, opinion, decision, & summary of evidence depositions,
 statements.
 
-R8 CCR § 10635 [formerly Rule 10608 - Duty to Serve Medical Reports within 10 Days], 10615, 10886,
+R8 CCR § 10635 [formerly 8 CCR § 10635 (formerly § 10608) - Duty to Serve Medical Reports within 10 Days], 10615, 10886,
 
 Automatic Reassignment of WCJ
 
@@ -2406,7 +2326,7 @@ judge for a trial or expedited hearing, which may be exercised by
 
 | any of them.
 
-R8 CCR § 10788 [formerly Rule 10453 - Petition for Automatic Reassignment of Judge]
+R8 CCR § 10788 [formerly 8 CCR § 10788 (formerly § 10453) - Petition for Automatic Reassignment of Judge]
 
 WCAB denied defendants request for automatic reassignment
 pursuant to Reg 10454 because WCAB’s rescission of WCJ’s
@@ -2431,9 +2351,6 @@ having a conference.
 
 346
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 348 -->
 QUICK REFERENCE
 
@@ -2442,7 +2359,7 @@ EXPENSES & LIENS
 Upon a showing of good cause, the WCJ may once continue a lien
 conference to another lien conference.
 
-R8 CCR § 10875 [formerly Rule 10770.1 - Lien Conferences & Lien Trials Mandate](g)(2)
+R8 CCR § 10875 [formerly 8 CCR § 10875 (formerly § 10770.1) - Lien Conferences & Lien Trials Mandate](g)(2)
 
 STIP RE LIEN TRIALS
 
@@ -2482,7 +2399,7 @@ A WCI does not have the authority to dismiss a lien or to issue an
 order that will automatically destruct. There is no authority for the
 WCJ to do this.
 
-R8 CCR § 10832 [formerly Rule 10349 - Notices of Intention (NOI) and Orders after NOI] (self-destruct orders have been
+R8 CCR § 10832 [formerly 8 CCR § 10832 (formerly § 10349) - Notices of Intention (NOI) and Orders after NOI] (self-destruct orders have been
 eliminated. A self-destruct order is deemed a
 notice of intention to dismiss. There must be
 another order issued to dismiss.)
@@ -2537,10 +2454,7 @@ board. Appeal of such an order must be by petition for removal.
 Argent Medical Laboratory, Inc. v. WCAB 60
 CCC 28 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 347
-
 
 <!-- PAGE 349 -->
 QUICK REFERENCE —
@@ -2659,19 +2573,14 @@ CCC 1362
 
 348
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 350 -->
 QUICK REFERENCE
 
 EXPENSES & LIENS
-
 
 ## Chapter 97: Evidence At Lien Trial
 
@@ -2772,10 +2681,7 @@ awarded compensation under a compromise agreement.”
 Espinoza v. Montebello Unified School Distr.
 MON 245160
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 349
-
 
 <!-- PAGE 351 -->
 QUICK REFERENCE _
@@ -2881,9 +2787,6 @@ reasonableness.
 
 Kunz, supra
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 352 -->
 QUICK REFERENCE
 
@@ -2985,10 +2888,7 @@ If penalty and interest is sought lien claimant must present evidence | LC§4603
 that lien was properly documented.
 Required reports R§9785
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 351
-
 
 <!-- PAGE 353 -->
 QUICK REFERENCE a
@@ -3085,9 +2985,6 @@ Town of Hillsborough v. WCAB 68 CCC 1272
 
 352
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 354 -->
 QUICK REFERENCE
 
@@ -3177,15 +3074,11 @@ the payment of indemnity.”
 contested claim.
 “A contested claim exists when the employer knows or reasonably LC§4620(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 353
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 355 -->
 QUICK REFERENCE _
@@ -3280,13 +3173,9 @@ sooner.
 
 LC§4621(b) and (c)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 356 -->
 QUICK REFERENCE
@@ -3373,15 +3262,11 @@ objection within sixty days after receipt of the reports
 
 R§9794(c)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 355
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 357 -->
 QUICK REFERENCE
@@ -3479,13 +3364,9 @@ LC§5402
 
 356
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 358 -->
 QUICK REFERENCE
@@ -3531,10 +3412,7 @@ Lien is settled or lien claimant can do petition for reconsideration.
 
 LC§4906, R8 CCR § 10702 [formerly Rule 10886 - Service of Settlements on Lien Claimants]
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 357
-
 
 <!-- PAGE 359 -->
 QUICK REFERENCE

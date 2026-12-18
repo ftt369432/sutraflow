@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
-import { 
+import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/Table';
@@ -31,11 +31,11 @@ interface SovereignVisualizerProps {
   onEdit?: (newContent: string) => void;
 }
 
-export const SovereignVisualizer: React.FC<SovereignVisualizerProps> = ({ 
-  content, 
-  type, 
+export const SovereignVisualizer: React.FC<SovereignVisualizerProps> = ({
+  content,
+  type,
   className,
-  onEdit 
+  onEdit
 }) => {
   const [activeTab, setActiveTab] = useState<'visual' | 'data' | 'raw'>('visual');
   const [error, setError] = useState<string | null>(null);
@@ -148,16 +148,16 @@ export const SovereignVisualizer: React.FC<SovereignVisualizerProps> = ({
             <CartesianGrid strokeDasharray="3 3" stroke="#333" />
             <XAxis dataKey={labelKey} stroke="#888" />
             <YAxis stroke="#888" />
-            <Tooltip 
+            <Tooltip
               contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #333', color: '#fff' }}
               itemStyle={{ color: '#60a5fa' }}
             />
             <Legend />
             {numKeys.map((key, i) => (
-              <Bar 
-                key={key} 
-                dataKey={key} 
-                fill={i === 0 ? '#3b82f6' : i === 1 ? '#8b5cf6' : '#10b981'} 
+              <Bar
+                key={key}
+                dataKey={key}
+                fill={i === 0 ? '#3b82f6' : i === 1 ? '#8b5cf6' : '#10b981'}
                 radius={[4, 4, 0, 0]}
               />
             ))}
@@ -227,36 +227,36 @@ export const SovereignVisualizer: React.FC<SovereignVisualizerProps> = ({
 
         <div className="flex bg-black/40 p-1 rounded-xl border border-gray-800">
           {type === 'simulation_lab' && (
-             <Button 
-               variant="ghost" 
-               size="sm" 
-               className={cn("px-3 h-8 text-xs gap-2 rounded-lg bg-emerald-600 text-white shadow-lg")}
-             >
-               <Beaker className="w-3.5 h-3.5" />
-               Simulation
-             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={cn("px-3 h-8 text-xs gap-2 rounded-lg bg-emerald-600 text-white shadow-lg")}
+            >
+              <Beaker className="w-3.5 h-3.5" />
+              Simulation
+            </Button>
           )}
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             className={cn("px-3 h-8 text-xs gap-2 rounded-lg", activeTab === 'visual' && "bg-blue-600 text-white shadow-lg")}
             onClick={() => setActiveTab('visual')}
           >
             <Activity className="w-3.5 h-3.5" />
             Graph View
           </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             className={cn("px-3 h-8 text-xs gap-2 rounded-lg", activeTab === 'data' && "bg-purple-600 text-white shadow-lg")}
             onClick={() => setActiveTab('data')}
           >
             <TableIcon className="w-3.5 h-3.5" />
-             Grid Analysis
+            Grid Analysis
           </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             className={cn("px-3 h-8 text-xs gap-2 rounded-lg", activeTab === 'raw' && "bg-gray-800 text-white shadow-lg")}
             onClick={() => setActiveTab('raw')}
           >
@@ -266,40 +266,40 @@ export const SovereignVisualizer: React.FC<SovereignVisualizerProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-           <Button variant="outline" size="sm" className="h-8 w-8 p-0 border-gray-800" onClick={() => renderMermaid()}>
-             <RefreshCw className="w-3.5 h-3.5" />
-           </Button>
-           <Button variant="outline" size="sm" className="h-8 gap-2 border-gray-800 text-gray-400">
-             <Download className="w-3.5 h-3.5" />
-             Export
-           </Button>
+          <Button variant="outline" size="sm" className="h-8 w-8 p-0 border-gray-800" onClick={() => renderMermaid()}>
+            <RefreshCw className="w-3.5 h-3.5" />
+          </Button>
+          <Button variant="outline" size="sm" className="h-8 gap-2 border-gray-800 text-gray-400">
+            <Download className="w-3.5 h-3.5" />
+            Export
+          </Button>
         </div>
       </div>
 
       {/* 🔮 Dynamic Rendering Area */}
       <div className="flex-1 overflow-auto p-6 bg-[radial-gradient(circle_at_50%_0%,_#111115_0%,_#0a0a0b_100%)]">
         {type === 'simulation_lab' && parsedData ? (
-           <SovereignLabVisualizer data={parsedData as any} />
+          <SovereignLabVisualizer data={parsedData as any} />
         ) : (
           <>
             {activeTab === 'visual' && (
               <div className="h-full flex flex-col items-center w-full">
-                 {/* If it has data, show a chart. If it has mermaid, show mermaid. */}
-                 {parsedData && renderChart()}
-                 {isMermaidContent(content) && <div ref={mermaidRef} className="w-full flex justify-center py-8" />}
-                 {!parsedData && !isMermaidContent(content) && (
-                   content && content.trim().length > 0 ? (
-                     <div className="w-full max-w-4xl mx-auto p-4 bg-slate-900/60 rounded-xl border border-slate-800 text-slate-200">
-                       <MarkdownMessage content={content} />
-                     </div>
-                   ) : (
-                     <div className="flex flex-col items-center justify-center h-full text-gray-500 max-w-md text-center py-12">
-                       <PieIcon className="w-16 h-16 mb-4 opacity-10" />
-                       <h3 className="text-white font-medium mb-1">Waiting for Visual Data</h3>
-                       <p className="text-sm">Ask the AI to "create a flowchart", "visualize this as a bar chart", or "generate a spreadsheet grid".</p>
-                     </div>
-                   )
-                 )}
+                {/* If it has data, show a chart. If it has mermaid, show mermaid. */}
+                {parsedData && renderChart()}
+                {isMermaidContent(content) && <div ref={mermaidRef} className="w-full flex justify-center py-8" />}
+                {!parsedData && !isMermaidContent(content) && (
+                  content && content.trim().length > 0 ? (
+                    <div className="w-full max-w-4xl mx-auto p-4 bg-slate-900/60 rounded-xl border border-slate-800 text-slate-200">
+                      <MarkdownMessage content={content} />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-gray-500 max-w-md text-center py-12">
+                      <PieIcon className="w-16 h-16 mb-4 opacity-10" />
+                      <h3 className="text-white font-medium mb-1">Waiting for Visual Data</h3>
+                      <p className="text-sm">Ask the AI to "create a flowchart", "visualize this as a bar chart", or "generate a spreadsheet grid".</p>
+                    </div>
+                  )
+                )}
               </div>
             )}
 

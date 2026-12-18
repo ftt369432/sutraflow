@@ -89,6 +89,11 @@ async function authenticateBearer(request: Request, env: Env): Promise<{ ok: boo
 
 function checkRateLimit(bucketKey: string): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
+  if (rateBuckets.size > 500) {
+    for (const [key, entry] of rateBuckets) {
+      if (now >= entry.resetAt) rateBuckets.delete(key);
+    }
+  }
   const existing = rateBuckets.get(bucketKey);
   if (!existing || now >= existing.resetAt) {
     rateBuckets.set(bucketKey, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
@@ -407,7 +412,7 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
     return jsonResponse({ error: 'Payload Too Large (max 64 KB).' }, 413);
   }
   const rawBody = await request.text();
-  if (rawBody.length > MAX_BODY_BYTES) {
+  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
     return jsonResponse({ error: 'Payload Too Large (max 64 KB).' }, 413);
   }
 

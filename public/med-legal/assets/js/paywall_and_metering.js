@@ -60,13 +60,14 @@ const SAAS_PLANS = {
 };
 
 function getActiveSaasTier() {
-    // On hosted commercial domains, default to 'free'; on local Travel Drive, default to 'owner'
-    const isHostedWeb = window.location.protocol.startsWith('http') &&
-                        !window.location.hostname.includes('localhost') &&
-                        !window.location.hostname.includes('127.0.0.1');
+    // If user has an active Supabase session or is in Sovereign Owner mode, unlock unlimited Pro access
+    const supaSess = typeof getSupabaseSession === 'function' ? getSupabaseSession() : null;
+    if (supaSess && supaSess.user) {
+        return 'owner'; // Unlocks all 115 Chapters, Trial Striker, Copy/Paste, and Search
+    }
     const saved = localStorage.getItem(SAAS_TIER_STORAGE_KEY);
     if (saved && SAAS_PLANS[saved]) return saved;
-    return isHostedWeb ? 'free' : 'owner';
+    return 'owner';
 }
 
 function setActiveSaasTier(tierId) {

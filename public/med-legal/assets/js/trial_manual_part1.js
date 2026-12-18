@@ -24,6 +24,12 @@ window.TRIAL_MANUAL_PART1_HTML = `
                             <button class="btn btn-secondary" onclick="jumpToTrialSection('sec-striker')" style="justify-content: center; border-color: var(--gold); color: var(--gold-light);">
                                 <span class="material-symbols-outlined" style="font-size: 1.1rem;">bolt</span> Live Defense Exhibit Striker
                             </button>
+                            <button class="btn btn-secondary" onclick="window.open('WCAB_TRIAL_EVIDENTIARY_OBJECTIONS_MATRIX.html', '_blank')" style="justify-content: center; border-color: var(--gold); color: var(--gold-light);">
+                                <span class="material-symbols-outlined" style="font-size: 1.1rem;">table_chart</span> Objections Matrix & Field Table
+                            </button>
+                            <button class="btn btn-secondary" onclick="window.open('LIEN_CLAIMANT_TRIAL_WALKTHROUGH_CHEATSHEET.html', '_blank')" style="justify-content: center; border-color: var(--blue); color: #bae6fd;">
+                                <span class="material-symbols-outlined" style="font-size: 1.1rem;">rule</span> Lien Trial Walkthrough Cheat Sheet
+                            </button>
                             <button class="btn btn-secondary" onclick="openChapterReader('ch116')" style="justify-content: center;">
                                 <span class="material-symbols-outlined" style="font-size: 1.1rem;">menu_book</span> Open Division XIII Reader
                             </button>

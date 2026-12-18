@@ -28,6 +28,7 @@ import { getEnv } from '../../config/env';
 import { unwrapModelDeliverable, sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
 import { TokenTracker, estimateTokens } from './TokenTracker';
 import { executeClaudeAgentCall, resolveAnthropicApiKey } from './ClaudeAgentEngine';
+import { executeAgyAcpPrompt } from '../acp/agyAcpService';
 import {
   buildGeminiOpenAIChatUrl,
   buildGeminiProxyHeaders,
@@ -48,7 +49,7 @@ export interface AgentStepProgress {
 }
 
 export interface SovereignAgentOptions {
-  provider?: 'auto' | 'local' | 'nvidia' | 'gemini' | 'groq' | 'claude';
+  provider?: 'auto' | 'local' | 'nvidia' | 'gemini' | 'groq' | 'claude' | 'antigravity';
   model?: string;
   maxTurns?: number;
   temperature?: number;
@@ -881,6 +882,62 @@ export class SovereignAgentOrchestrator {
     };
   }
 
+  private async executeAntigravityTurn(
+    payload: any,
+    turn: number,
+    maxTurns: number,
+    onProgress?: (progress: AgentStepProgress) => void
+  ): Promise<any> {
+    const systemMsg = payload.messages.find((m: any) => m.role === 'system')?.content || '';
+    const historyBlock = payload.messages
+      .filter((m: any) => m.role !== 'system')
+      .map((m: any) => {
+        const tag = m.role === 'tool' ? `TOOL_RESULT (${m.tool_call_id || 'tool'})` : m.role.toUpperCase();
+        return `[${tag}]:\n${typeof m.content === 'string' ? m.content : JSON.stringify(m.content || '')}`;
+      })
+      .join('\n\n');
+
+    let toolSchemaBlock = '';
+    if (Array.isArray(payload.tools) && payload.tools.length > 0) {
+      const compactTools = payload.tools
+        .map((t: ToolDefinition) => `- ${t.function.name}: ${t.function.description} | params: ${JSON.stringify(t.function.parameters?.properties ? Object.keys(t.function.parameters.properties) : [])}`)
+        .join('\n');
+      toolSchemaBlock =
+        `\n\nAVAILABLE TOOLS (to invoke a tool, output one or more <tool_call>{"name":"tool_name","arguments":{...}}</tool_call> blocks; when finished, output your final answer directly without tool_call tags):\n${compactTools}`;
+    }
+
+    const fullPrompt = `${systemMsg}${toolSchemaBlock}\n\n--- CONVERSATION ---\n${historyBlock}`;
+    let thoughtBuffer = '';
+
+    const text = await executeAgyAcpPrompt({
+      prompt: fullPrompt,
+      abortSignal: this.activeAbortController?.signal,
+      source: 'SovereignAgentOrchestrator.antigravity',
+      category: 'agentic',
+      onThought: (chunk) => {
+        thoughtBuffer += chunk;
+        onProgress?.({
+          turn,
+          maxTurns,
+          stage: 'thinking',
+          thought: thoughtBuffer
+        });
+      }
+    });
+
+    return {
+      choices: [
+        {
+          message: {
+            role: 'assistant',
+            content: text || ''
+          },
+          finish_reason: 'stop'
+        }
+      ]
+    };
+  }
+
   /**
    * 3-Tier Sovereign Resilient Chat Dispatcher:
    * - Supports explicit per-agent provider overrides ('local' | 'nvidia' | 'gemini' | 'groq' | 'claude')
@@ -908,9 +965,12 @@ export class SovereignAgentOrchestrator {
     const geminiKey = this.getActiveGeminiKey();
     const claudeKey = resolveAnthropicApiKey();
 
-    // Explicit per-agent provider override ('gemini' | 'groq' | 'claude')
-    if (requestedProvider === 'gemini' || requestedProvider === 'groq' || requestedProvider === 'claude') {
+    // Explicit per-agent provider override ('gemini' | 'groq' | 'claude' | 'antigravity')
+    if (requestedProvider === 'gemini' || requestedProvider === 'groq' || requestedProvider === 'claude' || requestedProvider === 'antigravity') {
       try {
+        if (requestedProvider === 'antigravity') {
+          return await this.executeAntigravityTurn(payload, turn, maxTurns, onProgress);
+        }
         if (requestedProvider === 'claude' && claudeKey) {
           return await executeClaudeAgentCall({
             payload,
@@ -967,6 +1027,19 @@ export class SovereignAgentOrchestrator {
       requestedProvider === 'auto' && !preferLocal && (activeProvider === 'gemini' || activeProvider === 'google') && !!geminiKey;
     const preferClaude =
       requestedProvider === 'auto' && !preferLocal && (activeProvider === 'claude' || activeProvider === 'anthropic') && !!claudeKey;
+    const preferAntigravity =
+      requestedProvider === 'auto' && !preferLocal && activeProvider === 'antigravity';
+
+    // Tier 0: Local Google Antigravity CLI (`agy acp` — Google AI Subscription, zero API key)
+    if (preferAntigravity) {
+      try {
+        return await this.executeAntigravityTurn(payload, turn, maxTurns, onProgress);
+      } catch (agyErr: any) {
+        if (this.activeAbortController?.signal.aborted) throw agyErr;
+        cloudError = agyErr;
+        console.warn(`⚡ Antigravity (agy acp) failed on Turn ${turn}; failing over to Cloud/Local...`, agyErr?.message);
+      }
+    }
 
     // Tier 0A: Direct Anthropic Claude Native Tool-Use + Prompt Caching + Streaming
     if (preferClaude) {
@@ -1424,7 +1497,9 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
         ? `gemini/${normalizeGeminiModelId(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_gemini_model') : '')}`
         : activeProviderHint === 'claude' || activeProviderHint === 'anthropic'
           ? `claude/${(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_claude_model') : '') || 'claude-sonnet-4-20250514'}`
-          : ['private', 'local', 'ollama'].includes(activeProviderHint)
+          : activeProviderHint === 'antigravity'
+            ? 'antigravity/agy-acp'
+            : ['private', 'local', 'ollama'].includes(activeProviderHint)
             ? `ollama/${(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : '') || 'qwen3.8:27b'}`
             : model;
 

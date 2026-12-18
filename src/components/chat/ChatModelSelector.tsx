@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { ChevronUp, Cpu, Zap, Brain, Sparkles, Music } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/Popover';
 import { switchAIProvider, getCurrentAIProvider, type AIProvider } from '../../services/ai/aiServiceFactory';
+import { checkAgyBridgeHealth } from '../../services/acp/agyAcpService';
+import type { BridgeHealth } from '../../services/acp/AgyAcpClient';
 import { nvidiaBuild, NVIDIA_CURATED_MODELS, type NvidiaModelInfo } from '../../services/ai/NvidiaBuildService';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
@@ -45,7 +47,7 @@ async function probeLocalGpuOnce(): Promise<{ isOnline: boolean; models: LocalMo
 
 function getInitialTab(provider: AIProvider): SelectorTab {
   if (provider === 'nvidia') return 'nvidia';
-  if (provider === 'gemini' || provider === 'google') return 'gemini';
+  if (provider === 'gemini' || provider === 'google' || provider === 'antigravity') return 'gemini';
   if (provider === 'claude' || (provider as string) === 'anthropic') return 'claude';
   if (provider === 'groq') return 'amd';
   return 'sovereign';
@@ -106,6 +108,20 @@ export const ChatModelSelector: React.FC = () => {
   const [showPullInput, setShowPullInput] = useState(false);
   const [pullModelName, setPullModelName] = useState('');
   const [isPulling, setIsPulling] = useState(false);
+  const [agyHealth, setAgyHealth] = useState<BridgeHealth | null>(null);
+  const [probingAgy, setProbingAgy] = useState(false);
+
+  const checkAgyBridge = async () => {
+    setProbingAgy(true);
+    try {
+      const h = await checkAgyBridgeHealth();
+      setAgyHealth(h);
+    } catch {
+      setAgyHealth(null);
+    } finally {
+      setProbingAgy(false);
+    }
+  };
 
   const checkLocalGpu = async () => {
     const p = getCurrentAIProvider();
@@ -144,6 +160,12 @@ export const ChatModelSelector: React.FC = () => {
     }
   }, [open, currentProvider]);
 
+  useEffect(() => {
+    if (open || currentProvider === 'antigravity') {
+      void checkAgyBridge();
+    }
+  }, [open, currentProvider]);
+
   const handleSelectNvidiaModel = (modelId: string) => {
     nvidiaBuild.setSelectedModel(modelId);
     setSelectedNvidiaModel(modelId);
@@ -152,6 +174,15 @@ export const ChatModelSelector: React.FC = () => {
     localStorage.setItem('genieflow_ai_provider', 'nvidia');
     window.dispatchEvent(new CustomEvent('genieflow_model_changed', { detail: { provider: 'nvidia', model: modelId } }));
     toast.success(`Switched model to NVIDIA ${modelId.split('/').pop() || modelId}`);
+    setOpen(false);
+  };
+
+  const handleSelectAntigravity = () => {
+    switchAIProvider('antigravity');
+    setCurrentProvider('antigravity');
+    localStorage.setItem('genieflow_ai_provider', 'antigravity');
+    window.dispatchEvent(new CustomEvent('genieflow_model_changed', { detail: { provider: 'antigravity', model: 'agy-acp' } }));
+    toast.success('Switched to Google AI Subscription (Local Antigravity CLI)');
     setOpen(false);
   };
 
@@ -286,6 +317,7 @@ export const ChatModelSelector: React.FC = () => {
 
   const getPillLabel = () => {
     if (currentProvider === 'nvidia') return `NVIDIA: ${selectedNvidiaModel.split('/').pop() || selectedNvidiaModel}`;
+    if (currentProvider === 'antigravity') return 'Antigravity · agy acp';
     if (currentProvider === 'gemini' || currentProvider === 'google') {
       return GEMINI_MODELS.find((m) => m.id === selectedGeminiModel)?.label || selectedGeminiModel;
     }
@@ -318,6 +350,8 @@ export const ChatModelSelector: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
           ) : currentProvider === 'private' ? (
             <Cpu className={cn('w-3.5 h-3.5', isLocalGpuOnline ? 'text-emerald-500' : 'text-amber-500')} />
+          ) : currentProvider === 'antigravity' ? (
+            <Brain className="w-3.5 h-3.5 text-sky-500" />
           ) : currentProvider === 'gemini' || currentProvider === 'google' ? (
             <Brain className="w-3.5 h-3.5 text-blue-500" />
           ) : currentProvider === 'claude' || (currentProvider as string) === 'anthropic' ? (
@@ -328,7 +362,7 @@ export const ChatModelSelector: React.FC = () => {
             <Music className="w-3.5 h-3.5 text-purple-500" />
           )}
           <span className="truncate max-w-[150px]">{getPillLabel()}</span>
-          <span className={cn('w-1.5 h-1.5 rounded-full', (currentProvider === 'nvidia' && hasNvidiaKey) || ((currentProvider === 'gemini' || currentProvider === 'google') && hasGeminiKey) || ((currentProvider === 'claude' || (currentProvider as string) === 'anthropic') && hasClaudeKey) || (isLocalGpuOnline && currentProvider === 'private') ? 'bg-emerald-500 animate-pulse' : 'bg-muted-foreground/50')} />
+          <span className={cn('w-1.5 h-1.5 rounded-full', (currentProvider === 'nvidia' && hasNvidiaKey) || (currentProvider === 'antigravity' && agyHealth?.ok && agyHealth.agyInstalled) || ((currentProvider === 'gemini' || currentProvider === 'google') && hasGeminiKey) || ((currentProvider === 'claude' || (currentProvider as string) === 'anthropic') && hasClaudeKey) || (isLocalGpuOnline && currentProvider === 'private') ? 'bg-emerald-500 animate-pulse' : 'bg-muted-foreground/50')} />
           <ChevronUp className="w-3 h-3 opacity-60" />
         </button>
       </PopoverTrigger>
@@ -411,6 +445,10 @@ export const ChatModelSelector: React.FC = () => {
               setKeyInput={setKeyInput}
               onSelectGeminiModel={handleSelectGeminiModel}
               onSaveKey={() => handleSaveKey('gemini')}
+              agyHealth={agyHealth}
+              probingAgy={probingAgy}
+              onCheckAgyBridge={() => void checkAgyBridge()}
+              onSelectAntigravity={handleSelectAntigravity}
             />
           )}
 

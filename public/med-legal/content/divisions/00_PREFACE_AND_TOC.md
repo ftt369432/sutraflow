@@ -22,7 +22,7 @@ status: "Active Practice Master / Commercial Reference Work"
 This master reference work modernizes, reorganizes, and supercharges the classic California Med-Legal Practice Guide. 
 
 ### Why This 2026 Edition Dominates Legacy Reference Guides:
-1. **Full Statutory & Regulatory Concordance:** Legacy practitioners continually lose motions and face judge reprimands by citing repealed pre-2020 regulations (e.g., citing old Rule 10451.1 instead of active **8 CCR § 10786**, or old Rule 10608 instead of **8 CCR § 10635**). This manual cross-references every active section with its historical predecessor.
+1. **Full Statutory & Regulatory Concordance:** Legacy practitioners continually lose motions and face judge reprimands by citing repealed pre-2020 regulations (e.g., citing old 8 CCR § 10786 (formerly § 10451.1) instead of active **8 CCR § 10786**, or old 8 CCR § 10635 (formerly § 10608) instead of **8 CCR § 10635**). This manual cross-references every active section with its historical predecessor.
 2. **The 2021-2026 Medical-Legal Fee Schedule (8 CCR § 9795):** Completely replaces obsolete complexity codes (ML 101–104) with the active flat-fee structure (**ML 201–205**), record review page fees ($3.00/page beyond 200 pages), and mandatory Attestation of Records declarations.
 3. **Controlling En Banc & Appellate Case Law Integration:** Injects foundational precedents decided between 2018 and 2026:
    * ***Colamonico v. Secure Transportation* (2019) 84 CCC 1059 (En Banc):** The 60-day absolute waiver bar against carriers failing to file a Petition for Determination of Medical-Legal Expenses.
@@ -32,13 +32,11 @@ This master reference work modernizes, reorganizes, and supercharges the classic
 
 ---
 
-
-
 ---
 
 ### 🚨 LANDMARK 2025 CONTROLLING PRECEDENT: *DPR CONSTRUCTION V. WCAB (MCCLANAHAN)* (2025)
 *   **Official Citation:** *DPR Construction et al. v. Workers' Comp. Appeals Bd. (McClanahan)* (2025) ___ Cal.App.5th ___ [2025 Cal. App. LEXIS 378, Certified for Publication June 11, 2025, No. C102117]
-*   **Controlling Statutory Mandate:** Labor Code § 5502(d)(3) & 8 CCR § 10670 [formerly 8 CCR § 10622]
+*   **Controlling Statutory Mandate:** Labor Code § 5502(d)(3) & 8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622)]
 *   **The Supreme Procedural Holding:**
     1. **Strict Discovery Cutoff at MSC:** Discovery strictly closes on the date of the Mandatory Settlement Conference (MSC). Evidence not disclosed or obtained thereafter is **inadmissible** unless the proponent demonstrates it was unavailable despite due diligence.
     2. **NO HARMLESS ERROR ANALYSIS:** Disregard of Section 5502(d)(3)'s procedural bar is **NOT subject to harmless error review**.
@@ -69,8 +67,6 @@ This master reference work modernizes, reorganizes, and supercharges the classic
 * **DIVISION XI: MEDICAL TREATMENT & MEDICAL-LEGAL LIENS** (Chapters 89–97)
 
 ---
-
-
 
 <!-- PAGE 7 -->
 QUICK REFERENCE - _
@@ -146,7 +142,6 @@ Lien Trial .
 97. EVIDENCE AT LIEN TRIAL
 Treatment Lien
 
-
 <!-- PAGE 8 -->
 QUICK REFERENCE
 
@@ -209,9 +204,6 @@ Multiple Penalties......
 16. Unilaterally taking credit against PD for third party recovery.
 107. BAD FAITH - LC§5813...
 108. 132A DISCRIMINATION
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 9 -->
 QUICK REFERENCE
@@ -279,9 +271,6 @@ Time Track Before Trial in Superior Court.
 123. LIEN OR SUBROGATION AND DAMAGES IN CIVIL CASE.
 Settlement Considerations...
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 10 -->
 QUICK REFERENCE
 
@@ -308,9 +297,6 @@ Supplemental Security Income (SSI)...
 129. FEDERAL EMPLOYEE’S COMPENSATION ACT
 130. COLLECTIVE BARGAINING AGREEMENTS (CBA) —
 131. DISABILITY RETIREMENT — PUBLIC EMPLOYEES
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 11 -->
 QUICK REFERENCE

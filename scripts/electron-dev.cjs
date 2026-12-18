@@ -5,6 +5,7 @@ const path = require('path');
 
 const PORT = 3000;
 const OLLAMA_PORT = 11434;
+const AGY_BRIDGE_PORT = 4789;
 process.env.VITE_DEV_SERVER_URL = `http://127.0.0.1:${PORT}`;
 process.env.VITE_START_URL = `http://127.0.0.1:${PORT}/workbench`;
 
@@ -50,6 +51,24 @@ async function waitForPort(port, timeoutMs = 60000) {
     console.log(`✅ Ollama already running on 127.0.0.1:${OLLAMA_PORT}`);
   }
 
+  // Auto-start SutraFlow Antigravity ACP bridge on port 4789 if not already running
+  let agyBridge = null;
+  if (!(await isPortOpen(AGY_BRIDGE_PORT))) {
+    const bridgeScript = path.join(__dirname, '..', 'bridge', 'sutraflow-agy-bridge.mjs');
+    if (require('fs').existsSync(bridgeScript)) {
+      console.log(`🌉 Starting SutraFlow Antigravity ACP bridge on :${AGY_BRIDGE_PORT}...`);
+      agyBridge = spawn('node', [bridgeScript], {
+        stdio: 'ignore',
+        shell: false,
+        windowsHide: true,
+        cwd: path.join(__dirname, '..', 'bridge'),
+      });
+      await waitForPort(AGY_BRIDGE_PORT, 5000);
+    }
+  } else {
+    console.log(`✅ SutraFlow Antigravity ACP bridge already running on 127.0.0.1:${AGY_BRIDGE_PORT}`);
+  }
+
   // Kill any stale Electron instance FIRST so its child Vite process exits before we check :3000
   try {
     if (process.platform === 'win32') {
@@ -91,6 +110,7 @@ async function waitForPort(port, timeoutMs = 60000) {
   });
 
   child.on('close', (code) => {
+    if (agyBridge && !agyBridge.killed) agyBridge.kill();
     if (vite) vite.kill();
     process.exit(code || 0);
   });

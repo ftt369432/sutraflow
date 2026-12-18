@@ -1,0 +1,32 @@
+{
+  "name": "gen3d_csm",
+  "description": "Generate 3D models via Common Sense Machines (CSM) Cube API - supports text-to-3D and image-to-3D. Requires CSM_API_KEY env var. Returns GLB/USDZ model URLs.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "Text prompt for text-to-3D generation"
+      },
+      "image_url": {
+        "type": "string",
+        "description": "Optional image URL for image-to-3D generation"
+      },
+      "style": {
+        "type": "string",
+        "description": "Style preset: realistic, stylized, artistic",
+        "default": "realistic"
+      },
+      "resolution": {
+        "type": "integer",
+        "description": "Texture resolution",
+        "default": 1024
+      }
+    },
+    "required": []
+  },
+  "runtime": "python",
+  "scriptFile": "gen3d_csm.py",
+  "createdAt": "2026-12-06T20:37:26.409Z",
+  "author": "Agent HQ"
+}

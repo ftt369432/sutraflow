@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Reply, ReplyAll, Forward, Archive, Trash2, Star, MoreVertical, Download, FileText } from 'lucide-react';
+import { ArrowLeft, Reply, ReplyAll, Forward, Archive, Trash2, Star, MoreVertical, Download, FileText, UploadCloud, Check } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import { useEmail } from '../contexts/EmailContext';
 import { EmailMessage } from '../services/email/types';
 import emailServiceAdapter from '../services/email/EmailServiceAdapter';
+import { getSupabaseClient, isSupabaseConfigured } from '../lib/supabase';
+import { AIDriveService } from '../services/drive/aiDriveService';
 import { toast } from 'sonner';
 import { sanitizeHtml } from '../lib/sanitizer';
 
@@ -23,6 +25,8 @@ const EmailDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLoadingFullContent, setIsLoadingFullContent] = useState(false);
+  const [busyAttachmentIdx, setBusyAttachmentIdx] = useState<number | null>(null);
+  const [savedAttachmentIdxs, setSavedAttachmentIdxs] = useState<Set<number>>(new Set());
 
   const decodedAccountId = accountId ? decodeURIComponent(accountId) : '';
   const decodedFolderId = folderId ? decodeURIComponent(folderId) : 'INBOX';
@@ -366,20 +370,129 @@ const EmailDetailPage = () => {
             <div className="mb-6">
               <h3 className="text-sm font-medium mb-3">Attachments ({email.attachments.length})</h3>
               <div className="grid grid-cols-1 gap-2">
-                {email.attachments.map((attachment, index) => (
-                  <div key={index} className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                    <div className="flex-1">
-                      <div className="font-medium text-sm">{attachment.filename}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {attachment.contentType} • {attachment.size ? `${Math.round(attachment.size / 1024)} KB` : 'Size unknown'}
+                {email.attachments.map((attachment, index) => {
+                  const isBusy = busyAttachmentIdx === index;
+                  const isSaved = savedAttachmentIdxs.has(index);
+                  return (
+                    <div key={index} className="flex items-center gap-3 p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                      <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-sm truncate">{attachment.filename}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {attachment.contentType} • {attachment.size ? `${Math.round(attachment.size / 1024)} KB` : 'Size unknown'}
+                        </div>
                       </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isBusy}
+                        className="gap-1.5 text-xs shrink-0"
+                        onClick={async () => {
+                          if (!decodedAccountId || !decodedMessageId) return;
+                          setBusyAttachmentIdx(index);
+                          try {
+                            const { blob, filename, contentType } = await emailServiceAdapter.downloadAttachment(
+                              decodedAccountId,
+                              decodedMessageId,
+                              index,
+                              decodedFolderId || 'INBOX'
+                            );
+                            const finalName = attachment.filename || filename;
+                            const fileObj = new File([blob], finalName, { type: attachment.contentType || contentType });
+
+                            let savedCloud = false;
+                            let savedLocal = false;
+
+                            // 1. Save to Cloud AI Drive (Supabase) for Home/Work/Web access
+                            if (isSupabaseConfigured()) {
+                              try {
+                                const client = getSupabaseClient();
+                                const { data: authData } = await client.auth.getUser();
+                                if (authData?.user) {
+                                  const driveSvc = new AIDriveService(client);
+                                  await driveSvc.uploadFile(fileObj, null);
+                                  savedCloud = true;
+                                }
+                              } catch (cloudErr) {
+                                console.warn('[EmailDetailPage] Cloud AI Drive upload failed:', cloudErr);
+                              }
+                            }
+
+                            // 2. Also mirror to Local Vault (AI_GENERATED_DOCS/Email_Attachments) when local server is available
+                            try {
+                              const arrBuf = await blob.arrayBuffer();
+                              const bytes = new Uint8Array(arrBuf);
+                              let binary = '';
+                              for (let i = 0; i < bytes.byteLength; i++) {
+                                binary += String.fromCharCode(bytes[i]);
+                              }
+                              const base64 = btoa(binary);
+                              const res = await fetch('/api/fs/write-binary', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  path: `AI_GENERATED_DOCS/Email_Attachments/${finalName}`,
+                                  base64,
+                                }),
+                              });
+                              if (res.ok) savedLocal = true;
+                            } catch {
+                              // Web-only mode without local fs backend
+                            }
+
+                            if (savedCloud || savedLocal) {
+                              setSavedAttachmentIdxs((prev) => new Set(prev).add(index));
+                              const targets = [savedCloud && 'Cloud AI Drive', savedLocal && 'Local Vault'].filter(Boolean).join(' & ');
+                              toast.success(`Saved "${finalName}" to ${targets}`);
+                            } else {
+                              toast.error('Sign in to Cloud Sync in Vault & Drive or run locally to save to AI Drive');
+                            }
+                          } catch (err: any) {
+                            toast.error(err?.message || 'Could not save attachment to AI Drive');
+                          } finally {
+                            setBusyAttachmentIdx(null);
+                          }
+                        }}
+                      >
+                        {isSaved ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <UploadCloud className="h-3.5 w-3.5" />}
+                        <span>{isSaved ? 'Saved to Drive' : 'Save to AI Drive'}</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={isBusy}
+                        title="Download to computer"
+                        onClick={async () => {
+                          if (!decodedAccountId || !decodedMessageId) return;
+                          setBusyAttachmentIdx(index);
+                          try {
+                            const { blob, filename } = await emailServiceAdapter.downloadAttachment(
+                              decodedAccountId,
+                              decodedMessageId,
+                              index,
+                              decodedFolderId || 'INBOX'
+                            );
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = attachment.filename || filename;
+                            document.body.appendChild(a);
+                            a.click();
+                            a.remove();
+                            URL.revokeObjectURL(url);
+                            toast.success(`Downloaded "${attachment.filename || filename}"`);
+                          } catch (err: any) {
+                            toast.error(err?.message || 'Download failed');
+                          } finally {
+                            setBusyAttachmentIdx(null);
+                          }
+                        }}
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
                     </div>
-                    <Button variant="ghost" size="sm">
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

@@ -83,7 +83,7 @@ export class IMAPService {
 
     const params = new URLSearchParams({
       folderId: options.folder || 'INBOX',
-      limit: (options.maxResults || 20).toString(),
+      limit: (options.maxResults || 100).toString(),
       ...(options.query && { query: options.query }),
       ...(options.pageToken && { pageToken: options.pageToken }),
     });
@@ -115,6 +115,30 @@ export class IMAPService {
     } catch {
       return null;
     }
+  }
+
+  async getAttachmentBlob(
+    messageId: string,
+    attachmentIndex: number,
+    folder = 'INBOX'
+  ): Promise<{ blob: Blob; filename: string; contentType: string }> {
+    if (!this.accountId) {
+      throw new Error('Not connected to email server');
+    }
+    const params = new URLSearchParams({ folderId: folder });
+    const response = await fetch(
+      `${API_BASE_URL}/${this.accountId}/messages/${encodeURIComponent(messageId)}/attachments/${attachmentIndex}?${params}`,
+      { headers: this.getHeaders() }
+    );
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      throw new Error(errText || `Failed to download attachment (${response.status})`);
+    }
+    const blob = await response.blob();
+    const headerName = response.headers.get('X-Attachment-Filename');
+    const filename = headerName ? decodeURIComponent(headerName) : `attachment-${attachmentIndex + 1}`;
+    const contentType = response.headers.get('Content-Type') || blob.type || 'application/octet-stream';
+    return { blob, filename, contentType };
   }
 
   async sendMessage(message: {

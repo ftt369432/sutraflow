@@ -143,9 +143,6 @@
         }
 
         function jumpToChapter(chId, divNum) {
-            // Switch to Master Chapters & Tactics tab
-            switchTab('divisions');
-
             // Open parent division if not already expanded
             const divEl = document.getElementById('toc-div-' + divNum);
             if (divEl && !divEl.classList.contains('expanded')) {
@@ -161,19 +158,21 @@
             const listItem = document.getElementById('list-ch-' + chId);
             if (listItem) listItem.classList.add('active');
 
-            // Scroll to the card in main view
+            // 1-Click UX: Immediately open the full Chapter Reader Drawer
+            if (typeof openChapterReader === 'function') {
+                openChapterReader(chId);
+                return;
+            }
+
+            // Fallback: Switch to Master Chapters & Tactics tab and scroll to card
+            switchTab('divisions');
             setTimeout(() => {
                 const card = document.getElementById('card-' + chId);
                 if (card) {
                     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     card.classList.remove('card-highlight-pulse');
-                    // Force reflow for animation restart
                     void card.offsetWidth;
                     card.classList.add('card-highlight-pulse');
-                } else {
-                    // Fallback to division header
-                    const divTarget = document.getElementById('division-' + divNum);
-                    if (divTarget) divTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             }, 50);
         }
@@ -299,14 +298,19 @@
             initSidebarResizer();
             setSidebarMode(currentSidebarMode);
         });
-        // Also run immediately in case DOM is already parsed
-        initSidebarResizer();
-        setSidebarMode(currentSidebarMode);
 
-        // Keyboard Shortcut: '[' or 'Ctrl+B' to toggle sidebar
+        // Keyboard Shortcuts: '[' or 'Ctrl+B' to toggle sidebar; '/' or 'Ctrl+K' to focus Omnisearch
         document.addEventListener('keydown', function(e) {
-            if ((e.key === '[' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) || (e.ctrlKey && e.key.toLowerCase() === 'b')) {
+            const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+            if ((e.key === '[' && !inInput) || (e.ctrlKey && e.key.toLowerCase() === 'b')) {
                 e.preventDefault();
                 toggleSidebar();
+            } else if ((e.key === '/' && !inInput) || (e.ctrlKey && e.key.toLowerCase() === 'k')) {
+                e.preventDefault();
+                const sInput = document.getElementById('searchInput');
+                if (sInput) {
+                    sInput.focus();
+                    sInput.select();
+                }
             }
         });

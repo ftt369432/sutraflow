@@ -33,7 +33,7 @@ export interface EmailResponse {
 export class EmailService {
   private static instance: EmailService;
   private googleClient: any = null;
-  private maxResults = 20;
+  private maxResults = 100;
   private initialized = false;
   private aiService: AIService;
   private loggedPayloadWarning = false; // Track if we've already logged the payload warning
@@ -155,7 +155,7 @@ export class EmailService {
   }
 
   // Batch message fetching
-  async getMessages(maxResults = 25, query?: string): Promise<EmailMessage[]> {
+  async getMessages(maxResults = 100, query?: string): Promise<EmailMessage[]> {
     console.log('🔍 emailService.getMessages called with:', { maxResults, query });
 
     // GEMINI-ONLY MODE or MOCK MODE: Return mock messages

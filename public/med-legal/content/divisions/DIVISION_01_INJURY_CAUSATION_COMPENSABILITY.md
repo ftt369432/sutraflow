@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 1: Attorney Representation
 
 »Enter: date of initial conference.
@@ -63,13 +62,7 @@ cases that have been filed to determine what other claims have been
 made. This is to consider whether to reopen an old case before the
 statute of limitations runs and to consider apportionment.
 
-Contact Med-Legal, LLC to get an EDEX
-printout. www.GetRecords.com
-
 Consider ordering all medical records for past injuries and illnesses.
-
-Contact Med-Legal, LLC to get records.
-www.GetRecords.com
 
 Consider making a claim for a continuous trauma injury along with
 any specific injury.
@@ -104,9 +97,6 @@ The State of California is added to the list of entities entitled to form
 a carve-out.
 
 LC§3201.7 (cy(4)
-
-10 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 12 -->
 QUICK REFERENCE _
@@ -206,9 +196,6 @@ by the insurance company to represent the employer.
 
 Gafcan, Inc. v. Ponsor & Associates (2002)
 98 Cal. App. 4th 1388; 120 Cal. Rptr. 2d 392
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 lL
-
 
 <!-- PAGE 13 -->
 QUICK REFERENCE
@@ -317,9 +304,6 @@ San Francisco, CA 94105-2716
 415-777-0777
 
 Enclose $8.00 per year for each employer
-
-12 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 14 -->
 QUICK REFERENCE
@@ -440,9 +424,6 @@ See cites in Applebee's Rest. v. WCAB 63
 CCC 840; Bargain Wholesale/99 Cents
 Only Stores v. WCAB 62 CCC 1580
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 15 -->
 QUICK REFERENCE
 
@@ -555,9 +536,6 @@ CWCR 254
 
 Claims Admin has duty to fairly investigate the claim.
 
-14 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 16 -->
 QUICK REFERENCE
 
@@ -661,9 +639,6 @@ Employee's lack of credibility can rebut presumption and defeat claim.
 Daniels v. WCAB 62 CCC 441; Adams v. K-
 Mart 62 CCC 441; Davis v. WCAB 59 CCC
 1066.
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 17 -->
 QUICK REFERENCE _
@@ -786,9 +761,6 @@ CCC 302, 137 CR 878; Sanchez v. WCAB 217
 Cal.App.3d 346; Kelley v. American Motorists
 Ins. Co. 30 CWCR 163
 
-16 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 18 -->
 QUICK REFERENCE
 
@@ -888,9 +860,6 @@ months later.
 
 American Tissue Corp v. WCAB (Arabia)
 (2005) 70 CCC 771 (CA 4""non pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 19 -->
 QUICK REFERENCE
@@ -998,9 +967,6 @@ Northrop Grumman Corp v. WCAB
 (Elachkar) (2012) 77 CCC 187 (CA 6" —
 wd)
 
-18 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 20 -->
 QUICK REFERENCE
 
@@ -1097,9 +1063,6 @@ reasonable and good faith conduct on the part of the plaintiff.
 
 Kaabinejadian v. Rabobank (2014) 797 CCC
 18 (CA 4" - nonpub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 21 -->
 QUICK REFERENCE
@@ -1211,9 +1174,6 @@ LC§5410, Doherty v. WCAB 61 CCC 900;
 Kohagen v. WCAB (1997) 62 CCC 1492, 25
 CWCR 334 (n) (even if treatment paid more
 
-20 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 22 -->
 QUICK REFERENCE
 
@@ -1317,9 +1277,6 @@ Unless good reason - don’t wait - file immediately
 
 »Serve Application on defendants by mail before filing along LC§5501, R§10500
 with any. medical reports R§10979
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 23 -->
 QUICK REFERENCE _
@@ -1425,13 +1382,9 @@ removal and denied applicant’s petition for change of venue.
 French v. Warner Bros. (2011) 39 CWCR 181
 (WCAB)
 
-
 ## Chapter 5: Interview Checks
 
 Other Benefits
-
-22 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 24 -->
 QUICK REFERENCE
@@ -1502,9 +1455,6 @@ industrial cause.
 
 Lane v. WCAB (2014) 79 CCC 174 (CA 2™-
 wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 25 -->
 QUICK REFERENCE
@@ -1601,14 +1551,10 @@ CWCR 107
 
 24
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 26 -->
 QUICK REFERENCE
 
 CASE START
-
 
 ## Chapter 6: Initial Attorney Procedures
 
@@ -1705,10 +1651,7 @@ or request immediately or send a rejection and CYA letter for any
 Set another appointment to discuss other considerations and
 complete job description.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 25
-
 
 <!-- PAGE 27 -->
 QUICK REFERENCE
@@ -1779,14 +1722,10 @@ Milbauer v. Boostan (2003) 68 CCC 1834, 69
 CCC 246 (en banc)
 http://www. dir.ca.gov/weab/2004-eb 1 .pdf
 
-26 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 28 -->
 QUICK REFERENCE
 
 CASE START
-
 
 ## Chapter 8: Temporary Disability
 
@@ -1872,9 +1811,6 @@ disability.
 
 Villalobos v. Travelers (2014) 42 CWCR 68
 (WCAB)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 27
-
 
 <!-- PAGE 29 -->
 QUICK REFERENCE
@@ -1979,9 +1915,6 @@ defects in its petition to terminate TD.
 Guidry v. Travelers Indemnity Co. of
 Connecticut (2013) 41 CWCR 197 (WCAB)
 
-28 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 30 -->
 QUICK REFERENCE
 
@@ -1998,9 +1931,6 @@ premium paid by the employer in order not to violate Section
 
 Padron v. Frito-Lay (2017) 45 CWCR 70
 (WCAB)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 31 -->
 QUICK REFERENCE _
@@ -2124,9 +2054,6 @@ TD cap
 Harris-Boyd v. Liberty Mutual (2010) 38
 CWCR 120 (WCAB)
 
-30 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 32 -->
 QUICK REFERENCE |
 
@@ -2144,10 +2071,7 @@ premium paid by the employer in order not to violate Section
 Padron v. Frito-Lay (2017) 45 CWCR 70
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 31
-
 
 <!-- PAGE 33 -->
 QUICK REFERENCE
@@ -2262,9 +2186,6 @@ within 14 days)
 Where liability is disputed the Claims Admin should send delay
 notice and denial notice and not pay TDI.
 
-32 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 34 -->
 QUICK REFERENCE
 
@@ -2342,9 +2263,6 @@ appellate rights or has not pursued them.
 
 Leinon v. Fishermen’s Grotto 69 CCC 995
 (2004)(Board en banc)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 33
-
 
 <!-- PAGE 35 -->
 QUICK REFERENCE _ —
@@ -2438,9 +2356,6 @@ Moore v. WCAB (2015) 80 CCC 299 (CA as
 wd)
 
 34
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 36 -->
 QUICK REFERENCE
@@ -2552,9 +2467,6 @@ not for entire career
 
 City of Oakland v. WCAB (2006) 71 CCC
 1319 (CA 1*-pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 35
-
 
 <!-- PAGE 37 -->
 QUICK REFERENCE
@@ -2676,9 +2588,6 @@ salary” in violation of Section 3751(a).
 Hernandez v. WCAB (2016) 81 CCC 675 (CA
 2™ _ pub)
 
-36 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 38 -->
 QUICK REFERENCE
 
@@ -2690,9 +2599,6 @@ Section 4850.4 to local police officers.
 
 Gage v. WCAB (2016) 81 CCC 1127 (CA 3"
 — pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 37
-
 
 <!-- PAGE 39 -->
 QUICK REFERENCE — =
@@ -2799,9 +2705,6 @@ preclude undocumented alien from receiving
 workers’ compensation); Gutierrez v. WCAB
 (Flores) (1976) 41 CCC 184 (wd)
 
-38 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 40 -->
 QUICK REFERENCE
 
@@ -2905,9 +2808,6 @@ for TD and PD per LC Sec 4453(c)(4)
 
 County of San Joaquin v. WCAB (Davis) (2007)
 72 CCC 187, 35 CWCR 45 (CA 3d-pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 39
-
 
 <!-- PAGE 41 -->
 QUICK REFERENCE _
@@ -3024,9 +2924,6 @@ on tour are not wages for TD purposes.
 Burke v. WCAB (2009) 74 CCC 359 (CA 1*—
 wd)
 
-40 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 42 -->
 QUICK REFERENCE
 
@@ -3123,9 +3020,6 @@ Jimenez v. San Joaquin Valley Labor 67 CCC
 74, 30 CWCR 12 (en bane); Argonaut Ins. Co.
 v. IAC 27 CCC 133; Acosta v. WCAB (np) 69
 CCC 323, 32 CWCR 93
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 41
-
 
 <!-- PAGE 43 -->
 QUICK REFERENCE
@@ -3229,9 +3123,6 @@ PD or TD to date.
 New Hope Community Church v. WCAB
 (Burke) (2009) (CA 1“ — wd)
 
-42 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 44 -->
 QUICK REFERENCE
 
@@ -3292,16 +3183,12 @@ With attached 1285.50a, 1285.50b, 1285.50c
 For payment of TD beyond 5 years from DOI, see Petition to
 Reopen section
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 43
-
-
 <!-- PAGE 45 -->
 QUICK REFERENCE _
 
 INJURIES
 
 ll. TYPES OF INJURIES
-
 
 ## Chapter 9: Cumulative Or Continuous Trauma (Ct)
 
@@ -3380,9 +3267,6 @@ relates back to the original date of injury.
 
 Bassett-McGregor v WCAB (1988) 53 CCC
 502
-
-44 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 46 -->
 QUICK REFERENCE
@@ -3479,10 +3363,7 @@ listed above.
 
 Keefer v. WCAB (2004) 69 CCC 1590. (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 45
-
 
 <!-- PAGE 47 -->
 QUICK REFERENCE =
@@ -3589,9 +3470,6 @@ latency period of hepatitis C; Modesto City
 Schools v. WCAB 67 CCC 1647 (wd) (CT to
 shoulders by coach and teacher)
 
-46 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 48 -->
 QUICK REFERENCE
 
@@ -3695,10 +3573,7 @@ Estrella v. Milwaukee Brewers and SF Giants
 (2016) 44 CWCR 162 (WCAB) & Estrella v.
 WCAB (2016) 81 CCC 525 (CA-4"" wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 47
-
 
 <!-- PAGE 49 -->
 QUICK REFERENCE _
@@ -3804,9 +3679,6 @@ careful of Coltharp/Austin situation below.
 
 Should join all possible employers before electing against one
 
-48 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 50 -->
 QUICK REFERENCE
 
@@ -3909,10 +3781,7 @@ medical treatment.
 Charles Drew Hospital v. WCAB (Hill) 67
 CCC 1173 (wd); ef. CEB §20.13
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 49
-
 
 <!-- PAGE 51 -->
 QUICK REFERENCE
@@ -4011,9 +3880,6 @@ pre-existing personality disorder that
 contributed to the addiction.); Maher v. WCAB
 (1983) 48 CCC 326, 11 CWCR 109:
 
-50 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 52 -->
 QUICK REFERENCE
 
@@ -4092,10 +3958,7 @@ exposed to dirt likely to contain spores.
 Morales v. SCIF (2013) 41 CWCR 248
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 51
-
 
 <!-- PAGE 53 -->
 QUICK REFERENCE _
@@ -4173,7 +4036,6 @@ Travelers Property Casualty v. WCAB
 employee dies, “whether instantaneously or otherwise” consider
 action for damages.
 
-
 ## Chapter 10: Death
 
 Death benefits. LC§§4702, 4703, 4703.5
@@ -4197,9 +4059,6 @@ decedent sustained a dissection of his aorta
 and died in surgery two days later. It was
 unknown what the decedent was doing when
 the heart problem arose.)
-
-52 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 54 -->
 QUICK REFERENCE
@@ -4315,10 +4174,7 @@ LC§5408, Josefa P. Ruiz v. Industrial
 Accident Commission et al (1955) 20 CCC
 265
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 53
-
 
 <!-- PAGE 55 -->
 QUICK REFERENCE
@@ -4424,9 +4280,6 @@ of industrial causation.
 
 Thompson v. WCAB (2015) 80 CCC 209 (CA
 1Lwd)
-
-54 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 56 -->
 QUICK REFERENCE
@@ -4544,10 +4397,7 @@ Smith, Stephen J. v. WCAB (Walker) 67 CCC
 him less dependent upon household rather
 than his parents dependents)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 55
-
 
 <!-- PAGE 57 -->
 QUICK REFERENCE
@@ -4661,9 +4511,6 @@ spouse
 Quinn v. WCAB (2011) 76 CCC 195 (CA 4" —
 wd)
 
-56 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 58 -->
 QUICK REFERENCE
 
@@ -4761,10 +4608,7 @@ Phillips v Sacramento Municipal Utilities
 District 63 CCC 585, 63 CCC 595
 LC§4702(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 57
-
 
 <!-- PAGE 59 -->
 QUICK REFERENCE
@@ -4875,9 +4719,6 @@ unrelated to applicant=s work.
 
 Carpio v. WCAB (2012) 77 CCC 554 (CA 2d-
 wd)
-
-58 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 60 -->
 QUICK REFERENCE
@@ -4998,16 +4839,12 @@ Vicodin prescribed for industrial injury found industrial.
 McLaughlin v. City of Foster City (2013) 41
 CWCR 219 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 59
-
 
 <!-- PAGE 61 -->
 QUICK REFERENCE | _ ss
 
 INJURIES
-
 
 ## Chapter 11: Psychiatric
 
@@ -5110,9 +4947,6 @@ before and after DOI.
 CIGA v. WCAB (Fernandez) (2006) 71 CCC
 629 (CA 2d -wd), and CIGA v. WCAB
 (Norwood) (2006) 71 CCC 808 (CA 1“ wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 62 -->
 QUICK REFERENCE
@@ -5235,10 +5069,7 @@ Avocado picker’s injury due to fall from ladder “sudden”, but not
 SCIF v. WCAB (Garcia) (2012) 77 CCC
 307, 40 CWCR 63 (CA 2" —pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 61
-
 
 <!-- PAGE 63 -->
 QUICK REFERENCE
@@ -5348,9 +5179,6 @@ according to DSM IV.
 LC§3208.3, LC§139.2(j)(4)
 
 Requirements: (effective 1/1/90)
-
-62 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 64 -->
 QUICK REFERENCE
@@ -5465,10 +5293,7 @@ Sonoma State University v. WCAB (Hunton)
 
 - pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 63
-
 
 <!-- PAGE 65 -->
 QUICK REFERENCE __
@@ -5566,9 +5391,6 @@ which stemmed from the industrial injury found compensable.
 
 County of Contra Costa v. WCAB (Guthery)
 (2005) 70 CCC 1496 (CA 1° - wd)
-
-64 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 66 -->
 QUICK REFERENCE
@@ -5673,10 +5495,7 @@ action, per Rolda v. Pitney Bowes (2001) 29 CWCR 46, 66 CCC
 Cardozo v. SF Unified School District (2008)
 37 CWCR 13 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 65
-
 
 <!-- PAGE 67 -->
 QUICK REFERENCE
@@ -5786,9 +5605,6 @@ because that defense is limited to psychiatric injuries.
 
 Wang v. Southern California Edison (2015)
 43 CWCR 234 (WCAB)
-
-66 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 68 -->
 QUICK REFERENCE
@@ -5911,10 +5727,7 @@ Admitted injuries may not be barred.
 
 Horton V. SCIF (1995) 23 CWCR 285
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 67
-
 
 <!-- PAGE 69 -->
 QUICK REFERENCE
@@ -5934,7 +5747,6 @@ to prior heavy marijuana use.
 
 Lewis Tile Co. v. WCAB (McCalip) (2008) 73
 CCC 53 (CA 3"— wd)
-
 
 ## Chapter 12: Post Termination - Non-Psyche
 
@@ -6046,9 +5858,6 @@ section 3600 (a)(10).
 Rosas v. Tower Select Insurance Co. (2012)
 40 CWCR 168 (WCAB)
 
-68 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 70 -->
 QUICK REFERENCE
 
@@ -6060,7 +5869,6 @@ before receipt of his notice of termination.
 
 Westcoast Drywall & Pain v. WCAB
 (Polanco) (2015) 80 CCC 1238 (CA 4" — wd)
-
 
 ## Chapter 13: Police And Fire Fighter Presumptions
 
@@ -6162,10 +5970,7 @@ Foundation Hospitals v. WCAB (Coyne) 42
 CCC 388; Muznik v. WCAB 40 CCC 578; St.
 Clair § 5:64
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 69
-
 
 <!-- PAGE 71 -->
 QUICK REFERENCE —
@@ -6277,9 +6082,6 @@ presumption DN apply.
 City of Santa Ana v. WCAB (Smith) (2008) 73
 CCC 460, 36 CWCR 84 (CA 4" non pub)
 
-70 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 72 -->
 QUICK REFERENCE
 
@@ -6388,10 +6190,7 @@ his employment by defendant.
 Yubeta v. WCAB (2011) 76 CCC 1119
 (CA 5" — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 71
-
 
 <!-- PAGE 73 -->
 QUICK REFERENCE
@@ -6498,9 +6297,6 @@ Labor Code Section 3212.1
 everyone; that is the outer limit. Basic rule is
 1/4" of years of service.]
 
-72 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 74 -->
 QUICK REFERENCE
 
@@ -6604,10 +6400,7 @@ benzene.
 City of Sausalito v. WCAB (2009) 74 CCC
 965 (CA 1*—wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 73
-
 
 <!-- PAGE 75 -->
 QUICK REFERENCE
@@ -6713,9 +6506,6 @@ industrial causation much earlier.
 City of Santa Ana v. WCAB (Smith) (2008) 73
 CCC 460, 36 CWCR 84 (CA 4" -non pub)
 
-74 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 76 -->
 QUICK REFERENCE
 
@@ -6819,10 +6609,7 @@ pathogen in decedent’s blood sample.
 DuFour v. WCAB (2007) 72 CCC 1081, 35
 CWCR 238 (CA 5" non pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 75
-
 
 <!-- PAGE 77 -->
 QUICK REFERENCE _
@@ -6867,7 +6654,6 @@ Attorney’s fees were award to applicant’s attorney.
 
 City of Irvine v. WCAB (Giannini) (2013) 78
 CCC 157 (CA 4""— wd)
-
 
 ## Chapter 14: Compensable Consequences
 
@@ -6928,9 +6714,6 @@ insufficient to establish wrist injury as compensable consequence of
 prior admitted shoulder injury.
 
 Enoch v. WCAB (2005) 70 CCC (2004) (wd)
-
-76 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 78 -->
 UICK REFERENCE
@@ -7032,10 +6815,7 @@ was in the record at the time the initial decision was made
 Bundy v. Zurich American Insurance Group
 (2006) 34 CWCR 134 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 77
-
 
 <!-- PAGE 79 -->
 QUICK REFERENCE _
@@ -7099,16 +6879,12 @@ prone to falling.
 Hughes Aircraft v. WCAB (Billik) (2017) 82
 CCC 256 (CA 2" — wd)
 
-78 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 80 -->
 QUICK REFERENCE
 
 TREATMENT
 
 Ill. TREATMENT
-
 
 ## Chapter 15: Treatment Is Provided By Employer
 
@@ -7199,9 +6975,6 @@ prescribed meds
 
 Burns v. Costco Wholesale (2009) 37 CWCR 230
 (WCAB)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 19
-
 
 <!-- PAGE 81 -->
 QUICK REFERENCE _
@@ -7297,9 +7070,6 @@ injury.
 Gonia v. SCIF (2012) 40 CWCR 70 (WCAB)
 
 80
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 82 -->
 QUICK REFERENCE

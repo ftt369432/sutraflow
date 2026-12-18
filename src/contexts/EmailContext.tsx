@@ -73,7 +73,7 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // ✅ Enhanced Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(100);
   const [totalMessages, setTotalMessages] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [hasPrevPage, setHasPrevPage] = useState(false);
@@ -83,17 +83,21 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [pageTokens, setPageTokens] = useState<Map<number, string>>(new Map());
   const [currentQuery, setCurrentQuery] = useState<EmailQuery | null>(null);
   
-  // Add message cache
-  const messageCache = useRef<Map<string, EmailMessage[]>>(new Map());
+  // Add message cache (stores messages + pagination metadata)
+  const messageCache = useRef<Map<string, { messages: EmailMessage[]; totalCount: number; nextPageToken?: string | null }>>(new Map());
   const cacheTimeout = useRef<NodeJS.Timeout>();
 
   const { user, isLoading: authLoading } = useAuth();
 
   // Update pagination stats
-  const updatePaginationState = useCallback((page: number, totalCount: number, pageSize: number, nextToken?: string) => {
+  const updatePaginationState = useCallback((page: number, totalCount: number, effectivePageSize: number, nextToken?: string | null) => {
+    const safePageSize = Math.max(1, effectivePageSize || 100);
+    const computedPages = Math.max(1, Math.ceil(totalCount / safePageSize));
+    const adjustedTotalPages = nextToken ? Math.max(computedPages, page + 1) : Math.max(computedPages, page);
+
     setCurrentPage(page);
     setTotalMessages(totalCount);
-    setTotalPages(Math.ceil(totalCount / pageSize));
+    setTotalPages(adjustedTotalPages);
     setHasPrevPage(page > 1);
     setHasNextPage(!!nextToken);
     
@@ -112,23 +116,47 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLoading(true);
     setError(null);
 
-    // Generate cache key
-    const cacheKey = `${accountId}-${query.folderId}-${query.pageToken || 'page1'}-${query.pageSize}`;
+    const effectivePageSize = query.pageSize || pageSize || 100;
+    const normalizedQuery: EmailQuery = {
+      ...query,
+      pageSize: effectivePageSize,
+    };
+
+    if (!normalizedQuery.pageToken) {
+      setPageTokens(new Map());
+    }
+
+    // Generate cache key (includes search + effective pageSize)
+    const cacheKey = `${accountId}-${normalizedQuery.folderId || 'INBOX'}-${normalizedQuery.search || ''}-${normalizedQuery.pageToken || 'page1'}-${effectivePageSize}`;
+    const currentPageNum = normalizedQuery.pageToken ? 
+      Array.from(pageTokens.entries()).find(([, token]) => token === normalizedQuery.pageToken)?.[0] || 1 : 1;
     
     try {
       // Check cache first
       const cachedData = messageCache.current.get(cacheKey);
       if (cachedData) {
         console.log('EmailContext: Using cached messages');
-        setMessages(cachedData);
+        setMessages(cachedData.messages);
+        updatePaginationState(
+          currentPageNum,
+          cachedData.totalCount,
+          effectivePageSize,
+          cachedData.nextPageToken
+        );
+        setCurrentQuery(normalizedQuery);
         return;
       }
 
-      const result = await emailServiceAdapter.getMessages(accountId, query);
-      const messages = result.messages || [];
+      const result = await emailServiceAdapter.getMessages(accountId, normalizedQuery);
+      const fetchedMessages = result.messages || [];
+      const totalCount = Math.max(result.resultSizeEstimate || 0, fetchedMessages.length);
       
       // Update cache
-      messageCache.current.set(cacheKey, messages);
+      messageCache.current.set(cacheKey, {
+        messages: fetchedMessages,
+        totalCount,
+        nextPageToken: result.nextPageToken || null,
+      });
       
       // Clear cache after 5 minutes
       if (cacheTimeout.current) {
@@ -138,26 +166,22 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         messageCache.current.clear();
       }, 5 * 60 * 1000);
 
-      setMessages(messages);
-      
-      // Update pagination based on result
-      const currentPageNum = query.pageToken ? 
-        Array.from(pageTokens.entries()).find(([, token]) => token === query.pageToken)?.[0] || 1 : 1;
+      setMessages(fetchedMessages);
       
       updatePaginationState(
         currentPageNum,
-        result.resultSizeEstimate || messages.length,
-        query.pageSize || pageSize,
+        totalCount,
+        effectivePageSize,
         result.nextPageToken
       );
       
-      setCurrentQuery(query);
+      setCurrentQuery(normalizedQuery);
     } catch (err) {
       console.error('Failed to fetch messages:', err);
       setError(err instanceof Error ? err : new Error('Failed to fetch messages'));
       toast.error('Failed to load messages.');
       setMessages([]);
-      updatePaginationState(1, 0, pageSize);
+      updatePaginationState(1, 0, effectivePageSize);
     } finally {
       setLoading(false);
     }
@@ -289,10 +313,10 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           }
           
           try {
-            const result = await emailServiceAdapter.getMessages(defaultAccountId, { folderId: 'INBOX', pageSize: 25 });
+            const result = await emailServiceAdapter.getMessages(defaultAccountId, { folderId: 'INBOX', pageSize: 100 });
             console.log('📧 EmailContext: Messages loaded successfully:', result.messages?.length || 0);
             setMessages(result.messages || []);
-            updatePaginationState(1, result.resultSizeEstimate || result.messages?.length || 0, 25, result.nextPageToken || undefined);
+            updatePaginationState(1, Math.max(result.resultSizeEstimate || 0, result.messages?.length || 0), 100, result.nextPageToken || undefined);
             
             // ✅ Set initialized AFTER successful message loading
             setInitialized(true);

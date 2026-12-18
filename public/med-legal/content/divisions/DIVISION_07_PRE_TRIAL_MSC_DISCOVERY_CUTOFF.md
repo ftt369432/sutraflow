@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 68: To Get A Trial Date
 
 File Declaration of Readiness (to get an MSC)
@@ -113,7 +112,7 @@ Appleby v. WCAB CA2d, 22 CWCR 213
 
 Petition for sanctions
 
-LC§5813, R§10561
+LC§5813, 8 CCR § 10421 (formerly § 10561)
 
 Make sure all necessary parties are joined
 
@@ -124,9 +123,6 @@ Applicant amends application to add defendants.
 Defendant needs order from board to add defendants
 
 266
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 268 -->
 QUICK REFERENCE
@@ -145,7 +141,6 @@ stipulation
 
 Bryant v. WCAB (2011) 76 CCC 151 (CA 5"
 —wd)
-
 
 ## Chapter 69: Dismissal For Lack Of Prosecution
 
@@ -212,10 +207,7 @@ Board will set a hearing.
 AT&T Communications v. WCAB
 (Shackelford) 69 CCC 254 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 267
-
 
 <!-- PAGE 269 -->
 QUICK REFERENCE
@@ -249,16 +241,12 @@ Hurtado v. First Metals & Chemicals, Inc.
 (1998) 27 CWCR 44 (S&W); Brainard v.
 WCAB 68 CCC 365 (np) (132a)
 
-268 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 270 -->
 QUICK REFERENCE
 
 MANDATORY SETTLEMENT CONFERENCE
 
 IX. SETTLEMENT CONFERENCE
-
 
 ## Chapter 70: Notice Of Priority Conference Received
 
@@ -272,7 +260,6 @@ LC§5502(c)
 
 3 Check: Has necessary discovery been completed? Are you ready
 for trial on these issues?
-
 
 ## Chapter 71: Notice Of Msc Received
 
@@ -350,17 +337,14 @@ claimants have become parties and no testimony has been taken, the
 lien claimants shall be entitled to one reassignment of judge for trial,
 which may be exercised by any of them.
 
-R8 CCR § 10788 [formerly Rule 10453 - Petition for Automatic Reassignment of Judge]
+R8 CCR § 10788 [formerly 8 CCR § 10788 (formerly § 10453) - Petition for Automatic Reassignment of Judge]
 
 The defendants shall be entitled to one reassignment of judge for a
 trial or expedited hearing, which may be exercised by any of them.
 
-R8 CCR § 10788 [formerly Rule 10453 - Petition for Automatic Reassignment of Judge]
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
+R8 CCR § 10788 [formerly 8 CCR § 10788 (formerly § 10453) - Petition for Automatic Reassignment of Judge]
 
 269
-
 
 <!-- PAGE 271 -->
 QUICK REFERENCE
@@ -373,7 +357,7 @@ party must file a petition requesting reassignment not more than five
 (5) days after the service of the notice of trial or expedited hearing.
 (assume additional 5 days because of mailing.)
 
-R8 CCR § 10788 [formerly Rule 10453 - Petition for Automatic Reassignment of Judge]; Whiteside v. WCAB 62 CCC 1611
+R8 CCR § 10788 [formerly 8 CCR § 10788 (formerly § 10453) - Petition for Automatic Reassignment of Judge]; Whiteside v. WCAB 62 CCC 1611
 
 If the parties are first notified of the identity of the judge assigned
 for trial at an MSC, status conference, lien conference, priority
@@ -383,7 +367,7 @@ judge to whom the case has been assigned for trial. In no event shall
 any motion or petition for reassignment be entertained after the
 swearing of the first witness at a trial or expedited hearing.
 
-R8 CCR § 10788 [formerly Rule 10453 - Petition for Automatic Reassignment of Judge]; Patrick Shea v. City of Monterey
+R8 CCR § 10788 [formerly 8 CCR § 10788 (formerly § 10453) - Petition for Automatic Reassignment of Judge]; Patrick Shea v. City of Monterey
 Park, Alhambra Unified School District
 (1983) 48 CCC 789
 
@@ -393,7 +377,7 @@ a continuance is granted another hearing shall be set as early as
 
 | possible.
 
-R8 CCR § 10788 [formerly Rule 10453 - Petition for Automatic Reassignment of Judge]
+R8 CCR § 10788 [formerly 8 CCR § 10788 (formerly § 10453) - Petition for Automatic Reassignment of Judge]
 
 If the board reverses a decision of a WCJ the petitioner is entitled to
 an automatic reassignment within 30 days after the decision
@@ -456,9 +440,6 @@ Care must be taken in preparation of this document in that it limits
 the issues and evidence that may be presented at trial.
 
 270
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 272 -->
 QUICK REFERENCE
@@ -529,10 +510,7 @@ Q Other issues (¥ )
 
 (¥ ) usually checked by applicant
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 271
-
 
 <!-- PAGE 273 -->
 QUICK REFERENCE
@@ -649,9 +627,6 @@ applicant not listed as a defense witness)
 
 272
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 274 -->
 QUICK REFERENCE
 
@@ -748,7 +723,6 @@ amount due.
 
 LC§4903(a), 5811
 
-
 ## Chapter 74: Mandatory Settlement Conference
 
 Defendant must have a person available with settlement authority. If
@@ -757,16 +731,13 @@ must be immediately available by telephone. Government entities
 shall have a person available with settlement authority to the fullest
 extent allowed by law.
 
-R8 CCR § 10752 [formerly Rule 10563 - Appearances Required & Unlimited Settlement Authority]; Sandbloom v. Shasta Co. Sheriff's
+R8 CCR § 10752 [formerly 8 CCR § 10752 (formerly § 10563) - Appearances Required & Unlimited Settlement Authority]; Sandbloom v. Shasta Co. Sheriff's
 Dept (2001) 29 CWCR 282 (no contempt
 where government defense attorney only had
 $50,000 authority and needed board of
 supervisor’s approval for more than that)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 273
-
 
 <!-- PAGE 275 -->
 QUICK REFERENCE
@@ -783,7 +754,7 @@ case-in-chief. It can be argued that Applicant can be represented by
 attorney based upon R§ 10562 but it is best to have the applicant
 personally present.
 
-R8 CCR § 10752 [formerly Rule 10563 - Appearances Required & Unlimited Settlement Authority]
+R8 CCR § 10752 [formerly 8 CCR § 10752 (formerly § 10563) - Appearances Required & Unlimited Settlement Authority]
 
 Please note: The WCJ may reject a stipulation to earnings which
 were lower than the rate supported by the evidence, even though the
@@ -867,9 +838,6 @@ admissible without testimony.
 
 LC§5703
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 276 -->
 QUICK REFERENCE
 
@@ -913,7 +881,7 @@ Object to unserved reports and exhibits even if they are listed but
 where the examination was before the MSC and the report is listed
 as an exhibit it may be admitted into evidence.
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]; R§10601; Drews v. WCAB 69 CCC
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]; R§10601; Drews v. WCAB 69 CCC
 799 (wd) (applicant missed first appointment)
 
 Report of 2d psych QME used by same party not admissible w/o
@@ -986,10 +954,7 @@ after 90-day period.
 LC§5402, SCIF v. WCAB (Welcher) 60 CCC
 717
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 275
-
 
 <!-- PAGE 277 -->
 QUICK REFERENCE
@@ -1098,9 +1063,6 @@ CWCR 212 (CA 5"—non pub)
 
 276
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 278 -->
 QUICK REFERENCE
 
@@ -1170,7 +1132,7 @@ Defendant must have unlimited authority.
 Must have authority to settle or someone with such authorities
 available by telephone. If not, WCJ can impose sanctions, i.e. $250
 
-R8 CCR § 10752 [formerly Rule 10563 - Appearances Required & Unlimited Settlement Authority](b), Rochin v: State of California,
+R8 CCR § 10752 [formerly 8 CCR § 10752 (formerly § 10563) - Appearances Required & Unlimited Settlement Authority](b), Rochin v: State of California,
 Dept. of Corrections (1998) 26 CWCR 290
 
 Consider election on CT
@@ -1206,16 +1168,12 @@ LC§5504, Horizon Med. Group v. WCAB
 (Angulo) (1996) 61 CCC 654 (Horizon) Lien
 claimant not notified of specific issues re lien.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 277
-
 
 <!-- PAGE 279 -->
 QUICK REFERENCE
 
 MANDATORY SETTLEMENT CONFERENCE
-
 
 ## Chapter 75: Discovery Is Closed At Msc
 
@@ -1319,9 +1277,6 @@ Ryan v. US Fire Ins. Co. (2008) 36 CWCR
 286 (WCAB)
 
 278
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 280 -->
 QUICK REFERENCE _

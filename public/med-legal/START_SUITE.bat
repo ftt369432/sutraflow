@@ -6,7 +6,7 @@ echo     ⚖️ CALIFORNIA WORKERS' COMP LITIGATION MASTER SUITE (2026 EDITION)
 echo ===============================================================================
 echo.
 echo Launching Interactive Master Reference Suite in Browser...
-echo URL: file:///%~dp0index.html
+echo URL: http://localhost:8899/index.html
 echo.
-start "" "%~dp0index.html"
+start "" "http://localhost:8899/index.html"
 exit /b 0

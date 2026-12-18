@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 98: Vocational Rehabilitation
 
 For injuries occurring on or after 1/1/04, vocational rehabilitation
@@ -121,9 +120,6 @@ employer is to send the injured worker by certified mail a notice of
 LC§4658.5(c); R§10133.51(b); use Form
 DWC-AD 10133.52
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 360 -->
 QUICK REFERENCE
 
@@ -217,10 +213,7 @@ to the employer.
 
 LC§4658.7(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 359
-
 
 <!-- PAGE 361 -->
 QUICK REFERENCE
@@ -342,9 +335,6 @@ Adams v. WCAB (2005) 70 CCC 881 (CA a
 
 360
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 362 -->
 QUICK REFERENCE
 
@@ -365,10 +355,7 @@ Fresno Unified School District vy. WCAB
 (Butcher) (2006) 71 CCC 1391 (CA 5"-non
 pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 361
-
 
 <!-- PAGE 363 -->
 QUICK REFERENCE
@@ -376,7 +363,6 @@ QUICK REFERENCE
 CASE END
 
 XV. CASE END
-
 
 ## Chapter 99: Case End
 
@@ -427,16 +413,12 @@ Matthews v. Liberty Assignment Corp
 (2016) 44CWCR 105, 81 CCC 415 (CA
 5""_ pub)
 
-362 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 364 -->
 QUICK REFERENCE
 
 LABILITY
 
 XVI. LIABILITY
-
 
 ## Chapter 100: General Liability Principles
 
@@ -555,10 +537,7 @@ CCC 23, 41 CWCR 7 (WCAB - en banc).
 McKinley v. WCAB (2013) 78 CCC 872 (CA4th-
 wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 363
-
 
 <!-- PAGE 365 -->
 QUICK REFERENCE
@@ -682,9 +661,6 @@ employment.
 |
 LC§3600; Maher v. WCAB 48 CCC 326
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 366 -->
 QUICK REFERENCE
 
@@ -792,10 +768,7 @@ whether an injury is AOE/COE.
 Rayes v. Hart Plastering (2005) 70 CCC 223
 (WCAB- significant panel decision)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 365
-
 
 <!-- PAGE 367 -->
 QUICK REFERENCE
@@ -901,9 +874,6 @@ or are expressly or impliedly required by, the employment.
 LC§3600(a)(9), Kennedy v. WCAB (Inland Call
 America, Truck Ins. Exch.) (1994) 59 CCC 950;
 Mayeda v. WCAB (1995) 60 CCC 137 —
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 368 -->
 QUICK REFERENCE
@@ -1014,10 +984,7 @@ satisfies Ezzy test.
 City of Richmond v. WCAB (Soto) (2015) 80
 CCC 1482 (CA 1*- wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 367
-
 
 <!-- PAGE 369 -->
 QUICK REFERENCE
@@ -1103,9 +1070,6 @@ Ed. Note (1996) 24 CWCR 236, (1997) 25
 CWCR 312
 
 368
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 370 -->
 QUICK REFERENCE
@@ -1215,10 +1179,7 @@ SCIF v. WCAB (Nichols) (np) 69 CCC 342,
 32 CWCR 92 (employer never told Nichols
 not to grab a coworker’s shirt)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 369
-
 
 <!-- PAGE 371 -->
 QUICK REFERENCE
@@ -1259,7 +1220,6 @@ defendant’s property.
 
 Securitas Security Services v. WCAB
 (Aguilar) (2011) 76 CCC 596 (CA 2d- wd)
-
 
 ## Chapter 101: Commuting Between Home And Work
 
@@ -1313,9 +1273,6 @@ Reinert v. IAC 46 C2d 349, 294 P.2d 713, 21
 CCC 78
 
 2. Special mission or errand.
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 372 -->
 QUICK REFERENCE
@@ -1428,10 +1385,7 @@ WCAB (Skubitz) (2016) 81 CCC 1039 (CA 5"
 Blackman v. Great American First Savings
 Bank (1991) 233 CA.3d 598
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 371
-
 
 <!-- PAGE 373 -->
 QUICK REFERENCE
@@ -1509,9 +1463,6 @@ Hinojosa v. WCAB (Wiest) (1972) 37 CCC
 
 372
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 374 -->
 QUICK REFERENCE
 9. Company parking lot/ premises line
@@ -1532,10 +1483,7 @@ after he entered military base where his job
 was located. Schultz v. WCAB (2015) 80 CCC
 16, 43 CWCR 1 (CA 2d - pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 373
-
 
 <!-- PAGE 375 -->
 QUICK REFERENCE
@@ -1608,9 +1556,6 @@ CCC 305 (farm labors drive by supervisor
 required to move from field to field - on way
 home — compensable)
 
-374 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 376 -->
 QUICK REFERENCE
 
@@ -1644,7 +1589,6 @@ tule”
 Warner v. WCAB (2011) 77 CCC 9, 40
 CWCR 1 (CA 2nd — nonpub)
 
-
 ## Chapter 102: Traveling To Medical Treatment Or
 EXAMINATION
 
@@ -1674,7 +1618,6 @@ from app’s home]
 
 Esquivel v. WCAB (2009) 74 CCC 1213, 37
 CWCR 245 (CA 4""— pub)
-
 
 ## Chapter 103: Traveling For Business - Commercial
 TRAVELER
@@ -1711,10 +1654,7 @@ museum); Jimenez v. Ins. Co. of the State of
 PA 32 CWCR 220 (rented moped on day off;
 Board panel said Dahlberg wrongly decided.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 375
-
 
 <!-- PAGE 377 -->
 QUICK REFERENCE
@@ -1803,7 +1743,6 @@ foreign travel for work.
 OneBeacon America Insurance Co v. WCAB
 (Cole) (2016) 81 CCC 914 (CA 2™ _ wd)
 
-
 ## Chapter 104: Employee / Ind Contractor / Residential Worker / Volunteer
 
 Employee
@@ -1830,9 +1769,6 @@ action for negligence of the school district.
 Salazar v. Livermore Valley Joint Unified
 School District (2008) 73 CCC 371 (CA 1* -
 nonpub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 378 -->
 QUICK REFERENCE
@@ -1949,10 +1885,7 @@ work in US under federal law.
 Salas v. Sierra Chemical Co. (2014) 79 CCC
 782 (Ca Supreme Court)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 377
-
 
 <!-- PAGE 379 -->
 QUICK REFERENCE
@@ -2062,9 +1995,6 @@ CCC 278; Nelson v. City of San Clemente
 (2004) (np) (city not requiring certification of
 work comp insurance does not provide an
 exception)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 380 -->
 QUICK REFERENCE
@@ -2189,10 +2119,7 @@ Almond pickers are employees
 Rinaldi v. WCAB (Albiter) 227 CA3d 756,
 278 CR 105, 56 CCC 76
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 379
-
 
 <!-- PAGE 381 -->
 QUICK REFERENCE
@@ -2323,9 +2250,6 @@ company.
 Lexington Ins. Co v. WCAB (Sheik) (2015) 80
 CCC 1383, 44 CWCR 3 (CA 1*-non-pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 382 -->
 QUICK REFERENCE
 Nurses assigned to hospitals by registry found to be independent
@@ -2438,10 +2362,7 @@ requirements §§6400, 6402,6403 did not
 apply because of “household domestic
 service” exclusion in §6403)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 381
-
 
 <!-- PAGE 383 -->
 QUICK REFERENCE
@@ -2528,7 +2449,6 @@ http://www.cslb.ca.gov/name+request.html
 See Third Party Case in Chapter “Other Considerations Not At
 WCAB
 
-
 ## Chapter 105: General / Special Employer / Co-Employer
 
 A general employer hires and pays the wages of an employee. The —
@@ -2547,9 +2467,6 @@ Martin v. Phillips Petroleum Co. 42 CA3d
 916; Fireman’s Fund Indem. Co. v. SCIF
 (Smith) 93 CA2d 408; Advising Cal.
 Employers CEB §4.42; Ins. Code §11663
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 384 -->
 QUICK REFERENCE
@@ -2662,9 +2579,6 @@ General Casualty Ins. Co. v. WCAB (Miceli)
 (2004) 32 CWCR 273 (CIGA case involving
 Remedy Temp and Jacuzzi)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 383
-
-
 <!-- PAGE 385 -->
 QUICK REFERENCE
 
@@ -2759,9 +2673,6 @@ Petroleum Casualty Co. v. WCAB (Barrios)
 
 acontract company.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 386 -->
 QUICK REFERENCE
 
@@ -2840,10 +2751,7 @@ The judge can award less than the maximum allowed.
 
 “If a potential violation of this section is discovered by the employer | LC§5814(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 385
-
 
 <!-- PAGE 387 -->
 QUICK REFERENCE
@@ -2926,9 +2834,6 @@ Hernandez v. WCAB (2006) 34 CWCR 95
 Alpha Connection Group Homes for Children,
 Inc. v. WCAB (Gonzales) (2007) 72 CCC 225
 (4"" wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 388 -->
 QUICK REFERENCE
@@ -3033,10 +2938,7 @@ of compensability may trigger penalties.
 California Indemnity Ins. Co. v. WCAB
 (Gates) 64 CCC 900
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 387
-
 
 <!-- PAGE 389 -->
 QUICK REFERENCE
@@ -3147,9 +3049,6 @@ serve the penal purpose of Section 5814(a) and not just its remedial
 Nash v. County of L.A., General Hospital
 (2013) 41 CWCR 171 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 390 -->
 QUICK REFERENCE
 
@@ -3254,10 +3153,7 @@ Negligence, inadvertence or good faith is no excuse.
 
 Hanna§10.40[1]
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 389
-
 
 <!-- PAGE 391 -->
 QUICK REFERENCE
@@ -3354,9 +3250,6 @@ Nash y. County of L.A., General Hospital
 (2013) 41 CWCR 171 (WCAB)
 
 390
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 392 -->
 QUICK REFERENCE
@@ -3459,10 +3352,7 @@ balance applicant’s right to prompt payment
 against the avoidance of harsh and
 unreasonable penalties.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 391
-
 
 <!-- PAGE 393 -->
 QUICK REFERENCE
@@ -3573,9 +3463,6 @@ WCAB cannot refuse to impose 5814 penalty.
 
 State of Cal v. WCAB 61 CCC 325, Mote v.
 WCAB 62 CCC 891
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 394 -->
 QUICK REFERENCE
@@ -3689,10 +3576,7 @@ This is self executing.
 LC§4650(d), Hanna§6.02[1], State of Cal v.
 WCAB 61 CCC 325; 40 CCC 191
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 393
-
 
 <!-- PAGE 395 -->
 QUICK REFERENCE
@@ -3799,13 +3683,9 @@ WCAB 68 CCC 1399 (credit allowed). Liberty
 Mutual Ins. Co. v. WCAB (Florian) 66 CCC
 1418 (penalty imposed)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 396 -->
 QUICK REFERENCE
@@ -3908,10 +3788,7 @@ award on 30" day was unreasonable.
 
 Co. of LA v. WCAB 63 CCC 75
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 395
-
 
 <!-- PAGE 397 -->
 QUICK REFERENCE
@@ -4031,9 +3908,6 @@ overpayment.
 Warner Bros. Studios v. WCAB (Crocker)
 (2015) 80 CCC 308 (CA 2nd — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 398 -->
 QUICK REFERENCE
 16. Unilaterally taking credit against PD for third party
@@ -4051,7 +3925,7 @@ terminating benefits without the order.
 
 Applies only to injuries after 1/1/94.
 
-R§10561, Green-Rhoads v. Nat'l Ins. RDG
+8 CCR § 10421 (formerly § 10561), Green-Rhoads v. Nat'l Ins. RDG
 60772; Paradise v. SCIF (1997) 25 CWCR
 50; Ward v. CYA (1996) 24 CWCR 176
 
@@ -4063,7 +3937,7 @@ LC§5813
 To get such sanctions a party must file a petition. Offending party
 must be given notice and an opportunity to be heard (due process).
 
-R§10561; Law Offices of Thomas L. Plumb v.
+8 CCR § 10421 (formerly § 10561); Law Offices of Thomas L. Plumb v.
 WCAB (Bradley) (2005) 133 CWCR 155 (CA
 3d- non pub) [Refusing to allow depo of app
 with supervisor present]
@@ -4099,7 +3973,7 @@ shall be deemed a bad faith action or tactic which is frivolous or
 solely intended to cause unnecessary delay unless such failure
 results from mistake, inadvertence, surprise, or excusable neglect.
 
-R§10561; Rick's Body Shop v. WCAB
+8 CCR § 10421 (formerly § 10561); Rick's Body Shop v. WCAB
 (Gurule) 66 CCC 184 (Defense attorney
 refused to pay one day’s salary for applicant’s
 deposition. His was “indisputably without
@@ -4132,10 +4006,7 @@ settled law.
 Chavez v. WCAB (2004) 69 CCC 503 (wd)
 (based upon Rules of Professional Conduct)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 397
-
 
 <!-- PAGE 399 -->
 QUICK REFERENCE
@@ -4263,9 +4134,6 @@ issued per section 5813.
 
 398
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 400 -->
 QUICK REFERENCE
 108. 132a DISCRIMINATION
@@ -4367,10 +4235,7 @@ employer. Try to get discovery costs during case-in-chief.
 
 LC§132a
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 399
-
 
 <!-- PAGE 401 -->
 QUICK REFERENCE
@@ -4478,9 +4343,6 @@ ANA 267484, 22 CWCR 285
 For sample petition and answer see 10 WC Quarterly 14 Fall 97
 
 400
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 402 -->
 QUICK REFERENCE
@@ -4598,9 +4460,6 @@ accurate record of status.
 
 Unemp. Ins. Code §1085, 1088
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 401
-
-
 <!-- PAGE 403 -->
 QUICK REFERENCE
 If terminated for “other” reasons employer has burden to prove it.
@@ -4699,9 +4558,6 @@ she could not safely do her job.
 
 San Diego Transit Corp v. WCAB (Mayer)
 (2007) 72 CCC 720(CA 4'".wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 404 -->
 QUICK REFERENCE
@@ -4817,10 +4673,7 @@ returning applicant to modified duty.
 Gallant v. WCAB (2005) 70 CCC 485
 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 403
-
 
 <!-- PAGE 405 -->
 QUICK REFERENCE
@@ -4916,9 +4769,6 @@ To determine if ERISA applies subpoena the Summary Plan —
 Description (SPD) and Plan document.
 
 29 USC §1002(1)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 406 -->
 QUICK REFERENCE
@@ -5031,10 +4881,7 @@ Prove loss of earnings and benefits if there are any.
 
 Eubanks v. WCAB 59 CCC 223
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 405
-
 
 <!-- PAGE 407 -->
 QUICK REFERENCE
@@ -5148,9 +4995,6 @@ The Colony at Victorville v. WCAB (1994) 59
 CCC 545; Mass v. Board of Education 61 C2d
 612; Cedars-Sinai Med. Center v. WCAB
 (Young)(1998) 62 CCC 452, 25 CWCR 113
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 408 -->
 QUICK REFERENCE
@@ -5271,10 +5115,7 @@ Compensation is increased by 4 and is paid by employer not carrier.
 
 LC§4553; Ins. Code §11661
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 407
-
 
 <!-- PAGE 409 -->
 QUICK REFERENCE
@@ -5390,9 +5231,6 @@ Superior Court of Contra Costa County
 (Rudkin) (1980) 27 C.3d 465; K-Mart and KM
 Admin. Services v. WCAB (Twarog) (1996) 61
 CEC 112
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 410 -->
 QUICK REFERENCE
@@ -5511,10 +5349,7 @@ amputation.
 C.C. Myers v. WCAB (Lockwood) (2012)
 77 CCC129, 40 CWCR 3 (CA 3rd — nonpub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 409
-
 
 <!-- PAGE 411 -->
 QUICK REFERENCE
@@ -5633,9 +5468,6 @@ can testify to facts and foundation for documents.
 
 LC§6304.5
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 412 -->
 QUICK REFERENCE
 
@@ -5743,10 +5575,7 @@ Dunagan Construction Co. v. WCAB
 (Gautreaux) (2009) 74 CCC 370 (CA 4" —
 wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 411
-
 
 <!-- PAGE 413 -->
 QUICK REFERENCE OTHER CONSIDERATIONS AT WCAB
@@ -5851,9 +5680,6 @@ Filing suit in civil court tolls SOL for workers' compensation case.
 ‘Springer v. WCAB 64 CCC 601; Elkins v.
 Derby 39 CCC 624; Rojas v. WCAB 54 CCC
 45 (wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 414 -->
 QUICK REFERENCE
@@ -5963,10 +5789,7 @@ Carver v. WCAB 55 CCC 36; CIGA v. WCAB
 imposed before insolvency); Industrial Indem.
 Co. v. WCAB (Garcia) 62 CCC 1661
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 413
-
 
 <!-- PAGE 415 -->
 QUICK REFERENCE
@@ -6083,9 +5906,6 @@ Fireman’s Fund Ins. Co. v. WCAB
 261 (CA 2™ — pub)
 
 414
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 416 -->
 QUICK REFERENCE
@@ -6205,13 +6025,6 @@ the correct name of the employer. Check with county clerk of all
 surrounding counties for fictitious name. There must be a printout of
 a database showing proof the correct name of the employer.
 
-Med-Legal, LLC, a copy and attorney service,
-will perform these searches on a lien basis.
-www.getrecords.com
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 415
-
-
 <!-- PAGE 417 -->
 QUICK REFERENCE
 
@@ -6316,9 +6129,6 @@ If proper service issue is not raised at trial or on petition for
 reconsideration the issue is waived.
 
 DeLaney v. Parkinson (1973) 38 CCC 389
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 418 -->
 QUICK REFERENCE
@@ -6440,10 +6250,7 @@ employer service of further documents can be
 by mail); DeCosta v. WCAB 64 CCC 434
 (demand for VR on served on employer)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 4l7
-
 
 <!-- PAGE 419 -->
 QUICK REFERENCE
@@ -6560,9 +6367,6 @@ LC§3716(d) 6" sentence
 
 418
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 420 -->
 QUICK REFERENCE
 
@@ -6676,10 +6480,7 @@ Center (2010) 38 CWCR 217 (WCAB)
 
 approving C&R; award is payable by self-insured security fund
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 419
-
 
 <!-- PAGE 421 -->
 QUICK REFERENCE
@@ -6783,9 +6584,6 @@ Discharge does not relieve liability of UEBTF.
 Tl USC§524(a\(1),(2); Wilcox v. Rhor 81
 CA2d 312, 12 CCC 190
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 422 -->
 QUICK REFERENCE
 New Case (employer’s debts discharged in bankruptcy)
@@ -6827,7 +6625,6 @@ proceed in the WCAB to obtain an award.
 If the petition is granted applicant does not have to do anything in
 the bankruptcy court.
 
-
 ## Chapter 111: Subsequent Injuries Benefits Trust
 FUND
 
@@ -6867,10 +6664,7 @@ knows or should reasonable know that there is a substantial
 likelihood that he or she would be entitled to SIF benefits, an
 application for SIF benefits should be filed within a reasonable time.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 421
-
 
 <!-- PAGE 423 -->
 QUICK REFERENCE
@@ -6977,9 +6771,6 @@ threshold.
 Catrucco v. WCAB (SIF) (2012) 77 CCC
 372 (CA 2nd - wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 424 -->
 QUICK REFERENCE
 For 70% include all preexisting disabilities, e.g. eye sight, hearing,
@@ -7085,10 +6876,7 @@ SIF pays combined PD less PD paid by employer for the last
 
 LC§4751
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 423
-
 
 <!-- PAGE 425 -->
 QUICK REFERENCE
@@ -7179,9 +6967,6 @@ weeks of disability. This ending date remains fixed.
 
 Total weeks, Total rate, Total end date
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 426 -->
 QUICK REFERENCE
 
@@ -7268,9 +7053,6 @@ Total weeks — Ind weeks — Credit weeks
 
 Credit weeks ‘ Credit amount / Total rate
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 427 -->
 QUICK REFERENCE
 
@@ -7319,9 +7101,6 @@ attorney’s fee.
 LC§5100.5
 
 Benefits terminate when applicant dies.
-
-426 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 428 -->
 QUICK REFERENCE
@@ -7385,7 +7164,6 @@ not apply in proceedings v. SIBTF
 Jones v. CNA Claims Plus Brea (2012) 40
 CWCR 144 (WCAB)
 
-
 ## Chapter 112: Credit In Wc Case
 
 After settlement or judgment of 3rd party case, employer is entitled
@@ -7436,10 +7214,7 @@ pub)
 If the employer sells the WC lien to the third party the employer
 loses the credit.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 427
-
 
 <!-- PAGE 429 -->
 QUICK REFERENCE
@@ -7556,11 +7331,6 @@ right to credit is the reverse under Insurance Code Section 11580.2
 Beutler v. WCAB (Ornelas) (2016) 81 CCC
 515 (CA 3" — wd)
 
-428 © 2018 Med-Legal, LLC www.GetRecords.
-
-com 800-244-3495
-
-
 <!-- PAGE 430 -->
 QUICK REFERENCE
 Defendant in w/c case is entitled to credit for net 3“ party recovery;
@@ -7676,10 +7446,7 @@ LC§3209
 Branom v. Rockwell Internat’! (1994) 23
 CWCR 16
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 429
-
 
 <!-- PAGE 431 -->
 QUICK REFERENCE
@@ -7793,9 +7560,6 @@ EC§669
 
 430
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 432 -->
 QUICK REFERENCE
 
@@ -7814,7 +7578,6 @@ Employer’s duty to provide safe work place.
 LC§6400, 6401, 6401.5, 6401.7, 6402, 6403,
 6404, 6404.5, 6405, 6406, 6407, 6408,
 6304.5, R§ 1500-1937
-
 
 ## Chapter 113: Contempt
 
@@ -7853,7 +7616,7 @@ For failure to appear or late, board may impose sanctions where
 reasonable excuse is not offered or the offending party has
 demonstrated a pattern of such conduct.
 
-R§10561, LC§5813
+8 CCR § 10421 (formerly § 10561), LC§5813
 
 pertaining to the case-in-chief. Defendant must have settlement
 authority or a person with settlement authority available by
@@ -7869,7 +7632,7 @@ Failure to Appear for Trial: WCJ may: R§10562
 2. Hear evidence and issue a 10-day notice of intent to submit and
 make a decision, or ,
 3._Issue 10-day notice of intent to dismiss application.
-Applicant and defendant are required to appear at all hearings R8 CCR § 10752 [formerly Rule 10563 - Appearances Required & Unlimited Settlement Authority]
+Applicant and defendant are required to appear at all hearings R8 CCR § 10752 [formerly 8 CCR § 10752 (formerly § 10563) - Appearances Required & Unlimited Settlement Authority]
 
 Ifthe person accused was not present, i.e. not direct contempt, an
 order to show cause must be issued which is based upon an
@@ -7893,10 +7656,7 @@ CCC 1; Runnion v. WCAB (1997) 59 CA4th
 277, 62 CCC 1511, 25 CCC 327, 25 CWCR
 327
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 431
-
 
 <!-- PAGE 433 -->
 QUICK REFERENCE
@@ -7934,7 +7694,6 @@ Refusal to obey subpoena or SDT
 
 LC§132, Hustedt v. WCAB 30 C.3d 329; 46
 CCC 1284
-
 
 ## Chapter 114: Fraud
 
@@ -8012,9 +7771,6 @@ Hunt-Wesson Foods, Inc. v. WCAB
 (Echeverria) 48 CCC 878 (wd)
 
 432
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 434 -->
 QUICK REFERENCE
@@ -8118,10 +7874,7 @@ appointments 3 times per week.]
 People v. Hammond (2012) 40 CWCR 239
 (CA-2™ -nonpub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 433
-
 
 <!-- PAGE 435 -->
 QUICK REFERENCE
@@ -8229,8 +7982,6 @@ Investments (2011) 39 CWCR 101 (9"" Circuit
 
 CONFLICT OF INTEREST Added by SB 863: LC §139.32
 This section is effective January 1, 2013.
-434 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 436 -->
 QUICK REFERENCE
@@ -8291,10 +8042,7 @@ is void if "that service was provided in violation of this section."
 
 LC §139.32(g)(4)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 435
-
 
 <!-- PAGE 437 -->
 QUICK REFERENCE
@@ -8302,7 +8050,6 @@ QUICK REFERENCE
 EXCLUSIVE REMEDY
 
 XVill. EXCLUSIVE REMEDY
-
 
 ## Chapter 115: Exclusive Remedy
 
@@ -8402,14 +8149,10 @@ CCC 956, 32 CWCR 232
 
 436
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 438 -->
 QUICK REFERENCE
 
 EXCLUSIVE REMEDY
-
 
 ## Chapter 116: Action By Employee Directly Against Employer
 
@@ -8519,10 +8262,7 @@ specifically intended to injure the employee.)
 3. defective product manufactured by employer and sold or leased
 to 3" party who then provides to employee.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 437
-
 
 <!-- PAGE 439 -->
 QUICK REFERENCE
@@ -8634,9 +8374,6 @@ Otherwise, any issue in the action will be res judicata at the board.
 Ready Transportation, Inc., v. WCAB (Duran)
 (1997) 53 CA4th 147, 62 CCC 291, 25
 CWCR 41 case ordered depublished by S. Ct.
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 440 -->
 QUICK REFERENCE
@@ -8754,10 +8491,7 @@ Power press exception:
 
 LC§4558, CEB Damages §3.21
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 439
-
 
 <!-- PAGE 441 -->
 QUICK REFERENCE
@@ -8829,7 +8563,6 @@ LeFiell Mfg Co. v. Superior Court (Watrous)
 (2012) 77 CCC 700, 40 CWCR 199 (Supreme
 Court)
 
-
 ## Chapter 117: Civil Action Against Insurance
 COMPANY
 
@@ -8861,9 +8594,6 @@ normal employer or insurer action, it is not subject to exclusivity.
 
 Vacanti, supra at 1417 (can’t sue for a normal
 claims activity) ~ - - -
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 442 -->
 QUICK REFERENCE
@@ -8969,13 +8699,10 @@ action not anti-SLAPP b/c insurer failed to turn over certain
 exculpatory evidence to the DA who charged I/W w/fraud, then
 dismissed said charges.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 Mosby v. Liberty Mutual Insurance Co.
 (2006) 71 CCC 487 (CA 4" - non pub)
 
 441
-
 
 <!-- PAGE 443 -->
 QUICK REFERENCE
@@ -9087,14 +8814,10 @@ and withheld evidence.)
 
 442
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 444 -->
 QUICK REFERENCE
 
 EXCLUSIVE REMEDY
-
 
 ## Chapter 118: Action Against Other Employees
 
@@ -9161,10 +8884,7 @@ injure (co-worker claimed he thought pellet gun was unloaded).
 Zuber v. Valle (2005) 70 CCC 848 (CA 3°
 non pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 443
-
 
 <!-- PAGE 445 -->
 QUICK REFERENCE
@@ -9221,7 +8941,6 @@ discussed the calculation of damages and credits under MICRA.
 Francies v. Kapala (2005) 70 CCC 412, 33
 CWCR 111 (CA Ist-partial pub)
 
-
 ## Chapter 120: Action By Employer Against Insurer
 
 Employer can sue insurer for mishandling claims and
@@ -9263,9 +8982,6 @@ Tilbury Constructors, Inc. v. SCIF (2006) 71
 CCC 393 (CA 4"- pub?)
 
 action for breach of covenant of good faith and fair dealing
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 446 -->
 QUICK REFERENCE
@@ -9318,10 +9034,7 @@ action was claimed without probable cause)
 (Golden State sued for $7,861 but admitted in
 interrogatories that it was only owed $1900.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 445
-
 
 <!-- PAGE 447 -->
 QUICK REFERENCE
@@ -9329,7 +9042,6 @@ QUICK REFERENCE
 OTHER CONSIDERATIONS NOT AT THE BOARD
 
 XIX. OTHER CONSIDERATIONS NOT AT THE WCAB
-
 
 ## Chapter 121: Third Party Cases
 
@@ -9423,9 +9135,6 @@ A self-insured employer cannot recover from CIGA or the third
 Roth v. L.A. Door Co. (2004) 115 CA 4™
 1249, 69 CCC 86, 32 CWCR 53
 
-446 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 448 -->
 QUICK REFERENCE
 Trial judge’s telling jurors that injured worker was undocumented
@@ -9518,10 +9227,7 @@ Monarrez v. Automobile Club of Southern
 California (2012) 40 CWCR 271 (CA 2" —
 pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 447
-
 
 <!-- PAGE 449 -->
 QUICK REFERENCE
@@ -9639,9 +9345,6 @@ Brannan y. Lathrop Constr. Assocs Inc.
 
 448
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 450 -->
 QUICK REFERENCE
 Non-negligent Hirer / Property Owner
@@ -9746,10 +9449,7 @@ Privette: concealed hazard theory and hirer
 exercised retained control that affirmatively
 contributed to injury.]
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 449
-
 
 <!-- PAGE 451 -->
 QUICK REFERENCE
@@ -9869,9 +9569,6 @@ CWCR 168 (CA 4" -pub)
 
 450
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 452 -->
 QUICK REFERENCE
 
@@ -9978,10 +9675,7 @@ performance of a voluntary undertaking affirmatively contributed to
 Brown v. Turner Construction Company
 (2005) 33 CWCR 88 (CA 6"- pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 451
-
 
 <!-- PAGE 453 -->
 QUICK REFERENCE
@@ -10104,9 +9798,6 @@ CWCR 114 (exercise jockey)
 
 452
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 454 -->
 QUICK REFERENCE
 
@@ -10208,10 +9899,7 @@ responding to the fire or incident.
 
 CC§1714.9
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 453
-
 
 <!-- PAGE 455 -->
 QUICK REFERENCE
@@ -10329,9 +10017,6 @@ help even though employee on the job.)
 “compensation.”
 
 LC§3209
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 456 -->
 QUICK REFERENCE
@@ -10456,10 +10141,7 @@ applicant as contemplated by Civil Code Section 3333.1
 Simon Trucking Co. v. WCAB (Kent) (2011)
 76 CCC 507 (CA 2™'— wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 455
-
 
 <!-- PAGE 457 -->
 QUICK REFERENCE
@@ -10551,9 +10233,6 @@ and similar claims. Granting of summary judgment upheld.
 
 Jones v. California Dept of Corrections
 (2007) 35 CWCR 222 (CA 4" pub) —- _
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 458 -->
 QUICK REFERENCE
@@ -10658,10 +10337,7 @@ child with birth defects]
 Lopez v. Sony Electronics (2016) 44 CWCR.
 121 (CA 2™'— pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 457
-
 
 <!-- PAGE 459 -->
 QUICK REFERENCE
@@ -10686,7 +10362,6 @@ property it owns or controls.
 
 Gov§835; Huffman v. City of Poway 65 CCC
 1280
-
 
 ## Chapter 122: Third Party Procedures
 
@@ -10785,9 +10460,6 @@ and file pleadings within the Rule 201.7 time limits may result in an
 Order to Show Cause why sanctions should not be imposed.
 
 458
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 460 -->
 QUICK REFERENCE
@@ -10916,10 +10588,7 @@ Enters., LLC v. Consumer Cause, Inc. 29
 C4th 53; City of Cotati v. Cashman 29 C4th
 69; Navellier v. Sletten 29 C4th 82
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 459
-
 
 <!-- PAGE 461 -->
 QUICK REFERENCE
@@ -11042,9 +10711,6 @@ Plaintiff has option of demanding detailed written
 CCP§2032.610(a)
 
 460
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 462 -->
 QUICK REFERENCE
@@ -11180,10 +10846,7 @@ P&As limited to 20 pages; response to 10 pages.
 
 CRC§313(d)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 461
-
 
 <!-- PAGE 463 -->
 QUICK REFERENCE
@@ -11311,9 +10974,6 @@ Saliba Corp. (Staehling) 63 CCC 132
 Lien is allowed only to extent the lien exceeds the employer’s share
 of negligence.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 464 -->
 QUICK REFERENCE
 If employer files complaint in intervention employer gets a separate
@@ -11433,10 +11093,7 @@ with workers’ compensation case.
 Ready Transport, Inc. v. WCAB (Duran)
 (1997) 61 CR2d 373
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 463
-
 
 <!-- PAGE 465 -->
 QUICK REFERENCE
@@ -11539,9 +11196,6 @@ Pas percentage negligence by defendant
 N‘ Noneconomic verdict amount
 
 464
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 466 -->
 QUICK REFERENCE
@@ -11646,10 +11300,7 @@ damages under Prop 51.
 Henry v. Superior Court (2008) 36 CWCR 45
 (CA 2d pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 465
-
 
 <!-- PAGE 467 -->
 QUICK REFERENCE
@@ -11770,9 +11421,6 @@ Astudillo v. Duggleby (2007) 35 CWCR 275
 
 466
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 468 -->
 QUICK REFERENCE
 Verdict Less than Arbitration Award or 998 Offer
@@ -11885,10 +11533,7 @@ prevents double recovery.
 
 City of Moorpark, Supra
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 467
-
 
 <!-- PAGE 469 -->
 QUICK REFERENCE
@@ -11990,9 +11635,6 @@ Gov. C§12940(a)
 
 468
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 470 -->
 QUICK REFERENCE
 Employer can be liable for harassment of an employee by a client or
@@ -12089,10 +11731,7 @@ employee.
 
 Gov. C§12940(m)(1)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 469
-
 
 <!-- PAGE 471 -->
 QUICK REFERENCE
@@ -12203,9 +11842,6 @@ to a disability.
 
 470
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 472 -->
 QUICK REFERENCE
 What disabilities are covered is a more complicated issue. It can be
@@ -12310,10 +11946,7 @@ can perform the essential functions of the job and the employer does
 not allow the employee to return to work because of the disability
 there is a violation.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 471
-
 
 <!-- PAGE 473 -->
 QUICK REFERENCE
@@ -12437,9 +12070,6 @@ Pena vs Central Freight Lines (2013) 78 CCC
 
 472
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 474 -->
 QUICK REFERENCE OTHER CONSIDERATIONS NOT AT THE BOARD
 
@@ -12521,12 +12151,8 @@ agreement or state civil service laws.
 Spitzer v. The Good Guys, Inc. (2000) 80
 CA4th 1376
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 475 -->
 QUICK REFERENCE OTHER CONSIDERATIONS NOT AT THE BOARD
-
 
 ## Chapter 125: Americans With Disabilities Act (Ada)
 
@@ -12626,9 +12252,6 @@ m Pp) ip
 | year after date of right-to-sue letter.
 
 Gov Code§12965(b)
-
-474 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 476 -->
 QUICK REFERENCE
@@ -12738,10 +12361,7 @@ Williams v. Chino Valley Independent Fire
 District (2015) 43 CWCR 99 (CA Supreme
 Court)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 475
-
 
 <!-- PAGE 477 -->
 QUICK REFERENCE
@@ -12866,9 +12486,6 @@ C4th 744, 57 CCC 355
 
 476
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 478 -->
 QUICK REFERENCE
 
@@ -12971,10 +12588,7 @@ costs.
 
 LC§2698, 2699
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 477
-
 
 <!-- PAGE 479 -->
 QUICK REFERENCE OTHER CONSIDERATIONS NOT AT THE BOARD
@@ -13055,9 +12669,6 @@ For effects on settlements see chapter on Compromise & Release
 Eligible for Medicare if have received SSDI for 24 months or are
 over the age of 65.
 
-478 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 480 -->
 QUICK REFERENCE
 
@@ -13113,11 +12724,9 @@ for SSI (Title XVI benefits) if their income is less than $640.00 for
 an individual and the assets are less than $2,000 for an individual or
 $3,000 for a couple
 
-
 ## Chapter 129: Federal Employee’S Compensation Act
 
 See 18 CWCE page 6 (July 2000) by attorney Max Gest
-
 
 ## Chapter 130: Collective Bargaining Agreements
 (CBA) — “Carve out”
@@ -13152,10 +12761,7 @@ the trial procedures before the WCAB.
 
 LC§3201.7(a)(3)(A)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 479
-
 
 <!-- PAGE 481 -->
 QUICK REFERENCE
@@ -13263,9 +12869,6 @@ Cruz v. SCIF (2010) 38 CWCR 40 (WCAB)
 
 480
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 482 -->
 QUICK REFERENCE
 “Carve-out” agreement did not apply to non-employee dependent’s
@@ -13359,10 +12962,7 @@ date of PERS disability retirement, based on Ritchie 59 CCC 243
 Meiers v. WCAB (2006) 71 CCC 79 (CA 2™
 - wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 481
-
 
 <!-- PAGE 483 -->
 QUICK REFERENCE
@@ -13470,9 +13070,6 @@ order Boarfd to grant the disability retirement.
 Alberda v. Board of Retirement of Fresno
 County ... [Alberda II] (2015) 43 CWCR 57
 (CA 5" (nonpub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 484 -->
 QUICK REFERENCE
@@ -13602,10 +13199,7 @@ thus WCAB has jurisdiction to assess penalty for delayed payment.
 Gage v. WCAB (2016) 81 CCC 1127, 44
 CWCR 265 (CA 3d-nonpub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 483
-
 
 <!-- PAGE 485 -->
 QUICK REFERENCE OTHER CONSIDERATIONS NOT AT THE BOARD
@@ -13617,4 +13211,3 @@ which deductions were made. In addition, he failed to establish that
 he had been physically incapacitated during the time period between
 date last paid and date of application.
 
-484 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495

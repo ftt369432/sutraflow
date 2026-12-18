@@ -1,0 +1,32 @@
+{
+  "name": "gen3d_rodin",
+  "description": "Generate high-fidelity PBR 3D models via Deemos Rodin API (text-to-3D and image-to-3D). Requires RODIN_API_KEY env var. Returns GLB/USDZ/FBX with PBR maps.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "Text prompt for text-to-3D generation"
+      },
+      "image_url": {
+        "type": "string",
+        "description": "Optional image URL for image-to-3D generation"
+      },
+      "quality": {
+        "type": "string",
+        "description": "Quality preset: standard, high, ultra",
+        "default": "high"
+      },
+      "format": {
+        "type": "string",
+        "description": "Output format: glb, usdz, fbx, obj",
+        "default": "glb"
+      }
+    },
+    "required": []
+  },
+  "runtime": "python",
+  "scriptFile": "gen3d_rodin.py",
+  "createdAt": "2026-12-06T20:37:48.610Z",
+  "author": "Agent HQ"
+}

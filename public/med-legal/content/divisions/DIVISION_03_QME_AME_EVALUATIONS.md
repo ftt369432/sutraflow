@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 29: Evaluation By Treating Physician
 
 When the medical treatment condition becomes permanent and
@@ -106,9 +105,6 @@ which incorporates or comments on all other specialty reports.
 R§9785(e)(4)
 
 126
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 128 -->
 QUICK REFERENCE
@@ -223,9 +219,6 @@ Send employee QME request form.
 
 LC§4060(e)(1)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 129 -->
 QUICK REFERENCE _
 
@@ -328,9 +321,6 @@ selection as long as the employer has not made the selection.
 
 128
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 130 -->
 QUICK REFERENCE
 
@@ -426,9 +416,6 @@ died.
 Silva v. WCAB (2016) 81 CCC 637 (CA 5" —
 wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 131 -->
 QUICK REFERENCE _
 
@@ -507,9 +494,6 @@ SF State University v. WCAB (Jones) (2014)
 42 CWCR 213, 79 CCC 1235 (CA 1*- non
 pub)
 
-130 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 132 -->
 QUICK REFERENCE
 
@@ -524,7 +508,6 @@ effective on 01/01/13.
 
 Sealy v. WCAB (2014) 79 CCC 1211 (CA I=
 wd)
-
 
 ## Chapter 32: Evaluation - Admitted Claim - Represented
 
@@ -612,10 +595,7 @@ MIL exam per 4064(d) has been, in effect, repealed. 4060 and
 Ward v. City of Desert Hot Springs (2006) 34
 CWCR 266 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 131
-
 
 <!-- PAGE 133 -->
 QUICK REFERENCE
@@ -706,9 +686,6 @@ Section 4062.3(g).
 Trapero v. WCAB (2013) 78 CCC 183 (CA 4
 —wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 134 -->
 QUICK REFERENCE
 
@@ -775,10 +752,7 @@ by applicant not final order and thus not subject to review by
 Capital Builders Hardware v. WCAB (Gaona)
 (2016) 44 CWCR 267 (CA 2d — pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 133
-
 
 <!-- PAGE 135 -->
 QUICK REFERENCE
@@ -856,9 +830,6 @@ The parties must follow the procedures of LC 4062.2 when the
 employee is represented. Parties could stipulate to not follow 4062.2
 and to each get their own QME and not to object to the other’s QME
 report but this is seldom done.
-
-134 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 136 -->
 QUICK REFERENCE
@@ -944,7 +915,7 @@ Oakland CA 94612
 
 If first written AME proposal is not personally served, 10 day period
 under 4062.2(b) for seeking agreement on AME is extended per
-WCAB 8 CCR § 10605 [formerly Rule 10507 - Service Extension: +5 Days for Mail/Fax/Email in CA] (5 days if Cal address) and that period starts on
+WCAB 8 CCR § 10605 [formerly 8 CCR § 10605 (formerly § 10507) - Service Extension: +5 Days for Mail/Fax/Email in CA] (5 days if Cal address) and that period starts on
 the day after the first written proposal and includes all of the final
 day. A panel request prior to the expiration of said period is
 premature and thus void. [Note: per subsequent modification, this
@@ -969,10 +940,7 @@ defendant of intention to do so.
 Bahena v. Calif. Ins Co./Virzi Construction
 (2014) 43 CWCR 41 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 135
-
 
 <!-- PAGE 137 -->
 QUICK REFERENCE _
@@ -1071,9 +1039,6 @@ Reg 30(c)(1)
 Reg 30(h) says time period to select a name
 from the panel are tolled until the Medical
 Director makes a decision.
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 138 -->
 QUICK REFERENCE
@@ -1181,10 +1146,7 @@ time regarding any issue except a UR dispute.
 
 LC §4062.2(f), effective 01/01/2013
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 137
-
 
 <!-- PAGE 139 -->
 QUICK REFERENCE = _
@@ -1292,9 +1254,6 @@ Reg 31.3(a)
 
 Reg 31.3(c)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 140 -->
 QUICK REFERENCE
 
@@ -1376,10 +1335,7 @@ party 20 days in advance of the evaluation.”
 
 LC 4062.3(e)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 139
-
 
 <!-- PAGE 141 -->
 QUICK REFERENCE _ =
@@ -1475,9 +1431,6 @@ issue(s) in dispute;
 
 Reg 35(a)
 
-140 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 142 -->
 QUICK REFERENCE
 
@@ -1567,10 +1520,7 @@ evaluation.”
 
 Reg 35(f)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 141
-
 
 <!-- PAGE 143 -->
 QUICK REFERENCE
@@ -1660,9 +1610,6 @@ obtain such record(s).”
 Reg 35(i)
 Failure to receive records does not excuse
 timely issuance of report
-
-142 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 144 -->
 QUICK REFERENCE
@@ -1754,10 +1701,7 @@ of two co-defendants with medical records sent to PQME.
 Morales v. WCAB (2011) 76 CCC 841 (CA
 2nd — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 143
-
 
 <!-- PAGE 145 -->
 QUICK REFERENCE - =
@@ -1864,9 +1808,6 @@ terminate evaluator.
 Berke v. Bloomingdales (2012) 40 CWCR
 92 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 146 -->
 QUICK REFERENCE
 
@@ -1952,10 +1893,7 @@ In these situations, extensions of 30 days shall be granted.
 
 Reg 38(c)(1)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 145
-
 
 <!-- PAGE 147 -->
 QUICK REFERENCE
@@ -2051,9 +1989,6 @@ Illinois Midwest Ins. Agency v. WCAB
 (Garcia) (2014) 79 CCC 585 (CA 1" -wd)
 
 146
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 148 -->
 QUICK REFERENCE
@@ -2152,10 +2087,7 @@ obtain such record(s).”
 
 Reg 35(i)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 147
-
 
 <!-- PAGE 149 -->
 QUICK REFERENCE — = =
@@ -2247,9 +2179,6 @@ evaluator.” Applicant attorney may consider amending the claim
 form or asserting new claims before the initial QME appointment.
 
 Reg 35.5(c)(1)
-
-148 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 150 -->
 QUICK REFERENCE
@@ -2344,10 +2273,7 @@ evaluation by the QME; no legal basis for a new panel, citing
 Parker v. DSC Logistics (2016) 82 CCC 105,
 44 CWCR 213 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 149
-
 
 <!-- PAGE 151 -->
 QUICK REFERENCE ___ = _ = =
@@ -2427,9 +2353,6 @@ correspondence or records directly to the consulting physician.
 
 Reg 32g)
 
-150 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 152 -->
 QUICK REFERENCE
 
@@ -2457,7 +2380,6 @@ Duran v. State Farm Fire & Casualty (2009)
 37 CWCR 153 (WCAB)
 
 AME
-
 
 ## Chapter 33: Commence Payments And Board Approval
 
@@ -2490,7 +2412,6 @@ applicant to buy a home and rental property.
 LA Unified School District vy. WCAB
 (O’Hagan) (2008) 73 CCC 973 (CA 2" - wd)
 
-
 ## Chapter 34: Evaluation Report Requirements
 
 State Date of Report if Different From Date of Exam:
@@ -2521,12 +2442,7 @@ the permanent disability.”
 
 LC§4663(b);
 
-© 2018 Med-Legal, LLC www.GetRecords.
-
-com 800-244-3495
-
 151
-
 
 <!-- PAGE 153 -->
 QUICK REFERENCE =
@@ -2587,7 +2503,6 @@ Kyles v. WCAB (1987) 52 CCC 479, 15
 CWCR 272; Select Personnel Services v.
 WCAB (Gonzalez) (2005) 32 CWCR 308
 
-
 ## Chapter 35: Contesting Qme/Ame Opinions
 
 If, after a medical evaluation is prepared, the employer or the
@@ -2634,9 +2549,6 @@ Meza v. WCAB (2015) 80 CCC 296 (CA 1*—
 wd)
 
 152
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 154 -->
 QUICK REFERENCE
@@ -2739,10 +2651,7 @@ PC §632; Flanagan v. Flanagan 27 Cal. 4°
 Sortino. Any surreptitious recording of
 conversation is violation of privacy.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 153
-
 
 <!-- PAGE 155 -->
 QUICK REFERENCE
@@ -2866,9 +2775,6 @@ CCC 79, 43 CWCR 29 (CA 2"—nonpub)
 
 154
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 156 -->
 QUICK REFERENCE
 
@@ -2919,10 +2825,7 @@ Surveillance videos, photographs or other medical information are
 not to be shown to AME/QME until applicant’s attorney has had an
 opportunity to review same.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 155
-
 
 <!-- PAGE 157 -->
 QUICK REFERENCE — = =

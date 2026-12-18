@@ -153,7 +153,7 @@ export class AIDriveFileService {
 
     const { error: uploadError } = await this.supabase.storage
       .from('ai-drive')
-      .upload(storagePath, file, { upsert: false });
+      .upload(storagePath, file, { upsert: true });
 
     if (uploadError) throw uploadError;
 

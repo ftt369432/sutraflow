@@ -176,6 +176,70 @@ Executed in the State of California.`;
             copyText(text, btn);
         }
 
+        // Lien Penalty, Interest & Costs Calculator (LC § 4603.2(b) & LC § 4622)
+        function updateLienPenaltyCalc() {
+            const txEl = document.getElementById('lienTxPrincipal');
+            if (!txEl) return;
+            const txPrincipal = parseFloat(txEl.value) || 0;
+            const mlPrincipal = parseFloat(document.getElementById('lienMlPrincipal')?.value) || 0;
+            const daysDelayed = parseInt(document.getElementById('lienDaysDelayed')?.value, 10) || 0;
+            const costsAmt = parseFloat(document.getElementById('lienCostsAmt')?.value) || 1650;
+            const includeFilingFee = document.getElementById('lienIncludeFilingFee')?.checked !== false;
+
+            const txIncrease15 = txPrincipal * 0.15;
+            const txInterest10 = txPrincipal * 0.10 * (daysDelayed / 365.0);
+            const mlPenalty10 = mlPrincipal * 0.10;
+            const mlInterest7 = mlPrincipal * 0.07 * (daysDelayed / 365.0);
+            const filingFee = includeFilingFee ? 150.00 : 0.00;
+
+            const grandTotal = txPrincipal + txIncrease15 + txInterest10 + mlPrincipal + mlPenalty10 + mlInterest7 + costsAmt + filingFee;
+
+            const totalEl = document.getElementById('lienTotalRecoveryDisplay');
+            if (totalEl) {
+                totalEl.innerText = '$' + grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            const bdEl = document.getElementById('lienPenaltyBreakdown');
+            if (bdEl) {
+                bdEl.innerHTML = `
+                    <div style="display: flex; justify-content: space-between;"><span>Treatment OMFS Principal:</span><strong>$${txPrincipal.toFixed(2)}</strong></div>
+                    <div style="display: flex; justify-content: space-between; color: var(--accent-green);"><span>+ 15% Statutory Increase (LC § 4603.2(b)):</span><strong>+$${txIncrease15.toFixed(2)}</strong></div>
+                    <div style="display: flex; justify-content: space-between; color: var(--accent-green);"><span>+ 10% p.a. Treatment Interest (${daysDelayed} days):</span><strong>+$${txInterest10.toFixed(2)}</strong></div>
+                    ${mlPrincipal > 0 ? `
+                    <div style="display: flex; justify-content: space-between; margin-top: 0.35rem;"><span>Med-Legal OMFS Principal:</span><strong>$${mlPrincipal.toFixed(2)}</strong></div>
+                    <div style="display: flex; justify-content: space-between; color: var(--accent-green);"><span>+ 10% Med-Legal Penalty (LC § 4622(a)(1)):</span><strong>+$${mlPenalty10.toFixed(2)}</strong></div>
+                    <div style="display: flex; justify-content: space-between; color: var(--accent-green);"><span>+ 7% p.a. Med-Legal Interest (${daysDelayed} days):</span><strong>+$${mlInterest7.toFixed(2)}</strong></div>
+                    ` : ''}
+                    <div style="display: flex; justify-content: space-between; margin-top: 0.35rem;"><span>LC § 5813 Litigation Costs & Fees:</span><strong>+$${costsAmt.toFixed(2)}</strong></div>
+                    ${filingFee > 0 ? `<div style="display: flex; justify-content: space-between;"><span>LC § 4903.07 Lien Filing Fee:</span><strong>+$${filingFee.toFixed(2)}</strong></div>` : ''}
+                `;
+            }
+
+            const prayerEl = document.getElementById('lienPrayerBox');
+            if (prayerEl) {
+                const lines = [
+                    `WHEREFORE, Lien Claimant respectfully prays for the following:`,
+                    `1. Full reimbursement for Medical Treatment according to the OMFS in the amount of $${txPrincipal.toFixed(2)};`,
+                    `2. Medical Treatment statutory increase of 15% pursuant to Labor Code § 4603.2(b)(2) in the amount of $${txIncrease15.toFixed(2)};`,
+                    `3. Statutory Interest at 10% per annum pursuant to Labor Code § 4603.2(b)(2) (${daysDelayed} days = $${txInterest10.toFixed(2)});`
+                ];
+                if (mlPrincipal > 0) {
+                    lines.push(`4. Full reimbursement of Medical-Legal Services according to the OMFS in the amount of $${mlPrincipal.toFixed(2)}, plus mandatory 10% penalty ($${mlPenalty10.toFixed(2)}) and 7% interest per annum ($${mlInterest7.toFixed(2)}) pursuant to Labor Code § 4622(a)(1);`);
+                }
+                lines.push(`${mlPrincipal > 0 ? '5' : '4'}. Lien Claimant be awarded costs and sanctions in the amount of $${costsAmt.toFixed(2)} pursuant to Labor Code § 5813 and 8 CCR §§ 10421, 10786(i);`);
+                if (filingFee > 0) {
+                    lines.push(`${mlPrincipal > 0 ? '6' : '5'}. Lien Claimant be awarded reimbursement of its lien filing fee in the amount of $150.00.`);
+                }
+                lines.push(`TOTAL STATUTORY DEMAND: $${grandTotal.toFixed(2)}`);
+                prayerEl.innerText = lines.join('\n');
+            }
+        }
+
+        function copyLienPrayer(btn) {
+            const text = document.getElementById('lienPrayerBox')?.innerText || '';
+            copyText(text, btn);
+        }
+
         function copyFromBtn(btn) {
             if (!btn) return;
             const txt = btn.getAttribute('data-cite');

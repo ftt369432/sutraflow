@@ -250,7 +250,24 @@ export function createEmailApp() {
       const content = fs.readFileSync(targetPath, 'utf8');
       res.json({ success: true, content });
     } catch (err: any) {
-      res.json({ success: false, error: err.message });
+      res.status(500).json({ success: false, error: err.message });
+    }
+  });
+
+  app.post('/api/fs/write-binary', (req: Request, res: Response) => {
+    try {
+      const { path: targetPath, base64 } = req.body || {};
+      if (!targetPath || typeof base64 !== 'string') {
+        return res.status(400).json({ success: false, error: 'path and base64 are required' });
+      }
+      const resolved = path.isAbsolute(targetPath)
+        ? targetPath
+        : path.join(process.cwd(), targetPath);
+      fs.mkdirSync(path.dirname(resolved), { recursive: true });
+      fs.writeFileSync(resolved, Buffer.from(base64, 'base64'));
+      res.json({ success: true, path: resolved });
+    } catch (err: any) {
+      res.status(500).json({ success: false, error: err.message });
     }
   });
 
@@ -872,6 +889,110 @@ export function createEmailApp() {
     } catch (error: any) {
       console.error('[EmailBackend] Error fetching message:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch message' });
+    }
+  });
+
+  /**
+   * Download Attachment from Message
+   */
+  app.get('/api/email/:accountId/messages/:messageId/attachments/:attachmentIndex', async (req: Request, res: Response) => {
+    const account = resolveAccount(req);
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found or credentials missing.' });
+    }
+
+    const { messageId, attachmentIndex } = req.params;
+    const { folderId = 'INBOX' } = req.query;
+    const idx = parseInt(attachmentIndex, 10);
+    if (Number.isNaN(idx) || idx < 0) {
+      return res.status(400).json({ error: 'Invalid attachment index' });
+    }
+
+    try {
+      const imap = new Imap({
+        user: account.email,
+        password: account.credentials.password,
+        host: account.imapConfig.host,
+        port: account.imapConfig.port,
+        tls: account.imapConfig.useSSL,
+        tlsOptions: { rejectUnauthorized: false },
+        authTimeout: 15000,
+        connTimeout: 15000
+      });
+
+      const attachment = await new Promise<{ filename: string; contentType: string; content: Buffer } | null>((resolve, reject) => {
+        let isDone = false;
+        const cleanup = () => {
+          if (!isDone) {
+            isDone = true;
+            try { imap.end(); } catch (_) {}
+          }
+        };
+
+        imap.once('ready', () => {
+          imap.openBox(folderId as string, true, (err) => {
+            if (err) {
+              cleanup();
+              return reject(err);
+            }
+
+            const f = imap.fetch([messageId], { bodies: [''] });
+            let rawBuffer = '';
+
+            f.on('message', (msg) => {
+              msg.on('body', (stream) => {
+                stream.on('data', (chunk) => {
+                  rawBuffer += chunk.toString('binary');
+                });
+              });
+            });
+
+            f.once('error', (fetchErr) => {
+              cleanup();
+              reject(fetchErr);
+            });
+
+            f.once('end', async () => {
+              cleanup();
+              try {
+                const parsed = await simpleParser(Buffer.from(rawBuffer, 'binary'));
+                const list = parsed.attachments || [];
+                const target = list[idx];
+                if (!target) {
+                  return resolve(null);
+                }
+                resolve({
+                  filename: target.filename || `attachment-${idx + 1}`,
+                  contentType: target.contentType || 'application/octet-stream',
+                  content: Buffer.isBuffer(target.content) ? target.content : Buffer.from(target.content)
+                });
+              } catch (parseErr) {
+                reject(parseErr);
+              }
+            });
+          });
+        });
+
+        imap.once('error', (err: Error) => {
+          cleanup();
+          reject(err);
+        });
+
+        imap.connect();
+      });
+
+      if (!attachment) {
+        return res.status(404).json({ error: 'Attachment not found' });
+      }
+
+      const safeName = attachment.filename.replace(/["\r\n]/g, '_');
+      res.setHeader('Content-Type', attachment.contentType);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
+      res.setHeader('X-Attachment-Filename', encodeURIComponent(attachment.filename));
+      res.send(attachment.content);
+    } catch (error: any) {
+      console.error('[EmailBackend] Error downloading attachment:', error);
+      res.status(500).json({ error: error.message || 'Failed to download attachment' });
     }
   });
 

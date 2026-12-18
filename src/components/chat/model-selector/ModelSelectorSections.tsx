@@ -12,6 +12,8 @@ import {
   type LocalModel,
 } from './modelCatalog';
 
+import type { BridgeHealth } from '../../../services/acp/AgyAcpClient';
+
 export type SelectorTab = 'sovereign' | 'nvidia' | 'gemini' | 'claude' | 'amd';
 
 interface KeyEditorProps {
@@ -301,6 +303,10 @@ interface GeminiTabProps {
   setKeyInput: (v: string) => void;
   onSelectGeminiModel: (id: string) => void;
   onSaveKey: () => void;
+  agyHealth: BridgeHealth | null;
+  probingAgy: boolean;
+  onCheckAgyBridge: () => void;
+  onSelectAntigravity: () => void;
 }
 
 export const GeminiTabPanel: React.FC<GeminiTabProps> = ({
@@ -313,12 +319,76 @@ export const GeminiTabPanel: React.FC<GeminiTabProps> = ({
   setKeyInput,
   onSelectGeminiModel,
   onSaveKey,
+  agyHealth,
+  probingAgy,
+  onCheckAgyBridge,
+  onSelectAntigravity,
 }) => (
   <div className="space-y-1.5">
+    {/* Antigravity CLI (Google AI Subscription — Zero API Key) */}
+    <div className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-2 space-y-1.5 mb-2">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
+          <Sparkles className="w-3 h-3" />
+          <span>Google AI Subscription (No API Key)</span>
+        </span>
+        <button
+          type="button"
+          onClick={onCheckAgyBridge}
+          className="text-[10px] text-sky-600 dark:text-sky-400 hover:underline cursor-pointer font-medium"
+          title="Re-check SutraFlow Local Bridge (http://127.0.0.1:4789/health)"
+        >
+          {probingAgy ? 'Checking...' : 'Refresh'}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={onSelectAntigravity}
+        className={cn(
+          'w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs transition-colors border',
+          currentProvider === 'antigravity'
+            ? 'bg-sky-500/15 text-sky-600 dark:text-sky-300 font-medium border-sky-500/40 ring-1 ring-sky-500/25'
+            : 'hover:bg-sky-500/10 border-transparent text-muted-foreground hover:text-foreground'
+        )}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <Brain className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+          <div className="text-left min-w-0 truncate">
+            <div className="font-semibold text-foreground truncate flex items-center gap-1.5">
+              <span>Antigravity CLI (agy acp)</span>
+              <span
+                className={cn(
+                  'text-[9px] px-1.5 py-0.5 rounded font-mono',
+                  agyHealth?.ok && agyHealth.agyInstalled
+                    ? 'bg-emerald-500/15 text-emerald-500'
+                    : 'bg-amber-500/15 text-amber-500'
+                )}
+              >
+                {agyHealth?.ok && agyHealth.agyInstalled
+                  ? 'READY'
+                  : agyHealth?.ok
+                    ? 'NO AGY'
+                    : 'BRIDGE OFF'}
+              </span>
+            </div>
+            <div className="text-[10px] text-muted-foreground truncate">
+              {agyHealth?.ok && agyHealth.agyInstalled
+                ? 'Connected to Local Antigravity (Google AI Pro/Ultra)'
+                : agyHealth?.ok
+                  ? 'Bridge online — install agy CLI & run agy to sign in'
+                  : 'Start local bridge (cd bridge && npm start) or relaunch Desktop'}
+            </div>
+          </div>
+        </div>
+        {currentProvider === 'antigravity' && <Check className="w-3.5 h-3.5 text-sky-500 shrink-0" />}
+      </button>
+    </div>
+
     <div className="flex items-center justify-between px-1">
       <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
         <Brain className="w-3 h-3 text-blue-500" />
-        <span>Google Gemini ({GEMINI_MODELS.length} Models)</span>
+        <span>Google Gemini API ({GEMINI_MODELS.length} Models)</span>
       </span>
       <button
         type="button"

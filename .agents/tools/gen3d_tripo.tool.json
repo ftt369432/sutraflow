@@ -1,0 +1,35 @@
+{
+  "name": "gen3d_tripo",
+  "description": "Generate 3D models (GLB/OBJ/USDZ/FBX) via Tripo AI text-to-3D API. Requires TRIPO_API_KEY env var. Returns model URLs when complete.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "Text prompt describing the 3D model to generate"
+      },
+      "style": {
+        "type": "string",
+        "description": "Generation style: realistic, stylized, cartoon, voxel, lowpoly",
+        "default": "realistic"
+      },
+      "resolution": {
+        "type": "integer",
+        "description": "Output texture resolution (512, 1024, 2048)",
+        "default": 1024
+      },
+      "format": {
+        "type": "string",
+        "description": "Output format: glb, obj, fbx, usdz",
+        "default": "glb"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "runtime": "python",
+  "scriptFile": "gen3d_tripo.py",
+  "createdAt": "2026-12-06T20:37:15.372Z",
+  "author": "Agent HQ"
+}

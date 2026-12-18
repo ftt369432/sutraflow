@@ -1,9 +1,20 @@
 [build]
   publish = "."
 
+# Specific HTML routes (do not redirect these to index.html)
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/WCAB_TRIAL_EVIDENTIARY_OBJECTIONS_MATRIX.html"
+  to = "/WCAB_TRIAL_EVIDENTIARY_OBJECTIONS_MATRIX.html"
+  status = 200
+
+[[redirects]]
+  from = "/LIEN_CLAIMANT_TRIAL_WALKTHROUGH_CHEATSHEET.html"
+  to = "/LIEN_CLAIMANT_TRIAL_WALKTHROUGH_CHEATSHEET.html"
+  status = 200
+
+[[redirects]]
+  from = "/TRIAL_BENCH_OBJECTIONS_CHEATSHEET.html"
+  to = "/TRIAL_BENCH_OBJECTIONS_CHEATSHEET.html"
   status = 200
 
 [[headers]]

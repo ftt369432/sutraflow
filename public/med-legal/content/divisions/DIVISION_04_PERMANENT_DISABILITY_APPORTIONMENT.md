@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 36: Permanent Disability And Rating
 
 Ratable disability is one that impairs earning capacity or bodily Hanna§32.02
@@ -102,9 +101,6 @@ formal rating or vocational evidence.
 
 G4S Secure Solutions v. WCAB (Simone)
 (2015) 80 CCC 823 (CA 2™— wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 158 -->
 QUICK REFERENCE _
@@ -209,10 +205,7 @@ rating to the language will cause the language to be ignored.
 
 Cruz v. WCAB 67 CCC 953 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 157
-
 
 <!-- PAGE 159 -->
 QUICK REFERENCE
@@ -322,9 +315,6 @@ GAS Secure Solutions v. WCAB (Simone)
 
 158
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 160 -->
 QUICK REFERENCE
 
@@ -395,10 +385,7 @@ Defendant need not prepay cost of applicant=s vocational expert
 Arbizu v. Wausau Ins. Co. (2013) 42 CWCR
 12 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 159
-
 
 <!-- PAGE 161 -->
 QUICK REFERENCE _
@@ -467,9 +454,6 @@ CWCR 46 (WCAB en banc)
 NOTE: This decision was modified by the
 WCAB on 09/03/09. See the summary of
 Almaraz II below.
-
-160 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 162 -->
 QUICK REFERENCE
@@ -573,10 +557,7 @@ of applicant’s impairment
 Sonoma County Office of Education v. WCAB
 (Sanchez) (2010) 75 CCC 1228 (CA 1*— wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 161
-
 
 <!-- PAGE 163 -->
 QUICK REFERENCE __
@@ -693,9 +674,6 @@ City of Sacramento v. WCAB (Cannon) (2014)
 
 162
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 164 -->
 QUICK REFERENCE
 
@@ -791,7 +769,6 @@ Ogilvie v. City and County of San Francisco
 (2009) 74 CCC 248, 37 CWCR 35 (WCAB —
 en banc)
 
-(See Med-Legal book on Ogilvie. Go to
 http://www.getmedlegal.com/RatingAdjust/A
 djustRating.aspx)
 
@@ -800,10 +777,7 @@ Also see the decision in Ogilvie II, below.
 For reversal of this decision by the Court of
 Appeal, see Ogilvie III below
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 163
-
 
 <!-- PAGE 165 -->
 QUICK REFERENCE RATING
@@ -860,8 +834,6 @@ the exact same manner. It mentioned the circumstance in which
 post-injury earnings are greater than those of the control group (i.e.
 the EDD data for the similarly situated employees), but declined to
 offer a solution. It also mentioned the situation in which the 3 years
-164 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 166 -->
 QUICK REFERENCE
@@ -965,10 +937,7 @@ in future earning capacity adopted by WCJ, but then reduced by
 Williams v. WCAB (2013) 78 CCC 811 (CA
 Ist-wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 165
-
 
 <!-- PAGE 167 -->
 QUICK REFERENCE
@@ -1038,9 +1007,6 @@ Director of DIR shall issue regulations governing payments under
 this program.
 
 LC§139.48
-
-166 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 168 -->
 QUICK REFERENCE
@@ -1159,10 +1125,7 @@ before 2005.
 Bed, Bath & Beyond v. WCAB (Costa) (2007)
 72. CCC 1565 (CA 6" non pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 167
-
 
 <!-- PAGE 169 -->
 QUICK REFERENCE =
@@ -1287,9 +1250,6 @@ Zenith v. WCAB (Cugini) (2008) 73 CCC 81,
 
 168
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 170 -->
 QUICK REFERENCE
 
@@ -1405,10 +1365,7 @@ can determine rating.
 Fidelity & Cas. Co v. WCAB (Ratzel) 252
 CA2d 327, 60 CR 442, 32 CCC 271
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 169
-
 
 <!-- PAGE 171 -->
 QUICK REFERENCE a
@@ -1481,7 +1438,6 @@ R§10167 (effective 12/27/96),
 
 R§10166(b) & (c)
 
-
 ## Chapter 37: Obtaining A Summary Rating
 
 QME has 30 days to submit report. QME submits report & DEU-
@@ -1518,9 +1474,6 @@ supplemental report.
 LC§4062.3(f), (1995) 23 CWCR 236
 
 170
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 172 -->
 QUICK REFERENCE
@@ -1634,10 +1587,7 @@ selected by the WCJ.
 
 LC§5703.5
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 171
-
 
 <!-- PAGE 173 -->
 QUICK REFERENCE
@@ -1670,7 +1620,6 @@ A person can receive a rating based upon a new injury even though
 he or she was 100 % disabled.
 
 Baias v. WCAB 55 CCC 16
-
 
 ## Chapter 38: Occupational Group Number
 
@@ -1741,7 +1690,6 @@ group. (Manager with heavy keyboard use.)
 Powell v. WCAB (2014) 42 CWCR 269 79
 CCC 1505 (CA 1" —nonpub)
 
-
 ## Chapter 39: Handling Multiple Compensable Injuries
 
 OR DISABILITIES
@@ -1755,9 +1703,6 @@ One Accident Limit. PD from same accident cannot exceed 100%.
 LC §4664(c)(2)
 
 172
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 174 -->
 QUICK REFERENCE
@@ -1862,12 +1807,7 @@ of the MDT.
 Foxworthy v. Department of Parks &
 Recreation (2016) 46 CWCR 12 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.
-
-com 800-244-3495
-
 173
-
 
 <!-- PAGE 175 -->
 QUICK REFERENCE _
@@ -1986,9 +1926,6 @@ supported 100% award
 
 74 CCC 1385 (CA 2™ — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 176 -->
 QUICK REFERENCE
 
@@ -2089,10 +2026,7 @@ factors into his conclusion.
 Flowserve Corp v. WCAB (Espinoza) (2016)
 81 CCC 812 (CA 2™ — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 175
-
 
 <!-- PAGE 177 -->
 QUICK REFERENCE
@@ -2108,7 +2042,6 @@ purposes of PD.
 
 ‘SCIF v. WCAB (Dunehew) (2011) 76 CCC
 1251 (CA 5" —wd)
-
 
 ## Chapter 40: Apportionment
 
@@ -2193,9 +2126,6 @@ by the WCAB, was rejected by the Court of Appeal.
 
 Acme Steel v. WCAB (Borman) (2013) 41
 CWCR 165, 78 CCC 751 (CA 1" — pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 178 -->
 QUICK REFERENCE
@@ -2296,9 +2226,6 @@ establishing that these other factors caused permanent disability.”
 Escobedo v. Marshalls (2005) 70 CCC 604,
 33 CWCR 100, page 617
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 177
-
-
 <!-- PAGE 179 -->
 QUICK REFERENCE
 
@@ -2391,9 +2318,6 @@ pub). See also, Aldworth Company v. WCAB
 (Lawrence) (2006) 34 CWCR 96 (CA 5"
 
 non-pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 180 -->
 QUICK REFERENCE
@@ -2516,10 +2440,7 @@ standard
 Marsh v. WCAB (2007) 35 CWCR 87 (CA 5"
 non pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 179
-
 
 <!-- PAGE 181 -->
 QUICK REFERENCE
@@ -2630,9 +2551,6 @@ Continental Casualty v. WCAB (Goodin)
 nonpub)
 
 180
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 182 -->
 QUICK REFERENCE
@@ -2748,10 +2666,7 @@ degenerative changes, & psych AME followed ortho apportionment.
 Aima v. SCIF/Buestad Construction (2015) 43
 CWCR 96 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 181
-
 
 <!-- PAGE 183 -->
 QUICK REFERENCE
@@ -2840,9 +2755,6 @@ subsequent to the original award.
 
 Connecticut Indemnity v. WCAB (Barnett)
 (2011) 76 CCC 1204 (CA 6th— wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 184 -->
 QUICK REFERENCE
@@ -2936,10 +2848,7 @@ CCC 817
 
 BUT, SB 899 changed the rules:
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 183
-
 
 <!-- PAGE 185 -->
 QUICK REFERENCE _
@@ -3051,9 +2960,6 @@ CCC 1007 (CA 1*—pub)
 
 184
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 186 -->
 QUICK REFERENCE
 
@@ -3124,7 +3030,6 @@ factors on which settlement based
 Perez Garcia v. SCIF (2010) 38 CWCR 154
 (WCAB)
 
-
 ## Chapter 41: Total Disability
 
 “In determining the percentages of permanent disability, account
@@ -3166,10 +3071,7 @@ temporary disability indemnity; Duncan vy.
 The Singer Co. 43 CCC 467 (4661.5 not
 applicable to total permanent disability)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 185
-
 
 <!-- PAGE 187 -->
 QUICK REFERENCE _
@@ -3279,9 +3181,6 @@ expert relied upon non-industrial factors per Montana case.
 
 Edge v. WCAB (2014) 79 CCC 724 (CA 2 -
 wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 188 -->
 QUICK REFERENCE
@@ -3396,10 +3295,7 @@ of UIR method (uniform increasing reduction) rather UR method
 Martinez-Reyes v. SCIF (2010) 38 CWCR 68
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 187
-
 
 <!-- PAGE 189 -->
 QUICK REFERENCE
@@ -3513,9 +3409,6 @@ CWCR 165 (CA 1* — pub)
 
 188
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 190 -->
 QUICK REFERENCE
 
@@ -3623,10 +3516,7 @@ apportioned between 2 specifics plus non-industrial causation]
 Guritzy v. Regents of University of California
 (2016) 44 CWCR 188 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 189
-
 
 <!-- PAGE 191 -->
 QUICK REFERENCE
@@ -3731,9 +3621,6 @@ though app earned six figure income in post-injury small business
 Landmark Education vy. WCAB (Anbender)
 (2006) 71 CCC 288 (CA 1*-wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 192 -->
 QUICK REFERENCE
 
@@ -3801,10 +3688,7 @@ overlap per Kopping.
 Nooner v. WCAB (2009) 74 CCC 300 (CA 4"
 — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 191
-
 
 <!-- PAGE 193 -->
 QUICK REFERENCE
@@ -3904,9 +3788,6 @@ Seymour-Jackson v. WCAB (2013) 78 CCC
 352 (CA2d — wd)
 
 192
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 194 -->
 QUICK REFERENCE
@@ -4035,10 +3916,7 @@ Cost of QRR in total disability case allowed against two defendants
 Wixon v. City of Concord (2007) 35 CWCR
 217 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 193
-
 
 <!-- PAGE 195 -->
 QUICK REFERENCE __
@@ -4156,9 +4034,6 @@ LC§4660.1(b)
 
 194
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 196 -->
 QUICK REFERENCE
 
@@ -4252,10 +4127,7 @@ defendant=s receipt of the P&S report from the PTP.
 Soto v. ACE Insurance Co. (2011) 39 CWCR
 122 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 195
-
 
 <!-- PAGE 197 -->
 QUICK REFERENCE
@@ -4280,7 +4152,6 @@ SB 863: Effective for injuries on and after January 1, 2013, the
 15% "bump-up/bump down" is eliminated.
 
 Labor Code Section §4658(e)
-
 
 ## Chapter 43: Life Pension (Lp)
 
@@ -4347,9 +4218,6 @@ award payable at less than maximum rate.
 
 American Safety Ins. Co. v. WCAB
 (Chavez) (2012) 77 CCC 360 (CA 6th — wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 198 -->
 QUICK REFERENCE _
@@ -4448,10 +4316,7 @@ Medical Information not to be Disclosed to Employer
 
 The insurance company or the third-party administrator retained by | LC§3762(c)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 197
-
 
 <!-- PAGE 199 -->
 QUICK REFERENCE

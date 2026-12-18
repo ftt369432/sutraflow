@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 76: Preparation For Trial
 
 Schedule attorney trial preparation time (read all reports & records)
@@ -32,7 +31,7 @@ LC§5703, R§ 10601
 If it is necessary for a physician to testify must serve Notice of
 medical testimony w/ good cause (10 days)
 
-R8 CCR § 10635 [formerly Rule 10608 - Duty to Serve Medical Reports within 10 Days](b)(1)
+R8 CCR § 10635 [formerly 8 CCR § 10635 (formerly § 10608) - Duty to Serve Medical Reports within 10 Days](b)(1)
 
 Arrange for witnesses — Use subpoena for nonparty or
 
@@ -42,7 +41,6 @@ Guide
 Notice to appear for party for hearing or trial.
 
 R§ 10532, CCP§1987
-
 
 ## Chapter 77: Notice To Appear And Produce At
 HEARING OR TRIAL
@@ -54,7 +52,7 @@ Subpoena is not used for party. This eliminates the hassle of trying | CCP§1987
 to personally subpoena the witness or bring documents.
 Subpoena is not required for party (officer, director or managing CCP§1987(b)
 
-LC§5316; R8 CCR § 10605 [formerly Rule 10507 - Service Extension: +5 Days for Mail/Fax/Email in CA], 10510, 10505; County of
+LC§5316; R8 CCR § 10605 [formerly 8 CCR § 10605 (formerly § 10507) - Service Extension: +5 Days for Mail/Fax/Email in CA], 10510, 10505; County of
 Los Angeles v. WCAB (Hedwell) (np) 69 CCC
 456 (But documents must still be listed on the
 exhibit list and be applicable to an issue listed
@@ -124,9 +122,6 @@ good cause for nonproduction.
 
 Ponce, Supra
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 279
-
-
 <!-- PAGE 281 -->
 QUICK REFERENCE
 
@@ -151,7 +146,6 @@ for UR denial not within adjustor=s knowledge.
 
 Reis v. Employers Insurance of Wausau
 (2014) 42 CWCR 178 (WCAB)
-
 
 ## Chapter 78: Subpoena Or Subpoena Duces Tecum
 
@@ -225,9 +219,6 @@ The process server must personally serve the adjuster.
 
 280
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 282 -->
 QUICK REFERENCE
 
@@ -273,7 +264,6 @@ R§10629(d)(1),
 Williams v. McDonnell-Douglas Corp. 38
 CCC 325
 
-
 ## Chapter 79: Trial
 
 Appearance at Trial
@@ -282,7 +272,7 @@ person or by attorney or representative the case may be dismissed
 after 10-day notice of intention or may hear evidence or make such
 decision as is just and proper.
 
-At the time of trial all parties shall be present and the defendant R8 CCR § 10752 [formerly Rule 10563 - Appearances Required & Unlimited Settlement Authority](b)
+At the time of trial all parties shall be present and the defendant R8 CCR § 10752 [formerly 8 CCR § 10752 (formerly § 10563) - Appearances Required & Unlimited Settlement Authority](b)
 shall have a person available with settlement authority.
 Where a party served with notice of hearing fails to appear either in| R§10562
 
@@ -333,10 +323,7 @@ LC§5506
 
 If notice & failure to appear must prove w/ evidence.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 281
-
 
 <!-- PAGE 283 -->
 QUICK REFERENCE _
@@ -427,9 +414,6 @@ WCIJ not bound by common law or rules of evidence.
 LC§5708
 
 282
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 284 -->
 QUICK REFERENCE _
@@ -538,9 +522,6 @@ would learn this from medical opinion of physician.
 
 Hanna§18.03[5][b]
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 285 -->
 QUICK REFERENCE
 
@@ -595,7 +576,7 @@ Where willful suppression of a medical report it is presumed that the
 findings, conclusions and opinions are adverse to the party failing to
 | produce.
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]
 
 Adverse inference may be drawn from failure of a party to explain
 or deny by testimony evidence or facts, or willful suppression of
@@ -605,7 +586,7 @@ EC§413
 
 Willful failure to serve report — adverse presumption.
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]
 
 Evidence Obtained after 90 Days as to Injury (Williams Motion)
 
@@ -658,9 +639,6 @@ Allegis Group v. WCAB (Brodie) (2016) 81
 CCC 1027 (CA 1" = wd)
 
 284
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 286 -->
 QUICK REFERENCE
@@ -768,10 +746,7 @@ exhibit on MSC statement.
 Allegis Group v. WCAB (Brodie) (2016) 81
 CCC 1027 (CA 1*- wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 285
-
 
 <!-- PAGE 287 -->
 QUICK REFERENCE
@@ -787,7 +762,7 @@ Medical Evidence
 
 Report inadmissible where failure to serve medical reports.
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]
 
 Employee can testify to limitation of motion, pain, weakness and
 limited endurance.
@@ -890,9 +865,6 @@ California Institute of Technology v. WCAB
 (Bonzo) (2010) 75 CCC 735 (CA 2™ _ wd)
 
 286
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 288 -->
 QUICK REFERENCE
@@ -1002,10 +974,7 @@ CCC 821, 26 CWCR 187; S.7.4.T. Nursing
 Services v. WCAB 64 CCC 189 (np); R§10700
 and §10715 re IME deleted 1/1/03.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 287
-
 
 <!-- PAGE 289 -->
 QUICK REFERENCE
@@ -1100,9 +1069,6 @@ a less arduous job before the injury so report
 not sub. evidence.); Batt v. WCAB 68 CCC
 
 537 (np) (attorney for Grancell alleges stress)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 290 -->
 QUICK REFERENCE
@@ -1200,10 +1166,7 @@ substantial evidence.
 Cruz v. California Hospital Medical Center
 (2016) 45 CWCR 15 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 289
-
 
 <!-- PAGE 291 -->
 QUICK REFERENCE _ _
@@ -1316,9 +1279,6 @@ Usually interest has been waived for 25 days in C&R. If payment
 date is more than 30 days from date of service of award consider
 penalty.
 
-290 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 292 -->
 QUICK REFERENCE
 
@@ -1373,10 +1333,7 @@ for the neck for 11 years.
 Target Stores v. WCAB (Sollars) (2008) 36
 CWCR 8 (CA 5"-non pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 291
-
 
 <!-- PAGE 293 -->
 QUICK REFERENCE -

@@ -1731,6 +1731,34 @@ if (!gotSingleInstanceLock) {
     });
 
     registerIpcHandlers();
+
+    // Auto-start SutraFlow Antigravity ACP bridge on 127.0.0.1:4789 if present and not already running
+    try {
+      const bridgeDir = path.join(__dirname, '..', 'bridge');
+      const bridgeScript = path.join(bridgeDir, 'sutraflow-agy-bridge.mjs');
+      if (fsSync.existsSync(bridgeScript)) {
+        const net = await import('net');
+        const portOpen = await new Promise<boolean>((resolve) => {
+          const s = net.connect({ port: 4789, host: '127.0.0.1' });
+          s.once('connect', () => { s.destroy(); resolve(true); });
+          s.once('error', () => resolve(false));
+        });
+        if (!portOpen) {
+          const bridgeProc = spawn(process.execPath, [bridgeScript], {
+            cwd: bridgeDir,
+            stdio: 'ignore',
+            windowsHide: true,
+            env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+          });
+          app.once('before-quit', () => {
+            if (!bridgeProc.killed) bridgeProc.kill();
+          });
+        }
+      }
+    } catch (bridgeErr) {
+      console.warn('⚠️ Could not auto-start SutraFlow Antigravity ACP bridge:', bridgeErr);
+    }
+
     try {
       await session.defaultSession.clearCache();
     } catch (_) { }

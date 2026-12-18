@@ -7,6 +7,7 @@ interface EmailPaginationFooterProps {
   currentPage: number;
   totalPages: number;
   totalMessages: number;
+  shownCount?: number;
   hasPrevPage: boolean;
   hasNextPage: boolean;
   loading: boolean;
@@ -18,17 +19,20 @@ export const EmailPaginationFooter: React.FC<EmailPaginationFooterProps> = ({
   currentPage,
   totalPages,
   totalMessages,
+  shownCount,
   hasPrevPage,
   hasNextPage,
   loading,
   onPrevPage,
   onNextPage,
 }) => {
+  const displayed = shownCount ?? totalMessages;
+  const totalDisplay = Math.max(totalMessages, displayed);
   return (
     <div className="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800">
       <div className="flex items-center justify-between">
         <div className="text-sm text-muted-foreground">
-          Page {currentPage} of {totalPages} ({totalMessages} emails shown)
+          Page {currentPage} of {totalPages} • Showing {displayed} of {totalDisplay.toLocaleString()} emails
         </div>
         <div className="flex items-center gap-2">
           <Button

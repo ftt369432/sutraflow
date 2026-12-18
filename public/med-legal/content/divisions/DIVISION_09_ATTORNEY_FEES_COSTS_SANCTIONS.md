@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 80: Attorney’S Fee
 
 Attorney’s fee Awarded
@@ -117,9 +116,6 @@ And may be awarded where there is no monetary award
 Gomez v. Paula Ins. Co. (1996) 24 CWCR 53
 
 292
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 294 -->
 QUICK REFERENCE
@@ -236,10 +232,7 @@ to commute but applicant died before
 payment of attorney fee — no benefits had
 accrued); Reed v. WCAB 68 CCC 1887 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 293
-
 
 <!-- PAGE 295 -->
 QUICK REFERENCE 7
@@ -361,9 +354,6 @@ LC§4903.2
 
 294
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 296 -->
 QUICK REFERENCE
 
@@ -388,7 +378,6 @@ fee from the award to EDD.
 
 Brase v. Kone Elevator (2012) 40 CWCR 246
 (WCAB)
-
 
 ## Chapter 81: Substitution Of Attorney
 
@@ -458,7 +447,6 @@ handle it as any other lien, i.e. follow lien procedures.
 Reed v. Travelers Inc. Co. (1998) 26 CWCR.
 138
 
-
 ## Chapter 82: Costs
 
 “Tn all proceedings under this division before the appeals board,
@@ -471,10 +459,7 @@ Applicant is awarded litigation costs.
 Authority for litigation costs in a civil case are
 CCP §§1032, 1033.5
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 295
-
 
 <!-- PAGE 297 -->
 QUICK REFERENCE
@@ -556,9 +541,6 @@ expert; $400/hr appropriate for experienced certified specialist.
 
 Hernandez v. SCIF (2014) 43 CWCR 11
 (WCAB)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 298 -->
 QUICK REFERENCE

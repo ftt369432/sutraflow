@@ -457,32 +457,70 @@ export class EmailService {
 
     if (accountId === 'ALL_INBOXES') {
       const allAccounts = await this.getAccounts();
-      const perAccountLimit = Math.max(15, Math.ceil((query.pageSize || 50) / Math.max(1, allAccounts.length)));
-      const settled = await Promise.allSettled(
-        allAccounts.map(async (acc) => {
-          const res = await this.getMessages(acc.id, { ...query, pageSize: perAccountLimit });
-          return (res.messages || []).map((m: any) => ({
-            ...m,
-            accountId: acc.id,
-            accountEmail: acc.email,
-          }));
-        })
-      );
-      const merged: EmailMessage[] = [];
-      for (const r of settled) {
-        if (r.status === 'fulfilled' && Array.isArray(r.value)) {
-          merged.push(...r.value);
+      const totalPageSize = query.pageSize || 100;
+      const perAccountLimit = Math.max(25, Math.ceil(totalPageSize / Math.max(1, allAccounts.length)));
+
+      // Support composite pagination tokens across multiple accounts
+      let tokenMap: Record<string, string> | null = null;
+      if (query.pageToken) {
+        try {
+          const parsed = JSON.parse(query.pageToken);
+          if (parsed && typeof parsed === 'object') {
+            tokenMap = parsed;
+          }
+        } catch {
+          tokenMap = null;
         }
       }
+
+      const settled = await Promise.allSettled(
+        allAccounts.map(async (acc) => {
+          // If paging forward and this account had no next page token, skip it
+          if (tokenMap && !tokenMap[acc.id]) {
+            return { messages: [], nextPageToken: null, resultSizeEstimate: 0, accountId: acc.id };
+          }
+          const res = await this.getMessages(acc.id, {
+            ...query,
+            pageSize: perAccountLimit,
+            pageToken: tokenMap ? tokenMap[acc.id] : undefined,
+          });
+          return {
+            accountId: acc.id,
+            nextPageToken: res.nextPageToken || null,
+            resultSizeEstimate: res.resultSizeEstimate || res.messages?.length || 0,
+            messages: (res.messages || []).map((m: any) => ({
+              ...m,
+              accountId: acc.id,
+              accountEmail: acc.email,
+            })),
+          };
+        })
+      );
+
+      const merged: EmailMessage[] = [];
+      const nextTokens: Record<string, string> = {};
+      let totalEstimate = 0;
+
+      for (const r of settled) {
+        if (r.status === 'fulfilled' && r.value) {
+          merged.push(...r.value.messages);
+          totalEstimate += r.value.resultSizeEstimate;
+          if (r.value.nextPageToken) {
+            nextTokens[r.value.accountId] = r.value.nextPageToken;
+          }
+        }
+      }
+
       merged.sort((a: any, b: any) => {
         const ta = new Date(a.date || a.receivedAt || 0).getTime() || 0;
         const tb = new Date(b.date || b.receivedAt || 0).getTime() || 0;
         return tb - ta;
       });
+
       return {
         messages: merged,
-        nextPageToken: null,
-        resultSizeEstimate: merged.length
+        nextPageToken: Object.keys(nextTokens).length > 0 ? JSON.stringify(nextTokens) : null,
+        resultSizeEstimate: Math.max(totalEstimate, merged.length)
       };
     }
     
@@ -492,20 +530,20 @@ export class EmailService {
       const response = await imapClient.getMessages({
         folder: query.folderId || 'INBOX',
         query: query.search,
-        maxResults: query.pageSize || 50,
+        maxResults: query.pageSize || 100,
         pageToken: query.pageToken || undefined
       });
       return {
         messages: response.messages,
         nextPageToken: response.nextPageToken || null,
-        resultSizeEstimate: response.messages.length
+        resultSizeEstimate: (response as any).resultSizeEstimate || response.messages.length
       };
     } catch (error) {
       console.log('EmailServiceAdapter: Message fetch falling back to Gmail/Mock:', error);
       
       try {
         const emailServiceQuery: any = {
-          pageSize: query.pageSize || 25,
+          pageSize: query.pageSize || 100,
           pageToken: query.pageToken || undefined
         };
 
@@ -568,6 +606,16 @@ export class EmailService {
     }
   }
   
+  async downloadAttachment(
+    accountId: string,
+    messageId: string,
+    attachmentIndex: number,
+    folderId = 'INBOX'
+  ): Promise<{ blob: Blob; filename: string; contentType: string }> {
+    const imapClient = await this.getIMAPClient(accountId);
+    return imapClient.getAttachmentBlob(messageId, attachmentIndex, folderId);
+  }
+
   async analyzeEmail(accountId: string, messageId: string): Promise<EmailAnalysis | null> {
     // console.log(`[EmailServiceAdapter] analyzeEmail called for account ${accountId}, message ${messageId}`);
     try {

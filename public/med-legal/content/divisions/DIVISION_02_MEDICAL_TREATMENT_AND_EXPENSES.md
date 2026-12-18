@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 16: Medical Treatment Expenses
 
 The physician selected pursuant to Section 4600 shall submit a
@@ -63,10 +62,7 @@ interest and if any amount is ordered to be paid.
 
 LC§4603.2(b)(2)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 81
-
 
 <!-- PAGE 83 -->
 QUICK REFERENCE
@@ -172,13 +168,9 @@ Defendant had refused to follow PTP’s opinion before
 the trial so ended up paying for 12 hours per day
 instead of 4. Cost of expert awarded.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 84 -->
 QUICK REFERENCE
@@ -239,7 +231,6 @@ unmodified van is also included.
 Washington v. WCAB 48 CCC 61; Long v. WCAB 63
 CCC 370
 
-
 ## Chapter 17: Hco Treatment
 
 This section applies where the injured employee is enrolled in
@@ -285,10 +276,7 @@ another physician in the HCO.
 
 LC§4600.3(e)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 83
-
 
 <!-- PAGE 85 -->
 QUICK REFERENCE = —
@@ -356,7 +344,6 @@ system).
 H & F Farms v. WCAB (Velasquez) 69 CCC 883, 32
 CWCR 211 (np)
 
-
 ## Chapter 18: No Hco
 
 19. REPORTING BY TREATING PHYSICIAN.
@@ -406,9 +393,6 @@ Four requirements the doctor should look for before starting
 treatment:
 
 84
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 86 -->
 QUICK REFERENCE
@@ -505,10 +489,7 @@ CWCR 165; Doss v. Pacific Coast Building AD 9786-
 CWCR 292 (Chiro didn’t use PR-2 so admin dir
 granted change of physician petition.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 85
-
 
 <!-- PAGE 87 -->
 QUICK REFERENCE
@@ -600,9 +581,6 @@ LC§4603.2(b)(2)
 A notice that billing is incomplete shall state all additional
 information required to make a decision regarding payment.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 88 -->
 QUICK REFERENCE
 
@@ -621,7 +599,6 @@ failure to object and pay is unreasonable.
 
 LC§4603.2(b)(2)(B); Kunz v. Patterson Floor
 Coverings, Inc. 67 CCC 1588
-
 
 ## Chapter 20: Change Of Treating Physician By
 EMPLOYEE
@@ -701,10 +678,7 @@ DWC website.
 
 LC §4616(a)(4)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 87
-
 
 <!-- PAGE 89 -->
 QUICK REFERENCE
@@ -790,9 +764,6 @@ Section 5502(b)(2)
 
 Kim v. Cypress Ins. Co. (2014) 79 CCC 140, 42
 CWCR (WCAB - sig panel decision)
-
-88 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 90 -->
 QUICK REFERENCE
@@ -890,10 +861,7 @@ own expense
 Guerrero v. Zenith Insurance Company (2010) 38
 CWCR 93 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 89
-
 
 <!-- PAGE 91 -->
 QUICK REFERENCE
@@ -1003,9 +971,6 @@ pub)
 
 90
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 92 -->
 QUICK REFERENCE
 
@@ -1112,10 +1077,7 @@ An employee can have only one PTP at a time.
 
 R§9785(b)(1)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 91
-
 
 <!-- PAGE 93 -->
 QUICK REFERENCE
@@ -1209,9 +1171,6 @@ Other words are “no longer needs continuing treatment” and
 involved treatment.” These all require litigation of the right to
 
 change primary treating physician.
-
-92 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 94 -->
 QUICK REFERENCE __ TREATMENT
@@ -1316,10 +1275,7 @@ physician only and secondary physicians can do the treating.
 Medina-Gonzalez v. AIG Claims Services, Inc. (2003)
 31 CWCR 80 (AD decision)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 93
-
 
 <!-- PAGE 95 -->
 QUICK REFERENCE _
@@ -1424,9 +1380,6 @@ so could result in contempt.
 
 R§10430, In re Plumb 50 CCC 119
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 96 -->
 QUICK REFERENCE
 
@@ -1528,16 +1481,12 @@ Omar vy. Certified Grocers (1996) 24 CWCR 333
 If applicant disagrees with treatment by the employee-selected
 treating physician, the applicant can pick another physician.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 95
-
 
 <!-- PAGE 97 -->
 QUICK REFERENCE
 
 TREATMENT
-
 
 ## Chapter 21: Control Of Treating Physician By
 EMPLOYER
@@ -1637,9 +1586,6 @@ submit periodic reports. Claims Admin must notify TP of
 reporting requirements and allow reasonable time to comply.
 
 26 CWCR 202; 27 CWCR 291 (extensive note)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 98 -->
 QUICK REFERENCE
@@ -1748,9 +1694,6 @@ employee's current primary treating physician.
 
 R§9786; Ed note 29 CWCR 317 (petition must show
 service of blank part B)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 97
-
 
 <!-- PAGE 99 -->
 QUICK REFERENCE
@@ -1868,9 +1811,6 @@ impartial medical decisions.); Carrillo v. Chubb & Son
 not prevent change due to failure to submit timely
 reports on two occasions.)
 
-98 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 100 -->
 QUICK REFERENCE
 
@@ -1984,16 +1924,12 @@ WCAB
 
 Agronaunt Ins. Co. v WCAB 68 CCC 51 (wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 99
-
 
 <!-- PAGE 101 -->
 QUICK REFERENCE =
 
 TREATMENT
-
 
 ## Chapter 22: Limitations On Treatment
 
@@ -2084,9 +2020,6 @@ Facundo-Guerrero v. Argonaut Ins. Co. (2007) 35
 CWCR 315 (WCAB)
 
 100
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 102 -->
 QUICK REFERENCE
@@ -2180,10 +2113,7 @@ LC§4604.5(d)(1)
 Facundo-Guerrero v. WCAB (2008) 73 CCC 785, 36
 CWCR 131 (CA 1 pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 101
-
 
 <!-- PAGE 103 -->
 QUICK REFERENCE
@@ -2291,9 +2221,6 @@ Los Angeles Times v. WCAB (Herbinger) (2005) 70
 CCC 504 (wd)
 
 102
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 104 -->
 QUICK REFERENCE
@@ -2406,10 +2333,7 @@ spinal condition.
 AT&T v. WCAB (Bigel) (2006) 71 CCC 1146 (CA
 1*-wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 103
-
 
 <!-- PAGE 105 -->
 QUICK REFERENCE _
@@ -2504,14 +2428,10 @@ treatment of stress.
 Salguero v. Ins. Co. of the West (2013) 41 CWCR 246
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 106 -->
 QUICK REFERENCE
 
 TREATMENT
-
 
 ## Chapter 23: Dispute As To Treatment
 
@@ -2593,10 +2513,7 @@ doctor within the MPN. There need not be a dispute, and no
 | justification is necessary.
 If, instead of exercising his right to select another doctor LC§4616.3(c)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 105
-
 
 <!-- PAGE 107 -->
 QUICK REFERENCE ___
@@ -2680,9 +2597,6 @@ function, or the immediate and serious deterioration of the
 | injured employee.
 
 LC$4616.4()
-
-106 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 108 -->
 QUICK REFERENCE
@@ -2777,10 +2691,7 @@ maintain treatment within its MPN.)
 
 Andrade vs. SCIF (2006) 34 CWCR 132 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 107
-
 
 <!-- PAGE 109 -->
 QUICK REFERENCE
@@ -2899,9 +2810,6 @@ San Diego Unified School District vy. WCAB (Robledo)
 
 108
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 110 -->
 QUICK REFERENCE
 
@@ -2933,7 +2841,6 @@ network.
 
 Southland Spine & Rehabilitation Medical Center v.
 WCAB (Salas) (2015) 81 CCC 89 (CA 4" — wd)
-
 
 ## Chapter 25: Employer Disputes Treatment -
 UTILIZATION REVIEW SYSTEM
@@ -3012,10 +2919,7 @@ psychological condition was insufficient basis for denial of the
 Burns v. Costco Wholesale (2009) 37 CWCR 230
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 109
-
 
 <!-- PAGE 111 -->
 QUICK REFERENCE
@@ -3124,9 +3028,6 @@ written decision.
 
 110
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 112 -->
 QUICK REFERENCE
 
@@ -3229,10 +3130,7 @@ during an inpatient stay.
 
 R§9792.6(d)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 11
-
 
 <!-- PAGE 113 -->
 QUICK REFERENCE
@@ -3337,9 +3235,6 @@ his or her report, both the treating physician’s and the UR
 ibid
 
 112
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 114 -->
 QUICK REFERENCE
@@ -3458,10 +3353,7 @@ services of the NCM.
 Patterson v. CIGA (2014) 42 CWCR 171, 79 CCC 910
 (WCAB - significant panel decision)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 113
-
 
 <!-- PAGE 115 -->
 QUICK REFERENCE _
@@ -3565,9 +3457,6 @@ Reis v. Employers Insurance of Wausau (2014) 42
 CWCR 178 (WCAB)
 
 114
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 116 -->
 QUICK REFERENCE
@@ -3678,10 +3567,7 @@ was procedurally defective, but was timely.
 McFarland v. Permanente Medical Group (2015) 43
 CWCR 35 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 1S
-
 
 <!-- PAGE 117 -->
 QUICK REFERENCE 6
@@ -3777,9 +3663,6 @@ of the RFA.
 Crawford v. WCAB (2015) 80 CCC 1344 (CA 1" —wd)
 
 116
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 118 -->
 QUICK REFERENCE
@@ -3882,9 +3765,6 @@ an orthopedist.
 
 Bautista v. WCAB (2016) 81 CCC 208 (CA 4" - wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 119 -->
 QUICK REFERENCE _
 
@@ -3984,9 +3864,6 @@ LC §4610.6(i)
 
 118
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 120 -->
 QUICK REFERENCE
 
@@ -4058,7 +3935,6 @@ CHP vy. SCIF (Margaris)(2016) 81 CCC 561, 44
 CWCR 133 (CA 2™ — pub) {This resolves the above
 split, for now)
 
-
 ## Chapter 26: Spinal Surgery Disputes
 
 For medical disputes other than spinal surgery, see procedures
@@ -4096,10 +3972,7 @@ Agreed Second Opinion Physician (ASOP). If employee is
 
 R§9788.01(a); R§9788.1(b); R§9788.2(b) (list of SOPs
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 119
-
 
 <!-- PAGE 121 -->
 QUICK REFERENCE —
@@ -4197,9 +4070,6 @@ recommend surgery, the employer shall file a declaration of
 R§9788.91
 
 120
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 122 -->
 QUICK REFERENCE
@@ -4309,10 +4179,7 @@ Def DN have right to cross-x on opinion spine surgery doc
 
 Gateway Chevrolet v. WCAB (Welch) (2006) 71 CCC
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 121
-
 
 <!-- PAGE 123 -->
 QUICK REFERENCE
@@ -4396,7 +4263,6 @@ surgery disputes must go through IMR. [Applies to all DOI’s]
 
 LC §4062(b)
 
-
 ## Chapter 27: Expedited Hearing
 
 A declaration of readiness can be filed for an expedited
@@ -4428,9 +4294,6 @@ COE
 6/16/04 DWC Implementation Memo; 32 CWCE 163
 
 122
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 124 -->
 QUICK REFERENCE
@@ -4547,10 +4410,7 @@ Corona v. Church Mutual Insurance Co. (2011) 39
 CWCR 147 (WCAB)
 [But see below for opposite decision]
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 123
-
 
 <!-- PAGE 125 -->
 QUICK REFERENCE
@@ -4581,7 +4441,6 @@ Section 5502(b)(2)
 
 Kim v. Cypress Ins. Co. (2014) 79 CCC 140, 42
 CWCR (WCAB - sig panel decision)
-
 
 ## Chapter 28: Permanent And Stationary
 
@@ -4656,8 +4515,6 @@ benefits.
 
 124
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!IMPORTANT]
 > **2026 FEE SCHEDULE CONVERSION NOTE (8 CCR § 9795):**
 > ML 101–104 complexity codes were repealed. Active billings use flat-fee codes:
@@ -4665,8 +4522,6 @@ benefits.
 > * **ML 202:** Follow-up Evaluation ($1,315.00)
 > * **ML 203:** Supplemental Evaluation ($650.00)
 > * **Record Review:** $3.00/page for records exceeding 200 pages (requires verified Declaration of Records under 8 CCR § 9795(c)).
-
-
 
 <!-- PAGE 126 -->
 QUICK REFERENCE
@@ -4779,10 +4634,7 @@ rating listed in the Stips which included the spine and def’s
 Target Stores v. WCAB (Sollars) (2008) 36 CWCR 8
 (CA 5"-non pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 125
-
 
 <!-- PAGE 127 -->
 QUICK REFERENCE __

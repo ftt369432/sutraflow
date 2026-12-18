@@ -1,0 +1,13 @@
+{
+  "name": "sutraflow-agy-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local loopback WebSocket bridge connecting sutraflow.us to the unmodified Google Antigravity CLI (agy acp).",
+  "scripts": {
+    "start": "node sutraflow-agy-bridge.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

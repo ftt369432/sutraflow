@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 45: Authorization To Release Medical
 INFORMATION
 
@@ -23,9 +22,6 @@ action. (Use of an authorization is not forbidden after the filing of a
 lawsuit.)
 
 EC§1158(b); CCP§1985.7
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 200 -->
 QUICK REFERENCE
@@ -128,10 +124,7 @@ when presented with a valid authorization.
 EC§1158(b), CC§56.10, CC§56.28; 42 CFR
 2.61
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 199
-
 
 <!-- PAGE 201 -->
 QUICK REFERENCE
@@ -212,7 +205,6 @@ not admissible.) .
 
 H&S§ 123100 et seq.(formerly H&S§1795)
 
-
 ## Chapter 46: Mental Health Records
 
 Mental health, drug, alcohol authorization must conform to law.
@@ -245,9 +237,6 @@ Comp. Ins. Fund (1995) 24 CWCR 110
 
 200
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 202 -->
 QUICK REFERENCE _
 
@@ -269,7 +258,6 @@ and that other means to obtain the information would not be effective
 and the need for disclosure outweighs the patient’s confidentiality.
 
 42 CFR 2.61-2.64
-
 
 ## Chapter 47: Deposition
 
@@ -340,10 +328,7 @@ the Code of Civil Procedure.” The effect of this amendment is to
 make it clear that depositions are taken via 2016.010 et seq and not
 through R§10530 and 10532 and CCP§1987 and 1987.5.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 201
-
 
 <!-- PAGE 203 -->
 QUICK REFERENCE _
@@ -459,9 +444,6 @@ Notice to consumer is not required.
 CCP§1985.3()
 
 202
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 204 -->
 QUICK REFERENCE
@@ -580,10 +562,7 @@ explanation letter. When corrections are received, send letter to all
 
 CCP§ 2025.520(a)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 203
-
 
 <!-- PAGE 205 -->
 DISCOVERY
@@ -686,9 +665,6 @@ or agent.
 
 204
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 206 -->
 QUICK REFERENCE
 
@@ -766,7 +742,7 @@ Notice of deposition and copy of deposition subpoena is served on all
 parties. If mailed must give 15 days notice. If delivered to office of a
 party need only give 10 days notice.
 
-R§8 CCR § 10605 [formerly Rule 10507 - Service Extension: +5 Days for Mail/Fax/Email in CA],10510, 10505
+R§8 CCR § 10605 [formerly 8 CCR § 10605 (formerly § 10507) - Service Extension: +5 Days for Mail/Fax/Email in CA],10510, 10505
 
 Affidavit of Good Cause Not Required
 
@@ -791,10 +767,7 @@ necessary.
 
 LC§5710, CCP § 2020.010(b)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 205
-
 
 <!-- PAGE 207 -->
 QUICK REFERENCE
@@ -898,13 +871,9 @@ All parties must be served a copy of the deposition subpoena.
 
 206
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 208 -->
 QUICK REFERENCE
@@ -1009,10 +978,7 @@ EC§1561 affidavit.
 
 CCP§2020.430(a),(e); EC§1560(c)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 207
-
 
 <!-- PAGE 209 -->
 QUICK REFERENCE _ —
@@ -1115,9 +1081,6 @@ in cost statement.)
 
 208
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 210 -->
 QUICK REFERENCE
 
@@ -1130,10 +1093,7 @@ pay attorney’s fees.
 
 EC§1563(b)(4)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 209
-
 
 <!-- PAGE 211 -->
 UICK REFERENCE
@@ -1256,9 +1216,6 @@ EC§1563(c)
 
 210
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 212 -->
 QUICK REFERENCE
 
@@ -1333,7 +1290,6 @@ CC§56.10(b)(3), CC§56.30(f),
 R§9785(f)(7), Harwood v. Co. of Santa
 Clara (1998) 26 CWCR 324 (AD)
 
-
 ## Chapter 49: Deposition Procedure Of Party
 
 Subpoena is not Required for Deposition of Party
@@ -1366,8 +1322,6 @@ subpoena.
 
 A subpoena of a party is an unreasonable and unnecessary expense.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 211
 
 > [!IMPORTANT]
@@ -1378,12 +1332,9 @@ A subpoena of a party is an unreasonable and unnecessary expense.
 > * **ML 203:** Supplemental Evaluation ($650.00)
 > * **Record Review:** $3.00/page for records exceeding 200 pages (requires verified Declaration of Records under 8 CCR § 9795(c)).
 
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 213 -->
 QUICK REFERENCE
@@ -1495,9 +1446,6 @@ R§10505, 10507, CCP§1013
 
 212
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 214 -->
 QUICK REFERENCE
 
@@ -1545,7 +1493,7 @@ Service
 Serve by delivery to office or by mail with proof of service. Do not
 have to personally serve an individual with the notice of deposition.
 
-R8 CCR § 10605 [formerly Rule 10507 - Service Extension: +5 Days for Mail/Fax/Email in CA], 10510, 10505
+R8 CCR § 10605 [formerly 8 CCR § 10605 (formerly § 10507) - Service Extension: +5 Days for Mail/Fax/Email in CA], 10510, 10505
 
 Do not have to personally serve the deponent with notice of deposition.
 If the deponent is an employee the party-employer must produce the
@@ -1569,7 +1517,7 @@ Notice Time
 
 15 days required 10 + 5 (if mailed).
 
-CCP§2025.270(a); R8 CCR § 10605 [formerly Rule 10507 - Service Extension: +5 Days for Mail/Fax/Email in CA]; CCP§1013
+CCP§2025.270(a); R8 CCR § 10605 [formerly 8 CCR § 10605 (formerly § 10507) - Service Extension: +5 Days for Mail/Fax/Email in CA]; CCP§1013
 
 Fees
 
@@ -1590,16 +1538,12 @@ required to appear by notice not subpoena);
 Cal. Subpoena Handbook §5.02(C)
 LC§5710
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 213
-
 
 <!-- PAGE 215 -->
 QUICK REFERENCE
 
 DISCOVERY
-
 
 ## Chapter 50: Objection To Deposition Procedures
 
@@ -1646,7 +1590,6 @@ delivered.
 Saldivar v. WCAB 60 CCC 646 (wd)
 
 In civil court the court must impose sanctions on the losing party.
-
 
 ## Chapter 51: Deposition Of Applicant
 
@@ -1718,9 +1661,6 @@ Only one deposition allowed absent stipulation.
 214
 
 CCP§ 2025.610(a)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 216 -->
 QUICK REFERENCE
@@ -1833,12 +1773,9 @@ transcript includes a condensed copy or CD make sure these are included.
 Any service that the deposition officer makes available to the defendant must
 also be made available to the applicant and put on the record if requested.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 LC§5710(b)(3); CCP§2025.320
 
 215
-
 
 <!-- PAGE 217 -->
 QUICK REFERENCE
@@ -1949,9 +1886,6 @@ supra
 
 cet
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 218 -->
 QUICK REFERENCE
 
@@ -1995,7 +1929,6 @@ Other issues: return to job, S&W, discrimination, third party, termination, loss
 of benefits
 
 CEB 4" Ed. §14.79
-
 
 ## Chapter 52: Objections During Deposition
 
@@ -2074,10 +2007,7 @@ under 5813 for directing adjuster not
 to answer deposition questions.); St.
 Clair §20:60
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 217
-
 
 <!-- PAGE 219 -->
 QUICK REFERENCE _
@@ -2180,9 +2110,6 @@ records.
 
 218
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 220 -->
 QUICK REFERENCE
 
@@ -2265,7 +2192,6 @@ CCP§2025.520(a)
 
 CCP§2025.520(e), 3“ paragraph
 
-
 ## Chapter 53: Deposition Of Insurance Adjuster
 
 Adjuster’ deposition is taken like the Applicant’s deposition. Mail notice of
@@ -2287,10 +2213,7 @@ Taking the deposition of the adjuster is better than having the adjuster appear
 at a hearing. This eliminates the surprise at trial and the time and testimony
 limitations that may be imposed by the WCJ.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 219
-
 
 <!-- PAGE 221 -->
 QUICK REFERENCE _
@@ -2383,7 +2306,6 @@ Notice to consumer not required.
 
 CCP 1985.3(); 1985.6(i)
 
-
 ## Chapter 54: Use Of Deposition At Trial
 
 Can use against any party noticed or present at deposition if: CCP§2025.620
@@ -2396,9 +2318,6 @@ resides more than 150 miles, or
 CCP§2025.620(c)
 
 220
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 222 -->
 QUICK REFERENCE
@@ -2420,7 +2339,6 @@ Can be used for any purpose if deponent is officer, director, agent,
 employee and it doesn’t matter if deponent available to testify.
 
 CCP§2025.620(b)
-
 
 ## Chapter 55: Discovery Costs
 
@@ -2492,7 +2410,6 @@ not trial testimony re: vocational testing because expert testified as
 JT Enterprises v. WCAB (Nikolova)
 (2010) 75 CCC 774 (CA 1**— wd)
 
-
 ## Chapter 56: Petition To Quash Subpoena Duces Tecum
 
 Attach to the petition a copy of the subpoena duces tecum and all documents
@@ -2511,15 +2428,11 @@ is unrelated to applicant’s claimed injuries.
 
 Wage information prior to one year before the injury are irrelevant.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 221
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 223 -->
 JUICK REFERENCE
@@ -2611,9 +2524,6 @@ served.
 
 CCP§1987.5; Reg§ 10530;
 CCP§2020.010; CCP§2025.010
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 224 -->
 QUICK REFERENCE
@@ -2718,9 +2628,6 @@ that something in the records might turn out to be relevant (editor’s words).
 
 Voelker v. WCAB (2015) 80 CCC
 1233 (CA 1*— wd)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 223
-
 
 <!-- PAGE 225 -->
 QUICK REFERENCE
@@ -2836,9 +2743,6 @@ Center v. WCAB (McKnight) (2010)
 
 224
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 226 -->
 QUICK REFERENCE
 
@@ -2939,10 +2843,7 @@ though, prior to video, he had told
 them he had recovered from the
 shoulder injury.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 225
-
 
 <!-- PAGE 227 -->
 QUICK REFERENCE
@@ -3048,14 +2949,10 @@ Mutual.)
 
 226
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 228 -->
 QUICK REFERENCE
 
 DISCOVERY
-
 
 ## Chapter 58: Petition To Compel Production
 
@@ -3121,10 +3018,10 @@ Sanctions
 Sanctions (including attorney’s fees and costs) are imposed for
 frivolous or invalid objections.
 
-LC§5813, R§10561
+LC§5813, 8 CCR § 10421 (formerly § 10561)
 
 Sanctions for noncompliance with discovery are based upon
-LC§5813 and R§10561 (last paragraph) and not CCP.
+LC§5813 and 8 CCR § 10421 (formerly § 10561) (last paragraph) and not CCP.
 
 Moran v. Bradford Building, Inc. 57 CCC
 273, 60 CCC 348; Runnion v. WCAB 62 CCC
@@ -3158,10 +3055,7 @@ medical examinations.)
 
 CCP§2025.430, 2023.010
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 227
-
 
 <!-- PAGE 229 -->
 QUICK REFERENCE
@@ -3206,7 +3100,7 @@ petition or motion board may order expenses, attorney’s fees and.
 costs andPx_ up to $2500. WCJ can impose expenses and costs and
 sanctions for failing to comply with discovery.
 
-LC§5813, R§10561; 10 CEB Workers’
+LC§5813, 8 CCR § 10421 (formerly § 10561); 10 CEB Workers’
 Compensation Quarterly % 1997 p. 12 for
 example petition for sanctions. Moran v.
 Bradford Building, Inc. 57 CCC 273,
@@ -3217,7 +3111,7 @@ faith action or tactic which is frivolous or solely intended to cause
 unnecessary delay unless there is some reasonable justification for
 filing such a document.”
 
-LC§5813, R§10561
+LC§5813, 8 CCR § 10421 (formerly § 10561)
 
 Failing to comply with the Rules or an order, including an order of
 discovery, shall be deemed a bad faith action or tactic which is
@@ -3225,14 +3119,14 @@ frivolous or solely intended to cause unnecessary delay unless such
 failure results from mistake, inadvertence, surprise, or excusable
 neglect.
 
-LC§5813, R§10561
+LC§5813, 8 CCR § 10421 (formerly § 10561)
 
 Monetary sanctions (payable to general fund) won’t be ordered
 where offending party acted with reasonable justification or other
 circumstances make imposition of the sanction unjust. Note that this
 is only a defense to the monetary sanctions.
 
-R§10561
+8 CCR § 10421 (formerly § 10561)
 
 Adverse Inference
 
@@ -3246,7 +3140,7 @@ Where there is a willful suppression of a medical report, it is
 presumed that the findings, conclusions and opinions therein would
 be adverse.
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]
 
 Contempt
 
@@ -3261,12 +3155,9 @@ for failing to comply with discovery until there has been an order by
 the WCI.
 
 Moran v. Bradford Building, Inc. 57 CCC
-273, 286; R§ 10561
+273, 286; 8 CCR § 10421 (formerly § 10561)
 
 228
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 230 -->
 QUICK REFERENCE ___
@@ -3327,7 +3218,6 @@ not true — only reports have been served.
 
 LC§5813
 
-
 ## Chapter 59: Objections And Responses To Discovery
 
 Parties sometimes make various boilerplate objections to discovery
@@ -3356,9 +3246,6 @@ Stockwell, Harris, Widon & Woolverton 31
 CWCR 188
 
 If self-insured employer then attorney does represent the employer.
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 231 -->
 QUICK REFERENCE
@@ -3439,9 +3326,6 @@ However, an employee’s personnel file would not contain such
 documents.
 
 Supra; Hardesty v. WCAB 41 CCC 111
-
-230 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 232 -->
 QUICK REFERENCE
@@ -3543,10 +3427,7 @@ v. City of LA (1992) 21 CWCR 108; Fellows
 v. Sup Ct 108 CA3d 55; Jefferson §40.34,
 40.44
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 231
-
 
 <!-- PAGE 233 -->
 QUICK REFERENCE
@@ -3644,9 +3525,6 @@ own evidence rules, it cannot ignore Evidence Code Section 915
 Regents of University of Cal v. WCAB (2014)
 52 CWCR 108, 79 CCC 509 (CA 4" - non
 pub)
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 234 -->
 QUICK REFERENCE
@@ -3750,10 +3628,7 @@ Discovery Act of 1986.
 
 CCP§2016.010 et seq.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 233
-
 
 <!-- PAGE 235 -->
 QUICK REFERENCE _
@@ -3859,9 +3734,6 @@ Bradford Bldg., Inc. 57 CCC 273)
 
 234
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 236 -->
 QUICK REFERENCE
 
@@ -3943,15 +3815,11 @@ Reports are not records. Records have not been served.
 
 LC§4622
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 235
 
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 237 -->
 QUICK REFERENCE _
@@ -4011,7 +3879,6 @@ in the provision of benefits to the same person who is requesting a
 
 | copy of the file.
 
-
 ## Chapter 60: Specific Records
 
 Employer Records (Personnel File)
@@ -4045,9 +3912,6 @@ Unemployment Insurance
 Email
 
 Attorney’s Billing Hours
-
-236 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 238 -->
 QUICK REFERENCE
@@ -4097,7 +3961,7 @@ Any written communication from a physician that is contained in
 any record maintained by the employer is deemed a physician’s
 report that must be filed and served.
 
-R8 CCR § 10635 [formerly Rule 10616 - Duty to Serve Employer-Maintained Records]
+R8 CCR § 10635 [formerly 8 CCR § 10635 (formerly § 10616) - Duty to Serve Employer-Maintained Records]
 
 Exposure to toxic substances or harmful physical agents. This
 section applies to all employee exposure and medical records, and
@@ -4148,10 +4012,7 @@ required to have a written Injury Prevention Program.
 
 LC§6401.7, R§3203
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 237
-
 
 <!-- PAGE 239 -->
 QUICK REFERENCE _
@@ -4234,9 +4095,6 @@ evaluation.”
 R§10100.1(r) (The definition of investigation
 includes getting employment records)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 240 -->
 QUICK REFERENCE
 
@@ -4281,7 +4139,7 @@ R§10109
 Medical reports. All parties must file and serve all medical reports in
 their possession and control.
 
-R8 CCR § 10635 [formerly Rule 10608 - Duty to Serve Medical Reports within 10 Days], 10615, 10616, 10622
+R8 CCR § 10635 [formerly 8 CCR § 10635 (formerly § 10608) - Duty to Serve Medical Reports within 10 Days], 10615, 10616, 10622
 
 “Disclosure, service and filing of all medical reports in the
 possession and control of every party to a proceeding, except as
@@ -4289,7 +4147,7 @@ otherwise expressly provided, and compliance with the rule on
 inspection is essential to and required in the expeditious
 determination of controversies.”
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]
 
 The employer has a duty to supply all medical information relating
 to the claim to the primary treating physician.
@@ -4301,7 +4159,7 @@ violation of these rules, it shall be presumed that the findings,
 conclusions and opinions therein contained would be adverse, if
 produced.”
 
-R8 CCR § 10670 [formerly Rule 10622 - Exclusion of Unlisted / Untimely Served Evidence]
+R8 CCR § 10670 [formerly 8 CCR § 10670 (formerly § 10622) - Exclusion of Unlisted / Untimely Served Evidence]
 
 Accounting of benefits. Injured employee has a right to an
 accounting of benefits. Ins co has a duty to supply an accounting of
@@ -4327,10 +4185,7 @@ Colonial Life & Accident Ins. Co. v. Sup. Ct.
 of Los Angeles (1982) 31 Cal.3d 785; Cal.
 LEXIS 197, 183 CR 810
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 239
-
 
 <!-- PAGE 241 -->
 QUICK REFERENCE
@@ -4441,13 +4296,9 @@ thereof.
 
 CC§56.12
 
-240 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 > [!TIP]
 > **CONTROLLING EN BANC WEAPON (*Colamonico v. Secure Transportation* (2019) 84 CCC 1059):**
 > Under 8 CCR § 10786(f), if Defendant fails to file a Petition for Determination of Medical-Legal Expenses within 60 days of service of the provider's objection to an EOR denial, Defendant **waives all objections** other than threshold non-compensability. File for immediate enforcement.
-
-
 
 <!-- PAGE 242 -->
 QUICK REFERENCE
@@ -4540,10 +4391,7 @@ H&S§§120975-120990
 If the records contain this information the information must be
 removed or the records not released by the facility.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 241
-
 
 <!-- PAGE 243 -->
 QUICK REFERENCE
@@ -4663,14 +4511,10 @@ Agreement, 25 CEB Civ. Lit. Rep 187 (Oct
 
 242
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 244 -->
 QUICK REFERENCE
 
 DISCOVERY
-
 
 ## Chapter 61: Surveillance Video Discovery
 
@@ -4763,10 +4607,7 @@ conversation is violation of privacy.)
 
 PC §637.2
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 243
-
 
 <!-- PAGE 245 -->
 QUICK REFERENCE
@@ -4856,13 +4697,9 @@ Consider Order for inspection of premises LC§5701
 
 Use Pre-Application Discovery order Form 30A
 
-
 ## Chapter 63: Autopsy
 
 If dependents, or majority thereof, refuse to allow the autopsy there LC§5707
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 246 -->
 QUICK REFERENCE

@@ -13,7 +13,6 @@ edition: "2026 Sovereign Edition"
 
 ---
 
-
 ## Chapter 64: Settlement
 
 All written offers must be conveyed to worker. Oral offers must be
@@ -110,10 +109,7 @@ medical treatment
 Henkel v. SCIF (2007) 35 CWCR 188
 (WCAB)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 245
-
 
 <!-- PAGE 247 -->
 QUICK REFERENCE
@@ -224,9 +220,6 @@ CCC 2; Maples v. WCAB 111 CA3d 827, 168
 CR 884, 45 CCC 1106; Kemper National Ins.
 Co. v. WCAB (Spangler) 65 CCC 78; Cordes
 v. General Dynamics-Astron. 31 CCC 429
-
-246 © 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 248 -->
 QUICK REFERENCE
@@ -347,10 +340,7 @@ Overpayment.
 Warner Bros. Studios v. WCAB (Crocker)
 (2015) 80 CCC 308 (CA 2nd — wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 247
-
 
 <!-- PAGE 249 -->
 QUICK REFERENCE -
@@ -380,7 +370,7 @@ Cancel order for undelivered records or medical reports.
 
 Check C&R
 
-Form 15, 16, 17, R8 CCR § 10700 [formerly Rule 10870 - Approval of Compromise and Release / Settlements], 10874
+Form 15, 16, 17, R8 CCR § 10700 [formerly 8 CCR § 10700 (formerly § 10870) - Approval of Compromise and Release / Settlements], 10874
 
 Read the C&R carefully. It should be read and explained to the
 | applicant.
@@ -451,9 +441,6 @@ Johns Mansville v. WCAB (Cooper) (2016) 81
 CCC 216 (CA 1*- wd)
 
 248
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 250 -->
 QUICK REFERENCE
@@ -581,10 +568,7 @@ Applicant should be informed that a group medical insurance plan
 will not cover industrial injuries (unless there is a subsequent
 nonindustrial cause necessitating additional medical treatment.)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 249
-
 
 <!-- PAGE 251 -->
 QUICK REFERENCE
@@ -689,9 +673,6 @@ EDD lien, i.e. how much each party is to pay.
 Usual clause is that defendant to pay or adjust EDD lien and any LC§4904
 
 250
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 252 -->
 QUICK REFERENCE
@@ -798,10 +779,7 @@ Offset applies even if receiving SS for other than the WC disability.
 
 Kannen v. Matthews 55 F.2d 667
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 251
-
 
 <!-- PAGE 253 -->
 QUICK REFERENCE
@@ -896,9 +874,6 @@ whether compromised or commuted) should be specified in the C&R
 and the amounts allocated to Medicare covered treatment should be
 delineated and approved by the WCJ.
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 254 -->
 QUICK REFERENCE
 
@@ -987,10 +962,7 @@ expectancy (determined by life insurance actuary).
 www.cims.hhs.gov
 www.healthadvocatesinc.com/
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 253
-
 
 <!-- PAGE 255 -->
 QUICK REFERENCE
@@ -1082,9 +1054,6 @@ CMS letter 10/15/04 from Gerald Walters.
 See Eve Fisher for questions at 410-786-5641
 
 254
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 256 -->
 QUICK REFERENCE
@@ -1193,10 +1162,7 @@ Dept., P.O. Box 1307, Marysville, CA 95901,
 530-634-7417, 800-952-8627 (for part B
 coverage)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 255
-
 
 <!-- PAGE 257 -->
 QUICK REFERENCE _ _
@@ -1308,9 +1274,6 @@ CA4th 1096, 67 CCC 1447, 30 CWCR 310
 the C&R signed.)
 
 256
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 258 -->
 QUICK REFERENCE
@@ -1424,10 +1387,7 @@ WCJ, and it excluded work comp claims from the release
 Zurich North America v. WCAB (Nash)
 (2013) 78 CCC 1247 (CA 4" - wd)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 257
-
 
 <!-- PAGE 259 -->
 QUICK REFERENCE _
@@ -1509,14 +1469,14 @@ good faith issue which, if resolved against the employee, would
 defeat his or her right to all benefits. Can’t settle VR unless Thomas
 | waiver before 1/1/03.
 
-R§10131.2, 5100.6, R8 CCR § 10700 [formerly Rule 10870 - Approval of Compromise and Release / Settlements],
+R§10131.2, 5100.6, R8 CCR § 10700 [formerly 8 CCR § 10700 (formerly § 10870) - Approval of Compromise and Release / Settlements],
 Hanna§29.03([3]
 
 With Thomas — can relieve employer of Tiability for VR if WCJ
 makes a finding of good faith issue as to right to all WC benefits.
 (then can “settle” VR)
 
-R§10131.2, R8 CCR § 10700 [formerly Rule 10870 - Approval of Compromise and Release / Settlements], Thomas v. Sports
+R§10131.2, R8 CCR § 10700 [formerly 8 CCR § 10700 (formerly § 10870) - Approval of Compromise and Release / Settlements], Thomas v. Sports
 Chalet, Inc. 42 CCC 625
 
 WC approval of Thomas waiver must set forth facts and reasons
@@ -1530,9 +1490,6 @@ LC§4641, Cisneros v. WCAB 41 CA4™759,
 48 CR2d 655, 60 CCC 1144
 
 258
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 260 -->
 QUICK REFERENCE
@@ -1566,12 +1523,12 @@ if there is an express Thomas finding by WCJ, i.e. there is a good
 faith issue which if resolved against applicant would defeat the
 applicant’s claim for all benefits.
 
-R§10131.2, 5100.6, R8 CCR § 10700 [formerly Rule 10870 - Approval of Compromise and Release / Settlements], Burbank
+R§10131.2, 5100.6, R8 CCR § 10700 [formerly 8 CCR § 10700 (formerly § 10870) - Approval of Compromise and Release / Settlements], Burbank
 Studios v. WCAB 47 CCC 832
 
 Can settle accrued VRMA
 
-R§10131.2, 5100.6, R8 CCR § 10700 [formerly Rule 10870 - Approval of Compromise and Release / Settlements] (Estrada case
+R§10131.2, 5100.6, R8 CCR § 10700 [formerly 8 CCR § 10700 (formerly § 10870) - Approval of Compromise and Release / Settlements] (Estrada case
 annulled by 1998 amendment)
 
 For defendants it is best to insert a Burbank Studios-type of “all bets
@@ -1647,9 +1604,6 @@ Defendant must notify EDD of settlement within 10 days.
 
 LC§4904
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 261 -->
 QUICK REFERENCE
 
@@ -1724,7 +1678,7 @@ approving.
 
 WCT can set for adequacy (but cannot change terms of C&R)
 
-R8 CCR § 10700 [formerly Rule 10882 - Action on Settlement Agreements], Hanna§29.02[4]; Burbank Studios
+R8 CCR § 10700 [formerly 8 CCR § 10700 (formerly § 10882) - Action on Settlement Agreements], Hanna§29.02[4]; Burbank Studios
 v. WCAB 47 CCC 832
 
 WCJ should not disapprove the C&R but should communicate any
@@ -1750,9 +1704,6 @@ Tf new money make sure award says new money.
 Escamilla v. WCAB (SC Rapid Transit)
 (1995) 60 CCC 45, Mitchell v. Golden Eagle
 Ins. (1995) 60 CCC 205
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 
 <!-- PAGE 262 -->
 QUICK REFERENCE
@@ -1871,10 +1822,7 @@ CWCR 160; Jones v. McDonnell Douglas
 Corp (Jerry L.) (1983) 11 CWCR 225;
 CEB§13.54
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 261
-
 
 <!-- PAGE 263 -->
 QUICK REFERENCE
@@ -1979,14 +1927,10 @@ even if such award is converted to a civil judgment.
 Matthews v. Liberty Assignment Corp (2016)
 81 CCC 415 (CA 5"*— pub)
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 264 -->
 QUICK REFERENCE
 
 SETTLEMENT
-
 
 ## Chapter 66: Stipulation
 
@@ -2086,10 +2030,7 @@ Stipulation should be carefully explained to applicant and signed
 
 Form 3 or 4, LC§5702
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
 263
-
 
 <!-- PAGE 265 -->
 QUICK REFERENCE
@@ -2180,7 +2121,6 @@ liberal construction
 CIGA v. WCAB (Villaneuva) (2010) 75 CCC
 745 (CA 2" — wd)
 
-
 ## Chapter 67: Commutation Of Applicant’S Payments
 
 Commute to lump sum.
@@ -2208,9 +2148,6 @@ the “side”.
 
 264
 
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495
-
-
 <!-- PAGE 266 -->
 QUICK REFERENCE
 
@@ -2219,11 +2156,6 @@ SETTLEMENT
 How to compute.
 
 LC§5101, Labor Code, Tables and Schedules,
-Tables 1-4. See Med-Legal, LLC,
-WC Calculator computer program.
-
-© 2018 Med-Legal, LLC www.GetRecords.com 800-244-3495 265
-
 
 <!-- PAGE 267 -->
 QUICK REFERENCE

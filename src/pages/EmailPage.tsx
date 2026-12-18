@@ -79,6 +79,8 @@ function EmailPage() {
     markAsUnread,
     currentPage,
     totalPages,
+    pageSize,
+    totalMessages,
     hasNextPage,
     hasPrevPage,
     goToPage,
@@ -112,9 +114,34 @@ function EmailPage() {
       setCurrentFolderId(decodedFolder);
     }
     if (accId) {
-      getMessagesRef.current(accId, { folderId: decodedFolder, pageSize: 50 });
+      getMessagesRef.current(accId, { folderId: decodedFolder, pageSize: pageSize || 100 });
     }
   }, [routeAccountId, routeFolderId, selectedAccountId]);
+
+  // Trigger server-side IMAP/Gmail search when searchQuery changes (debounced)
+  const searchInitRef = useRef(false);
+  useEffect(() => {
+    if (!searchInitRef.current) {
+      searchInitRef.current = true;
+      return;
+    }
+    const accId = routeAccountId || selectedAccountId || accounts[0]?.id;
+    if (!accId) return;
+
+    const q = searchQuery.trim();
+    const isClientOnlyFilter = /^(is:|has:|newer_than:|filter:)/i.test(q);
+    if (isClientOnlyFilter) return;
+
+    const timer = setTimeout(() => {
+      getMessagesRef.current(accId, {
+        folderId: currentFolderId || 'INBOX',
+        pageSize: pageSize || 100,
+        search: q || undefined,
+      });
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, routeAccountId, selectedAccountId, currentFolderId, pageSize]);
 
   const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
   const [labels] = useState<GmailLabel[]>([]);
@@ -454,7 +481,7 @@ function EmailPage() {
   const handleRefreshEmails = useCallback(() => {
     const accId = routeAccountId || selectedAccountId;
     if (accId && currentFolderId && !routeMessageId) {
-      getMessagesRef.current(accId, { folderId: currentFolderId, pageSize: 25, search: searchQuery || undefined });
+      getMessagesRef.current(accId, { folderId: currentFolderId, pageSize: pageSize || 100, search: searchQuery || undefined });
     }
   }, [routeAccountId, selectedAccountId, currentFolderId, getMessagesRef, searchQuery, routeMessageId]);
 
@@ -490,7 +517,12 @@ function EmailPage() {
         typeof email.from === 'string'
           ? email.from
           : `${email.from?.name || ''} ${email.from?.email || ''}`;
-      const hay = `${fromStr} ${email.subject || ''} ${email.snippet || ''} ${email.preview || ''}`.toLowerCase();
+      const toStr = Array.isArray(email.to)
+        ? email.to.map((t: any) => (typeof t === 'string' ? t : `${t?.name || ''} ${t?.email || ''}`)).join(' ')
+        : typeof email.to === 'string'
+          ? email.to
+          : '';
+      const hay = `${fromStr} ${toStr} ${email.subject || ''} ${email.snippet || ''} ${email.preview || ''} ${email.body || ''}`.toLowerCase();
       return hay.includes(q);
     });
   }, [messages, searchQuery, triageCategory, folders]);
@@ -509,7 +541,7 @@ function EmailPage() {
       }
       if (deleted > 0) {
         toast.success(`Swept ${deleted} promotional/noise email${deleted > 1 ? 's' : ''}`);
-        await getMessages(accountId, { folderId: currentFolderId || 'INBOX', pageSize: 25 });
+        await getMessages(accountId, { folderId: currentFolderId || 'INBOX', pageSize: pageSize || 100 });
       }
     } finally {
       setIsSweepingNoise(false);
@@ -538,7 +570,7 @@ function EmailPage() {
     try {
       await moveToFolder(accountId, email.id, targetFolder);
       toast.success(`Moved to "${targetFolder}"`);
-      getMessages(accountId, { folderId: currentFolderId || 'INBOX', pageSize: 25 });
+      getMessages(accountId, { folderId: currentFolderId || 'INBOX', pageSize: pageSize || 100 });
     } catch {
       toast.error(`Could not move email to "${targetFolder}"`);
     }
@@ -582,7 +614,7 @@ function EmailPage() {
         toast.success(`Successfully moved ${emailIds.length} emails to folder`);
         setSelectedEmails([]);
         if (currentFolderId) {
-          getMessagesRef.current(accountId, { folderId: currentFolderId, pageSize: 25, search: searchQuery || undefined });
+          getMessagesRef.current(accountId, { folderId: currentFolderId, pageSize: pageSize || 100, search: searchQuery || undefined });
         }
       } catch (error) {
         toast.error('Failed to move emails');
@@ -985,7 +1017,8 @@ function EmailPage() {
                 <EmailPaginationFooter
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  totalMessages={messages.length}
+                  totalMessages={totalMessages}
+                  shownCount={messages.length}
                   hasPrevPage={hasPrevPage}
                   hasNextPage={hasNextPage}
                   loading={emailContextLoading}

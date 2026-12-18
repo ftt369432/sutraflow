@@ -1,0 +1,12 @@
+{
+  "name": "gen3d_meshy",
+  "description": "Generate 3D models (GLB/OBJ/USDZ) via Meshy.ai text-to-3D API. Requires MESHY_API_KEY env var. Returns model URLs when complete.",
+  "parameters": {
+    "type": "object",
+    "properties": {}
+  },
+  "runtime": "python",
+  "scriptFile": "gen3d_meshy.py",
+  "createdAt": "2026-12-06T18:41:01.620Z",
+  "author": "Agent HQ"
+}
