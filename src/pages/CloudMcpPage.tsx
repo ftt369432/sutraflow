@@ -71,14 +71,6 @@ export default function CloudMcpPage() {
 
   const connectedPlugins = [
     {
-      name: "Arcade.dev Gateway",
-      key: "arcade",
-      transport: "Streamable HTTP",
-      endpoint: "https://api.arcade.dev/mcp/arcade",
-      summary: "OAuth gateway for Microsoft Outlook Mail (work/365), Teams, OneDrive, Slack, Notion & more ($0 dev tier: 2,000 calls/mo).",
-      badge: "Gateway Ready",
-    },
-    {
       name: "Cloudflare Official MCP",
       key: "cloudflare",
       transport: "Streamable HTTP",
@@ -348,7 +340,7 @@ export default function CloudMcpPage() {
               <div>
                 <h3 className="text-xl font-bold">Installed Plugins &amp; MCP Gateways</h3>
                 <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400">
-                  Outbound gateways wired into SutraFlow&apos;s <code>mcp.json</code> (including Arcade for Microsoft Outlook Mail &amp; Cloudflare).
+                  Outbound gateways wired into SutraFlow&apos;s <code>mcp.json</code> (Cloudflare &amp; SutraFlow Sovereign Vault).
                 </p>
               </div>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
@@ -357,7 +349,7 @@ export default function CloudMcpPage() {
               </span>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid md:grid-cols-2 gap-4">
               {connectedPlugins.map((plugin) => (
                 <div
                   key={plugin.key}

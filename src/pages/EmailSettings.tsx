@@ -112,7 +112,7 @@ export default function EmailSettingsPage() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
-      navigate('/login');
+      navigate('/auth/login');
       return;
     }
   }, [user, authLoading, navigate, accounts, emailContextLoading]);
