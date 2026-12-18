@@ -24,6 +24,7 @@ import { supabaseEmailService } from './supabaseEmailService';
 import { IMAPService } from './IMAPService';
 import { v4 as uuidv4 } from 'uuid';
 import { isSovereignOperatorSession } from '../../lib/runtimeMode';
+import { sutraOAuthPipeline } from '../oauth/sutraOAuthPipeline';
 
 export class EmailService {
   private static instance: EmailService;
@@ -135,7 +136,27 @@ export class EmailService {
 
     const localAccounts = this.getLocalAccounts(activeAuthEmail);
 
-    // Merge accounts, avoiding duplicate email addresses
+    // Also include accounts connected via SutraFlow Private OAuth Pipeline (Google / Microsoft)
+    const oauthAccounts: EmailAccount[] = [];
+    try {
+      const vaultStatus = await sutraOAuthPipeline.getStatus();
+      if (vaultStatus?.authenticated && Array.isArray(vaultStatus.connections)) {
+        for (const conn of vaultStatus.connections) {
+          oauthAccounts.push({
+            id: `oauth-${conn.provider}`,
+            email: conn.account_email,
+            name: `${conn.account_email} (${conn.provider === 'google' ? 'Google OAuth' : 'Microsoft OAuth'})`,
+            provider: conn.provider === 'google' ? 'gmail' : 'outlook',
+            connected: true,
+            lastSynced: conn.updated_at ? new Date(conn.updated_at) : new Date(),
+          });
+        }
+      }
+    } catch {
+      // OAuth vault unavailable (e.g. localhost or unconfigured) — fall through cleanly
+    }
+
+    // Merge accounts, avoiding duplicate email addresses (OAuth Vault takes priority when connected)
     const emailMap = new Map<string, EmailAccount>();
     // First load local accounts
     localAccounts.forEach(acc => emailMap.set(acc.email.toLowerCase(), acc));
@@ -152,6 +173,10 @@ export class EmailService {
       } else {
         emailMap.set(acc.email.toLowerCase(), acc);
       }
+    });
+    // Overlay OAuth Vault accounts
+    oauthAccounts.forEach(acc => {
+      emailMap.set(acc.email.toLowerCase(), acc);
     });
 
     const accounts = Array.from(emailMap.values());
@@ -528,6 +553,27 @@ export class EmailService {
       };
     }
     
+    // SutraFlow Private OAuth Pipeline (Google / Microsoft REST APIs)
+    if (accountId === 'oauth-google' || accountId === 'oauth-microsoft') {
+      const provider = accountId === 'oauth-google' ? 'google' : 'microsoft';
+      const label = (query.folderId || 'INBOX').toUpperCase();
+      const res = await sutraOAuthPipeline.executeTool(`${provider}.list_emails`, {
+        limit: query.pageSize || 50,
+        query: query.search || '',
+        label,
+      });
+      const msgs = (res.output?.messages || []).map((m: any) => ({
+        ...m,
+        accountId,
+        accountEmail: res.account,
+      }));
+      return {
+        messages: msgs,
+        nextPageToken: res.output?.nextPageToken || null,
+        resultSizeEstimate: res.output?.resultSizeEstimate || msgs.length,
+      };
+    }
+
     try {
       const imapClient = await this.getIMAPClient(accountId);
       console.log('📧 Fetching messages via stateless IMAP connection');
@@ -586,6 +632,12 @@ export class EmailService {
   
   async getMessage(accountId: string, messageId: string): Promise<{ message: EmailMessage | null }> {
     try {
+      if (accountId === 'oauth-google' || accountId === 'oauth-microsoft') {
+        const provider = accountId === 'oauth-google' ? 'google' : 'microsoft';
+        const res = await sutraOAuthPipeline.executeTool(`${provider}.get_email`, { id: messageId });
+        return { message: res.output || null };
+      }
+
       // 1. Check if account is IMAP and retrieve directly
       try {
         const imapClient = await this.getIMAPClient(accountId);
