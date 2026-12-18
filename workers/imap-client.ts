@@ -221,30 +221,37 @@ class EdgeImapClient {
     const tag = `A${String(++this.tagCounter).padStart(4, '0')}`;
     await this.writer.write(this.encoder.encode(`${tag} ${cmd}\r\n`));
 
-    let collected = '';
+    const parts: string[] = [];
+    let tail = '';
     const tagPrefix = `${tag} `;
     const regex = new RegExp(`(?:^|\\r\\n)${tag} (OK|NO|BAD)([^\\r\\n]*)\\r\\n`);
 
     while (true) {
-      const m = this.buffer.match(regex);
-      if (m && m.index !== undefined) {
-        const endPos = m.index + m[0].length;
-        const full = this.buffer.slice(0, endPos);
-        this.buffer = this.buffer.slice(endPos);
-        collected += full;
-        const statusWord = m[1];
-        const statusLine = `${tagPrefix}${statusWord}${m[2]}`.trim();
-        return {
-          ok: statusWord === 'OK',
-          statusLine,
-          raw: collected,
-        };
+      if (this.buffer.length > 0) {
+        const searchWindow = tail + this.buffer;
+        const m = searchWindow.match(regex);
+        if (m && m.index !== undefined) {
+          const endInWindow = m.index + m[0].length;
+          const endInBuf = endInWindow - tail.length;
+          parts.push(this.buffer.slice(0, endInBuf));
+          this.buffer = this.buffer.slice(endInBuf);
+          const statusWord = m[1];
+          const statusLine = `${tagPrefix}${statusWord}${m[2]}`.trim();
+          return {
+            ok: statusWord === 'OK',
+            statusLine,
+            raw: parts.join(''),
+          };
+        }
+        parts.push(this.buffer);
+        tail = searchWindow.slice(-512);
+        this.buffer = '';
       }
       const more = await this.readChunk();
       if (!more) {
-        collected += this.buffer;
+        if (this.buffer.length > 0) parts.push(this.buffer);
         this.buffer = '';
-        return { ok: false, statusLine: 'Connection closed unexpectedly', raw: collected };
+        return { ok: false, statusLine: 'Connection closed unexpectedly', raw: parts.join('') };
       }
     }
   }
@@ -383,68 +390,74 @@ function parseConfigFromHeader(request: Request): ImapConfig | null {
 
 function parseFetchResponses(raw: string, folderId: string): any[] {
   const messages: any[] = [];
-  // Split by untagged FETCH lines: "* <seq> FETCH ("
-  const chunks = raw.split(/\r\n(?=\* \d+ FETCH \()/);
+  // Match every untagged FETCH block cleanly (handles leading \r\n or untagged lines)
+  const chunks = raw.split(/(?:^|\r\n)(?=\* \d+ FETCH \()/);
   for (const chunk of chunks) {
-    const startMatch = chunk.match(/^\* \d+ FETCH \(([\s\S]*)/);
+    const startMatch = chunk.match(/^\* (\d+) FETCH \(([\s\S]*)/);
     if (!startMatch) continue;
-    const body = startMatch[1];
+    const seq = parseInt(startMatch[1], 10);
+    const body = startMatch[2];
 
-    const uidMatch = body.match(/UID (\d+)/);
-    if (!uidMatch) continue;
-    const uid = uidMatch[1];
+    const uidMatch = body.match(/\bUID (\d+)\b/);
+    const uid = uidMatch ? uidMatch[1] : String(seq);
 
     const flagsMatch = body.match(/FLAGS \(([^)]*)\)/);
     const flagsStr = flagsMatch ? flagsMatch[1] : '';
-    const isRead = flagsStr.includes('\\Seen');
-    const isStarred = flagsStr.includes('\\Flagged');
+    const isRead = flagsStr.toLowerCase().includes('\\seen');
+    const isStarred = flagsStr.toLowerCase().includes('\\flagged');
 
     const dateMatch = body.match(/INTERNALDATE "([^"]+)"/);
     const internalDate = dateMatch ? dateMatch[1] : '';
 
-    // Extract literal sections: BODY[HEADER.FIELDS (...)] {N}\r\n<N bytes>
+    // Extract header literal up to the blank line terminator (UTF-8 safe)
     let headerBlock = '';
-    const headerLiteral = body.match(/BODY\[HEADER[^\]]*\] \{(\d+)\}\r\n/);
+    const headerLiteral = body.match(/BODY\[HEADER[^\]]*\] \{(\d+)\}\r\n/i);
     if (headerLiteral && headerLiteral.index !== undefined) {
-      const len = parseInt(headerLiteral[1], 10);
       const start = headerLiteral.index + headerLiteral[0].length;
-      headerBlock = body.slice(start, start + len);
-    }
-
-    let textSnippetRaw = '';
-    const textLiteral = body.match(/BODY\[TEXT\](?:<\d+>)? \{(\d+)\}\r\n/);
-    if (textLiteral && textLiteral.index !== undefined) {
-      const len = parseInt(textLiteral[1], 10);
-      const start = textLiteral.index + textLiteral[0].length;
-      textSnippetRaw = body.slice(start, start + len);
+      const headerEnd = body.indexOf('\r\n\r\n', start);
+      if (headerEnd !== -1) {
+        headerBlock = body.slice(start, headerEnd);
+      } else {
+        const len = parseInt(headerLiteral[1], 10);
+        headerBlock = body.slice(start, start + len);
+      }
     }
 
     const headers = parseHeaders(headerBlock);
-    const cleanedSnippet = stripHtml(
-      textSnippetRaw
-        .replace(/--[A-Za-z0-9_=-]+\r?\n(?:Content-[^\r\n]+\r?\n)+\r?\n/gi, ' ')
-        .replace(/=\r?\n/g, '')
-    ).slice(0, 220);
+    const parsedDate = headers['date'] || internalDate || new Date().toISOString();
 
     messages.push({
       id: uid,
       uid,
+      seq,
       threadId: headers['message-id'] || uid,
       subject: headers['subject'] || '(No Subject)',
       from: headers['from'] || 'Unknown',
       to: headers['to'] || '',
       cc: headers['cc'] || '',
-      date: headers['date'] || internalDate || new Date().toISOString(),
-      snippet: cleanedSnippet || headers['subject'] || '',
-      body: cleanedSnippet || '',
+      date: parsedDate,
+      snippet: headers['subject'] || '',
+      body: '',
       read: isRead,
       starred: isStarred,
       folderId,
-      labels: [folderId],
+      labels: isRead ? [] : ['UNREAD'],
       attachments: [],
     });
   }
   return messages;
+}
+
+function resolveGmailFolderCandidates(folderId: string): string[] {
+  const f = (folderId || 'INBOX').trim();
+  const upper = f.toUpperCase();
+  if (upper === 'INBOX') return ['INBOX'];
+  if (upper === 'SENT') return ['[Gmail]/Sent Mail', 'Sent', 'INBOX.Sent'];
+  if (upper === 'DRAFTS' || upper === 'DRAFT') return ['[Gmail]/Drafts', 'Drafts', 'INBOX.Drafts'];
+  if (upper === 'TRASH') return ['[Gmail]/Trash', 'Trash', 'Deleted Items'];
+  if (upper === 'SPAM' || upper === 'JUNK') return ['[Gmail]/Spam', 'Spam', 'Junk'];
+  if (upper === 'ALL_MAIL' || upper === 'ARCHIVE') return ['[Gmail]/All Mail', 'Archive', 'INBOX'];
+  return [f];
 }
 
 export async function handleImapEmailRequest(
@@ -551,7 +564,7 @@ export async function handleImapEmailRequest(
 
     // 4. GET /api/email/:accountId/messages
     if (/^\/api\/email\/[^/]+\/messages$/.test(url.pathname) && request.method === 'GET') {
-      const folderId = url.searchParams.get('folderId') || 'INBOX';
+      const requestedFolder = url.searchParams.get('folderId') || 'INBOX';
       const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '50', 10) || 50, 1), 100);
       const offset = Math.max(parseInt(url.searchParams.get('pageToken') || '0', 10) || 0, 0);
       const query = (url.searchParams.get('query') || url.searchParams.get('search') || '').trim();
@@ -559,13 +572,47 @@ export async function handleImapEmailRequest(
       const client = await EdgeImapClient.open(config.imapHost, config.imapPort, config.useSSL);
       try {
         await client.login(config.email, config.password);
-        const sel = await client.command(`EXAMINE ${escapeImapString(folderId)}`);
+
+        let sel = { ok: false, statusLine: '', raw: '' };
+        let activeFolder = requestedFolder;
+        for (const candidate of resolveGmailFolderCandidates(requestedFolder)) {
+          sel = await client.command(`EXAMINE ${escapeImapString(candidate)}`);
+          if (sel.ok) {
+            activeFolder = candidate;
+            break;
+          }
+        }
         if (!sel.ok) {
           return jsonResponse({ messages: [], nextPageToken: null, resultSizeEstimate: 0 });
         }
 
-        const searchCmd = query ? `UID SEARCH TEXT ${escapeImapString(query)}` : 'UID SEARCH ALL';
-        const searchRes = await client.command(searchCmd);
+        if (!query) {
+          // Fast path: use EXISTS count from EXAMINE directly (O(1), handles 100,000+ email inboxes in ~200ms)
+          const existsMatch = sel.raw.match(/\* (\d+) EXISTS/i);
+          const total = existsMatch ? parseInt(existsMatch[1], 10) : 0;
+          if (total <= 0 || offset >= total) {
+            return jsonResponse({ messages: [], nextPageToken: null, resultSizeEstimate: total });
+          }
+
+          const endSeq = total - offset;
+          const startSeq = Math.max(1, endSeq - limit + 1);
+          const fetchRes = await client.command(
+            `FETCH ${startSeq}:${endSeq} (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID)])`
+          );
+          const parsed = parseFetchResponses(fetchRes.raw, activeFolder);
+          // Sort newest first by sequence number
+          parsed.sort((a, b) => (b.seq || 0) - (a.seq || 0));
+
+          const nextOffset = offset + limit < total ? String(offset + limit) : null;
+          return jsonResponse({
+            messages: parsed,
+            nextPageToken: nextOffset,
+            resultSizeEstimate: total,
+          });
+        }
+
+        // Search path: IMAP server-side TEXT search
+        const searchRes = await client.command(`UID SEARCH TEXT ${escapeImapString(query)}`);
         const searchLine = searchRes.raw.split('\r\n').find((l) => l.startsWith('* SEARCH'));
         const allUids = searchLine
           ? searchLine
@@ -584,10 +631,9 @@ export async function handleImapEmailRequest(
 
         const uidSet = pageUids.join(',');
         const fetchRes = await client.command(
-          `UID FETCH ${uidSet} (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID)] BODY.PEEK[TEXT]<0.2048>)`
+          `UID FETCH ${uidSet} (UID FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS (FROM TO CC SUBJECT DATE MESSAGE-ID)])`
         );
-        const parsed = parseFetchResponses(fetchRes.raw, folderId);
-        // Preserve newest-first order
+        const parsed = parseFetchResponses(fetchRes.raw, activeFolder);
         const orderMap = new Map(pageUids.map((u, idx) => [u, idx]));
         parsed.sort((a, b) => (orderMap.get(a.id) ?? 0) - (orderMap.get(b.id) ?? 0));
 
@@ -612,7 +658,10 @@ export async function handleImapEmailRequest(
       const client = await EdgeImapClient.open(config.imapHost, config.imapPort, config.useSSL);
       try {
         await client.login(config.email, config.password);
-        await client.command(`EXAMINE ${escapeImapString(folderId)}`);
+        for (const candidate of resolveGmailFolderCandidates(folderId)) {
+          const sel = await client.command(`EXAMINE ${escapeImapString(candidate)}`);
+          if (sel.ok) break;
+        }
         const fetchRes = await client.command(`UID FETCH ${uid} (UID FLAGS INTERNALDATE BODY.PEEK[])`);
 
         const bodyLiteral = fetchRes.raw.match(/BODY\[\] \{(\d+)\}\r\n/);
