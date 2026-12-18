@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { userScopedJsonStorage } from '../lib/userScopedStorage';
 import { useReviewQueueStore } from './reviewQueueStore';
+import type { ModelTierId } from '../config/aiModels';
 
 export interface AutonomousRoutine {
   id: string;
@@ -11,7 +12,11 @@ export interface AutonomousRoutine {
   schedule: string;
   description: string;
   isActive: boolean;
+  modelTier?: ModelTierId;
   lastRunTimestamp?: string;
+  lastRunStatus?: 'success' | 'error';
+  lastRunModel?: string;
+  lastRunMissionId?: string;
   lastReceipt?: string;
   instructionsMarkdown: string;
 }
@@ -139,6 +144,10 @@ interface RoutineState {
   toggleRoutine: (id: string) => void;
   addRoutine: (routine: Omit<AutonomousRoutine, 'id'>) => void;
   updateRoutine: (id: string, updates: Partial<AutonomousRoutine>) => void;
+  recordRoutineRun: (
+    id: string,
+    run: { status: 'success' | 'error'; modelUsed: string; receipt: string; missionId?: string }
+  ) => void;
   deleteRoutine: (id: string) => void;
   setActiveRoutineId: (id: string | null) => void;
   resetDefaults: () => void;
@@ -155,6 +164,22 @@ export const useRoutineStore = create<RoutineState>()(
         set((state) => ({
           routines: state.routines.map((r) =>
             r.id === id ? { ...r, isActive: !r.isActive } : r
+          ),
+        })),
+
+      recordRoutineRun: (id, run) =>
+        set((state) => ({
+          routines: state.routines.map((r) =>
+            r.id === id
+              ? {
+                  ...r,
+                  lastRunTimestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
+                  lastRunStatus: run.status,
+                  lastRunModel: run.modelUsed,
+                  lastRunMissionId: run.missionId,
+                  lastReceipt: run.receipt,
+                }
+              : r
           ),
         })),
 

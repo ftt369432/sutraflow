@@ -441,6 +441,35 @@ export function createEmailApp() {
     res.json({ accounts: list });
   });
 
+  // Per-account IMAP concurrency limiter (prevents Gmail "Too many simultaneous connections")
+  const MAX_CONCURRENT_IMAP = 2;
+  const imapActiveCounts = new Map<string, number>();
+  const imapQueues = new Map<string, Array<() => void>>();
+
+  const withImapSlot = async <T>(email: string, fn: () => Promise<T>): Promise<T> => {
+    const key = (email || 'default').trim().toLowerCase();
+    const active = imapActiveCounts.get(key) || 0;
+    if (active >= MAX_CONCURRENT_IMAP) {
+      await new Promise<void>((resolve) => {
+        const q = imapQueues.get(key) || [];
+        q.push(resolve);
+        imapQueues.set(key, q);
+      });
+    }
+    imapActiveCounts.set(key, (imapActiveCounts.get(key) || 0) + 1);
+    try {
+      return await fn();
+    } finally {
+      const nextCount = Math.max(0, (imapActiveCounts.get(key) || 1) - 1);
+      imapActiveCounts.set(key, nextCount);
+      const q = imapQueues.get(key);
+      if (q && q.length > 0) {
+        const next = q.shift()!;
+        next();
+      }
+    }
+  };
+
   /**
    * Fetch Mailbox Folders
    */
@@ -453,6 +482,7 @@ export function createEmailApp() {
     console.log(`[EmailBackend] Fetching folders for ${account.email}`);
 
     try {
+      const folders = await withImapSlot(account.email, async () => {
       const imap = new Imap({
         user: account.email,
         password: account.credentials.password,
@@ -464,7 +494,7 @@ export function createEmailApp() {
         connTimeout: 15000
       });
 
-      const folders = await new Promise<any[]>((resolve, reject) => {
+      return await new Promise<any[]>((resolve, reject) => {
         let isDone = false;
         const cleanup = () => {
           if (!isDone) {
@@ -522,6 +552,7 @@ export function createEmailApp() {
 
         imap.connect();
       });
+      });
 
       // Ensure INBOX is at top of folder list
       folders.sort((a, b) => {
@@ -535,6 +566,82 @@ export function createEmailApp() {
     } catch (error: any) {
       console.error('[EmailBackend] Error fetching folders:', error);
       res.status(500).json({ error: error.message || 'Failed to fetch folders' });
+    }
+  });
+
+  /**
+   * Create Mailbox Folder (idempotent if folder already exists)
+   */
+  app.post('/api/email/:accountId/folders', async (req: Request, res: Response) => {
+    const account = resolveAccount(req);
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found or credentials missing.' });
+    }
+
+    const folderName = String(req.body?.name || req.body?.folderName || '').trim();
+    if (!folderName) {
+      return res.status(400).json({ error: 'Folder name is required.' });
+    }
+
+    console.log(`[EmailBackend] Creating folder "${folderName}" for ${account.email}`);
+
+    try {
+      const imap = new Imap({
+        user: account.email,
+        password: account.credentials.password,
+        host: account.imapConfig.host,
+        port: account.imapConfig.port,
+        tls: account.imapConfig.useSSL,
+        tlsOptions: { rejectUnauthorized: false },
+        authTimeout: 15000,
+        connTimeout: 15000
+      });
+
+      const result = await new Promise<{ created: boolean; folder: { id: string; name: string; path: string } }>((resolve, reject) => {
+        let isDone = false;
+        const cleanup = () => {
+          if (!isDone) {
+            isDone = true;
+            try {
+              if (imap.state && imap.state !== 'disconnected') {
+                imap.end();
+              }
+            } catch (_) {}
+          }
+        };
+
+        imap.once('ready', () => {
+          imap.addBox(folderName, (err) => {
+            cleanup();
+            if (err) {
+              const msg = String(err.message || err);
+              if (/already\s*exists/i.test(msg) || /duplicate/i.test(msg)) {
+                return resolve({
+                  created: false,
+                  folder: { id: folderName, name: folderName, path: folderName }
+                });
+              }
+              return reject(err);
+            }
+            resolve({
+              created: true,
+              folder: { id: folderName, name: folderName, path: folderName }
+            });
+          });
+        });
+
+        imap.once('error', (err: Error) => {
+          cleanup();
+          reject(err);
+        });
+
+        imap.connect();
+      });
+
+      res.json(result);
+    } catch (error: any) {
+      console.error('[EmailBackend] Error creating folder:', error);
+      res.status(500).json({ error: error.message || 'Failed to create folder' });
     }
   });
 
@@ -555,6 +662,7 @@ export function createEmailApp() {
     console.log(`[EmailBackend] Fetching messages from '${folderId}' (limit: ${numLimit}, offset: ${offset}${searchQuery ? `, search: "${searchQuery}"` : ''}) for ${account.email}`);
 
     try {
+      const { messages, nextPageToken, totalCount } = await withImapSlot(account.email, async () => {
       const imap = new Imap({
         user: account.email,
         password: account.credentials.password,
@@ -566,7 +674,7 @@ export function createEmailApp() {
         connTimeout: 20000
       });
 
-      const { messages, nextPageToken, totalCount } = await new Promise<{
+      return await new Promise<{
         messages: any[];
         nextPageToken: string | null;
         totalCount: number;
@@ -597,7 +705,7 @@ export function createEmailApp() {
             }
 
             const searchCriteria: any[] = searchQuery
-              ? [['TEXT', searchQuery]]
+              ? [['OR', ['FROM', searchQuery], ['SUBJECT', searchQuery]]]
               : ['ALL'];
 
             imap.search(searchCriteria, (searchErr, uids) => {
@@ -750,6 +858,7 @@ export function createEmailApp() {
         });
 
         imap.connect();
+      });
       });
 
       res.json({

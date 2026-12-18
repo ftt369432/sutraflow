@@ -307,9 +307,10 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             console.log('EmailContext: Fetched labels:', labelsResult.labels);
             setLabels(labelsResult.labels || []);
           } catch (err) {
-            console.error('Failed to fetch folders/labels:', err);
-            setFolders([]);
-            setLabels([]);
+            console.error('Failed to fetch folders/labels, retrying once in 2.5s:', err);
+            setTimeout(() => {
+              void fetchFoldersAndLabels(defaultAccountId);
+            }, 2500);
           }
           
           try {

@@ -215,4 +215,20 @@ export class IMAPService {
       throw new Error(err.error || 'Failed to move message');
     }
   }
+
+  async createFolder(folderName: string): Promise<{ created: boolean; folder: { id: string; name: string; path: string } }> {
+    if (!this.accountId) {
+      throw new Error('Not connected to email server');
+    }
+    const response = await fetch(`${API_BASE_URL}/${this.accountId}/folders`, {
+      method: 'POST',
+      headers: this.getHeaders(),
+      body: JSON.stringify({ name: folderName }),
+    });
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error || 'Failed to create folder');
+    }
+    return response.json();
+  }
 }

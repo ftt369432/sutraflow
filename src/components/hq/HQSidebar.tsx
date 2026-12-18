@@ -17,6 +17,7 @@ import { Mission, useHQStore } from '../../store/hqStore';
 import { AIAssistant } from '../../types/ai';
 import { useRoutineStore, AutonomousRoutine } from '../../store/routineStore';
 import { RoutineEditorModal } from './RoutineEditorModal';
+import { resolveRoutineModelTarget } from '../../config/aiModels';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAttachedDriveStore } from '../../store/attachedDriveStore';
 
@@ -43,6 +44,7 @@ interface HQSidebarProps {
   setIsResourceMonitorOpen: (open: boolean) => void;
   onOpenHireModal?: () => void;
   onExecuteRoutineNow?: (routine: AutonomousRoutine) => void;
+  runningRoutineIds?: string[];
 }
 
 export function HQSidebar({
@@ -67,7 +69,8 @@ export function HQSidebar({
   isResourceMonitorOpen,
   setIsResourceMonitorOpen,
   onOpenHireModal,
-  onExecuteRoutineNow
+  onExecuteRoutineNow,
+  runningRoutineIds = []
 }: HQSidebarProps) {
   const navigate = useNavigate();
   const { routines, toggleRoutine, deleteRoutine, syncFromDisk } = useRoutineStore();
@@ -105,6 +108,21 @@ export function HQSidebar({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoutineForEdit, setSelectedRoutineForEdit] = useState<AutonomousRoutine | null>(null);
   const [isRoutineModalOpen, setIsRoutineModalOpen] = useState(false);
+  const [autonomyEnabled, setAutonomyEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('genieflow_autonomy_enabled') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const handleToggleAutonomy = () => {
+    const next = !autonomyEnabled;
+    setAutonomyEnabled(next);
+    try {
+      localStorage.setItem('genieflow_autonomy_enabled', String(next));
+      window.dispatchEvent(new CustomEvent('sutraflow:autonomy-changed', { detail: { enabled: next } }));
+    } catch {}
+  };
 
   // Compact Projects -> Nested Missions state (Antigravity style)
   const [projects, setProjects] = useState<string[]>(() => {
@@ -269,7 +287,7 @@ export function HQSidebar({
       </button>
 
       {/* Compact Antigravity-Style Top Stack (Zero Horizontal Scrollbar) */}
-      <div className="border-b border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-[#0a0a0f] backdrop-blur-md">
+      <div className="shrink-0 border-b border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-[#0a0a0f] backdrop-blur-md">
         {!isSidebarMinimized ? (
           <div className="p-2.5 space-y-1.5">
             {/* Primary 3D Sculpted Silver Action + Collapse Chevron */}
@@ -385,7 +403,7 @@ export function HQSidebar({
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
           {/* Search Strip */}
           {(sidebarTab === 'assistants' || sidebarTab === 'routines') && (
-            <div className="p-2 border-b border-slate-100 dark:border-white/5 flex items-center gap-1.5">
+            <div className="shrink-0 p-2 border-b border-slate-100 dark:border-white/5 flex items-center gap-1.5">
               <div className="relative flex-1">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
                 <input
@@ -412,7 +430,7 @@ export function HQSidebar({
           )}
 
           {/* Scrollable Container */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          <div className="flex-1 min-h-0 overflow-y-auto p-2 pb-10 space-y-1">
             {/* TAB 1: REVIEW QUEUE (SYNCED 1:1 WITH DASHBOARD) */}
             {sidebarTab === 'assistants' && (
               <div className="space-y-1.5">
@@ -512,9 +530,21 @@ export function HQSidebar({
             {/* TAB 2: ROUTINES (.MD AUTOMATIONS) */}
             {sidebarTab === 'routines' && (
               <div className="space-y-2">
-                <div className="px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
-                  <span>Active Schedules (.md)</span>
-                  <div className="flex items-center gap-1.5">
+                <div className="px-1 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between gap-1">
+                  <span>Schedules (.md)</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={handleToggleAutonomy}
+                      className={cn(
+                        'px-1.5 py-0.5 rounded font-bold text-[9px] border transition cursor-pointer',
+                        autonomyEnabled
+                          ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                          : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                      )}
+                      title={autonomyEnabled ? 'Background Autonomy is LIVE (click to pause)' : 'Background Autonomy is PAUSED — Run button still works anytime'}
+                    >
+                      {autonomyEnabled ? 'Auto: LIVE' : 'Auto: PAUSED'}
+                    </button>
                     <button
                       onClick={() => void syncFromDisk()}
                       className="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-white/10 text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition cursor-pointer"
@@ -531,7 +561,7 @@ export function HQSidebar({
                       title="Create New .md Routine"
                     >
                       <Plus className="h-2.5 w-2.5" />
-                      <span>New Routine</span>
+                      <span>New</span>
                     </button>
                   </div>
                 </div>
@@ -568,20 +598,59 @@ export function HQSidebar({
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {routine.description}
                     </p>
+                    <div className="flex items-center justify-between gap-1 text-[9px] text-slate-500 dark:text-slate-400">
+                      <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 font-semibold">
+                        {resolveRoutineModelTarget(routine).shortLabel}
+                      </span>
+                      {routine.lastRunTimestamp && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (routine.lastRunMissionId) {
+                              setActiveMission(routine.lastRunMissionId);
+                            }
+                          }}
+                          className={cn(
+                            'truncate text-emerald-600 dark:text-emerald-400 font-medium',
+                            routine.lastRunMissionId && 'hover:underline cursor-pointer'
+                          )}
+                          title={routine.lastRunMissionId ? 'Click to open Mission trace' : (routine.lastReceipt || '')}
+                        >
+                          Last: {routine.lastRunTimestamp}{routine.lastRunMissionId ? ' • Trace →' : ''}
+                        </button>
+                      )}
+                    </div>
+                    {routine.lastReceipt && (
+                      <p className="text-[10px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-white/[0.03] px-2 py-1 rounded-md truncate" title={routine.lastReceipt}>
+                        {routine.lastReceipt}
+                      </p>
+                    )}
                     <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-white/5 text-[10px]" onClick={(e) => e.stopPropagation()}>
                       <span className="text-slate-400 font-mono flex items-center gap-1 truncate max-w-[115px]" title={routine.schedule}>
                         <Clock className="h-2.5 w-2.5 shrink-0" />
                         <span className="truncate">{routine.schedule}</span>
                       </span>
                       <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => onExecuteRoutineNow?.(routine)}
-                          className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 font-bold flex items-center gap-1 cursor-pointer transition"
-                          title="Execute Routine Now"
-                        >
-                          <Play className="h-2.5 w-2.5" />
-                          <span>Run</span>
-                        </button>
+                        {(() => {
+                          const isRoutineRunning = runningRoutineIds.includes(routine.id);
+                          return (
+                            <button
+                              onClick={() => onExecuteRoutineNow?.(routine)}
+                              disabled={isRoutineRunning}
+                              className={cn(
+                                'px-2 py-0.5 rounded font-bold flex items-center gap-1 transition',
+                                isRoutineRunning
+                                  ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 cursor-wait'
+                                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 cursor-pointer'
+                              )}
+                              title={isRoutineRunning ? 'Running in background...' : 'Execute Routine Now'}
+                            >
+                              <Play className={cn('h-2.5 w-2.5', isRoutineRunning && 'animate-pulse')} />
+                              <span>{isRoutineRunning ? 'Running...' : 'Run'}</span>
+                            </button>
+                          );
+                        })()}
                         <button
                           onClick={() => {
                             setSelectedRoutineForEdit(routine);

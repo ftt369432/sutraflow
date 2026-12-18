@@ -26,7 +26,9 @@ import { nvidiaBuild } from '../services/ai/NvidiaBuildService';
 import type { TraceStep } from '../components/hq/ExecutionTraceCard';
 import { BRAND_CONFIG } from '../config/brand';
 import { unwrapModelDeliverable } from '../utils/deliverableUnwrapper';
+import { resolveRoutineModelTarget } from '../config/aiModels';
 import { AnimateViewport } from '../components/hq/HQAnimateViewport';
+import { toast } from 'sonner';
 import { gatherHqLocalDiskGrounding, resolveAttachedViewportFile } from '../services/hq/hqDiskGrounding';
 import { getEnv } from '../config/env';
 import { resolveAnthropicApiKey } from '../services/ai/ClaudeAgentEngine';
@@ -54,10 +56,56 @@ const GenieFlowHQPage: React.FC = () => {
 
     const [isSidebarMinimized, setIsSidebarMinimized] = useState(false);
     const [sidebarTab, setSidebarTab] = useState<'assistants' | 'routines' | 'workspaces' | 'knowledge' | 'settings'>('workspaces');
+    const [runningRoutineIds, setRunningRoutineIds] = useState<string[]>([]);
 
     const handleExecuteRoutineNow = (routine: any) => {
-        handleSendHqMessage(`[AUTONOMOUS ROUTINE TRIGGER: ${routine.title}]\n${routine.instructionsMarkdown}`);
+        if (runningRoutineIds.includes(routine.id)) return;
+        const target = resolveRoutineModelTarget(routine);
+        setRunningRoutineIds((prev) => [...prev, routine.id]);
+        void handleSendHqMessage(
+            `[AUTONOMOUS ROUTINE TRIGGER: ${routine.title}]\n[MODEL TIER: ${target.label}]\n${routine.instructionsMarkdown}`,
+            {
+                provider: target.provider,
+                model: target.model,
+                backgroundRoutine: true,
+                dedicatedMissionTitle: `Routine: ${routine.title}`,
+                onComplete: (responseText: string, missionId: string) => {
+                    const firstLine = (responseText || '')
+                        .split(/\r?\n/)
+                        .map((l) => l.trim())
+                        .find((l) => l && !l.startsWith('#') && !l.startsWith('```')) || 'Routine completed';
+                    const cleanReceipt = firstLine.slice(0, 110);
+                    const isError = /^error|failed/i.test(cleanReceipt);
+                    useRoutineStore.getState().recordRoutineRun(routine.id, {
+                        status: isError ? 'error' : 'success',
+                        modelUsed: target.shortLabel,
+                        receipt: cleanReceipt,
+                        missionId,
+                    });
+                    if (isError) {
+                        toast.error(`Routine failed: ${routine.title}`, { description: cleanReceipt });
+                    } else {
+                        toast.success(`✓ ${routine.title} completed`, { description: cleanReceipt });
+                    }
+                },
+                onFinally: () => {
+                    setRunningRoutineIds((prev) => prev.filter((id) => id !== routine.id));
+                },
+            }
+        );
     };
+
+    // Listen for scheduled Heartbeat routine triggers
+    useEffect(() => {
+        const handler = (ev: any) => {
+            const routineId = ev?.detail?.routineId;
+            if (!routineId) return;
+            const found = useRoutineStore.getState().routines.find((r) => r.id === routineId);
+            if (found) handleExecuteRoutineNow(found);
+        };
+        window.addEventListener('sutraflow:execute-routine', handler);
+        return () => window.removeEventListener('sutraflow:execute-routine', handler);
+    });
     const [activeViewportFile, setActiveViewportFile] = useState<string | null>(null);
     const [activeCanvasData, setActiveCanvasData] = useState<any>(null);
     const [viewportTabs, setViewportTabs] = useState<Array<{ id: string; title: string; type?: string; content?: string }>>([]);
@@ -404,41 +452,65 @@ const GenieFlowHQPage: React.FC = () => {
         }
     };
 
-    const handleSendHqMessage = async (customMessage?: string) => {
+    const handleSendHqMessage = async (
+        customMessage?: string,
+        overrideOptions?: {
+            provider?: 'auto' | 'local' | 'nvidia' | 'gemini' | 'groq' | 'claude' | 'antigravity';
+            model?: string;
+            backgroundRoutine?: boolean;
+            dedicatedMissionTitle?: string;
+            onComplete?: (responseText: string, missionId: string) => void;
+            onFinally?: () => void;
+        }
+    ) => {
         const inputToSend = customMessage || hqChatInput;
-        if (!inputToSend.trim()) return;
+        if (!inputToSend.trim()) {
+            overrideOptions?.onFinally?.();
+            return;
+        }
+
+        const isBackgroundRoutine = Boolean(overrideOptions?.backgroundRoutine);
 
         // 🛡️ SENTINEL SECURITY SCAN (Immediate Feedback)
-        if (isSending) return;
-        setIsSending(true);
+        if (!isBackgroundRoutine) {
+            if (isSending) return;
+            setIsSending(true);
+        }
 
         try {
             const { Guardrails } = await import('../cortex/Guardrails');
             const securityResult: any = await Guardrails.scanInput(inputToSend);
             if (securityResult?.blocked) {
                 alert(`⚠️ SECURITY BLOCK: ${securityResult.reason}\n\nYour request has been intercepted for safety.`);
-                setIsSending(false);
+                if (!isBackgroundRoutine) setIsSending(false);
+                overrideOptions?.onFinally?.();
                 return;
             }
         } catch (e) {
             console.warn('🛡️ Sentinel bypassed in UI');
         }
 
-        let missionIdToUse: string | null = activeMissionId;
+        let missionIdToUse: string | null = overrideOptions?.dedicatedMissionTitle ? null : activeMissionId;
         if (!missionIdToUse) {
-            // If no active mission, start one first
-            missionIdToUse = addMission({
-                title: 'Quick Command Mission',
-                goal: inputToSend,
-                status: 'active',
-                progress: 0,
-                workspace: selectedWorkspace,
-                manifestState: {
-                    manifestVersion: '1.0',
-                    sessionId: Date.now().toString(),
-                    userId: hqUser.id,
-                    currentTaskId: null,
-                    tasks: {},
+            const existingDedicated = overrideOptions?.dedicatedMissionTitle
+                ? missions.find((m: any) => m.title === overrideOptions.dedicatedMissionTitle)
+                : null;
+            if (existingDedicated) {
+                missionIdToUse = existingDedicated.id;
+            } else {
+                // Start a dedicated Mission flow
+                missionIdToUse = addMission({
+                    title: overrideOptions?.dedicatedMissionTitle || 'Quick Command Mission',
+                    goal: inputToSend,
+                    status: 'active',
+                    progress: 0,
+                    workspace: selectedWorkspace,
+                    manifestState: {
+                        manifestVersion: '1.0',
+                        sessionId: Date.now().toString(),
+                        userId: hqUser.id,
+                        currentTaskId: null,
+                        tasks: {},
                     workflowStatus: 'idle',
                     activeAgents: [],
                     lastUpdated: new Date().toISOString()
@@ -446,8 +518,11 @@ const GenieFlowHQPage: React.FC = () => {
                 tags: [],
                 unreadNotifications: 0,
                 needsInput: false
-            });
-            setActiveMission(missionIdToUse);
+                });
+            }
+            if (!isBackgroundRoutine && missionIdToUse) {
+                setActiveMission(missionIdToUse);
+            }
         }
 
         if (!customMessage) {
@@ -587,6 +662,8 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         ? inputToSend.trim()
                         : `${inputToSend}${localContext ? `\n\nVERIFIED DISK GROUNDING:\n${localContext}` : ''}`,
                     {
+                        provider: overrideOptions?.provider,
+                        model: overrideOptions?.model,
                         maxTurns: 50,
                         missionId: mid,
                         conversationHistory: priorHistory,
@@ -627,6 +704,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 content: response,
                 agentName: 'SutraFlow Sovereign AI',
             });
+            overrideOptions?.onComplete?.(response, mid);
 
             // Persist assistant response and auto-extract code artifacts to disk
             missionPersistence.recordStep(missionIdToUse, {
@@ -682,7 +760,10 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 agentName: 'System Orchestrator'
             }).catch(() => { });
         } finally {
-            setIsSending(false);
+            if (!isBackgroundRoutine) {
+                setIsSending(false);
+            }
+            overrideOptions?.onFinally?.();
         }
     };
 
@@ -706,6 +787,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 handleStartNewMission={(ws, aid) => handleStartNewMission(ws as any, aid as any)}
                 selectedWorkspace={selectedWorkspace}
                 setSelectedWorkspace={setSelectedWorkspace}
+                runningRoutineIds={runningRoutineIds}
                 expandedWorkspaces={expandedWorkspaces}
                 toggleWorkspaceExpansion={toggleWorkspaceExpansion}
                 assistants={assistants}

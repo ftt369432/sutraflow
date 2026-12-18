@@ -138,7 +138,7 @@ function EmailPage() {
         pageSize: pageSize || 100,
         search: q || undefined,
       });
-    }, 350);
+    }, 650);
 
     return () => clearTimeout(timer);
   }, [searchQuery, routeAccountId, selectedAccountId, currentFolderId, pageSize]);
@@ -522,7 +522,15 @@ function EmailPage() {
         : typeof email.to === 'string'
           ? email.to
           : '';
-      const hay = `${fromStr} ${toStr} ${email.subject || ''} ${email.snippet || ''} ${email.preview || ''} ${email.body || ''}`.toLowerCase();
+      const plainBody = (email.body || '').replace(/<[^>]+>/g, ' ');
+      const hay = `${fromStr} ${toStr} ${email.subject || ''} ${email.snippet || ''} ${email.preview || ''} ${plainBody}`.toLowerCase();
+
+      // Use word-start boundary for alphanumeric queries so "allen" does not match "challenge"
+      if (/^[a-z0-9._+-]+$/i.test(q)) {
+        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const wordRe = new RegExp(`(?:^|[^a-z0-9])${escaped}`, 'i');
+        return wordRe.test(hay);
+      }
       return hay.includes(q);
     });
   }, [messages, searchQuery, triageCategory, folders]);
@@ -1046,9 +1054,27 @@ function EmailPage() {
                   {accounts.length === 0
                     ? 'Connect Gmail (using a 16-character Google App Password), Outlook, or any custom IMAP mailbox locally — zero Google Cloud OAuth setup required.'
                     : searchQuery
-                      ? `No emails found for "${searchQuery}" in ${accounts.find((a) => a.id === selectedAccountId)?.name || 'this account'}.`
+                      ? `No emails found for "${searchQuery}" in ${currentFolderId || 'INBOX'}.`
                       : `Your ${accounts.find((a) => a.id === selectedAccountId)?.name || 'account'} is empty.`}
                 </p>
+                {accounts.length > 0 && searchQuery && (currentFolderId === 'INBOX' || !currentFolderId) && (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      const allMailFolder = folders.find(
+                        (f) => /all\s*mail/i.test(f.name) || /all\s*mail/i.test(f.id)
+                      );
+                      const targetFolder = allMailFolder ? allMailFolder.id : '[Gmail]/All Mail';
+                      setCurrentFolderId(targetFolder);
+                      if (selectedAccountId) {
+                        navigate(`/email/folder/${selectedAccountId}/${encodeURIComponent(targetFolder)}`);
+                      }
+                    }}
+                    className="mt-3"
+                  >
+                    Search &quot;{searchQuery}&quot; in All Mail
+                  </Button>
+                )}
                 {accounts.length === 0 && (
                   <Button
                     onClick={() => setShowConnectModal(true)}

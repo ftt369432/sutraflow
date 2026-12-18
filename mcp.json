@@ -99,6 +99,21 @@
         "-y",
         "@modelcontextprotocol/server-memory"
       ]
+    },
+    "arcade": {
+      "pack": "core",
+      "transport": "streamable-http",
+      "url": "https://api.arcade.dev/mcp/arcade",
+      "description": "Arcade.dev unified MCP & OAuth gateway (Microsoft Outlook Mail, Teams, OneDrive, Slack, Notion, etc.)",
+      "env": {
+        "ARCADE_API_KEY": ""
+      }
+    },
+    "cloudflare": {
+      "pack": "core",
+      "transport": "streamable-http",
+      "url": "https://mcp.cloudflare.com/mcp",
+      "description": "Cloudflare official MCP server for Workers, DNS, R2, and Zero Trust"
     }
   },
   "universalPacks": {

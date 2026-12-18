@@ -26,6 +26,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   const [title, setTitle] = useState(routine?.title || 'New Autonomous Routine');
   const [schedule, setSchedule] = useState(routine?.schedule || 'Hourly');
   const [category, setCategory] = useState<'legal' | 'business' | 'custom'>(routine?.category || 'custom');
+  const [modelTier, setModelTier] = useState<'auto' | 'eco' | 'fast' | 'deep' | 'contest'>(routine?.modelTier || 'auto');
   const [description, setDescription] = useState(routine?.description || '');
   const [instructionsMarkdown, setInstructionsMarkdown] = useState(routine?.instructionsMarkdown || `# ROUTINE SPECIFICATION\nTrigger: On-Demand\nDirectives:\n1. Execute task with zero placeholders.\n2. Verify against local files.\n3. Output verified receipt.`);
   const [isActive, setIsActive] = useState(routine?.isActive ?? true);
@@ -38,6 +39,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       setTitle(routine.title);
       setSchedule(routine.schedule);
       setCategory(routine.category);
+      setModelTier(routine.modelTier || 'auto');
       setDescription(routine.description);
       setInstructionsMarkdown(routine.instructionsMarkdown);
       setIsActive(routine.isActive);
@@ -45,6 +47,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       setTitle('New Autonomous Routine');
       setSchedule('Hourly');
       setCategory('custom');
+      setModelTier('auto');
       setDescription('');
       setInstructionsMarkdown(`# ROUTINE SPECIFICATION\nTrigger: On-Demand\nDirectives:\n1. Execute task with zero placeholders.\n2. Verify against local files.\n3. Output verified receipt.`);
       setIsActive(true);
@@ -94,6 +97,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         fileName: `${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.md`,
         schedule,
         category,
+        modelTier,
         description,
         instructionsMarkdown,
         isActive,
@@ -103,6 +107,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         title,
         schedule,
         category,
+        modelTier,
         description,
         instructionsMarkdown,
         isActive,
@@ -214,12 +219,30 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
-            <div>
-              <span className="font-bold text-slate-800 dark:text-slate-200 block">Autonomous Heartbeat Active</span>
-              <span className="text-[11px] text-slate-400">Run this task automatically during background pulses</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+              <div>
+                <span className="font-bold text-slate-800 dark:text-slate-200 block">Autonomous Heartbeat Active</span>
+                <span className="text-[11px] text-slate-400">Run automatically when Autonomy is enabled</span>
+              </div>
+              <Switch checked={isActive} onCheckedChange={setIsActive} />
             </div>
-            <Switch checked={isActive} onCheckedChange={setIsActive} />
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10">
+              <label className="block font-bold text-slate-800 dark:text-slate-200 mb-1">
+                Model Tier (Credit Control)
+              </label>
+              <select
+                value={modelTier}
+                onChange={(e) => setModelTier(e.target.value as any)}
+                className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-xs font-medium outline-none"
+              >
+                <option value="auto">Auto by Complexity (Saves Credits)</option>
+                <option value="eco">Eco — Local RTX 4090 ($0)</option>
+                <option value="fast">Fast — Gemini Flash (Low Credit)</option>
+                <option value="deep">Deep — NVIDIA Nemotron 550B</option>
+                <option value="contest">Contest / Custom Slot</option>
+              </select>
+            </div>
           </div>
 
           <div>

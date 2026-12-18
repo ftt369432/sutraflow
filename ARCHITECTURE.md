@@ -116,3 +116,32 @@ flowchart LR
 * Registered `sutra-web`, `playwright`, `web-fetch`, and `memory` in `mcp.json`.
 * Added email `.trim()` and raw server diagnostics to `src/server/emailBackend.ts`.
 
+
+
+---
+
+## 5. Architecture Upgrade (December 17, 2026 — SutraFlow v2.6)
+
+### A. Centralized AI Model & Tier Registry (`src/config/aiModels.ts`)
+* Single point of entry (`MODEL_TIERS`) for swapping models across all Routines and agents as providers upgrade, deprecate, or during benchmarks/contests:
+  * **`eco`**: Local RTX 4090 (`qwen3.8:27b` via Ollama `:11434`, `$0`)
+  * **`fast`**: Gemini 3.1 Flash Lite (`gemini-3.1-flash-lite`, low credit)
+  * **`deep`**: NVIDIA Nemotron 550B (`nvidia/nemotron-3-ultra-550b-a55b`, heavy legal reasoning)
+  * **`contest`**: Contest / Custom Slot (`gemini-3-pro-preview`)
+* `resolveRoutineModelTarget(routine)` automatically routes simple routines (email sorting, triage, tasks, calendar) to **`fast`** and heavy legal routines (EAMS, Recons, petitions, briefs, audits) to **`deep`**, with per-routine overrides in `RoutineEditorModal.tsx`.
+
+### B. Parallel Background Routines & Scheduled Autonomy
+* **Dedicated Mission per Routine (`GenieFlowHQPage.tsx`):** Clicking **Run** creates/reuses `Routine: <Title>` behind the scenes without hijacking the active chat or blocking other routines (`runningRoutineIds`).
+* **Scheduled `Auto: LIVE` Execution (`src/cortex/Heartbeat.ts`):** Toggling **Auto: LIVE** in `HQSidebar.tsx` dispatches `sutraflow:autonomy-changed`, activates `Heartbeat`, and triggers active `.md` routines on their configured intervals (`Every 30 mins`, `Hourly`, `Daily`, `Weekly`, `Continuous`).
+* **Live Run Reports & 1-Click Trace (`routineStore.ts`, `HQSidebar.tsx`, `LifeInActionSchedule.tsx`):** Persists `lastRunTimestamp`, `lastReceipt`, `lastRunModel`, `lastRunStatus`, and `lastRunMissionId`, pops a completion toast, and renders a **View Trace →** link on both Agent HQ and **Dashboard → Routines**.
+
+### C. Universal Email & Tasks MCP Tools + Hardened IMAP Backend
+* **Built-in Sovereign Tools (`src/services/mcp/McpToolRegistry.ts`):** Added `email_search_inbox`, `email_list_folders`, `email_create_folder`, `email_move_messages`, `list_tasks`, `create_task`, and `update_task` to `UNIVERSAL_EXTENSION_TOOLS` (and replaced the `manage_task` stub with real `taskService` operations).
+* **IMAP Reliability (`src/server/emailBackend.ts`, `EmailPage.tsx`, `EmailContext.tsx`):**
+  * Added `POST /api/email/:accountId/folders` (idempotent `imap.addBox`).
+  * Added per-account IMAP concurrency limiter (`MAX_CONCURRENT_IMAP = 2`) to eliminate Gmail `Too many simultaneous connections` errors.
+  * Upgraded IMAP search to `['OR', ['FROM', q], ['SUBJECT', q]]` + HTML-stripped word-boundary client filtering (eliminating substring false positives like `"challenge"` matching `"allen"`), plus a 1-click **"Search in All Mail"** fallback and automatic folder-fetch retry.
+
+### D. Cloudflare Edge MCP & Arcade Cloud Gateway (`workers/mcp-gateway.ts`, `mcp.json`, `CloudMcpPage.tsx`)
+* **`/mcp` (`CloudMcpPage.tsx`):** Added 1-click **Antigravity Config** (`~/.gemini/antigravity/mcp_config.json`) and **Claude Code / VS Code / Windsurf / Universal Streamable HTTP** (`https://sutraflow.us/mcp`) cards plus an **Installed Plugins & Gateways** section (`arcade`, `cloudflare`, `sutraflow-sovereign-vault`).
+* **Pure-Cloud Email Proxy (`workers/mcp-gateway.ts`, `wrangler.jsonc`):** Mounted `/api/arcade/*` (`/status`, `/authorize`, `/execute`) and `/api/email/*` on Cloudflare Workers (`sutraflow-us`) ready to route Gmail & Microsoft Outlook Mail through Arcade once `ARCADE_API_KEY` is added via `wrangler secret put ARCADE_API_KEY`.

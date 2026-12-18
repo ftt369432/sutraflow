@@ -1,6 +1,6 @@
 {
-  "appId": "ai.genieflow.agentOS",
-  "productName": "GenieFlow Agentic OS",
+  "appId": "us.sutraflow.agentOS",
+  "productName": "SutraFlow Agentic OS",
   "npmRebuild": false,
   "directories": {
     "output": "release"
@@ -43,6 +43,6 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": "always",
     "createStartMenuShortcut": true,
-    "shortcutName": "GenieFlow AI"
+    "shortcutName": "SutraFlow AI"
   }
 }

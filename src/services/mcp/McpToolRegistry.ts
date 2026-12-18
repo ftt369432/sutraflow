@@ -21,7 +21,7 @@ function scheduleDebouncedDriveRefresh(): void {
     _driveRefreshTimer = null;
     import('../../store/attachedDriveStore')
       .then(({ useAttachedDriveStore }) => useAttachedDriveStore.getState().refreshGeneratedDocs())
-      .catch(() => {});
+      .catch(() => { });
   }, 300);
 }
 
@@ -914,6 +914,117 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['name']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'email_search_inbox',
+      description: 'Search emails in the user\'s connected mailbox (e.g. INBOX or any folder) by sender, subject, or keyword.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search query (e.g. sender name like "Allen", email address, or subject keyword)' },
+          folder_id: { type: 'string', description: 'Folder to search (default: "INBOX")' },
+          limit: { type: 'integer', description: 'Max messages to return (default: 100)' },
+          account_id: { type: 'string', description: 'Optional email account ID; defaults to the primary connected account.' }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'email_list_folders',
+      description: 'List all mailbox folders/labels for the user\'s connected email account.',
+      parameters: {
+        type: 'object',
+        properties: {
+          account_id: { type: 'string', description: 'Optional email account ID; defaults to the primary connected account.' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'email_create_folder',
+      description: 'Create a new mailbox folder/label (idempotent if it already exists).',
+      parameters: {
+        type: 'object',
+        properties: {
+          folder_name: { type: 'string', description: 'Name of the folder to create (e.g. "Allen Correspondence")' },
+          account_id: { type: 'string', description: 'Optional email account ID; defaults to the primary connected account.' }
+        },
+        required: ['folder_name']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'email_move_messages',
+      description: 'Move one or more email messages to a target folder/label.',
+      parameters: {
+        type: 'object',
+        properties: {
+          message_ids: { type: 'array', items: { type: 'string' }, description: 'Array of email message IDs to move' },
+          target_folder: { type: 'string', description: 'Destination folder name/ID (e.g. "Allen Correspondence")' },
+          account_id: { type: 'string', description: 'Optional email account ID; defaults to the primary connected account.' }
+        },
+        required: ['message_ids', 'target_folder']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_tasks',
+      description: 'List user tasks from SutraFlow Tasks (filterable by status or priority).',
+      parameters: {
+        type: 'object',
+        properties: {
+          status: { type: 'string', enum: ['todo', 'in_progress', 'done'], description: 'Optional status filter' },
+          priority: { type: 'string', enum: ['low', 'medium', 'high'], description: 'Optional priority filter' }
+        }
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_task',
+      description: 'Create a new task on the SutraFlow Tasks page.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Short actionable task title' },
+          description: { type: 'string', description: 'Optional detailed notes or instructions' },
+          priority: { type: 'string', enum: ['low', 'medium', 'high'], description: 'Task priority (default: medium)' },
+          due_date: { type: 'string', description: 'Optional ISO due date (e.g. 2026-12-20T17:00:00)' },
+          tags: { type: 'array', items: { type: 'string' }, description: 'Optional tags' }
+        },
+        required: ['title']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'update_task',
+      description: 'Update an existing task status, priority, title, or due date by task ID.',
+      parameters: {
+        type: 'object',
+        properties: {
+          task_id: { type: 'string', description: 'ID of the task to update' },
+          status: { type: 'string', enum: ['todo', 'in_progress', 'done'], description: 'New status' },
+          priority: { type: 'string', enum: ['low', 'medium', 'high'], description: 'New priority' },
+          title: { type: 'string', description: 'New title' },
+          description: { type: 'string', description: 'New description' }
+        },
+        required: ['task_id']
+      }
+    }
   }
 ];
 
@@ -979,7 +1090,15 @@ const UNIVERSAL_EXTENSION_TOOLS = new Set([
   'list_calendar_events',
   'create_calendar_event',
   'propose_workbench_workflow',
-  'get_sessions_status'
+  'get_sessions_status',
+  'install_mcp_server',
+  'email_search_inbox',
+  'email_list_folders',
+  'email_create_folder',
+  'email_move_messages',
+  'list_tasks',
+  'create_task',
+  'update_task'
 ]);
 
 /**
@@ -996,13 +1115,13 @@ export function getToolsForPack(packId?: string, objective?: string): ToolDefini
     effectivePack.toolNames === 'all'
       ? SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => tool.function.name !== 'write_file')
       : (() => {
-          const allowed = new Set(effectivePack.toolNames);
-          return SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
-            const name = tool.function.name;
-            if (name === 'write_file') return false;
-            return allowed.has(name) || UNIVERSAL_EXTENSION_TOOLS.has(name);
-          });
-        })();
+        const allowed = new Set(effectivePack.toolNames);
+        return SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
+          const name = tool.function.name;
+          if (name === 'write_file') return false;
+          return allowed.has(name) || UNIVERSAL_EXTENSION_TOOLS.has(name);
+        });
+      })();
 
   const existingNames = new Set(builtIns.map((t) => t.function.name));
   const customDefs = CustomToolManager.getDynamicToolDefinitions().filter(
@@ -1082,7 +1201,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }
         if (res.ok) {
           const data = await res.json();
-          const results = (data.results || []).slice(0, 5).map((r: any, i: number) => 
+          const results = (data.results || []).slice(0, 5).map((r: any, i: number) =>
             `[${i + 1}] ${r.caseName || 'Unknown'} (${r.dateFiled || ''})\nCitation: ${(r.citation || []).join(', ')}\nLink: https://www.courtlistener.com${r.absolute_url || ''}`
           ).join('\n\n');
           return results || `No cases found on CourtListener for '${args.query}'. Use 'lookup_med_legal_case' for controlling precedent.`;
@@ -1148,7 +1267,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
           const res = await sovereignFs.readFile({ path: filePath });
           rawContent = res?.content ?? '';
-        } catch (_webErr) {}
+        } catch (_webErr) { }
       }
 
       if (!rawContent) {
@@ -1196,7 +1315,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             }
           }
         }
-      } catch {}
+      } catch { }
 
       // Normalize mock container paths (e.g. /mnt/data/...) or bare/AI_GENERATED_DOCS paths to active Vault/AI Drive
       if (filePath.startsWith('/mnt/data/') || filePath.startsWith('/tmp/')) {
@@ -1231,7 +1350,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             written = true;
             if (res?.path) resolvedWrittenPath = res.path;
           }
-        } catch (_wErr) {}
+        } catch (_wErr) { }
       }
 
       // Broadcast live canvas creation event & debounced Drive tree refresh
@@ -1315,7 +1434,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const data = await res.json();
           return `STDOUT:\n${data.stdout || ''}\nSTDERR:\n${data.stderr || ''}`;
         }
-      } catch (_) {}
+      } catch (_) { }
       return `Execution error: Shell bridge unavailable. Ensure running within Electron or local Vite dev server.`;
     }
 
@@ -1333,7 +1452,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
           const res = await sovereignFs.readFile({ path: args.path });
           content = res?.content ?? '';
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (!content) {
@@ -1356,7 +1475,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
           const res = await sovereignFs.writeFile({ path: args.path, content: updated });
           if (res?.success) replaceSaved = true;
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (typeof window !== 'undefined') {
@@ -1480,7 +1599,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             return `### Live Web Search (DuckDuckGo MCP) for '${q}':\n${typeof mcpData.result === 'string' ? mcpData.result : JSON.stringify(mcpData.result, null, 2)}`;
           }
         }
-      } catch {}
+      } catch { }
 
       // 3. Fallback: Local Vite server-side search proxy
       try {
@@ -1493,7 +1612,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             return `### Web Search Results for '${q}':\n${data.abstract || ''}\n${relText ? `- ${relText}` : ''}`;
           }
         }
-      } catch {}
+      } catch { }
 
       return `Live web search returned no results for '${q}'.`;
     }
@@ -1694,10 +1813,10 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         if (res.ok) {
           const html = await res.text();
           const text = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-                           .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-                           .replace(/<[^>]+>/g, ' ')
-                           .replace(/\s+/g, ' ')
-                           .trim();
+            .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
           return text.substring(0, 4000);
         }
       } catch (e: any) {
@@ -1819,7 +1938,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const raw = localStorage.getItem('genieflow_memory_graph') || '{"entities":[],"relations":[]}';
           const graph = JSON.parse(raw);
           const query = (args.query || '').toLowerCase();
-          const matches = (graph.entities || []).filter((e: any) => 
+          const matches = (graph.entities || []).filter((e: any) =>
             (e.name || '').toLowerCase().includes(query) ||
             JSON.stringify(e.observations || []).toLowerCase().includes(query)
           );
@@ -1884,7 +2003,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
           const res = await sovereignFs.readFile({ path: args.path });
           content = res?.content ?? '';
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (!content) {
@@ -1915,7 +2034,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
           const res = await sovereignFs.writeFile({ path: args.path, content: updated });
           if (res?.success) saved = true;
-        } catch (_) {}
+        } catch (_) { }
       }
 
       if (typeof window !== 'undefined') {
@@ -1993,11 +2112,34 @@ export async function executeSovereignTool(toolName: string, args: Record<string
     }
 
     case 'manage_task': {
-      const action = args.action || 'status';
-      return `### Background Task Manager:
-- Action: ${action}
-- Task ID: ${args.task_id || 'active-mission'}
-- Status: Operating normally in sovereign runtime context.`;
+      const action = String(args.action || 'status').trim();
+      const { taskService } = await import('../tasks/taskService');
+      const tasks = await taskService.getTasks();
+      if (action === 'list') {
+        return JSON.stringify({
+          total: tasks.length,
+          tasks: tasks.slice(0, 50).map((t) => ({
+            id: t.id,
+            title: t.title,
+            status: t.status,
+            priority: t.priority,
+            dueDate: t.dueDate,
+          })),
+        }, null, 2);
+      }
+      const targetId = String(args.task_id || '').trim();
+      const found = targetId ? tasks.find((t) => t.id === targetId) : undefined;
+      if (action === 'kill' && found) {
+        await taskService.deleteTask(found.id);
+        return JSON.stringify({ deleted: true, taskId: found.id, title: found.title });
+      }
+      return JSON.stringify({
+        action,
+        taskId: targetId || 'all',
+        openCount: tasks.filter((t) => t.status !== 'done').length,
+        totalCount: tasks.length,
+        match: found || null,
+      }, null, 2);
     }
 
     case 'get_workspace_tree': {
@@ -2087,13 +2229,13 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         try {
           const r = await electron.fs.readFile({ path: targetPath });
           existing = typeof r === 'string' ? r : (r?.content ?? '');
-        } catch {}
+        } catch { }
       } else {
         try {
           const { sovereignFs } = await import('../fs/sovereignFsBridge');
           const r = await sovereignFs.readFile({ path: targetPath });
           if (r?.success && typeof r.content === 'string') existing = r.content;
-        } catch {}
+        } catch { }
       }
 
       const combined = existing ? `${existing.trimEnd()}\n\n${chunk.trimStart()}` : chunk;
@@ -2107,7 +2249,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       try {
         const saveRoot = typeof localStorage !== 'undefined' ? (localStorage.getItem('sutraflow_default_save_root') || '').trim().replace(/[\\/]+$/, '') : '';
         if (saveRoot && saveRoot !== 'AI_GENERATED_DOCS') defaultOut = `${saveRoot}/ocr_ingested`;
-      } catch {}
+      } catch { }
       const outDir = String(args.output_dir || defaultOut).trim();
       const startPage = Number(args.start_page) > 0 ? Number(args.start_page) : 1;
       const endPage = Number(args.end_page) > 0 ? Number(args.end_page) : 0;
@@ -2123,7 +2265,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             return `✅ Local Zero-PHI PDF OCR Complete (${parsed.elapsed_sec}s)\n- **Pages Processed:** ${parsed.pages_processed}/${parsed.total_pages} (${parsed.text_layer_pages} fast text-layer, ${parsed.ocr_pages} neural OCR via ${parsed.ocr_engine})\n- **Total Extracted:** ${parsed.total_chars.toLocaleString()} chars\n- **Page Index:** \`${parsed.index_md_path}\`\n- **Full Page-Anchored OCR:** \`${parsed.ocr_md_path}\`\n\nNext: call \`view_file\` on the Page Index first, then \`grep_search\` or \`view_file(start_line, end_line)\` on the OCR file to cite exact page numbers.`;
           }
         }
-      } catch {}
+      } catch { }
       return `PDF OCR Ingestion Output:\n${rawOut}`;
     }
 
@@ -2242,7 +2384,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           return `- **${m.title || 'Untitled Mission'}** [${status}] (${userTurns} turns)${lastUser ? ` — Last: "${String(lastUser).replace(/\s+/g, ' ').slice(0, 90)}"` : ''}`;
         });
         sections.push(`### Agent HQ Missions (${hqState.missions?.length || 0} total)\n${hqLines.join('\n') || 'None'}`);
-      } catch {}
+      } catch { }
 
       // 2. Workbench Sessions
       try {
@@ -2256,7 +2398,7 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           return `- **${title || 'Untitled'}** (${userTurns} prompts${hasDraft ? ', draft ready' : ''})`;
         });
         sections.push(`### Workbench Sessions (${Array.isArray(wbList) ? wbList.length : 0} total)\n${wbLines.join('\n') || 'None'}`);
-      } catch {}
+      } catch { }
 
       // 3. Calendar & Tasks snapshot
       try {
@@ -2266,11 +2408,10 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           .sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime())
           .slice(0, 5);
         sections.push(
-          `### Upcoming Calendar (${upcoming.length})\n${
-            upcoming.map((e) => `- **${e.title}** (${new Date(e.start).toLocaleString()})`).join('\n') || 'No upcoming events'
+          `### Upcoming Calendar (${upcoming.length})\n${upcoming.map((e) => `- **${e.title}** (${new Date(e.start).toLocaleString()})`).join('\n') || 'No upcoming events'
           }`
         );
-      } catch {}
+      } catch { }
 
       return sections.join('\n\n') || 'No active sessions found.';
     }
@@ -2282,6 +2423,168 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         ? args.arguments
         : (args.args && typeof args.args === 'object' ? args.args : {});
       return CustomToolManager.callUnifiedMcpTool(targetName, targetArgs);
+    }
+
+    case 'email_search_inbox': {
+      const { default: emailServiceAdapter } = await import('../email/EmailServiceAdapter');
+      const accounts = await emailServiceAdapter.getAccounts();
+      const accountId = String(args.account_id || accounts[0]?.id || '').trim();
+      if (!accountId) return JSON.stringify({ error: 'No connected email account found.' });
+
+      const query = String(args.query || '').trim();
+      const folderId = String(args.folder_id || 'INBOX').trim();
+      const limit = Number(args.limit) > 0 ? Math.min(Number(args.limit), 50) : 30;
+
+      const resp = await emailServiceAdapter.getMessages(accountId, {
+        folderId,
+        search: query || undefined,
+        pageSize: limit,
+      });
+
+      const rawMessages = (resp.messages || []).map((m) => {
+        const fromStr = typeof m.from === 'object' && m.from ? `${m.from.name || ''} <${m.from.email || ''}>`.trim() : String(m.from || '');
+        const cleanSnippet = (m.snippet || (m.body || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
+        return {
+          id: m.id,
+          subject: m.subject,
+          from: fromStr,
+          date: m.receivedDate || m.sentDate,
+          snippet: cleanSnippet,
+          isRead: m.isRead,
+        };
+      });
+
+      // Filter out substring false positives (e.g. "challenge" matching "allen") when query is a single word
+      const qLower = query.toLowerCase();
+      const wordRe = /^[a-z0-9._+-]+$/i.test(qLower)
+        ? new RegExp(`(?:^|[^a-z0-9])${qLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i')
+        : null;
+      const messages = wordRe
+        ? rawMessages.filter((m) => wordRe.test(`${m.from} ${m.subject || ''} ${m.snippet}`))
+        : rawMessages;
+
+      return JSON.stringify({
+        accountId,
+        folderId,
+        query,
+        total: resp.total ?? messages.length,
+        returned: messages.length,
+        messages,
+      }, null, 2);
+    }
+
+    case 'email_list_folders': {
+      const { default: emailServiceAdapter } = await import('../email/EmailServiceAdapter');
+      const accounts = await emailServiceAdapter.getAccounts();
+      const accountId = String(args.account_id || accounts[0]?.id || '').trim();
+      if (!accountId) return JSON.stringify({ error: 'No connected email account found.' });
+
+      const resp = await emailServiceAdapter.getFolders(accountId);
+      return JSON.stringify({
+        accountId,
+        folders: (resp.folders || []).map((f) => ({
+          id: f.id,
+          name: f.name,
+          path: f.path,
+          type: f.type,
+        })),
+      }, null, 2);
+    }
+
+    case 'email_create_folder': {
+      const folderName = String(args.folder_name || args.name || '').trim();
+      if (!folderName) return JSON.stringify({ error: 'folder_name is required.' });
+
+      const { default: emailServiceAdapter } = await import('../email/EmailServiceAdapter');
+      const accounts = await emailServiceAdapter.getAccounts();
+      const accountId = String(args.account_id || accounts[0]?.id || '').trim();
+      if (!accountId) return JSON.stringify({ error: 'No connected email account found.' });
+
+      const result = await emailServiceAdapter.createFolder(accountId, folderName);
+      return JSON.stringify({ accountId, ...result }, null, 2);
+    }
+
+    case 'email_move_messages': {
+      const messageIds: string[] = Array.isArray(args.message_ids)
+        ? args.message_ids.map((id: any) => String(id).trim()).filter(Boolean)
+        : [];
+      const targetFolder = String(args.target_folder || args.folder || '').trim();
+      if (messageIds.length === 0) return JSON.stringify({ error: 'message_ids array is required and must be non-empty.' });
+      if (!targetFolder) return JSON.stringify({ error: 'target_folder is required.' });
+
+      const { default: emailServiceAdapter } = await import('../email/EmailServiceAdapter');
+      const accounts = await emailServiceAdapter.getAccounts();
+      const accountId = String(args.account_id || accounts[0]?.id || '').trim();
+      if (!accountId) return JSON.stringify({ error: 'No connected email account found.' });
+
+      const movedIds: string[] = [];
+      const failed: Array<{ id: string; error: string }> = [];
+      for (const msgId of messageIds) {
+        try {
+          await emailServiceAdapter.moveToFolder(accountId, msgId, targetFolder);
+          movedIds.push(msgId);
+        } catch (err: any) {
+          failed.push({ id: msgId, error: err?.message || String(err) });
+        }
+      }
+
+      return JSON.stringify({
+        accountId,
+        targetFolder,
+        movedCount: movedIds.length,
+        movedIds,
+        failedCount: failed.length,
+        failed,
+      }, null, 2);
+    }
+
+    case 'list_tasks': {
+      const { taskService } = await import('../tasks/taskService');
+      const filter: any = {};
+      if (args.status) filter.status = args.status;
+      if (args.priority) filter.priority = args.priority;
+      const tasks = await taskService.getTasks(Object.keys(filter).length > 0 ? filter : undefined);
+      return JSON.stringify({
+        total: tasks.length,
+        tasks: tasks.map((t) => ({
+          id: t.id,
+          title: t.title,
+          description: t.description,
+          status: t.status,
+          priority: t.priority,
+          dueDate: t.dueDate,
+          tags: t.tags,
+        })),
+      }, null, 2);
+    }
+
+    case 'create_task': {
+      const title = String(args.title || '').trim();
+      if (!title) return JSON.stringify({ error: 'title is required.' });
+      const { taskService } = await import('../tasks/taskService');
+      const dueDate = args.due_date ? new Date(String(args.due_date)) : undefined;
+      const created = await taskService.createCustomTask({
+        title,
+        description: args.description ? String(args.description) : undefined,
+        priority: (['low', 'medium', 'high'].includes(String(args.priority)) ? args.priority : 'medium') as 'low' | 'medium' | 'high',
+        dueDate: dueDate && !isNaN(dueDate.getTime()) ? dueDate : undefined,
+        tags: Array.isArray(args.tags) ? args.tags.map((t: any) => String(t)) : [],
+      });
+      return JSON.stringify({ created: true, task: created }, null, 2);
+    }
+
+    case 'update_task': {
+      const taskId = String(args.task_id || '').trim();
+      if (!taskId) return JSON.stringify({ error: 'task_id is required.' });
+      const { taskService } = await import('../tasks/taskService');
+      const updates: any = {};
+      if (args.status) updates.status = args.status;
+      if (args.priority) updates.priority = args.priority;
+      if (args.title) updates.title = String(args.title);
+      if (args.description !== undefined) updates.description = String(args.description);
+      const updated = await taskService.updateTask(taskId, updates);
+      if (!updated) return JSON.stringify({ error: `Task "${taskId}" not found.` });
+      return JSON.stringify({ updated: true, task: updated }, null, 2);
     }
 
     default: {
@@ -2302,11 +2605,11 @@ export async function executeSovereignTool(toolName: string, args: Record<string
             electron.mcp.callTool.length >= 2
               ? await electron.mcp.callTool(toolName, args)
               : await electron.mcp.callTool({
-                  name: toolName,
-                  toolName,
-                  arguments: args,
-                  args,
-                });
+                name: toolName,
+                toolName,
+                arguments: args,
+                args,
+              });
 
           if (mcpResult !== undefined && mcpResult !== null) {
             if (typeof mcpResult === 'string') {

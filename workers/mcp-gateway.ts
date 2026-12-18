@@ -15,6 +15,7 @@ interface Env {
     fetch: (request: Request) => Promise<Response>;
   };
   SUTRAFLOW_MCP_KEYS?: string;
+  ARCADE_API_KEY?: string;
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -493,6 +494,180 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
   return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } }, 400);
 }
 
+async function callArcadeApi(
+  env: Env,
+  path: '/v1/tools/authorize' | '/v1/tools/execute',
+  payload: Record<string, unknown>
+): Promise<{ ok: boolean; status: number; data: any }> {
+  const apiKey = (env.ARCADE_API_KEY || '').trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      status: 503,
+      data: {
+        error: 'ARCADE_API_KEY is not configured on Cloudflare Workers yet.',
+        setupHint: 'Run: pnpm dlx wrangler secret put ARCADE_API_KEY',
+      },
+    };
+  }
+  const resp = await fetch(`https://api.arcade.dev${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = await resp.json().catch(() => ({}));
+  return { ok: resp.ok, status: resp.status, data };
+}
+
+async function handleArcadeRequest(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+  }
+  if (url.pathname === '/api/arcade/status') {
+    return jsonResponse({
+      configured: Boolean((env.ARCADE_API_KEY || '').trim()),
+      gateway: 'https://api.arcade.dev',
+      supportedProviders: ['gmail', 'microsoft_outlook'],
+    });
+  }
+  if (request.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+  const body = (await request.json().catch(() => ({}))) as Record<string, any>;
+  if (url.pathname === '/api/arcade/authorize') {
+    const toolName = String(body.tool_name || (body.provider === 'outlook' ? 'Microsoft.ListEmails' : 'Gmail.ListEmails'));
+    const userId = String(body.user_id || body.email || '').trim();
+    if (!userId) return jsonResponse({ error: 'user_id (email) is required' }, 400);
+    const res = await callArcadeApi(env, '/v1/tools/authorize', { tool_name: toolName, user_id: userId });
+    return jsonResponse(res.data, res.status);
+  }
+  if (url.pathname === '/api/arcade/execute') {
+    const toolName = String(body.tool_name || '').trim();
+    const userId = String(body.user_id || body.email || '').trim();
+    if (!toolName || !userId) return jsonResponse({ error: 'tool_name and user_id are required' }, 400);
+    const res = await callArcadeApi(env, '/v1/tools/execute', {
+      tool_name: toolName,
+      user_id: userId,
+      input: body.input || {},
+    });
+    return jsonResponse(res.data, res.status);
+  }
+  return jsonResponse({ error: 'Unknown Arcade endpoint' }, 404);
+}
+
+async function handleCloudEmailRequest(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+  }
+  const apiKey = (env.ARCADE_API_KEY || '').trim();
+  if (!apiKey) {
+    return jsonResponse(
+      {
+        error: 'Cloud Email Gateway (Arcade) is not activated yet — set ARCADE_API_KEY secret on Cloudflare Workers.',
+        code: 'ARCADE_NOT_CONFIGURED',
+      },
+      503
+    );
+  }
+
+  // Extract user email from x-imap-config header (base64 JSON) or query/body
+  let userEmail = url.searchParams.get('email') || '';
+  let providerHint = 'gmail';
+  const rawImapHeader = request.headers.get('x-imap-config');
+  if (rawImapHeader) {
+    try {
+      const parsed = JSON.parse(atob(rawImapHeader));
+      if (parsed?.email) userEmail = String(parsed.email);
+      if (/outlook|office365|hotmail|live\./i.test(String(parsed?.imapHost || parsed?.email || ''))) {
+        providerHint = 'outlook';
+      }
+    } catch {}
+  }
+
+  if (url.pathname === '/api/email/connect' && request.method === 'POST') {
+    const body = (await request.json().catch(() => ({}))) as Record<string, any>;
+    const email = String(body.email || userEmail || '').trim();
+    if (!email) return jsonResponse({ error: 'Email address is required' }, 400);
+    const isOutlook = /outlook|office365|hotmail|live\./i.test(String(body.provider || body.imapHost || email));
+    const toolName = isOutlook ? 'Microsoft.ListEmails' : 'Gmail.ListEmails';
+    const authRes = await callArcadeApi(env, '/v1/tools/authorize', { tool_name: toolName, user_id: email });
+    return jsonResponse({
+      success: authRes.ok,
+      cloudGateway: 'arcade',
+      provider: isOutlook ? 'outlook' : 'gmail',
+      email,
+      authStatus: authRes.data?.status || 'pending',
+      authUrl: authRes.data?.url || null,
+      account: {
+        id: `arcade-${btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16)}`,
+        email,
+        name: email,
+        provider: isOutlook ? 'outlook' : 'gmail',
+        connected: authRes.data?.status === 'completed',
+      },
+    }, authRes.ok ? 200 : authRes.status);
+  }
+
+  if (url.pathname.endsWith('/folders') && request.method === 'GET') {
+    return jsonResponse({
+      folders: [
+        { id: 'INBOX', name: 'INBOX', path: 'INBOX', type: 'inbox', unreadCount: 0, totalCount: 0 },
+        { id: 'SENT', name: 'Sent', path: 'SENT', type: 'sent', unreadCount: 0, totalCount: 0 },
+        { id: 'DRAFTS', name: 'Drafts', path: 'DRAFTS', type: 'drafts', unreadCount: 0, totalCount: 0 },
+        { id: 'TRASH', name: 'Trash', path: 'TRASH', type: 'trash', unreadCount: 0, totalCount: 0 },
+      ],
+    });
+  }
+
+  if (url.pathname.endsWith('/messages') && request.method === 'GET') {
+    if (!userEmail) return jsonResponse({ messages: [], nextPageToken: null, resultSizeEstimate: 0 });
+    const searchQuery = String(url.searchParams.get('query') || url.searchParams.get('search') || '').trim();
+    const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '50', 10) || 50, 1), 100);
+    const toolName =
+      providerHint === 'outlook'
+        ? 'Microsoft.ListEmails'
+        : searchQuery
+          ? 'Gmail.ListEmailsByHeader'
+          : 'Gmail.ListEmails';
+    const input =
+      providerHint === 'outlook'
+        ? { n_emails: limit, ...(searchQuery ? { query: searchQuery } : {}) }
+        : searchQuery
+          ? { sender: searchQuery, subject: searchQuery, limit }
+          : { n_emails: limit };
+
+    const execRes = await callArcadeApi(env, '/v1/tools/execute', {
+      tool_name: toolName,
+      user_id: userEmail,
+      input,
+    });
+    if (!execRes.ok) {
+      return jsonResponse({ error: execRes.data?.error || 'Arcade email fetch failed', details: execRes.data }, execRes.status);
+    }
+    const rawList = execRes.data?.output?.value?.emails || execRes.data?.output?.value || [];
+    const messages = (Array.isArray(rawList) ? rawList : []).map((m: any, idx: number) => ({
+      id: String(m.id || m.message_id || idx),
+      threadId: String(m.thread_id || m.id || idx),
+      subject: m.subject || '(No Subject)',
+      from: m.from || m.sender || 'Unknown',
+      to: m.to || userEmail,
+      date: m.date || m.received_at || new Date().toISOString(),
+      snippet: m.snippet || String(m.body || '').slice(0, 140),
+      body: m.body || m.snippet || '',
+      read: Boolean(m.is_read ?? true),
+      starred: false,
+      labels: [],
+      attachments: [],
+    }));
+    return jsonResponse({ messages, nextPageToken: null, resultSizeEstimate: messages.length });
+  }
+
+  return jsonResponse({ error: 'Unsupported cloud email endpoint' }, 404);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -506,7 +681,16 @@ export default {
         auth: 'Bearer token required (fail-closed)',
         zeroRetention: true,
         toolCount: MCP_TOOLS.length,
+        arcadeCloudEmail: Boolean((env.ARCADE_API_KEY || '').trim()),
       });
+    }
+
+    if (url.pathname.startsWith('/api/arcade/')) {
+      return handleArcadeRequest(request, env, url);
+    }
+
+    if (url.pathname.startsWith('/api/email/')) {
+      return handleCloudEmailRequest(request, env, url);
     }
 
     if (url.pathname === '/mcp' || url.pathname === '/mcp/') {

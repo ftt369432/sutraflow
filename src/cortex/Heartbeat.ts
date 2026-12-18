@@ -79,6 +79,17 @@ class HeartbeatService {
             console.warn('💓 Heartbeat: Failed to restore autonomy state:', e);
         }
         console.log(`💓 Cortex Heartbeat initialized. Autonomy: ${this.isAutonomous ? 'ENABLED' : 'DISABLED'} | Pulse: ${this.pulsRateMs/1000}s | Soul throttle: ${this.soulThrottleMs/60000}min`);
+        if (typeof window !== 'undefined') {
+            window.addEventListener('sutraflow:autonomy-changed', (ev: any) => {
+                const enabled = Boolean(ev?.detail?.enabled);
+                this.isAutonomous = enabled;
+                this._isPaused = !enabled;
+                console.log(`💓 Heartbeat autonomy ${enabled ? 'ENABLED (LIVE)' : 'PAUSED'} via UI toggle.`);
+                if (enabled) {
+                    void this.pulse();
+                }
+            });
+        }
     }
 
     async start() {
@@ -177,6 +188,38 @@ class HeartbeatService {
             timestamp: Date.now(),
             environment: 'browser'
         };
+
+        // ⏱️ Scheduled .md Routine Dispatcher (only when Autonomy is LIVE)
+        if (this.isAutonomous && typeof window !== 'undefined') {
+            try {
+                const { useRoutineStore } = await import('../store/routineStore');
+                const routines = useRoutineStore.getState().routines || [];
+                const now = Date.now();
+                const lastRunMap: Record<string, number> = (this as any)._routineLastTick || ((this as any)._routineLastTick = {});
+                const parseScheduleMs = (sched: string): number => {
+                    const s = (sched || '').toLowerCase();
+                    const minMatch = s.match(/(\d+)\s*m(in)?/);
+                    if (minMatch) return Math.max(5, parseInt(minMatch[1], 10)) * 60_000;
+                    if (/hour/.test(s)) return 60 * 60_000;
+                    if (/continuous|real-?time/.test(s)) return 15 * 60_000;
+                    if (/weekly/.test(s)) return 7 * 24 * 60 * 60_000;
+                    if (/daily/.test(s)) return 24 * 60 * 60_000;
+                    return 60 * 60_000; // default hourly
+                };
+                for (const r of routines) {
+                    if (!r.isActive) continue;
+                    const intervalMs = parseScheduleMs(r.schedule);
+                    const lastAt = lastRunMap[r.id] || 0;
+                    if (now - lastAt >= intervalMs) {
+                        lastRunMap[r.id] = now;
+                        console.log(`⏱️ Heartbeat: Dispatching scheduled routine "${r.title}" (${r.schedule})`);
+                        window.dispatchEvent(new CustomEvent('sutraflow:execute-routine', { detail: { routineId: r.id } }));
+                    }
+                }
+            } catch (err) {
+                console.warn('💓 Heartbeat: Routine schedule check error:', err);
+            }
+        }
 
         // 📡 Sync Skills (The Hands)
         try {

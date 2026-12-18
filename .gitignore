@@ -76,3 +76,7 @@ AI_GENERATED_DOCS/missions/
 # Netlify local deploy cache
 .netlify/
 public/med-legal/.netlify/
+
+# Electron installer binaries (hosted on GitHub Releases / Google Drive)
+release/
+release-app/

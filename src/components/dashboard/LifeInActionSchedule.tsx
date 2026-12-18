@@ -384,7 +384,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
   return (
     <div className="space-y-6">
       {/* Today's Brief + System & MCP Health Strip */}
-      <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-700/60 px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-800/90 rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,23,42,0.20),0_6px_16px_-4px_rgba(15,23,42,0.12)] dark:shadow-[0_20px_45px_-12px_rgba(0,0,0,0.65)] border border-slate-300/70 dark:border-slate-700/70 px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-12px_rgba(15,23,42,0.26),0_10px_22px_-6px_rgba(15,23,42,0.16)]">
         <div className="flex items-center gap-3 min-w-0">
           <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
             <Sparkles className="h-4 w-4" />
@@ -466,7 +466,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
           const activeRoutinesList = (routines || []).filter((r) => r.isActive);
 
           return (
-            <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/60 dark:border-slate-700/60 p-5">
+            <div className="bg-white dark:bg-slate-800/90 rounded-2xl shadow-[0_24px_55px_-12px_rgba(15,23,42,0.24),0_10px_24px_-6px_rgba(15,23,42,0.15)] dark:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.75)] border border-slate-300/70 dark:border-slate-700/70 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_-12px_rgba(15,23,42,0.30),0_14px_30px_-8px_rgba(15,23,42,0.20)]">
               {/* Unified Primary Switcher: Deliverables | Agenda | Routines */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700">
                 <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/80 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700/60 w-fit">
@@ -760,9 +760,24 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
                           </div>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-1">{routine.description}</p>
                           {routine.lastReceipt && (
-                            <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium mt-1 truncate">
-                              {routine.lastReceipt}
-                            </p>
+                            <div className="flex items-center gap-2 mt-1">
+                              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium truncate">
+                                {routine.lastRunTimestamp ? `[${routine.lastRunTimestamp}] ` : ''}
+                                {routine.lastReceipt}
+                              </p>
+                              {routine.lastRunMissionId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    useHQStore.getState().setActiveMission(routine.lastRunMissionId!);
+                                    navigate('/agent-hq');
+                                  }}
+                                  className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline shrink-0 cursor-pointer"
+                                >
+                                  View Trace →
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                         <button
@@ -928,7 +943,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
         })()}
 
         {/* Universal Quick-Capture Bar (Tasks · Calendar · Agent HQ) */}
-        <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 rounded-xl p-4 border border-indigo-200/50 dark:border-indigo-500/20 backdrop-blur-sm space-y-2.5">
+        <form onSubmit={handleCommandSubmit} className="bg-gradient-to-r from-indigo-500/12 via-purple-500/12 to-blue-500/12 bg-white dark:bg-slate-800/90 rounded-2xl p-4 shadow-[0_20px_48px_-12px_rgba(79,70,229,0.24),0_10px_22px_-6px_rgba(15,23,42,0.14)] dark:shadow-[0_22px_50px_-12px_rgba(0,0,0,0.7)] border border-indigo-300/60 dark:border-indigo-500/30 backdrop-blur-sm space-y-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_26px_58px_-12px_rgba(79,70,229,0.30),0_12px_28px_-6px_rgba(15,23,42,0.18)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
               Quick Capture — Work, Life &amp; Agent Dispatch
@@ -987,7 +1002,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
       {/* Right Column: Balanced 2-Card Universal Rail (Priority Tasks + Inbox & Workspaces) */}
       <div className="space-y-6">
         {/* Card 1: Priority Tasks + Inline Quick Add */}
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+        <div className="bg-white dark:bg-slate-800/90 rounded-2xl shadow-[0_24px_55px_-12px_rgba(15,23,42,0.24),0_10px_24px_-6px_rgba(15,23,42,0.15)] dark:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.75)] border border-slate-300/70 dark:border-slate-700/70 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_-12px_rgba(15,23,42,0.30),0_14px_30px_-8px_rgba(15,23,42,0.20)]">
           <div className="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100 dark:border-slate-700">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <CheckSquare className="h-4 w-4 text-indigo-500" />
@@ -1081,7 +1096,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
         </div>
 
         {/* Card 2: Inbox Pulse & Mobility Hub (Workspaces + 1-Click Sync) */}
-        <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5 space-y-4">
+        <div className="bg-white dark:bg-slate-800/90 rounded-2xl shadow-[0_24px_55px_-12px_rgba(15,23,42,0.24),0_10px_24px_-6px_rgba(15,23,42,0.15)] dark:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.75)] border border-slate-300/70 dark:border-slate-700/70 p-5 space-y-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_30px_65px_-12px_rgba(15,23,42,0.30),0_14px_30px_-8px_rgba(15,23,42,0.20)]">
           <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-700">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
               <Compass className="h-4 w-4 text-indigo-500" />
@@ -1173,7 +1188,7 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
 
         {/* Pending Conflicts (Only Appears When Real Calendar Conflicts Exist) */}
         {pendingConflicts.length > 0 && (
-          <div className="bg-white dark:bg-slate-800/80 rounded-2xl shadow-lg border border-slate-200/50 dark:border-slate-700/50 p-5">
+          <div className="bg-white dark:bg-slate-800/90 rounded-2xl shadow-[0_24px_55px_-12px_rgba(15,23,42,0.24),0_10px_24px_-6px_rgba(15,23,42,0.15)] dark:shadow-[0_26px_60px_-12px_rgba(0,0,0,0.75)] border border-slate-300/70 dark:border-slate-700/70 p-5">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-3">
               <AlertTriangle className="h-4 w-4 text-amber-500 animate-pulse" />
               <span>Schedule Conflicts ({pendingConflicts.length})</span>

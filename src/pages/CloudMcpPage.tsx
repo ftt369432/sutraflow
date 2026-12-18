@@ -58,6 +58,44 @@ export default function CloudMcpPage() {
     }
   }, null, 2);
 
+  const antigravityConfig = JSON.stringify({
+    mcpServers: {
+      "sutraflow-cloud": {
+        serverUrl: "https://sutraflow.us/mcp"
+      }
+    }
+  }, null, 2);
+
+  const universalHttpUrl = "https://sutraflow.us/mcp";
+  const claudeCodeCmd = "claude mcp add --transport http sutraflow https://sutraflow.us/mcp";
+
+  const connectedPlugins = [
+    {
+      name: "Arcade.dev Gateway",
+      key: "arcade",
+      transport: "Streamable HTTP",
+      endpoint: "https://api.arcade.dev/mcp/arcade",
+      summary: "OAuth gateway for Microsoft Outlook Mail (work/365), Teams, OneDrive, Slack, Notion & more ($0 dev tier: 2,000 calls/mo).",
+      badge: "Gateway Ready",
+    },
+    {
+      name: "Cloudflare Official MCP",
+      key: "cloudflare",
+      transport: "Streamable HTTP",
+      endpoint: "https://mcp.cloudflare.com/mcp",
+      summary: "Manage Cloudflare Workers, DNS, R2 storage, and Zero Trust directly from SutraFlow.",
+      badge: "Connected",
+    },
+    {
+      name: "SutraFlow Sovereign Vault",
+      key: "sutraflow-sovereign-vault",
+      transport: "Local + Remote",
+      endpoint: "https://sutraflow.us/mcp",
+      summary: "29+ unified sovereign tools + legal, medical-legal, and finance MCP engines.",
+      badge: "Core",
+    },
+  ];
+
   // Test live math locally
   const runLiveTest = () => {
     // Formula: basic CVC approximation for demo
@@ -251,6 +289,94 @@ export default function CloudMcpPage() {
               <pre className="bg-black/50 p-4 rounded-xl text-slate-300 font-mono text-xs overflow-x-auto">
                 {cursorConfig}
               </pre>
+            </div>
+
+            {/* Antigravity Config */}
+            <div className="rounded-2xl bg-gray-900 border border-slate-800 p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  <span className="text-xs font-bold text-slate-200">Antigravity Config</span>
+                </div>
+                <button
+                  onClick={() => copySnippet(antigravityConfig, 'antigravity')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+                >
+                  {copiedId === 'antigravity' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedId === 'antigravity' ? 'Copied' : 'Copy'}</span>
+                </button>
+              </div>
+
+              <p className="text-[11px] text-slate-400 font-mono">
+                File: %USERPROFILE%\.gemini\antigravity\mcp_config.json
+              </p>
+
+              <pre className="bg-black/50 p-4 rounded-xl text-slate-300 font-mono text-xs overflow-x-auto">
+                {antigravityConfig}
+              </pre>
+            </div>
+
+            {/* Universal / Claude Code / VS Code / Windsurf / ChatGPT */}
+            <div className="rounded-2xl bg-gray-900 border border-slate-800 p-6 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-amber-400" />
+                  <span className="text-xs font-bold text-slate-200">Claude Code / VS Code / Windsurf / Any MCP</span>
+                </div>
+                <button
+                  onClick={() => copySnippet(universalHttpUrl, 'universal')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors"
+                >
+                  {copiedId === 'universal' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedId === 'universal' ? 'Copied URL' : 'Copy URL'}</span>
+                </button>
+              </div>
+
+              <p className="text-[11px] text-slate-400 font-mono">
+                Streamable HTTP Endpoint (or run in terminal for Claude Code):
+              </p>
+
+              <pre className="bg-black/50 p-4 rounded-xl text-slate-300 font-mono text-xs overflow-x-auto">
+                {`${universalHttpUrl}\n\n# Claude Code CLI:\n${claudeCodeCmd}`}
+              </pre>
+            </div>
+          </div>
+
+          {/* Installed Plugins & MCP Gateways */}
+          <div className="rounded-3xl p-8 bg-white dark:bg-slate-900 border border-gray-200 dark:border-white/10 shadow-xl space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-100 dark:border-white/10 pb-4">
+              <div>
+                <h3 className="text-xl font-bold">Installed Plugins &amp; MCP Gateways</h3>
+                <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400">
+                  Outbound gateways wired into SutraFlow&apos;s <code>mcp.json</code> (including Arcade for Microsoft Outlook Mail &amp; Cloudflare).
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                {connectedPlugins.length} Gateways Configured
+              </span>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-4">
+              {connectedPlugins.map((plugin) => (
+                <div
+                  key={plugin.key}
+                  className="rounded-2xl p-4 bg-gray-50 dark:bg-white/[0.03] border border-gray-200 dark:border-white/10 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-gray-900 dark:text-white">{plugin.name}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold">
+                      {plugin.badge}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-600 dark:text-slate-400 leading-relaxed">
+                    {plugin.summary}
+                  </p>
+                  <div className="text-[11px] font-mono text-gray-500 dark:text-slate-500 truncate" title={plugin.endpoint}>
+                    {plugin.transport} • {plugin.endpoint}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 

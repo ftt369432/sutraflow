@@ -791,6 +791,20 @@ export class EmailService {
   
   async createFolder(accountId: string, folderName: string): Promise<{ id: string; name: string }> {
     try {
+      const imapClient = await this.getIMAPClient(accountId);
+      const res = await imapClient.createFolder(folderName);
+      if (typeof window !== 'undefined') {
+        setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('refresh-email-folders'));
+        }, 500);
+      }
+      return {
+        id: res.folder.id,
+        name: res.folder.name
+      };
+    } catch (_notImap) {}
+
+    try {
       const response = await emailService.createLabel(folderName);
       
       // Refresh folders after creation to ensure they appear in the UI
