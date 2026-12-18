@@ -14,7 +14,7 @@ import { createSovereignApiMiddleware } from './src/server/sovereignApiMiddlewar
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), ''); // Server-side env (used by the Tavily proxy so the key never needs to reach the browser)
   return {
-    base: './',
+    base: process.env.ELECTRON_BUILD === 'true' ? './' : '/',
     plugins: [
       react(),
       svgr(),

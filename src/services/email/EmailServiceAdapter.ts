@@ -23,6 +23,7 @@ import { supabase } from '../../lib/supabase';
 import { supabaseEmailService } from './supabaseEmailService';
 import { IMAPService } from './IMAPService';
 import { v4 as uuidv4 } from 'uuid';
+import { isSovereignOperatorSession } from '../../lib/runtimeMode';
 
 export class EmailService {
   private static instance: EmailService;
@@ -56,7 +57,10 @@ export class EmailService {
       )
         .trim()
         .toLowerCase();
-      const isOperator = !normalizedActive || normalizedActive === 'operator@sutraflow.local';
+      const isOperator = isSovereignOperatorSession(normalizedActive);
+      if (!isOperator && !normalizedActive) {
+        return [];
+      }
 
       return list
         .filter((acc: any) => {

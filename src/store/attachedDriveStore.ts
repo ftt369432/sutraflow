@@ -25,6 +25,7 @@ import {
 } from './attachedDriveDefaults';
 
 import { sovereignFs } from '../services/fs/sovereignFsBridge';
+import { isSovereignOperatorSession } from '../lib/runtimeMode';
 
 
 
@@ -1189,7 +1190,7 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
         const activeEmail = typeof localStorage !== 'undefined'
           ? localStorage.getItem('sutraflow_active_account_email')
           : null;
-        const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
+        const isSovereignOperator = isSovereignOperatorSession(activeEmail);
 
         // Non-operator user accounts start isolated: do NOT auto-mount host AI_GENERATED_DOCS or personal drives.
         if (!isSovereignOperator) {

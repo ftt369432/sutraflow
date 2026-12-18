@@ -17,6 +17,7 @@ import { useSupabase } from '../providers/SupabaseProvider';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../components/ui/Tabs';
 import { GoogleButton } from '../components/ui/GoogleButton';
 import { getEnv, resetEnvConfig } from '../config/env';
+import { isElectronApp } from '../lib/runtimeMode';
 import { DemoLaunchButton } from '../components/demo/DemoLaunchButton';
 import { Mail, Calendar, FileText, Sparkles, ShieldCheck, Zap, Lock } from 'lucide-react';
 
@@ -52,13 +53,15 @@ const LoginPageContent = () => {
     lastName?: string;
   }>({});
 
-  // Redirect to dashboard if already logged in
+  // Redirect to intended page (or dashboard) if already logged in
   useEffect(() => {
     if (user && !loading) {
-      console.log("User already authenticated, redirecting to dashboard");
-      navigate('/dashboard', { replace: true });
+      const fromPath = (location.state as any)?.from?.pathname;
+      const target = fromPath && !fromPath.startsWith('/auth') && fromPath !== '/login' ? fromPath : '/dashboard';
+      console.log("User already authenticated, redirecting to", target);
+      navigate(target, { replace: true });
     }
-  }, [user, loading, navigate]);
+  }, [user, loading, navigate, location.state]);
 
   useEffect(() => {
     // Update the form mode if the URL parameters change
@@ -214,35 +217,28 @@ const LoginPageContent = () => {
           notify.success('Welcome back!', 'You have successfully logged in (mock mode)');
           navigate('/dashboard', { replace: true });
         } else {
-          // Live Supabase authentication with sovereign fallback
-          try {
-            const { data, error } = await supabase.auth.signInWithPassword({
-              email: email,
-              password: password,
-            });
+          // Strict Live Supabase authentication (sovereign offline fallback ONLY in Electron desktop)
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: email,
+            password: password,
+          });
 
-            if (data?.session && data?.user) {
-              notify.success('Welcome back!', 'You have successfully logged in');
-              navigate('/dashboard', { replace: true });
-            } else {
-              console.warn('Supabase session unavailable, initializing Sovereign Session:', error?.message);
-              setMockUser({
-                id: 'sovereign-user-' + Date.now(),
-                email: email,
-                fullName: email.split('@')[0]
-              });
-              notify.success('Welcome back!', 'Operating in Sovereign Workspace Mode');
-              navigate('/dashboard', { replace: true });
-            }
-          } catch (authErr: any) {
-            console.warn('Supabase connection failed, logging in locally:', authErr?.message);
+          if (data?.session && data?.user) {
+            const fromPath = (location.state as any)?.from?.pathname;
+            const target = fromPath && !fromPath.startsWith('/auth') && fromPath !== '/login' ? fromPath : '/dashboard';
+            notify.success('Welcome back!', 'You have successfully logged in');
+            navigate(target, { replace: true });
+          } else if (isElectronApp) {
+            console.warn('Electron offline mode — initializing Sovereign Session:', error?.message);
             setMockUser({
               id: 'sovereign-user-' + Date.now(),
               email: email,
               fullName: email.split('@')[0]
             });
-            notify.success('Welcome back!', 'Operating in Sovereign Workspace Mode');
+            notify.success('Welcome back!', 'Operating in Sovereign Desktop Mode');
             navigate('/dashboard', { replace: true });
+          } else {
+            throw error || new Error('Invalid email or password. Please try again.');
           }
         }
 
@@ -274,40 +270,22 @@ const LoginPageContent = () => {
           notify.success('Account created', 'Your account has been created successfully (mock mode)');
           navigate('/dashboard', { replace: true });
         } else {
-          // Live Supabase registration with sovereign fallback
-          try {
-            const result = await registerUser({
-              email,
-              password,
-              firstName,
-              lastName
-            });
+          // Strict Live Supabase registration (no mock bypass on web)
+          const result = await registerUser({
+            email,
+            password,
+            firstName,
+            lastName
+          });
 
-            if (result?.user) {
-              setMockUser({
-                id: result.user.id || 'sovereign-user-' + Date.now(),
-                email: result.user.email || email,
-                fullName: `${firstName} ${lastName}`.trim() || email.split('@')[0]
-              });
-              notify.success('Account created', 'Welcome to SutraFlow!');
-              navigate('/dashboard', { replace: true });
-            } else {
-              setMockUser({
-                id: 'sovereign-user-' + Date.now(),
-                email: email,
-                fullName: `${firstName} ${lastName}`.trim() || email.split('@')[0]
-              });
-              notify.success('Account created', 'Operating in Sovereign Workspace Mode');
-              navigate('/dashboard', { replace: true });
-            }
-          } catch (_regErr: any) {
-            setMockUser({
-              id: 'sovereign-user-' + Date.now(),
-              email: email,
-              fullName: `${firstName} ${lastName}`.trim() || email.split('@')[0]
-            });
-            notify.success('Account created', 'Operating in Sovereign Workspace Mode');
+          if (result?.session && result?.user) {
+            notify.success('Account created', 'Welcome to SutraFlow!');
             navigate('/dashboard', { replace: true });
+          } else if (result?.user) {
+            notify.success('Check your email', 'Please confirm your email address before signing in.');
+            setIsLogin(true);
+          } else {
+            throw new Error('Registration failed. Please check your details and try again.');
           }
         }
 

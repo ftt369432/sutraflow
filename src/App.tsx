@@ -2,11 +2,8 @@ import * as React from 'react';
 import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 
-export const isElectronApp = typeof window !== 'undefined' && (
-  window.location.protocol === 'file:' ||
-  Boolean((window as any).electronBridge) ||
-  navigator.userAgent.toLowerCase().includes('electron')
-);
+import { isElectronApp } from './lib/runtimeMode';
+export { isElectronApp };
 
 const Router = (typeof window !== 'undefined' && window.location.protocol === 'file:') ? HashRouter : BrowserRouter;
 import { AppLayout } from './components/layout/AppLayout';
@@ -105,38 +102,16 @@ const LoadingFallback = () => (
 // ProtectedRoute component that redirects to login if user is not authenticated
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, isLoading: authLoading } = useAuth();
-  const navigate = useNavigate();
   const location = useLocation();
-
-  useEffect(() => {
-    if (!authLoading) {
-      if (user) {
-        // User is authenticated
-      } else {
-        // User is NOT authenticated
-        const isAuthPath = location.pathname === '/login' ||
-          location.pathname === '/auth/login' ||
-          location.pathname === '/auth/callback' ||
-          location.pathname === '/register' ||
-          location.pathname === '/reset-password' ||
-          location.pathname === '/auth/reset-password' ||
-          location.pathname.startsWith('/auth/');
-
-        if (!isAuthPath && !isElectronApp) {
-          const hasSavedSession = !!(localStorage.getItem('supabase.auth.token') || localStorage.getItem('genieflow_user'));
-          if (!hasSavedSession) {
-            // In local/sovereign mode, do not force-redirect away from active workspace
-          }
-        }
-      }
-    }
-  }, [user, authLoading, navigate, location.pathname]);
 
   if (authLoading) {
     return <div className="flex items-center justify-center h-screen">Authenticating...</div>;
   }
 
-  // In sovereign / local mode or authenticated mode, always render children safely
+  if (!user && !isElectronApp) {
+    return <Navigate to="/auth/login" state={{ from: location }} replace />;
+  }
+
   return <>{children}</>;
 };
 
@@ -241,14 +216,8 @@ const AppInitializer = () => {
           // Sovereign Electron Desktop mode active — no external web login required
           return;
         }
-        const hasSavedSession = typeof window !== 'undefined' && Boolean(localStorage.getItem('supabase.auth.token') || localStorage.getItem('genieflow_user'));
-        if (hasSavedSession) {
-          return;
-        }
         const publicPaths = [
           '/',
-          '/ai-assistant',
-          '/dashboard',
           '/solutions',
           '/solutions/ca-workers-comp',
           '/solutions/workers-comp',
@@ -256,37 +225,22 @@ const AppInitializer = () => {
           '/mcp',
           '/cloud-mcp',
           '/masterclass',
-          '/workbench',
-          '/operator',
           '/pricing',
           '/demo',
+          '/login',
           '/signup',
           '/verify-otp',
           '/contact',
-          '/hq',
-          '/email',
-          '/calendar',
-          '/tasks',
-          '/drive',
-          '/knowledge',
-          '/assistants',
-          '/creator',
-          '/creator/dashboard',
-          '/cortex',
-          '/nexus',
-          '/settings',
-          '/profile',
-          '/plan-management'
+          '/reset-password',
         ];
         const isPublic =
           publicPaths.includes(location.pathname) ||
           location.pathname.startsWith('/auth') ||
           location.pathname.startsWith('/agents/') ||
-          location.pathname.startsWith('/detached') ||
           location.pathname.includes('reset-password');
 
         if (!isPublic) {
-          navigate('/auth/login', { replace: true });
+          navigate('/auth/login', { state: { from: location }, replace: true });
         }
       } else if (user && location.pathname.startsWith('/auth')) {
         // Don't redirect if we're on a reset password flow
@@ -317,12 +271,11 @@ const AppInitializer = () => {
         <Route path="/services" element={<Navigate to="/solutions" replace />} />
         <Route path="/mcp" element={<CloudMcpPage />} />
         <Route path="/cloud-mcp" element={<Navigate to="/mcp" replace />} />
-        <Route path="/workbench" element={<AppLayout><UniversalWorkbenchPage /></AppLayout>} />
-        <Route path="/studios" element={<Navigate to="/workbench" replace />} />
-        <Route path="/operator" element={<Navigate to="/workbench" replace />} />
+        <Route path="/masterclass" element={<MasterclassPage />} />
         <Route path="/agents/:agentId" element={<AgentLandingPage />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/demo" element={<DemoPage />} />
+        <Route path="/login" element={<Navigate to="/auth/login" replace />} />
         <Route path="/signup" element={<Navigate to="/auth/signup" replace />} />
         <Route path="/verify-otp" element={<Navigate to="/auth/verify-otp" replace />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -342,12 +295,14 @@ const AppInitializer = () => {
 import { heartbeat } from './cortex/Heartbeat';
 
 function App() {
-  // Start the Cortex Heartbeat & auto-mount sovereign drives when the app mounts
+  // Start the Cortex Heartbeat & auto-mount sovereign drives (Electron desktop ONLY)
   useEffect(() => {
-    // 🚀 Auto-mount sovereign master drive (G:\My Drive\.GENIEFLOW_MASTER)
-    import('./store/attachedDriveStore').then(({ useAttachedDriveStore }) => {
-      useAttachedDriveStore.getState().autoMountSovereignDrives?.();
-    });
+    if (isElectronApp) {
+      // 🚀 Auto-mount sovereign master drive only inside native Electron desktop app
+      import('./store/attachedDriveStore').then(({ useAttachedDriveStore }) => {
+        useAttachedDriveStore.getState().autoMountSovereignDrives?.();
+      });
+    }
 
     const timer = setTimeout(() => {
       heartbeat.start();
@@ -430,8 +385,7 @@ const ProtectedAppRoutes = () => {
     return <div className="flex items-center justify-center h-screen w-screen"><FullPageSpinner size="xl" /></div>;
   }
 
-  const hasLocalSession = typeof window !== 'undefined' && Boolean(localStorage.getItem('supabase.auth.token') || localStorage.getItem('genieflow_user'));
-  if (!user && !isElectronApp && !hasLocalSession) {
+  if (!user && !isElectronApp) {
     return <Navigate to="/auth/login" state={{ from: location }} replace />;
   }
 

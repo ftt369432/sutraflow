@@ -197,7 +197,7 @@ export function HomePage() {
                 {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
               </button>
 
-              <Link to="/login" className="hidden sm:block text-xs font-bold text-gray-600 dark:text-white hover:text-blue-400 transition-colors uppercase tracking-widest">Sign In</Link>
+              <Link to="/auth/login" className="hidden sm:block text-xs font-bold text-gray-600 dark:text-white hover:text-blue-400 transition-colors uppercase tracking-widest">Sign In</Link>
               <Link to="/workbench">
                 <Button size="sm" className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-500/20 text-[10px] font-black uppercase tracking-widest px-5">
                   Workbench

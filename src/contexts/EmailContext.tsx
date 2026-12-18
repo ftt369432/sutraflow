@@ -4,6 +4,7 @@ import { EmailAccount, EmailFolder, EmailLabel, EmailQuery, EmailMessage } from 
 import { toast } from 'sonner';
 import { useAuth } from './AuthContext';
 import { tokenPersistenceService } from '../services/auth/TokenPersistenceService';
+import { isElectronApp } from '../lib/runtimeMode';
 
 interface EmailContextType {
   accounts: EmailAccount[];
@@ -259,9 +260,23 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
       
-      // Check for persistent tokens or local sovereign accounts
+      // On public web, NEVER load email accounts or messages without an authenticated user
+      if (!isElectronApp && !user) {
+        hasInitializedOnce.current = false;
+        setAccounts([]);
+        setSelectedAccountId(null);
+        setMessages([]);
+        setFolders([]);
+        setLabels([]);
+        if (!authLoading) {
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Check for persistent tokens or local sovereign accounts (Electron desktop only when !user)
       const hasStoredTokens = tokenPersistenceService.hasActiveSession();
-      const hasLocalAccounts = typeof window !== 'undefined' && !!localStorage.getItem('genieflow_connected_email_accounts');
+      const hasLocalAccounts = isElectronApp && typeof window !== 'undefined' && !!localStorage.getItem('genieflow_connected_email_accounts');
       
       if (!user && !hasStoredTokens && !hasLocalAccounts) {
         console.log('EmailContext: Skipping - no user, stored tokens, or local accounts');

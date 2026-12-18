@@ -1,6 +1,7 @@
 import { skillBridge } from './SkillBridge';
 import yaml from 'js-yaml';
 import { NVIDIA_AGENTIC_SKILLS, NVIDIA_AGENT_BLUEPRINTS, type NvidiaSkill, type NvidiaAgentBlueprint } from './nvidia/nvidiaEcosystemRegistry';
+import { isSovereignOperatorSession } from '../lib/runtimeMode';
 
 export interface SkillMetadata {
     name: string;
@@ -224,7 +225,7 @@ export class SkillRegistry {
         const activeEmail = typeof localStorage !== 'undefined'
             ? (localStorage.getItem('sutraflow_active_account_email') || '').trim().toLowerCase()
             : '';
-        const isSovereignOperator = !activeEmail || activeEmail === 'operator@sutraflow.local';
+        const isSovereignOperator = isSovereignOperatorSession(activeEmail);
 
         // Always include local workspace .agents/skills & .agents/workflows alongside universal skills_library
         const baseSkillPaths = isSovereignOperator ? this.LOAD_PATHS : ['.agents/skills', 'skills_library'];

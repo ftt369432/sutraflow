@@ -10,6 +10,7 @@ import { useHQStore } from '../store/hqStore';
 import { useChatStore } from '../store/chatStore';
 import { errorRecoverySystem } from '../services/ErrorRecoverySystem';
 import { supabase } from '../lib/supabase';
+import { isElectronApp } from '../lib/runtimeMode';
 
 const ACTIVE_ACCOUNT_EMAIL_KEY = 'sutraflow_active_account_email';
 const ISOLATED_ACCOUNT_V2_KEY = 'sutraflow_isolated_account_v4';
@@ -206,8 +207,8 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             userEmail: session.user?.email,
             hasAccessToken: !!session.access_token
           });
-        } else {
-          // Direct localStorage fallback for sovereign offline sessions
+        } else if (isElectronApp) {
+          // Direct localStorage fallback for sovereign offline sessions (Electron desktop ONLY)
           let restored = false;
           try {
             const raw = localStorage.getItem('supabase.auth.token');
@@ -227,22 +228,53 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
           const isExplicitSignOut = localStorage.getItem('sutraflow_explicit_signout') === 'true';
           if (!restored && !isExplicitSignOut) {
-            console.log('🛡️ Auto-provisioning Sovereign Operator session for local sovereign access');
+            console.log('🛡️ Auto-provisioning Sovereign Operator session for Electron desktop');
             setMockUser({
               id: 'sovereign-operator-001',
               email: 'operator@sutraflow.local',
               fullName: 'Sovereign Operator',
             });
           }
+        } else {
+          // Public Web App: NEVER auto-login or restore mock/operator sessions without real Supabase auth.
+          try {
+            const raw = localStorage.getItem('supabase.auth.token');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              const s = parsed?.currentSession || parsed;
+              const email = (s?.user?.email || '').trim().toLowerCase();
+              const isMockOrOperator =
+                email === 'operator@sutraflow.local' ||
+                String(s?.access_token || '').startsWith('mock-access-token-') ||
+                s?.user?.app_metadata?.provider === 'mock';
+              if (isMockOrOperator) {
+                localStorage.removeItem('supabase.auth.token');
+              }
+            }
+            const activeEmail = (localStorage.getItem(ACTIVE_ACCOUNT_EMAIL_KEY) || '').trim().toLowerCase();
+            if (activeEmail === 'operator@sutraflow.local') {
+              localStorage.removeItem(ACTIVE_ACCOUNT_EMAIL_KEY);
+              localStorage.removeItem(ISOLATED_ACCOUNT_V2_KEY);
+            }
+            localStorage.removeItem('genieflow_user');
+          } catch {}
+          setSession(null);
+          setUser(null);
         }
         setLoading(false);
       } catch (error) {
-        console.error('SupabaseProvider: Error getting initial session, falling back to Sovereign Operator:', error);
-        setMockUser({
-          id: 'sovereign-operator-001',
-          email: 'operator@sutraflow.local',
-          fullName: 'Sovereign Operator',
-        });
+        console.error('SupabaseProvider: Error getting initial session:', error);
+        const isExplicitSignOut = typeof localStorage !== 'undefined' && localStorage.getItem('sutraflow_explicit_signout') === 'true';
+        if (isElectronApp && !isExplicitSignOut) {
+          setMockUser({
+            id: 'sovereign-operator-001',
+            email: 'operator@sutraflow.local',
+            fullName: 'Sovereign Operator',
+          });
+        } else {
+          setSession(null);
+          setUser(null);
+        }
         setLoading(false);
       }
     };

@@ -73,6 +73,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem('supabase.auth.token');
         localStorage.removeItem('authToken');
         localStorage.removeItem('genieflow_user');
+        localStorage.removeItem('sutraflow_active_account_email');
+        localStorage.removeItem('sutraflow_isolated_account_v4');
         // Clear any Supabase project-specific tokens
         Object.keys(localStorage).forEach(key => {
           if (key.includes('-auth-token')) {
