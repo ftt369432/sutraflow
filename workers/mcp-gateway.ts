@@ -10,6 +10,8 @@
  * - Standard MCP Streamable HTTP JSON-RPC 2.0 (works natively in Antigravity, Claude Desktop, Claude Code, Cursor).
  */
 
+import { handleImapEmailRequest } from './imap-client';
+
 interface Env {
   ASSETS: {
     fetch: (request: Request) => Promise<Response>;
@@ -30,8 +32,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
   'X-SutraFlow-Zero-Retention': 'true',
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, x-imap-config',
 };
 
 function jsonResponse(body: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
@@ -506,7 +508,12 @@ export default {
         auth: 'Bearer token required (fail-closed)',
         zeroRetention: true,
         toolCount: MCP_TOOLS.length,
+        nativeImap: true,
       });
+    }
+
+    if (url.pathname.startsWith('/api/email/')) {
+      return handleImapEmailRequest(request, url, jsonResponse, SECURITY_HEADERS);
     }
 
     if (url.pathname === '/mcp' || url.pathname === '/mcp/') {
