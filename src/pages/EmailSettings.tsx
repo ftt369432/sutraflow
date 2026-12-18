@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { EmailAccountConnect } from '../components/email/EmailAccountConnect';
+import { OAuthVaultPanel } from '../components/email/OAuthVaultPanel';
 import { useEmail } from '../contexts/EmailContext';
 import { Button } from '../components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
@@ -214,7 +215,7 @@ export default function EmailSettingsPage() {
       <div className="p-8 text-center">
         <h2 className="text-2xl font-bold mb-4">Authentication Required</h2>
         <p className="text-muted-foreground mb-4">Please log in to access email settings.</p>
-        <Button onClick={() => navigate('/login')}>Go to Login</Button>
+        <Button onClick={() => navigate('/auth/login')}>Go to Login</Button>
       </div>
     );
   }
@@ -231,6 +232,7 @@ export default function EmailSettingsPage() {
         </TabsList>
         
         <TabsContent value="accounts" className="space-y-6">
+          <OAuthVaultPanel />
           <Card>
             <CardHeader>
               <CardTitle>Connected Accounts</CardTitle>

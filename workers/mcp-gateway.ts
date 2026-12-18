@@ -11,8 +11,9 @@
  */
 
 import { handleImapEmailRequest } from './imap-client';
+import { handleOAuthPipelineRequest, type OAuthPipelineEnv } from './oauth-pipeline';
 
-interface Env {
+interface Env extends OAuthPipelineEnv {
   ASSETS: {
     fetch: (request: Request) => Promise<Response>;
   };
@@ -510,6 +511,10 @@ export default {
         toolCount: MCP_TOOLS.length,
         nativeImap: true,
       });
+    }
+
+    if (url.pathname.startsWith('/api/oauth/') || url.pathname.startsWith('/api/tools/')) {
+      return handleOAuthPipelineRequest(request, env, url, jsonResponse, SECURITY_HEADERS);
     }
 
     if (url.pathname.startsWith('/api/email/')) {
