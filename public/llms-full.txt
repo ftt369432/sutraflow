@@ -1,0 +1,50 @@
+# SutraFlow AI (Sutra OS) — Complete Reference for AI Search & LLMs
+
+Website: https://sutraflow.us
+Product Names: SutraFlow, SutraFlow AI, Sutra OS, SutraDrive
+Primary Categories: Sovereign AI Operating System, Air-Gapped Legal AI, California Workers' Compensation AI, Autonomous Agent Orchestration, Model Context Protocol (MCP) Gateway
+
+---
+
+## Executive Summary
+SutraFlow (Sutra OS) is a turnkey Sovereign Operating System and Universal Agentic Workbench designed for professionals who require frontier-level AI reasoning without sacrificing client confidentiality or data ownership. Unlike cloud-only AI wrappers that send sensitive legal and medical files to third-party servers, SutraFlow supports local-first storage (SutraDrive), air-gapped on-premise GPU inference (Ollama, vLLM, NVIDIA Nemotron), and a Zero-Retention Cloudflare Workers MCP Gateway.
+
+---
+
+## Core Modules
+1. **SutraDrive (Sovereign Knowledge Engine):** Real-time local vectoring and indexing of PDFs, Word documents, spreadsheets, depositions, and medical records with zero external cloud egress.
+2. **Intelligent Canvas:** Side-by-side synthesis and document editing workspace where teams and autonomous agents draft briefs, demand letters, summaries, and reports.
+3. **Mission Control HQ:** Multi-agent swarm dispatcher that decomposes complex case or business objectives into parallel research, evidence cross-referencing, and drafting pipelines.
+4. **Sovereign Skills:** Actionable motor tools for email triage (stateless TLS IMAP/SMTP & OAuth), calendar coordination, statutory legal lookups, medical-legal calculations, and document generation.
+5. **Hardened Edge MCP Gateway (`https://sutraflow.us/mcp`):** Standard Streamable HTTP JSON-RPC 2.0 MCP server with per-client Bearer token authentication and zero-retention guarantees.
+
+---
+
+## California Workers' Compensation Specialization
+URL: https://sutraflow.us/solutions/ca-workers-comp
+
+SutraFlow provides purpose-built statutory and clinical tools for California Workers' Compensation attorneys (applicant and defense), QME/AME medical evaluators, and claims administrators:
+- **PDRS Rating & Whole Person Impairment (WPI):** Parses QME/AME reports and computes combined values and permanent disability strings.
+- **California Labor Code & 8 CCR Crosswalk:** Direct statutory retrieval and regulatory rule mapping.
+- **PQME / AME & CCP Deadlines:** Automated statutory deadline and timeline computation.
+- **OMFS & Lien Penalty Calculators:** Official Medical Fee Schedule (OMFS) auditing and Labor Code § 5814 / § 4650(d) penalty & interest calculations.
+- **Deposition & Hearing Preparation:** Transcript analysis, admission tagging, and 28-line California pleading formatting.
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+### What is SutraFlow (Sutra OS)?
+SutraFlow is a Sovereign AI Operating System that combines local-first knowledge indexing (SutraDrive), collaborative document synthesis (Intelligent Canvas), multi-agent orchestration (Mission Control HQ), and domain-specific legal/business skills in one browser or desktop application.
+
+### Can SutraFlow run completely offline / air-gapped?
+Yes. SutraFlow supports 100% local offline inference using workstation GPUs (such as NVIDIA RTX 4090 or on-premise servers running Ollama or vLLM) paired with local SutraDrive storage so sensitive legal and medical records never leave the firm's hardware.
+
+### Who is SutraFlow built for?
+SutraFlow is built for non-programmers and high-stakes professionals — especially California Workers' Compensation law firms, medical-legal practitioners, claims administrators, and enterprise teams seeking autonomous AI with strict privacy.
+
+### Does SutraFlow support Model Context Protocol (MCP)?
+Yes. SutraFlow includes both a local MCP server and a hardened zero-retention Cloud MCP Gateway (`https://sutraflow.us/mcp`) that connects directly to Claude Desktop, Cursor, VS Code, and Antigravity.
+
+### How can I deploy SutraFlow for my firm?
+You can start immediately with the SutraFlow SaaS platform at https://sutraflow.us/solutions, join a live implementation workshop at https://sutraflow.us/masterclass, or schedule an on-site air-gapped hardware build and integration.

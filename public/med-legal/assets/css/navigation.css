@@ -340,11 +340,14 @@
         /* Main Workspace */
         main {
             flex: 1;
-            padding: 2rem;
+            min-width: 0;
+            width: 100%;
+            padding: 1.5rem;
             display: flex;
             flex-direction: column;
-            gap: 2rem;
+            gap: 1.5rem;
             max-width: 1400px;
+            overflow-x: hidden;
         }
 
         /* Tab Bar */

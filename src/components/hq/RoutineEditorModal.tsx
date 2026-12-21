@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Play, Sparkles, FileText, Check, Trash2, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '../ui/Button';
 import { Switch } from '../ui/Switch';
 import { AutonomousRoutine, useRoutineStore } from '../../store/routineStore';
@@ -58,6 +59,33 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
 
   if (!isOpen) return null;
 
+  const buildLocalFallbackSop = (directive: string) => {
+    const clean = directive.trim();
+    const words = clean.split(/\s+/).slice(0, 6).join(' ');
+    const fallbackTitle = words
+      ? words.charAt(0).toUpperCase() + words.slice(1)
+      : 'Custom Autonomous Routine';
+    const slug = fallbackTitle.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'CUSTOM_ROUTINE';
+    const steps = clean
+      .split(/,|;|\band then\b|\bthen\b/i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const directivesList = (steps.length > 0 ? steps : [clean])
+      .map((step, idx) => `${idx + 1}. ${step.charAt(0).toUpperCase() + step.slice(1)}.`)
+      .join('\n');
+
+    return {
+      title: fallbackTitle,
+      schedule: /\b(hourly|every hour)\b/i.test(clean)
+        ? 'Hourly'
+        : /\b(daily|every morning|every day)\b/i.test(clean)
+          ? 'Daily'
+          : 'On-Demand',
+      description: clean.slice(0, 160),
+      instructionsMarkdown: `# ROUTINE: ${slug}.md\nTrigger: On-Demand\nDirectives:\n${directivesList}\n${steps.length + 1}. Post verified receipt and deliverable to Dashboard Deliverables & HQ Review Queue.`,
+    };
+  };
+
   const handleAiGenerateOrOptimize = async (customInstruction?: string) => {
     const directive = (customInstruction ?? aiPrompt).trim() || 'Optimize this routine SOP for maximum autonomous performance, explicit verification steps, and clean output receipt.';
     setIsAiGenerating(true);
@@ -66,12 +94,23 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       const userMessage = `User Request: ${directive}\n\nCurrent Title: ${title}\nCurrent Schedule: ${schedule}\nCurrent Markdown SOP:\n${instructionsMarkdown}`;
       let raw = '';
       try {
-        const ai = AIServiceFactory.getInstance();
-        raw = await ai.generateResponse(`${systemPrompt}\n\n${userMessage}`);
+        const timeoutPromise = new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('AI Write timed out after 12s')), 12000)
+        );
+        raw = await Promise.race([
+          nvidiaBuild.generateText(userMessage, {
+            system: systemPrompt,
+            model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+            temperature: 0.3,
+            maxTokens: 4096,
+          }),
+          timeoutPromise,
+        ]);
       } catch {
-        raw = await nvidiaBuild.generateText(userMessage, { system: systemPrompt, model: 'fast' });
+        raw = '';
       }
-      const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json|```/gi, '').trim();
+
+      const cleaned = (raw || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```json|```/gi, '').trim();
       const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
@@ -79,22 +118,38 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         if (parsed.schedule) setSchedule(parsed.schedule);
         if (parsed.description) setDescription(parsed.description);
         if (parsed.instructionsMarkdown) setInstructionsMarkdown(parsed.instructionsMarkdown);
-      } else if (cleaned) {
+        toast.success('Routine SOP drafted — click Save Routine or Save & Run Now.');
+      } else if (cleaned && cleaned.length > 20) {
         setInstructionsMarkdown(cleaned);
+        toast.success('Routine instructions updated.');
+      } else {
+        const fallback = buildLocalFallbackSop(directive);
+        setTitle(fallback.title);
+        setSchedule(fallback.schedule);
+        setDescription(fallback.description);
+        setInstructionsMarkdown(fallback.instructionsMarkdown);
+        toast.success('Routine SOP structured from your prompt — click Save Routine or Save & Run Now.');
       }
       setAiPrompt('');
-    } catch (err) {
+    } catch (err: any) {
       console.error('[RoutineEditorModal] AI optimization failed:', err);
+      const fallback = buildLocalFallbackSop(directive);
+      setTitle(fallback.title);
+      setSchedule(fallback.schedule);
+      setDescription(fallback.description);
+      setInstructionsMarkdown(fallback.instructionsMarkdown);
+      toast.success('Routine SOP structured locally — click Save Routine or Save & Run Now.');
     } finally {
       setIsAiGenerating(false);
     }
   };
 
-  const handleSave = () => {
+  const persistRoutine = (): AutonomousRoutine => {
+    const fileName = routine?.fileName || `${title.toLowerCase().replace(/[^a-z0-9]/g, '_') || 'custom_routine'}.md`;
     if (isNew) {
       addRoutine({
         title,
-        fileName: `${title.toLowerCase().replace(/[^a-z0-9]/g, '_')}.md`,
+        fileName,
         schedule,
         category,
         modelTier,
@@ -102,22 +157,53 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         instructionsMarkdown,
         isActive,
       });
-    } else if (routine?.id) {
-      updateRoutine(routine.id, {
+      const latest = useRoutineStore.getState().routines[0];
+      return latest || {
+        id: `routine_${Date.now()}`,
         title,
+        fileName,
         schedule,
         category,
         modelTier,
         description,
         instructionsMarkdown,
         isActive,
-      });
+      };
     }
+    updateRoutine(routine!.id, {
+      title,
+      schedule,
+      category,
+      modelTier,
+      description,
+      instructionsMarkdown,
+      isActive,
+    });
+    return {
+      ...routine!,
+      title,
+      schedule,
+      category,
+      modelTier,
+      description,
+      instructionsMarkdown,
+      isActive,
+    };
+  };
+
+  const handleSave = () => {
+    persistRoutine();
     setIsSaved(true);
     setTimeout(() => {
       setIsSaved(false);
       onClose();
-    }, 800);
+    }, 500);
+  };
+
+  const handleSaveAndRun = () => {
+    const saved = persistRoutine();
+    onClose();
+    onRunNow?.(saved);
   };
 
   const handleDelete = () => {
@@ -271,17 +357,14 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
             )}
           </div>
           <div className="flex items-center gap-2">
-            {!isNew && onRunNow && (
+            {onRunNow && (
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  onRunNow(routine!);
-                  onClose();
-                }}
+                onClick={handleSaveAndRun}
                 className="gap-1.5"
               >
-                <Play className="h-3.5 w-3.5" /> Run Now
+                <Play className="h-3.5 w-3.5" /> {isNew ? 'Save & Run Now' : 'Run Now'}
               </Button>
             )}
             <Button

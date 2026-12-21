@@ -60,7 +60,7 @@ const agents = [
 // Core platform capabilities from snapshots
 const coreCapabilities = [
   {
-    name: 'Genie Drive',
+    name: 'SutraDrive',
     description: 'A Neural Knowledge Engine with real-time vectoring. Every document you upload becomes part of your agent\'s sovereign memory for precise reasoning.',
     icon: <Database className="h-6 w-6" />
   },

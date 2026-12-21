@@ -20,7 +20,11 @@ import {
   LayoutGrid, 
   Database,
   Trash2,
-  X
+  X,
+  ChevronDown,
+  ChevronRight,
+  FolderKanban,
+  Bot
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TaskService, Task } from '../services/tasks/taskService';
@@ -33,6 +37,72 @@ import { useCalendarEventManager } from '../hooks/useCalendarEventManager';
 import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
+
+const normalizeStaleYearDate = (raw?: string | Date | null): Date | null => {
+  if (!raw) return null;
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return null;
+  const now = new Date();
+  if (now.getTime() - d.getTime() > 60 * 24 * 60 * 60 * 1000) {
+    const rolled = new Date(d);
+    rolled.setFullYear(rolled.getFullYear() + 1);
+    return rolled;
+  }
+  return d;
+};
+
+const inferSubAgentRole = (task: Task): { label: string; colorClass: string } => {
+  const hay = `${task.title} ${task.description || ''}`.toLowerCase();
+  if (/\b(ocr|medical|record|chronology|qme|ame|pdrs)\b/.test(hay)) {
+    return { label: 'Medical OCR Agent', colorClass: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/25' };
+  }
+  if (/\b(calendar|deadline|hearing|schedule|statute)\b/.test(hay)) {
+    return { label: 'Calendar Agent', colorClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25' };
+  }
+  if (/\b(mpn|compliance|penalty|notice|wcab|labor code|8 ccr)\b/.test(hay)) {
+    return { label: 'Compliance Agent', colorClass: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25' };
+  }
+  if (/\b(settlement|strategy|valuation|demand|negotiation)\b/.test(hay)) {
+    return { label: 'Strategy Agent', colorClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25' };
+  }
+  if (/\b(interview|client|call|follow[- ]?up|outreach)\b/.test(hay)) {
+    return { label: 'Client Agent', colorClass: 'bg-violet-500/10 text-violet-700 dark:text-violet-300 border-violet-500/25' };
+  }
+  if (/\b(case facts|intake|facts|file|brief|pleading)\b/.test(hay)) {
+    return { label: 'Intake Agent', colorClass: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25' };
+  }
+  return { label: 'Sub-Agent', colorClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-400/25' };
+};
+
+const extractCaseGroupInfo = (task: Task): { key: string; displayName: string; cleanSubtaskTitle: string } | null => {
+  if (task.metadata?.clientName && String(task.metadata.clientName).trim()) {
+    const displayName = String(task.metadata.clientName).trim();
+    return {
+      key: displayName.toLowerCase().replace(/\s+v\..*$/, '').replace(/\s+case$/i, '').replace(/[^a-z0-9]/g, ''),
+      displayName,
+      cleanSubtaskTitle: task.title,
+    };
+  }
+  // Match "Action — Troy Manuel v. Ridgeview" or "Action — Troy Manuel Case"
+  const dashMatch = task.title.match(/^(.+?)\s+[—–-]\s+(.+)$/);
+  if (dashMatch) {
+    const actionPart = dashMatch[1].trim();
+    const subjectPart = dashMatch[2].trim();
+    const baseEntity = subjectPart
+      .replace(/\s+v\.\s+.+$/i, '')
+      .replace(/\s+case$/i, '')
+      .trim();
+    const key = baseEntity.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (key.length >= 4) {
+      return {
+        key,
+        displayName: subjectPart.replace(/\s+case$/i, '').trim(),
+        cleanSubtaskTitle: actionPart,
+      };
+    }
+  }
+  return null;
+};
 
 // Task categories
 const taskCategories = {
@@ -55,10 +125,12 @@ export default function TasksPage() {
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [viewMode, setViewMode] = useState<'overview' | 'database'>('overview');
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [taskService] = useState(() => new TaskService());
 
   const { deleteEvent } = useCalendarEventManager();
   const calendarEvents = useCalendarStore((s) => s.events);
+  const addCalendarEvent = useCalendarStore((s) => s.addEvent);
   const deleteMultipleCalendarEvents = useCalendarStore((s) => s.deleteMultipleEvents);
 
   // Load tasks from TaskService and merge upcoming live Calendar events
@@ -528,9 +600,265 @@ export default function TasksPage() {
                     </p>
                   </div>
                 ) : (
-                  filteredTasks.map((task) => {
-                    const isSelected = selectedTaskIds.includes(task.id);
-                    return (
+                  (() => {
+                    // Build Parent Case/Project groups (2+ related tasks collapse into 1 Parent Card with Sub-Agent Subtasks)
+                    type TaskEntry =
+                      | { kind: 'group'; key: string; title: string; items: Array<{ task: Task; cleanTitle: string }> }
+                      | { kind: 'single'; task: Task };
+
+                    const groupBuckets = new Map<string, { title: string; items: Array<{ task: Task; cleanTitle: string }> }>();
+                    const groupOrder: string[] = [];
+                    const taskToGroupKey = new Map<string, string>();
+
+                    for (const t of filteredTasks) {
+                      const info = extractCaseGroupInfo(t);
+                      if (info) {
+                        const existing = groupBuckets.get(info.key);
+                        if (existing) {
+                          // Prefer the richer title (e.g. "Troy Manuel v. Ridgeview" over "Troy Manuel")
+                          if (info.displayName.length > existing.title.length) {
+                            existing.title = info.displayName;
+                          }
+                          existing.items.push({ task: t, cleanTitle: info.cleanSubtaskTitle });
+                        } else {
+                          groupBuckets.set(info.key, {
+                            title: info.displayName,
+                            items: [{ task: t, cleanTitle: info.cleanSubtaskTitle }],
+                          });
+                          groupOrder.push(info.key);
+                        }
+                        taskToGroupKey.set(t.id, info.key);
+                      }
+                    }
+
+                    const entries: TaskEntry[] = [];
+                    const emittedGroups = new Set<string>();
+                    for (const t of filteredTasks) {
+                      const gKey = taskToGroupKey.get(t.id);
+                      if (gKey) {
+                        const bucket = groupBuckets.get(gKey);
+                        if (bucket && bucket.items.length >= 2) {
+                          if (!emittedGroups.has(gKey)) {
+                            emittedGroups.add(gKey);
+                            entries.push({ kind: 'group', key: gKey, title: bucket.title, items: bucket.items });
+                          }
+                          continue;
+                        }
+                      }
+                      entries.push({ kind: 'single', task: t });
+                    }
+
+                    const handleSyncGroupToCalendar = (groupTitle: string, groupItems: Array<{ task: Task; cleanTitle: string }>) => {
+                      let synced = 0;
+                      for (const { task: sub, cleanTitle } of groupItems) {
+                        const start = normalizeStaleYearDate(sub.dueDate as any) || new Date(Date.now() + 24 * 60 * 60 * 1000);
+                        start.setHours(9, 0, 0, 0);
+                        const end = new Date(start.getTime() + 60 * 60 * 1000);
+                        addCalendarEvent({
+                          title: `${cleanTitle} — ${groupTitle}`,
+                          description: sub.description || `Sub-agent task for ${groupTitle}`,
+                          start,
+                          end,
+                          allDay: false,
+                          sourceId: 'tasks',
+                          taskId: sub.id,
+                          tags: ['sub-agent', 'case-task'],
+                          createdAt: new Date(),
+                          updatedAt: new Date(),
+                        });
+                        synced++;
+                      }
+                      toast.success(`Synced ${synced} subtask deadline${synced === 1 ? '' : 's'} for "${groupTitle}" to Calendar`, {
+                        action: { label: 'Open Calendar', onClick: () => navigate('/calendar') },
+                      });
+                    };
+
+                    const handleRunGroupHierarchy = (groupTitle: string, groupItems: Array<{ task: Task; cleanTitle: string }>) => {
+                      const subList = groupItems
+                        .map(({ task: sub, cleanTitle }, idx) => {
+                          const role = inferSubAgentRole(sub).label;
+                          const due = normalizeStaleYearDate(sub.dueDate as any)?.toLocaleDateString() || 'TBD';
+                          return `${idx + 1}. [${role}] ${cleanTitle} (Due: ${due}) — ${sub.description || ''}`;
+                        })
+                        .join('\n');
+                      const prompt = `Orchestrate Sub-Agent Hierarchy for Case/Project: "${groupTitle}".\n\nSubtasks to execute in parallel where independent:\n${subList}\n\nProduce a unified deliverable package, verify all dates/deadlines in 2027 where applicable, and post the consolidated Review Card to Dashboard Deliverables.`;
+                      try {
+                        sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
+                      } catch {}
+                      window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+                      navigate('/hq');
+                    };
+
+                    return entries.map((entry) => {
+                      if (entry.kind === 'group') {
+                        const isCollapsed = Boolean(collapsedGroups[entry.key]);
+                        const doneCount = entry.items.filter(({ task: t }) => t.status === 'completed').length;
+                        const totalCount = entry.items.length;
+                        const allGroupSelected = entry.items.every(({ task: t }) => selectedTaskIds.includes(t.id));
+
+                        return (
+                          <div
+                            key={`group-${entry.key}`}
+                            className="rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-gradient-to-b from-indigo-50/40 via-white to-white dark:from-indigo-950/20 dark:via-[#0d1322] dark:to-[#0d1322] shadow-sm overflow-hidden"
+                          >
+                            {/* Parent Case / Project Header */}
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3.5 border-b border-indigo-100/80 dark:border-indigo-500/20">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={allGroupSelected}
+                                  onChange={(e) => {
+                                    const ids = entry.items.map(({ task: t }) => t.id);
+                                    if (e.target.checked) {
+                                      setSelectedTaskIds((prev) => Array.from(new Set([...prev, ...ids])));
+                                    } else {
+                                      setSelectedTaskIds((prev) => prev.filter((id) => !ids.includes(id)));
+                                    }
+                                  }}
+                                  aria-label={`Select all subtasks for ${entry.title}`}
+                                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCollapsedGroups((prev) => ({ ...prev, [entry.key]: !prev[entry.key] }))
+                                  }
+                                  className="p-1 rounded-lg hover:bg-indigo-100/70 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300 cursor-pointer"
+                                >
+                                  {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                </button>
+                                <div className="h-8 w-8 rounded-xl bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                                  <FolderKanban className="h-4 w-4" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center flex-wrap gap-2">
+                                    <h3 className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                                      {entry.title}
+                                    </h3>
+                                    <Badge variant="outline" className="text-[11px] bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-500/30">
+                                      {doneCount}/{totalCount} subtasks
+                                    </Badge>
+                                  </div>
+                                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    Sub-Agent Hierarchy · {totalCount} coordinated actions
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleSyncGroupToCalendar(entry.title, entry.items)}
+                                  className="h-8 text-xs gap-1.5 border-slate-200 dark:border-slate-700"
+                                >
+                                  <CalendarPlus className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+                                  Sync to Calendar
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() => handleRunGroupHierarchy(entry.title, entry.items)}
+                                  className="bg-slate-900 hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs h-8 gap-1.5 font-semibold shadow-xs"
+                                >
+                                  <Zap className="h-3.5 w-3.5" />
+                                  Run All ({totalCount})
+                                </Button>
+                              </div>
+                            </div>
+
+                            {/* Indented Sub-Agent Subtasks */}
+                            {!isCollapsed && (
+                              <div className="divide-y divide-slate-100 dark:divide-slate-800/80 pl-5 sm:pl-9 pr-3 py-1">
+                                {entry.items.map(({ task, cleanTitle }) => {
+                                  const isSelected = selectedTaskIds.includes(task.id);
+                                  const role = inferSubAgentRole(task);
+                                  const normalizedDue = normalizeStaleYearDate(task.dueDate as any);
+                                  return (
+                                    <div
+                                      key={task.id}
+                                      className={cn(
+                                        'flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 py-2.5 px-2.5 rounded-lg transition-colors',
+                                        isSelected ? 'bg-indigo-50/50 dark:bg-indigo-950/30' : 'hover:bg-slate-50/80 dark:hover:bg-slate-900/50'
+                                      )}
+                                    >
+                                      <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                                        <input
+                                          type="checkbox"
+                                          checked={isSelected}
+                                          onChange={() => toggleSelectTask(task.id)}
+                                          aria-label={`Select ${cleanTitle}`}
+                                          className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                                        />
+                                        <div className="flex-1 min-w-0">
+                                          <div className="flex items-center flex-wrap gap-1.5">
+                                            <span className="font-semibold text-xs text-slate-800 dark:text-slate-100">
+                                              {cleanTitle}
+                                            </span>
+                                            <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border', role.colorClass)}>
+                                              <Bot className="h-2.5 w-2.5" />
+                                              {role.label}
+                                            </span>
+                                            {task.priority && (
+                                              <Badge className={cn('text-[10px] py-0', getPriorityColor(task.priority))}>
+                                                {task.priority}
+                                              </Badge>
+                                            )}
+                                            {normalizedDue && (
+                                              <span className="inline-flex items-center text-[11px] text-slate-400 ml-1">
+                                                <Clock className="h-3 w-3 mr-1" />
+                                                Due: {normalizedDue.toLocaleDateString()}
+                                              </span>
+                                            )}
+                                          </div>
+                                          {task.description && (
+                                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
+                                              {task.description}
+                                            </p>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-1.5 shrink-0 pl-6 sm:pl-0">
+                                        <Button
+                                          size="sm"
+                                          onClick={() => {
+                                            const pack = domainPackRegistry.resolveEffectivePack(`${task.title} ${task.description || ''}`);
+                                            const prompt = `[${role.label}] Execute subtask "${cleanTitle}" for Case/Project "${entry.title}".\nDetails: ${task.description || 'N/A'}\nDue Date: ${normalizedDue ? normalizedDue.toLocaleDateString() : 'N/A'}\nDomain Pack: ${pack.name}\n\nProduce the verified deliverable and update the case tracker.`;
+                                            try {
+                                              sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
+                                            } catch {}
+                                            window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
+                                            navigate('/workbench');
+                                          }}
+                                          className="bg-slate-900 hover:bg-indigo-600 dark:bg-white/10 dark:hover:bg-indigo-600 text-white text-[11px] h-7 px-2.5 gap-1 font-semibold"
+                                        >
+                                          <Zap className="h-3 w-3" />
+                                          Run
+                                        </Button>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => handleTaskDelete(task.id)}
+                                          className="text-red-600 hover:bg-red-50 hover:border-red-200 h-7 px-2"
+                                          title="Delete subtask"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </Button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      }
+
+                      // Standalone single task card
+                      const task = entry.task;
+                      const isSelected = selectedTaskIds.includes(task.id);
+                      const normalizedDue = normalizeStaleYearDate(task.dueDate as any);
+                      return (
                     <div
                       key={task.id}
                       className={cn(
@@ -575,10 +903,10 @@ export default function TasksPage() {
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{task.description}</p>
                           )}
                           <div className="flex items-center flex-wrap gap-4 text-xs text-slate-400 mt-2">
-                            {task.dueDate && (
+                            {normalizedDue && (
                               <div className="flex items-center">
                                 <Clock className="h-3 w-3 mr-1" />
-                                Due: {new Date(task.dueDate).toLocaleDateString()}
+                                Due: {normalizedDue.toLocaleDateString()}
                               </div>
                             )}
                             {task.metadata?.caseNumber && (
@@ -603,8 +931,8 @@ export default function TasksPage() {
                           onClick={() => {
                             const pack = domainPackRegistry.resolveEffectivePack(`${task.title} ${task.description || ''}`);
                             const prompt = pack.id === 'legal-sovereign'
-                              ? `Execute legal workflow preparation for task: "${task.title}".\nDetails: ${task.description || 'N/A'}\nCase Number: ${task.metadata?.caseNumber || 'N/A'}\nClient: ${task.metadata?.clientName || 'N/A'}\nDue Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}\n\nDraft the appropriate California legal deliverable and verify statutory timelines.`
-                              : `Execute autonomous workflow for task: "${task.title}" (Domain Pack: ${pack.name}).\nDetails: ${task.description || 'N/A'}\nDue Date: ${task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}\nStatus: ${task.status || 'todo'}\n\nInspect relevant Vault & Drive files, produce a concrete deliverable or action checklist, and summarize next steps.`;
+                              ? `Execute legal workflow preparation for task: "${task.title}".\nDetails: ${task.description || 'N/A'}\nCase Number: ${task.metadata?.caseNumber || 'N/A'}\nClient: ${task.metadata?.clientName || 'N/A'}\nDue Date: ${normalizedDue ? normalizedDue.toLocaleDateString() : 'N/A'}\n\nDraft the appropriate California legal deliverable and verify statutory timelines.`
+                              : `Execute autonomous workflow for task: "${task.title}" (Domain Pack: ${pack.name}).\nDetails: ${task.description || 'N/A'}\nDue Date: ${normalizedDue ? normalizedDue.toLocaleDateString() : 'N/A'}\nStatus: ${task.status || 'todo'}\n\nInspect relevant Vault & Drive files, produce a concrete deliverable or action checklist, and summarize next steps.`;
                             try {
                               sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
                             } catch {}
@@ -627,8 +955,9 @@ export default function TasksPage() {
                         </Button>
                       </div>
                     </div>
-                  );
-                  })
+                      );
+                    });
+                  })()
                 )}
               </div>
             </CardContent>

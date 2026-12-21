@@ -232,6 +232,26 @@ export const useCalendarStore = create<CalendarState>()(
 
       addEvent: (event) => {
         const state = get();
+        // Roll forward stale-year dates (e.g. Jan 2026 scheduled when today is Dec 2026 -> Jan 2027)
+        const nowMs = Date.now();
+        const rawStart = event.start || (event as any).startDate;
+        let normalizedStart = rawStart ? new Date(rawStart) : undefined;
+        let normalizedEnd = event.end ? new Date(event.end) : undefined;
+        if (normalizedStart && !Number.isNaN(normalizedStart.getTime()) && nowMs - normalizedStart.getTime() > 60 * 24 * 60 * 60 * 1000) {
+          normalizedStart = new Date(normalizedStart);
+          normalizedStart.setFullYear(normalizedStart.getFullYear() + 1);
+          if (normalizedEnd && !Number.isNaN(normalizedEnd.getTime())) {
+            normalizedEnd = new Date(normalizedEnd);
+            normalizedEnd.setFullYear(normalizedEnd.getFullYear() + 1);
+          }
+          event = {
+            ...event,
+            start: normalizedStart,
+            ...(normalizedEnd ? { end: normalizedEnd } : {}),
+            ...((event as any).startDate ? { startDate: normalizedStart } : {}),
+            ...((event as any).endDate && normalizedEnd ? { endDate: normalizedEnd } : {}),
+          };
+        }
         const eventStart = event.start || (event as any).startDate;
         const eventStartTime = eventStart ? new Date(eventStart).getTime() : 0;
         const normTitle = (event.title || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');

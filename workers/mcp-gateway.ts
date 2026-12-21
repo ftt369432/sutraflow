@@ -18,6 +18,7 @@ interface Env extends OAuthPipelineEnv {
     fetch: (request: Request) => Promise<Response>;
   };
   SUTRAFLOW_MCP_KEYS?: string;
+  NVIDIA_API_KEY?: string;
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -496,6 +497,53 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
   return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } }, 400);
 }
 
+async function handleNvidiaProxyRequest(request: Request, env: Env, url: URL): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+  }
+
+  const subPath = url.pathname.replace(/^\/api\/nvidia\/?/, '');
+  const targetUrl = `https://integrate.api.nvidia.com/v1/${subPath}${url.search}`;
+
+  const clientAuth = request.headers.get('Authorization')?.trim();
+  const serverKey = (env.NVIDIA_API_KEY || '').trim();
+  const authHeader =
+    clientAuth && clientAuth.startsWith('Bearer nvapi-')
+      ? clientAuth
+      : serverKey
+        ? `Bearer ${serverKey}`
+        : clientAuth || '';
+
+  if (!authHeader) {
+    return jsonResponse({ error: 'NVIDIA_API_KEY is not configured on this Worker.' }, 401);
+  }
+
+  const upstreamHeaders = new Headers();
+  upstreamHeaders.set('Authorization', authHeader);
+  const contentType = request.headers.get('Content-Type');
+  if (contentType) upstreamHeaders.set('Content-Type', contentType);
+  const accept = request.headers.get('Accept');
+  if (accept) upstreamHeaders.set('Accept', accept);
+
+  const upstreamResp = await fetch(targetUrl, {
+    method: request.method,
+    headers: upstreamHeaders,
+    body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body,
+  });
+
+  const respHeaders = new Headers(upstreamResp.headers);
+  respHeaders.set('Access-Control-Allow-Origin', '*');
+  respHeaders.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  respHeaders.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
+  respHeaders.set('Cache-Control', 'no-store');
+
+  return new Response(upstreamResp.body, {
+    status: upstreamResp.status,
+    statusText: upstreamResp.statusText,
+    headers: respHeaders,
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -511,6 +559,10 @@ export default {
         toolCount: MCP_TOOLS.length,
         nativeImap: true,
       });
+    }
+
+    if (url.pathname.startsWith('/api/nvidia/')) {
+      return handleNvidiaProxyRequest(request, env, url);
     }
 
     if (url.pathname.startsWith('/api/oauth/') || url.pathname.startsWith('/api/tools/')) {

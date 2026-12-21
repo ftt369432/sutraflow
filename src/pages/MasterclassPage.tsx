@@ -161,8 +161,20 @@ export default function MasterclassPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-[#050510] text-gray-900 dark:text-slate-100 selection:bg-blue-500/30 overflow-x-hidden transition-colors">
       <SEO 
-        title="Live Masterclass | Build a Sovereign Super Brain On Your Own Hardware"
-        description="Learn step-by-step how to build autonomous agentic workflows on your own hardware, air-gap confidential data, and master California Workers' Comp automation."
+        title="Live AI Masterclass | Build a Sovereign Air-Gapped Super Brain | SutraFlow"
+        description="Hands-on live workshops and 1-on-1 VIP onboarding to deploy autonomous AI workflows on your own hardware, air-gap confidential client data, and master California Workers' Comp automation."
+        url="/masterclass"
+        keywords={[
+          "Sovereign AI Masterclass",
+          "Local AI workshop for law firms",
+          "Air-gapped AI setup",
+          "California Workers Comp AI training",
+          "SutraFlow Masterclass"
+        ]}
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Masterclass", url: "/masterclass" }
+        ]}
       />
 
       {/* Sticky Navigation Header */}

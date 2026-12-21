@@ -178,8 +178,22 @@ export default function SolutionsPage() {
   return (
     <div className="min-h-screen w-full bg-white dark:bg-[#050510] text-gray-900 dark:text-slate-100 transition-colors">
       <SEO 
-        title="SutraFlow Solutions | Universal Super Brain, SaaS & In-House Integration" 
-        description="Autonomous intelligence for non-programmers. SaaS platform, custom on-site air-gapped hardware builds, in-house system integrations, and our California Workers' Comp flagship."
+        title="SutraFlow Solutions | SutraDrive, Sovereign SaaS & Air-Gapped Integration" 
+        description="The Turnkey Sovereign Operating System: SutraDrive local indexing, Intelligent Canvas, Mission Control HQ agent swarms, on-site air-gapped hardware builds, and California Workers' Comp AI."
+        url="/solutions"
+        keywords={[
+          "SutraFlow Solutions",
+          "SutraDrive",
+          "Sovereign Operating System",
+          "Intelligent Canvas",
+          "Mission Control HQ",
+          "Air-Gapped AI Hardware",
+          "California Workers Comp AI"
+        ]}
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Solutions", url: "/solutions" }
+        ]}
       />
 
       {/* Sticky Navigation Header */}
@@ -352,13 +366,13 @@ export default function SolutionsPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Genie Drive */}
+            {/* SutraDrive */}
             <div className="p-8 rounded-3xl bg-white dark:bg-slate-900/60 border border-gray-200 dark:border-white/10 shadow-lg flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-6">
                   <Database className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-black text-gray-900 dark:text-white mb-2">Genie Drive</h3>
+                <h3 className="text-xl font-black text-gray-900 dark:text-white mb-2">SutraDrive</h3>
                 <p className="text-xs text-gray-600 dark:text-slate-300 leading-relaxed mb-4">
                   A Neural Knowledge Engine with real-time vectoring and local indexing. Every document, brief, and spreadsheet becomes part of your agent's sovereign memory with zero external cloud egress.
                 </p>

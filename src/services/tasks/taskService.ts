@@ -359,10 +359,22 @@ export class TaskService {
   public async createTask(taskData: Omit<Task, 'id' | 'createdAt' | 'updatedAt'>): Promise<Task> {
     await this.simulateNetworkDelay();
 
+    // Guard: if an AI agent writes a past year for an upcoming month (e.g. Jan 2026 when today is Dec 2026), roll forward to next year
+    let normalizedDueDate = taskData.dueDate;
+    if (normalizedDueDate) {
+      const parsed = new Date(normalizedDueDate);
+      const now = new Date();
+      if (!Number.isNaN(parsed.getTime()) && now.getTime() - parsed.getTime() > 60 * 24 * 60 * 60 * 1000) {
+        parsed.setFullYear(parsed.getFullYear() + 1);
+        normalizedDueDate = parsed;
+      }
+    }
+
     const newTask: Task = {
       id: uuidv4(),
       source: 'custom', // Default to custom
       ...taskData,
+      dueDate: normalizedDueDate,
       createdAt: new Date(),
       updatedAt: new Date()
     };

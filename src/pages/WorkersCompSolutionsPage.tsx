@@ -272,8 +272,24 @@ export function WorkersCompSolutionsPage() {
   return (
     <div className="min-h-screen bg-white dark:bg-[#050510] text-gray-900 dark:text-slate-100 transition-colors">
       <SEO 
-        title="California Workers' Comp Solutions | SutraFlow OS" 
-        description="Responsible legal and clinical automation. Air-gapped, zero-PHI workflows for California law firms, medical providers, and claims administrators."
+        title="California Workers' Comp AI Solutions | PDRS, QME & Zero-PHI Legal OS | SutraFlow" 
+        description="Air-gapped, zero-PHI legal and clinical automation for California Workers' Compensation attorneys, QME/AME evaluators, and claims administrators — PDRS ratings, Labor Code lookups, OMFS auditing, and 28-line pleadings."
+        url="/solutions/ca-workers-comp"
+        keywords={[
+          "California Workers Compensation AI",
+          "PDRS Rating Calculator",
+          "QME AME report analysis AI",
+          "California Labor Code 4659",
+          "Labor Code 5814 penalty calculator",
+          "OMFS medical legal fee schedule",
+          "Zero-PHI legal AI",
+          "28-line California pleading compiler"
+        ]}
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Solutions", url: "/solutions" },
+          { name: "California Workers' Comp", url: "/solutions/ca-workers-comp" }
+        ]}
       />
 
       {/* Sticky Navigation Header */}

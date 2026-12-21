@@ -1,32 +1,30 @@
-# GenieFlow AI — Sovereign Legal Cloud & MCP Agentic Engine
+# SutraFlow AI (Sutra OS) — Sovereign Intelligence & Air-Gapped Operating System
 
-> GenieFlow AI is the premier Model Context Protocol (MCP) legal intelligence OS designed specifically for California Workers' Compensation attorneys, claims practitioners, real estate operators, and enterprise executives.
+> SutraFlow (https://sutraflow.us) is a Sovereign AI Operating System and Universal Agentic Workbench built for law firms, California Workers' Compensation practitioners, medical-legal experts, and high-security enterprises. It runs in the browser, as a local desktop app, or fully air-gapped on on-premise GPU hardware with zero external cloud egress.
 
-## Key Features & Capabilities
-- **Model Context Protocol (MCP) Integration:** Connects seamlessly with Claude Desktop, Antigravity IDE, VS Code, and custom Python/TypeScript AI agents.
-- **Zero-PHI Tokenization Privacy Shield:** Automatic local scrubbing of social security numbers, medical record IDs, and private client data before sending context to LLMs.
-- **California Workers' Comp Statutory Intelligence:**
-  - Automated PDRS (Permanent Disability Rating Schedule) string generation from QME/AME medical reports.
-  - Labor Code § 4659 Life Pension actuarial present value commutation calculations.
-  - Labor Code § 5814 & § 4650(d) penalty petition draft compiling on 28-line legal paper.
-- **Push-to-Talk Deposition & Phone Recorder:** Live audio transcript streaming with automatic statutory admission tagger.
-- **Real Estate Off-Market Scraper:** Probate court docket ingestion, off-market lead intake, and automated seller outreach.
+## Core Platform Capabilities
+- **SutraDrive:** Neural Knowledge Engine with local indexing and real-time vectoring so documents, case files, briefs, and spreadsheets become part of your agent's sovereign memory with zero external cloud egress.
+- **Intelligent Canvas:** Collaborative multi-document synthesis workspace for drafting, reviewing, and editing production legal and business documents alongside autonomous agents.
+- **Mission Control HQ:** Autonomous agent swarm orchestration that plans, cross-references evidence, and executes multi-stage pipelines without micromanagement.
+- **Sovereign Skills & MCP Gateway:** Pre-built action tools and a hardened Model Context Protocol (MCP) edge gateway (`https://sutraflow.us/mcp`) compatible with Claude Desktop, Cursor, Antigravity, and VS Code.
+- **Air-Gap Vault & Zero-PHI Privacy:** Local-first execution on workstation GPUs (e.g., Ollama / vLLM / RTX 4090) and Zero-Retention edge processing designed for HIPAA and attorney-client confidentiality.
 
-## Pricing Tiers & Services (Pay-Table)
-- **Á La Carte Standalone Modules ($299 - $499 One-Time):**
-  - Depo & Phone Audio Recorder ($399)
-  - 28-Line Legal Pleading Compiler ($499)
-  - Real Estate Off-Market Lead Scraper ($299)
-  - Medical Rating & Fee Schedule Auditor ($399)
-- **Saturday Group Implementation Workshop ($499 Upfront + $99/mo Sub):**
-  - 2-Hour Live Zoom Masterclass (capped at 25 attendees).
-  - Full workspace setup, step-by-step AI Operator Manual, and 14 days free Cloud MCP access (converting to $99/month).
-- **Saturday 1-on-1 VIP Concierge Onboarding ($999 Upfront + $199/mo Sub):**
-  - Private 90-minute screen-share setup on practitioner's workstation.
-  - Ingestion of custom firm pleading templates, local 4090/Ollama key pairing, and 3 months of Pro Cloud MCP access included.
+## Flagship Vertical: California Workers' Compensation Legal AI
+- Automated **PDRS (Permanent Disability Rating Schedule)** string generation and rating calculations from QME/AME medical reports.
+- **California Labor Code** statutory lookups, **8 CCR** rule crosswalks, **PQME/AME timeline** calculators, and **OMFS** medical-legal fee schedule auditing.
+- **Labor Code § 4659** Life Pension actuarial calculations and **§ 5814 / § 4650(d)** penalty & interest calculators.
+- **28-Line Legal Pleading Compiler** and **Push-to-Talk Deposition & Phone Transcript Analyzer**.
 
-## Official Web Links
-- Website: https://genieflowai.com
-- Interactive Dashboard: https://genieflowai.com/dashboard.html
-- Pricing & Registration: https://genieflowai.com/landing_page.html#pricing
-- MCP Cloud Gateway: https://mcp.genieflowai.com
+## Deployment Models & Masterclass
+- **Turnkey SaaS Platform:** Instant access in the browser or desktop app at https://sutraflow.us/solutions.
+- **On-Site Air-Gapped Hardware & Integration:** Custom workstation/server deployment for law firms and enterprises requiring 100% offline sovereign AI.
+- **Live Implementation Masterclass:** Hands-on workshops and 1-on-1 VIP onboarding at https://sutraflow.us/masterclass.
+
+## Official Pages
+- Home: https://sutraflow.us/
+- Solutions & SaaS Platform: https://sutraflow.us/solutions
+- California Workers' Comp AI: https://sutraflow.us/solutions/ca-workers-comp
+- Live Masterclass: https://sutraflow.us/masterclass
+- Pricing: https://sutraflow.us/pricing
+- Interactive Demo: https://sutraflow.us/demo
+- Extended AI Knowledge Base: https://sutraflow.us/llms-full.txt

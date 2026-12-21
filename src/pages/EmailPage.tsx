@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useEmail } from '../contexts/EmailContext';
+import { useActiveContextStore, type ActiveEmailContext } from '../store/activeContextStore';
 import { EmailComposer } from '../components/email/EmailComposer';
 import { EmailAccountConnect } from '../components/email/EmailAccountConnect';
 import { Button } from '../components/ui/Button';
@@ -146,6 +147,51 @@ function EmailPage() {
   const [selectedEmails, setSelectedEmails] = useState<string[]>([]);
   const [labels] = useState<GmailLabel[]>([]);
   const [showConnectModal, setShowConnectModal] = useState(false);
+
+  // Publish active/selected email(s) to global ActiveContextStore for Right Sidebar Quick Routines
+  useEffect(() => {
+    const activeAccId = routeAccountId || selectedAccountId || accounts[0]?.id || '';
+    const targetIds = selectedEmails.length > 0
+      ? selectedEmails
+      : routeMessageId
+        ? [decodeURIComponent(routeMessageId)]
+        : [];
+
+    if (targetIds.length === 0) {
+      useActiveContextStore.getState().clearContext();
+      return;
+    }
+
+    const matched: ActiveEmailContext[] = targetIds
+      .map((id) => messages.find((m) => m.id === id))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m))
+      .map((m: any) => ({
+        id: m.id,
+        accountId: m.accountId || activeAccId,
+        subject: m.subject || '(No Subject)',
+        from: typeof m.from === 'string' ? m.from : m.from?.email || m.from?.name || 'Unknown',
+        to: Array.isArray(m.to) ? m.to.join(', ') : (m.to || ''),
+        date: m.date ? String(m.date) : new Date().toISOString(),
+        snippet: m.snippet || '',
+        body: m.body || m.text || m.html || m.snippet || '',
+        attachments: Array.isArray(m.attachments)
+          ? m.attachments.map((att: any, idx: number) => ({
+              index: typeof att?.index === 'number' ? att.index : idx,
+              filename: att?.filename || att?.name || `attachment-${idx + 1}`,
+              contentType: att?.contentType || att?.mimeType,
+              size: att?.size,
+            }))
+          : [],
+      }));
+
+    useActiveContextStore.getState().setEmailContext(matched);
+  }, [selectedEmails, routeMessageId, messages, routeAccountId, selectedAccountId, accounts]);
+
+  useEffect(() => {
+    return () => {
+      useActiveContextStore.getState().clearContext();
+    };
+  }, []);
 
   // Navigation state for compose
   useEffect(() => {

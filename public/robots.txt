@@ -1,11 +1,30 @@
-# GenieFlow AI Robots.txt — SEO & Generative AI Search Crawler Configuration
+# SutraFlow AI (sutraflow.us) — SEO & AI Search (GEO/AEO) Crawler Policy
 User-agent: *
 Allow: /
+Allow: /solutions
+Allow: /solutions/ca-workers-comp
+Allow: /masterclass
+Allow: /pricing
+Allow: /demo
 Allow: /llms.txt
-Allow: /landing_page.html
-Allow: /dashboard.html
+Allow: /llms-full.txt
+Disallow: /auth/
+Disallow: /admin
+Disallow: /debug/
+Disallow: /api/
+Disallow: /detached/
 
-# Explicitly Allow AI Search & Indexing Bots (GEO / AEO)
+# Explicitly Allow Major Search Engines
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Explicitly Allow AI Search & Generative Indexing Bots (GEO / AEO)
+User-agent: OAI-SearchBot
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 
@@ -15,16 +34,28 @@ Allow: /
 User-agent: ClaudeBot
 Allow: /
 
+User-agent: Claude-Web
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
 User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
 Allow: /
 
 User-agent: Google-Extended
 Allow: /
 
-User-agent: Bytespider
-Allow: /
-
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://genieflowai.com/sitemap.xml
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+Sitemap: https://sutraflow.us/sitemap.xml

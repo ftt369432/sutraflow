@@ -160,12 +160,15 @@ export class EmailService {
     const emailMap = new Map<string, EmailAccount>();
     // First load local accounts
     localAccounts.forEach(acc => emailMap.set(acc.email.toLowerCase(), acc));
-    // Overlay database accounts
+    // Overlay database accounts (preserve local IMAP id/provider/credentials when local IMAP is configured)
     dbAccounts.forEach(acc => {
       const existing = emailMap.get(acc.email.toLowerCase());
       if (existing) {
+        const hasLocalImap = Boolean(existing.imapConfig?.host && existing.credentials?.password);
         emailMap.set(acc.email.toLowerCase(), {
           ...acc,
+          id: hasLocalImap ? existing.id : acc.id,
+          provider: hasLocalImap ? 'imap' : acc.provider,
           credentials: existing.credentials?.password ? existing.credentials : acc.credentials,
           imapConfig: existing.imapConfig || acc.imapConfig,
           smtpConfig: existing.smtpConfig || acc.smtpConfig
@@ -256,17 +259,34 @@ export class EmailService {
       if (user) {
         const accounts = await supabaseEmailService.getEmailAccounts(user.id);
         const acc = accounts.find(a => a.id === accountId || a.email.toLowerCase() === accountId.toLowerCase());
-        if (acc && acc.provider === 'imap') {
-          const config: IMAPConfig = {
-            email: acc.email,
-            password: acc.password || '',
-            imapHost: acc.imapHost || '',
-            imapPort: acc.imapPort || 993,
-            smtpHost: acc.smtpHost || '',
-            smtpPort: acc.smtpPort || 587,
-            useSSL: acc.useSSL !== false
-          };
-          return new IMAPService(accountId, config);
+        if (acc) {
+          // If Supabase matched by UUID (e.g. auto-linked Google row), also check local IMAP by its email
+          const localByEmail = localAccounts.find(
+            a => a.email.toLowerCase() === acc.email.toLowerCase() && a.imapConfig && a.credentials?.password
+          );
+          if (localByEmail && localByEmail.imapConfig && localByEmail.credentials?.password) {
+            return new IMAPService(localByEmail.id, {
+              email: localByEmail.email,
+              password: localByEmail.credentials.password,
+              imapHost: localByEmail.imapConfig.host,
+              imapPort: localByEmail.imapConfig.port,
+              smtpHost: localByEmail.smtpConfig?.host || '',
+              smtpPort: localByEmail.smtpConfig?.port || 587,
+              useSSL: localByEmail.imapConfig.useSSL
+            });
+          }
+          if (acc.provider === 'imap' && acc.password && acc.imapHost) {
+            const config: IMAPConfig = {
+              email: acc.email,
+              password: acc.password || '',
+              imapHost: acc.imapHost || '',
+              imapPort: acc.imapPort || 993,
+              smtpHost: acc.smtpHost || '',
+              smtpPort: acc.smtpPort || 587,
+              useSSL: acc.useSSL !== false
+            };
+            return new IMAPService(accountId, config);
+          }
         }
       }
     } catch (e) {

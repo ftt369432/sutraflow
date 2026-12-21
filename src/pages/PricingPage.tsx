@@ -19,6 +19,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { BusinessAgentificationIntake } from '../components/marketing/BusinessAgentificationIntake';
 import { toast } from 'sonner';
+import { SEO } from '../components/SEO';
 
 interface PricingTier {
   id: string;
@@ -196,6 +197,22 @@ export const PricingPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#050510] text-gray-900 dark:text-slate-100 selection:bg-blue-500/30 overflow-x-hidden transition-colors">
+      <SEO
+        title="Pricing | SutraFlow (Sutra OS) Sovereign AI Plans & Air-Gapped Builds"
+        description="Compare SutraFlow SaaS tiers, Cloud MCP access, Saturday Masterclass workshops, and on-site air-gapped sovereign AI hardware builds for law firms and enterprises."
+        url="/pricing"
+        keywords={[
+          "SutraFlow pricing",
+          "Sovereign AI pricing",
+          "Air-gapped legal AI cost",
+          "California Workers Comp AI software",
+          "Cloud MCP subscription"
+        ]}
+        breadcrumbs={[
+          { name: "Home", url: "/" },
+          { name: "Pricing", url: "/pricing" }
+        ]}
+      />
       {/* Sticky Navigation Header */}
       <header className="fixed top-0 left-0 right-0 z-50 px-4 py-4 pointer-events-none">
         <div className="container mx-auto max-w-7xl pointer-events-auto">

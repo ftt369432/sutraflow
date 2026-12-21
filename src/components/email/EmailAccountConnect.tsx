@@ -369,7 +369,7 @@ export function EmailAccountConnect({
         </div>
 
         {/* The Simplified Form: Just Email & Password */}
-        <form onSubmit={handleConnectAccount} className="space-y-4">
+        <form onSubmit={handleConnectAccount} autoComplete="off" className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium mb-1.5">
@@ -378,6 +378,7 @@ export function EmailAccountConnect({
               <Input
                 type="email"
                 name="email"
+                autoComplete="off"
                 value={imapConfig.email}
                 onChange={handleEmailChange}
                 placeholder="attorney@gmail.com or clerk@firm.com"
@@ -404,6 +405,7 @@ export function EmailAccountConnect({
               <Input
                 type="password"
                 name="password"
+                autoComplete="new-password"
                 value={imapConfig.password}
                 onChange={handleInputChange}
                 placeholder="••••••••••••••••"

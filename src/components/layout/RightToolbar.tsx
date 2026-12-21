@@ -22,12 +22,22 @@ import {
   Briefcase,
   Code2,
   Layers,
+  Zap,
+  Play,
+  Loader2,
+  Mail,
+  Pencil,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/Button';
 import { getAllWorkflows } from '../workbench/workflowData';
 import { renderWorkflowIcon } from '../workbench/DynamicWorkflowCarousel';
 import { useReviewQueueStore } from '../../store/reviewQueueStore';
+import { useRoutineStore, type AutonomousRoutine } from '../../store/routineStore';
+import { useActiveContextStore } from '../../store/activeContextStore';
+import { RoutineEditorModal } from '../hq/RoutineEditorModal';
+import { runQuickRoutine } from '../../services/routines/quickRoutineRunner';
 import rocketIcon from '../../assets/icons/3d/rocket.png';
 import booksIcon from '../../assets/icons/3d/books.png';
 import brainIcon from '../../assets/icons/3d/brain.png';
@@ -95,6 +105,42 @@ export function RightToolbar({ className }: RightToolbarProps) {
   });
   const [showWorkflowPicker, setShowWorkflowPicker] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
+  const [activeDockView, setActiveDockView] = useState<'tools' | 'routines'>('tools');
+  const [showRoutineModal, setShowRoutineModal] = useState(false);
+  const [editingRoutine, setEditingRoutine] = useState<AutonomousRoutine | null>(null);
+  const [runningRoutineIds, setRunningRoutineIds] = useState<Record<string, string>>({});
+
+  const routines = useRoutineStore((s) => s.routines);
+  const activeContext = useActiveContextStore();
+
+  const handleRunRoutine = useCallback(
+    async (routine: AutonomousRoutine) => {
+      if (runningRoutineIds[routine.id]) return;
+      setRunningRoutineIds((prev) => ({ ...prev, [routine.id]: 'Starting routine…' }));
+      try {
+        const result = await runQuickRoutine(routine, useActiveContextStore.getState(), (stepLabel) => {
+          setRunningRoutineIds((prev) => ({ ...prev, [routine.id]: stepLabel }));
+        });
+        toast.success(`"${routine.title}" ready for review`, {
+          description: result.summary,
+          action: {
+            label: 'Review on Dashboard',
+            onClick: () => navigate('/dashboard'),
+          },
+          duration: 7000,
+        });
+      } catch (err: any) {
+        toast.error(`Routine failed: ${err?.message || 'Unknown error'}`);
+      } finally {
+        setRunningRoutineIds((prev) => {
+          const next = { ...prev };
+          delete next[routine.id];
+          return next;
+        });
+      }
+    },
+    [navigate, runningRoutineIds]
+  );
 
   const [pinnedWorkflowIds, setPinnedWorkflowIds] = useState<string[]>(() => {
     try {
@@ -548,13 +594,16 @@ export function RightToolbar({ className }: RightToolbarProps) {
       {/* Domain Switcher (Expanded) */}
       {!isCollapsed && (
         <div className="px-3 pt-3 pb-1 shrink-0 space-y-2">
-          <div className="grid grid-cols-2 p-0.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-bold">
+          <div className="grid grid-cols-3 p-0.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/70 dark:border-white/[0.06] text-[11px] font-bold">
             <button
               type="button"
-              onClick={() => switchDomain('workspace')}
+              onClick={() => {
+                setActiveDockView('tools');
+                switchDomain('workspace');
+              }}
               className={cn(
                 'py-1.5 rounded-lg transition-all cursor-pointer',
-                domain === 'workspace'
+                activeDockView === 'tools' && domain === 'workspace'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               )}
@@ -563,19 +612,35 @@ export function RightToolbar({ className }: RightToolbarProps) {
             </button>
             <button
               type="button"
-              onClick={() => switchDomain(lastPracticePack)}
+              onClick={() => {
+                setActiveDockView('tools');
+                switchDomain(lastPracticePack);
+              }}
               className={cn(
                 'py-1.5 rounded-lg transition-all cursor-pointer',
-                domain !== 'workspace'
+                activeDockView === 'tools' && domain !== 'workspace'
                   ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               )}
             >
-              Practice Pack
+              Practice
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveDockView('routines')}
+              className={cn(
+                'py-1.5 rounded-lg transition-all cursor-pointer inline-flex items-center justify-center gap-1',
+                activeDockView === 'routines'
+                  ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              )}
+            >
+              <Zap className="w-3 h-3" />
+              Routines
             </button>
           </div>
 
-          {domain !== 'workspace' && (
+          {activeDockView === 'tools' && domain !== 'workspace' && (
             <select
               value={domain}
               onChange={(e) => switchDomain(e.target.value as DockDomain)}
@@ -614,6 +679,32 @@ export function RightToolbar({ className }: RightToolbarProps) {
 
       {/* Dock Tools List */}
       <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-2">
+        {isCollapsed && (
+          <button
+            type="button"
+            onClick={() => {
+              setIsCollapsed(false);
+              setActiveDockView('routines');
+            }}
+            title={
+              activeContext.source === 'email'
+                ? `Quick Routines (${activeContext.summary})`
+                : 'Quick Routines — Create & Run from anywhere'
+            }
+            className={cn(
+              'relative w-9 h-9 mx-auto rounded-xl border flex items-center justify-center hover:scale-105 transition cursor-pointer',
+              activeContext.source === 'email'
+                ? 'bg-indigo-600/15 border-indigo-500/40 text-indigo-600 dark:text-indigo-300'
+                : 'bg-slate-100/80 dark:bg-white/[0.05] border-slate-200/70 dark:border-white/10 text-indigo-600 dark:text-indigo-400'
+            )}
+          >
+            <Zap className="w-4 h-4" />
+            {activeContext.source === 'email' && (
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-indigo-600 ring-2 ring-white dark:ring-[#0d1018]" />
+            )}
+          </button>
+        )}
+
         {isCollapsed && (runningReviewCount > 0 || readyReviewCount > 0) && (
           <button
             type="button"
@@ -628,6 +719,117 @@ export function RightToolbar({ className }: RightToolbarProps) {
           </button>
         )}
 
+        {!isCollapsed && activeDockView === 'routines' ? (
+          <div className="space-y-2.5">
+            {/* Active Page Context Pill */}
+            <div
+              className={cn(
+                'p-2.5 rounded-xl border text-[11px]',
+                activeContext.source === 'email'
+                  ? 'bg-indigo-50/90 dark:bg-indigo-950/35 border-indigo-200/80 dark:border-indigo-500/30 text-indigo-900 dark:text-indigo-200'
+                  : 'bg-slate-50/90 dark:bg-white/[0.03] border-slate-200/70 dark:border-white/[0.08] text-slate-600 dark:text-slate-400'
+              )}
+            >
+              <div className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[10px] mb-0.5">
+                {activeContext.source === 'email' ? (
+                  <>
+                    <Mail className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
+                    <span>Email Context Active</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3 h-3 text-slate-400" />
+                    <span>Global Context</span>
+                  </>
+                )}
+              </div>
+              <div className="truncate font-medium">
+                {activeContext.source === 'email'
+                  ? activeContext.summary
+                  : 'Select an email to attach it, or run any routine.'}
+              </div>
+            </div>
+
+            {/* + New Routine (AI Routine Architect) */}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingRoutine(null);
+                setShowRoutineModal(true);
+              }}
+              className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New Quick Routine (AI Write)
+            </button>
+
+            {/* Saved Routines List (synced with Dashboard & HQ) */}
+            <div className="space-y-2 pt-0.5">
+              {routines.map((routine) => {
+                const stepStatus = runningRoutineIds[routine.id];
+                const isRunning = Boolean(stepStatus);
+                return (
+                  <div
+                    key={routine.id}
+                    className="p-2.5 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-white/[0.08] hover:border-indigo-400/50 transition space-y-1.5 shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
+                          {routine.title}
+                        </div>
+                        <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
+                          {routine.schedule}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingRoutine(routine);
+                          setShowRoutineModal(true);
+                        }}
+                        title="Edit Routine"
+                        className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.06] shrink-0 cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                    </div>
+
+                    {routine.description && (
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                        {routine.description}
+                      </p>
+                    )}
+
+                    {isRunning ? (
+                      <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                        <span className="truncate">{stepStatus}</span>
+                      </div>
+                    ) : (
+                      <>
+                        {routine.lastReceipt && (
+                          <div className="text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 rounded-lg px-2 py-1 truncate">
+                            {routine.lastReceipt}
+                          </div>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void handleRunRoutine(routine)}
+                          className="w-full py-1.5 px-2.5 rounded-lg bg-slate-900 hover:bg-indigo-600 dark:bg-white/10 dark:hover:bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        >
+                          <Play className="w-3 h-3 fill-current" />
+                          {activeContext.source === 'email' ? 'Run on Selected Email' : 'Run Routine'}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+        <>
         {!isCollapsed && (
           <div className="flex items-center justify-between px-1 pt-1">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
@@ -763,7 +965,24 @@ export function RightToolbar({ className }: RightToolbarProps) {
             </div>
           </div>
         )}
+        </>
+        )}
       </div>
+
+      {/* In-Place AI Routine Architect Modal (Create/Edit from anywhere) */}
+      <RoutineEditorModal
+        isOpen={showRoutineModal}
+        routine={editingRoutine}
+        onClose={() => {
+          setShowRoutineModal(false);
+          setEditingRoutine(null);
+        }}
+        onRunNow={(savedRoutine) => {
+          setShowRoutineModal(false);
+          setEditingRoutine(null);
+          void handleRunRoutine(savedRoutine);
+        }}
+      />
 
       {/* Bottom Footer Status & Settings */}
       <div className="p-2 border-t border-slate-200/60 dark:border-white/[0.06] shrink-0">
