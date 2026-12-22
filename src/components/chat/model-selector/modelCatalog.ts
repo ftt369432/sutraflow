@@ -33,12 +33,10 @@ export const CLAUDE_MODELS: FeaturedModelOption[] = [
 ];
 
 export const SOVEREIGN_LOCAL_MODELS: FeaturedModelOption[] = [
-  { id: 'qwen3.8:27b', label: 'Qwen 3.8 27B', badge: '52 GB Samsung SSD', note: 'Heavy Pleadings & Briefs • NVMe Partition', accent: 'text-amber-500' },
-  { id: 'qwen2.5:7b', label: 'Qwen 2.5 7B', badge: '140 tok/s', note: 'Ultra-Fast Local • Instant Legal QA', accent: 'text-emerald-500' },
-  { id: 'deepseek-r1:14b', label: 'DeepSeek R1 14B', badge: '60 tok/s', note: 'Fast CoT Reasoning • 9 GB VRAM', accent: 'text-purple-500' },
+  { id: 'qwen4-fable:35b-a3b', label: 'Qwen4 Fable-5 35B-A3B', badge: '134 tok/s · RTX 4090', note: 'Fable-5 Agentic & Coding Distill • 3B Active MoE', accent: 'text-emerald-500' },
+  { id: 'qwen4:35b-a3b', label: 'Qwen4 35B-A3B (Base + Vision)', badge: '36 GB · Vision + Legal', note: 'Heavy Pleadings, Briefs & Offline Vision • 3B Active MoE', accent: 'text-amber-500' },
   { id: 'deepseek-r1:32b', label: 'DeepSeek R1 32B', badge: '19 GB RTX 4090', note: 'Deep Reasoning Engine • Local GPU', accent: 'text-indigo-500' },
-  { id: 'qwen:latest', label: 'Qwen Latest', badge: '2.3 GB VRAM', note: 'Compact Local Model • Fast Execution', accent: 'text-cyan-500' },
-  { id: 'llama3.2:3b', label: 'Llama 3.2 3B', badge: '2.0 GB Edge', note: 'Lightweight Edge • Zero-Latency Assistant', accent: 'text-teal-500' },
+  { id: 'deepseek-r1:14b', label: 'DeepSeek R1 14B', badge: '60 tok/s', note: 'Fast CoT Reasoning • 9 GB VRAM', accent: 'text-purple-500' },
 ];
 
 export const AMD_CURATED_MODELS: FeaturedModelOption[] = [

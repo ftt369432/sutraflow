@@ -55,8 +55,15 @@ function getInitialTab(provider: AIProvider): SelectorTab {
 
 function sanitizeLocalModelId(raw?: string | null): string {
   const v = (raw || '').trim();
-  if (!v || /^(amd|nvidia|gemini|claude|anthropic|groq|openai)\//i.test(v) || /^(gemini-|claude-)/i.test(v)) {
-    return 'qwen3.8:27b';
+  if (
+    !v ||
+    /^(amd|nvidia|gemini|claude|anthropic|groq|openai)\//i.test(v) ||
+    /^(gemini-|claude-)/i.test(v) ||
+    v === 'qwen3.8:27b' ||
+    v === 'genieflow-expert:14b' ||
+    v === 'llama3.2:3b'
+  ) {
+    return 'qwen4-fable:35b-a3b';
   }
   return v;
 }
@@ -71,7 +78,7 @@ export const ChatModelSelector: React.FC = () => {
         localStorage.setItem('genieflow_local_model', cleaned);
       }
       return cleaned;
-    } catch { return 'qwen3.8:27b'; }
+    } catch { return 'qwen4-fable:35b-a3b'; }
   });
   const [selectedGeminiModel, setSelectedGeminiModel] = useState<string>(() => {
     try {

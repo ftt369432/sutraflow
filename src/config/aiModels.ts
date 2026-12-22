@@ -20,10 +20,10 @@ export interface ModelTierConfig {
 export const MODEL_TIERS: Record<Exclude<ModelTierId, 'auto'>, ModelTierConfig> = {
   eco: {
     id: 'eco',
-    label: 'Eco — Local RTX 4090 (qwen3.8:27b · $0)',
+    label: 'Eco — Local RTX 4090 (qwen4-fable:35b-a3b · $0)',
     shortLabel: 'Eco (Local)',
     provider: 'local',
-    model: 'qwen3.8:27b',
+    model: 'qwen4-fable:35b-a3b',
     costHint: '$0 local',
   },
   fast: {

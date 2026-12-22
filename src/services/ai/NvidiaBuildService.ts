@@ -10,6 +10,7 @@
  */
 
 import { sanitizeTokenDegeneration } from '../../utils/deliverableUnwrapper';
+import { supabase } from '../../lib/supabase';
 
 export interface NvidiaModelInfo {
   id: string;
@@ -83,12 +84,11 @@ export class NvidiaBuildService {
     return 'http://127.0.0.1:3001/api/nvidia';
   }
 
-  /** Key from localStorage override, then env. In dev the proxy also injects the .env key server-side. */
+  /** Key from BYOK localStorage override only (server-side NVIDIA_API_KEY is never bundled into public browser JS). */
   public getApiKey(): string {
     if (this.cachedKey) return this.cachedKey;
     const fromStorage = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY_STORAGE_KEY) || '' : '';
-    const fromEnv = (import.meta.env?.VITE_NVIDIA_API_KEY as string | undefined) || '';
-    return fromStorage || fromEnv;
+    return fromStorage;
   }
 
   public async resolveApiKey(): Promise<string> {
@@ -102,10 +102,20 @@ export class NvidiaBuildService {
           return secret;
         }
       } catch {
-        // fall through to env/localStorage
+        // fall through to BYOK / Supabase session JWT
       }
     }
-    return this.getApiKey();
+    const byok = this.getApiKey();
+    if (byok) return byok;
+    // Authenticate to our Cloudflare /api/nvidia/* proxy using the signed-in user's Supabase JWT
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data?.session?.access_token;
+      if (token) return token;
+    } catch {
+      // Offline / unauthenticated fallback
+    }
+    return '';
   }
 
   public setApiKey(key: string): void {

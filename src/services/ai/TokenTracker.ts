@@ -63,6 +63,8 @@ const COST_TABLE: Record<string, { input: number; output: number }> = {
   'llama-3.3-70b-versatile':              { input: 0.59,  output: 0.79  },
   'llama-3.1-70b-versatile':              { input: 0.59,  output: 0.79  },
   'qwen2.5:7b':                           { input: 0,     output: 0     },
+  'qwen4-fable:35b-a3b':                  { input: 0,     output: 0     },
+  'qwen4:35b-a3b':                        { input: 0,     output: 0     },
   'qwen3.8:27b':                          { input: 0,     output: 0     },
   'deepseek-r1:14b':                      { input: 0,     output: 0     },
   'deepseek-r1:32b':                      { input: 0,     output: 0     },

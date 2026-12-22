@@ -638,13 +638,15 @@ export class SovereignAgentOrchestrator {
       explicitLocalModel ||
       (hw.installedModels.length > 0
         ? hardwareLayerDetector.selectBestLocalModel(hw.installedModels, 'reasoning')
-        : storedLocalModel || 'qwen3.8:27b');
+        : storedLocalModel || 'qwen4-fable:35b-a3b');
 
     const candidateModels = Array.from(
       new Set([
         bestModel,
         ...(storedLocalModel ? [storedLocalModel] : []),
         ...hw.installedModels,
+        'qwen4-fable:35b-a3b',
+        'qwen4:35b-a3b',
         'qwen3.8:27b',
         'qwen2.5:14b',
         'qwen2.5:7b',

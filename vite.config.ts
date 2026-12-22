@@ -220,8 +220,10 @@ export default defineConfig(({ mode }) => {
                 const bodyStr = preParsed && typeof preParsed === 'object'
                   ? JSON.stringify(preParsed)
                   : (typeof preParsed === 'string' ? preParsed : raw);
-                const authHeader = (req.headers['authorization'] as string)
-                  || ((env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY) ? `Bearer ${env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY}` : '');
+                const incomingAuth = (req.headers['authorization'] as string) || '';
+                const authHeader = incomingAuth.startsWith('Bearer nvapi-')
+                  ? incomingAuth
+                  : ((env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY) ? `Bearer ${env.NVIDIA_API_KEY || env.VITE_NVIDIA_API_KEY}` : '');
                 const headers: Record<string, string> = {
                   'Content-Type': (req.headers['content-type'] as string) || 'application/json',
                   ...(authHeader ? { Authorization: authHeader } : {})

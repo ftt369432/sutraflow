@@ -290,16 +290,16 @@ export const CommandPalette: React.FC = () => {
       },
       {
         id: 'model-rtx-qwen',
-        title: 'Local RTX 4090 · Qwen 3.8 27B',
-        description: 'Fast private local inference for drafting, coding, and tool calls',
+        title: 'Local RTX 4090 · Qwen4 Fable-5 35B-A3B',
+        description: '134 tok/s local Fable-5 agentic & coding MoE (3B active)',
         icon: <Cpu className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />,
         badge: 'Local GPU',
         category: 'models',
-        keywords: ['local', 'ollama', 'rtx', '4090', 'gpu', 'qwen', 'private'],
+        keywords: ['local', 'ollama', 'rtx', '4090', 'gpu', 'qwen', 'qwen4', 'fable', 'private'],
         onSelect: () => {
           switchAIProvider('private');
-          setActiveModel('qwen3.8:27b');
-          toast.success('Switched to Local RTX 4090 (qwen3.8:27b)');
+          setActiveModel('qwen4-fable:35b-a3b');
+          toast.success('Switched to Local RTX 4090 (qwen4-fable:35b-a3b)');
         },
       },
       {

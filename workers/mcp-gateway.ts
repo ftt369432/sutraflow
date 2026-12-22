@@ -497,29 +497,96 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
   return jsonResponse({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } }, 400);
 }
 
+const ALLOWED_BROWSER_ORIGINS = new Set([
+  'https://sutraflow.us',
+  'https://www.sutraflow.us',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+
+function resolveAllowedOrigin(request: Request): string {
+  const origin = (request.headers.get('Origin') || '').trim();
+  if (ALLOWED_BROWSER_ORIGINS.has(origin)) return origin;
+  return 'https://sutraflow.us';
+}
+
+async function verifySupabaseSessionToken(token: string, env: Env): Promise<boolean> {
+  const supabaseUrl = (env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!supabaseUrl || !serviceKey || !token) return false;
+  try {
+    const resp = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        apikey: serviceKey,
+      },
+    });
+    return resp.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function handleNvidiaProxyRequest(request: Request, env: Env, url: URL): Promise<Response> {
+  const allowedOrigin = resolveAllowedOrigin(request);
+  const corsHeaders: Record<string, string> = {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept',
+    'Vary': 'Origin',
+    'Cache-Control': 'no-store',
+  };
+
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  // Per-IP sliding-window rate limit (60 req/min) to block automated scraping/abuse
+  const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const rateKey = `nvidia:${clientIp}`;
+  const now = Date.now();
+  const bucket = rateBuckets.get(rateKey);
+  if (!bucket || now > bucket.resetAt) {
+    rateBuckets.set(rateKey, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+  } else if (bucket.count >= RATE_LIMIT_MAX_REQ) {
+    return new Response(JSON.stringify({ error: 'Rate limit exceeded. Try again in 60 seconds.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', ...corsHeaders },
+    });
+  } else {
+    bucket.count++;
+  }
+
+  const clientAuth = (request.headers.get('Authorization') || '').trim();
+  const serverKey = (env.NVIDIA_API_KEY || '').trim();
+  let upstreamAuthHeader = '';
+
+  if (clientAuth.startsWith('Bearer nvapi-')) {
+    // User supplied their own BYOK NVIDIA key
+    upstreamAuthHeader = clientAuth;
+  } else if (clientAuth.startsWith('Bearer ') && serverKey) {
+    // Verify caller holds an authenticated SutraFlow Supabase session JWT
+    const jwt = clientAuth.slice(7).trim();
+    const isValidUser = await verifySupabaseSessionToken(jwt, env);
+    if (!isValidUser) {
+      return new Response(JSON.stringify({ error: 'Unauthorized: sign in to SutraFlow to use Sovereign NVIDIA AI.' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json', ...corsHeaders },
+      });
+    }
+    upstreamAuthHeader = `Bearer ${serverKey}`;
+  } else {
+    return new Response(JSON.stringify({ error: 'Unauthorized: missing SutraFlow session token.' }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json', ...corsHeaders },
+    });
   }
 
   const subPath = url.pathname.replace(/^\/api\/nvidia\/?/, '');
   const targetUrl = `https://integrate.api.nvidia.com/v1/${subPath}${url.search}`;
 
-  const clientAuth = request.headers.get('Authorization')?.trim();
-  const serverKey = (env.NVIDIA_API_KEY || '').trim();
-  const authHeader =
-    clientAuth && clientAuth.startsWith('Bearer nvapi-')
-      ? clientAuth
-      : serverKey
-        ? `Bearer ${serverKey}`
-        : clientAuth || '';
-
-  if (!authHeader) {
-    return jsonResponse({ error: 'NVIDIA_API_KEY is not configured on this Worker.' }, 401);
-  }
-
   const upstreamHeaders = new Headers();
-  upstreamHeaders.set('Authorization', authHeader);
+  upstreamHeaders.set('Authorization', upstreamAuthHeader);
   const contentType = request.headers.get('Content-Type');
   if (contentType) upstreamHeaders.set('Content-Type', contentType);
   const accept = request.headers.get('Accept');
@@ -532,10 +599,7 @@ async function handleNvidiaProxyRequest(request: Request, env: Env, url: URL): P
   });
 
   const respHeaders = new Headers(upstreamResp.headers);
-  respHeaders.set('Access-Control-Allow-Origin', '*');
-  respHeaders.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  respHeaders.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept');
-  respHeaders.set('Cache-Control', 'no-store');
+  Object.entries(corsHeaders).forEach(([k, v]) => respHeaders.set(k, v));
 
   return new Response(upstreamResp.body, {
     status: upstreamResp.status,
