@@ -1288,7 +1288,54 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
 
       if (!rawContent) {
-        return `Error: File '${filePath}' not found or empty on disk.`;
+        // Fallback 1: Cloud SutraDrive (cloud://<fileId>/<name>)
+        const cloudMatch = String(filePath).match(/^cloud:\/\/([^/]+)/i);
+        if (cloudMatch) {
+          try {
+            const { aiDriveService } = await import('../drive/aiDriveService');
+            rawContent = await aiDriveService.downloadFile(cloudMatch[1]);
+          } catch (_cloudErr) { }
+        }
+      }
+
+      if (!rawContent) {
+        // Fallback 2: Browser-mounted / Attached Drives (e.g. Google Pinnacle Drive attached on sutraflow.us)
+        try {
+          const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
+          const { drives, readFileContent } = useAttachedDriveStore.getState();
+          const normTarget = String(filePath).replace(/^attached:\/\/[^/]+\//i, '').replace(/\\/g, '/').toLowerCase();
+          const targetBase = normTarget.split('/').pop() || normTarget;
+
+          const walkFind = (nodes: any[]): any | null => {
+            for (const n of nodes || []) {
+              if (!n) continue;
+              if (n.type === 'file') {
+                const np = String(n.path || '').replace(/\\/g, '/').toLowerCase();
+                const nn = String(n.name || '').toLowerCase();
+                if (np === normTarget || np.endsWith(`/${normTarget}`) || nn === targetBase) {
+                  return n;
+                }
+              }
+              if (Array.isArray(n.children) && n.children.length > 0) {
+                const hit = walkFind(n.children);
+                if (hit) return hit;
+              }
+            }
+            return null;
+          };
+
+          for (const d of drives || []) {
+            const hit = walkFind(d.nodes || []);
+            if (hit) {
+              rawContent = await readFileContent(hit);
+              if (rawContent) break;
+            }
+          }
+        } catch (_attErr) { }
+      }
+
+      if (!rawContent) {
+        return `Error: File '${filePath}' not found or empty across local disk, attached drives, and Cloud SutraDrive. Do NOT fabricate this file — ask the user to confirm the exact filename or attach the folder.`;
       }
 
       const lines = rawContent.split('\n');
@@ -1611,20 +1658,87 @@ export async function executeSovereignTool(toolName: string, args: Record<string
     case 'find_files':
     case 'search_files':
     case 'findFiles': {
-      const q = args.query || args.q || args.name || args.keyword || '';
+      const q = String(args.query || args.q || args.name || args.keyword || '').trim();
       const root = args.root || 'AI_GENERATED_DOCS';
       const limit = args.limit || 25;
+      const results: Array<{ name: string; path: string; size?: number; source: string }> = [];
+      const seenPaths = new Set<string>();
+
+      // 1. Local disk (Electron / local dev bridge)
       try {
         const { sovereignFs } = await import('../fs/sovereignFsBridge');
         const res = await sovereignFs.findFiles({ root, q, limit });
-        if (res?.success && Array.isArray(res.files) && res.files.length > 0) {
-          const list = res.files.slice(0, limit).map((f: any) => `- ${f.name} (${Math.round((f.size || 0) / 1024)} KB): ${f.path}`).join('\n');
-          return `Found ${res.files.length} matching file(s) for "${q}":\n${list}\n\n[Use 'view_file' with the exact path to inspect any file's contents.]`;
+        if (res?.success && Array.isArray(res.files)) {
+          for (const f of res.files) {
+            if (!seenPaths.has(f.path)) {
+              seenPaths.add(f.path);
+              results.push({ name: f.name, path: f.path, size: f.size, source: 'local' });
+            }
+          }
         }
-        return `No files found matching "${q}" under ${root}.`;
-      } catch (err: any) {
-        return `Error searching files: ${err?.message || 'Search failed'}`;
+      } catch (_localErr) { }
+
+      // 2. Browser-mounted / Attached Drives (e.g. Google Pinnacle Drive attached in Vault & Drive)
+      try {
+        const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
+        const { drives } = useAttachedDriveStore.getState();
+        const tokens = q
+          .toLowerCase()
+          .replace(/[_\-.]+/g, ' ')
+          .split(/\s+/)
+          .filter(Boolean);
+
+        const walkSearch = (nodes: any[], driveName: string) => {
+          for (const n of nodes || []) {
+            if (!n) continue;
+            if (n.type === 'file') {
+              const hay = `${n.name || ''} ${n.path || ''}`.toLowerCase().replace(/[_\-.]+/g, ' ');
+              const matches = tokens.length === 0 || tokens.every((tok) => hay.includes(tok));
+              const fullPath = n.path || `attached://${driveName}/${n.name}`;
+              if (matches && !seenPaths.has(fullPath)) {
+                seenPaths.add(fullPath);
+                results.push({ name: n.name, path: fullPath, size: n.size, source: `attached:${driveName}` });
+              }
+            }
+            if (Array.isArray(n.children) && n.children.length > 0) {
+              walkSearch(n.children, driveName);
+            }
+          }
+        };
+
+        for (const d of drives || []) {
+          walkSearch(d.nodes || [], d.name || 'Drive');
+        }
+      } catch (_attErr) { }
+
+      // 3. Cloud SutraDrive (Supabase ai_drive_files)
+      try {
+        const { isSupabaseConfigured } = await import('../../lib/supabase');
+        if (isSupabaseConfigured()) {
+          const { aiDriveService } = await import('../drive/aiDriveService');
+          const cloudFiles = await aiDriveService.listFiles(null, { searchQuery: q || undefined });
+          const tokens = q.toLowerCase().replace(/[_\-.]+/g, ' ').split(/\s+/).filter(Boolean);
+          for (const cf of cloudFiles || []) {
+            if (cf.is_folder) continue;
+            const hay = String(cf.name || '').toLowerCase().replace(/[_\-.]+/g, ' ');
+            const matches = tokens.length === 0 || tokens.every((tok) => hay.includes(tok));
+            const cloudPath = `cloud://${cf.id}/${cf.name}`;
+            if (matches && !seenPaths.has(cloudPath)) {
+              seenPaths.add(cloudPath);
+              results.push({ name: cf.name, path: cloudPath, size: cf.size_bytes, source: 'cloud-sutradrive' });
+            }
+          }
+        }
+      } catch (_cloudErr) { }
+
+      if (results.length > 0) {
+        const list = results
+          .slice(0, limit)
+          .map((f) => `- ${f.name} [${f.source}] (${Math.round((f.size || 0) / 1024)} KB): ${f.path}`)
+          .join('\n');
+        return `Found ${results.length} matching file(s) for "${q}":\n${list}\n\n[Use 'view_file' with the exact path above to read the real file contents.]`;
       }
+      return `No files found matching "${q}" across local disk, attached drives, or Cloud SutraDrive. Do NOT invent or create a placeholder file — ask the user where the file is located.`;
     }
 
     case 'grep_search': {
