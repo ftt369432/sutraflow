@@ -75,7 +75,7 @@ export function HQSidebar({
   const navigate = useNavigate();
   const { routines, toggleRoutine, deleteRoutine, syncFromDisk } = useRoutineStore();
   const { items: reviewItems, approveItem, removeItem: removeReviewItem } = useReviewQueueStore();
-  const runningMissionId = useHQStore((s) => s.runningMissionId);
+  const runningMissionIds = useHQStore((s) => s.runningMissionIds);
   const { user } = useAuth();
   const drives = useAttachedDriveStore((s) => s.drives);
   const attachedDrivesCount = drives.filter(d => d.type !== 'generated').length;
@@ -321,7 +321,7 @@ export function HQSidebar({
                   label: 'Missions',
                   icon: Zap,
                   badge: missions.length,
-                  liveDot: Boolean(runningMissionId),
+                  liveDot: runningMissionIds.length > 0,
                 },
                 {
                   id: 'routines' as const,
@@ -758,7 +758,7 @@ export function HQSidebar({
                               <p className="px-2 py-1 text-[11px] text-slate-400/70 italic">No sessions yet</p>
                             ) : (
                               projMissions.map((mission) => {
-                                const isRunning = runningMissionId === mission.id;
+                                const isRunning = runningMissionIds.includes(mission.id);
                                 const isActive = activeMissionId === mission.id;
                                 const age = formatCompactAge((mission as any).updatedAt || (mission as any).createdAt);
                                 return (

@@ -176,10 +176,10 @@ const GenieFlowHQPage: React.FC = () => {
         window.addEventListener('sutraflow:set-prompt', handlePromptHandoff);
         return () => window.removeEventListener('sutraflow:set-prompt', handlePromptHandoff);
     }, []);
-    const runningMissionId = useHQStore((s) => s.runningMissionId);
-    const setRunningMissionId = useHQStore((s) => s.setRunningMissionId);
-    const isSending = runningMissionId !== null;
-    const setIsSending = (busy: boolean, mid?: string | null) => setRunningMissionId(busy ? (mid || activeMissionId || 'active') : null);
+    const runningMissionIds = useHQStore((s) => s.runningMissionIds);
+    const startMissionRun = useHQStore((s) => s.startMissionRun);
+    const finishMissionRun = useHQStore((s) => s.finishMissionRun);
+    const isSending = Boolean(activeMissionId && runningMissionIds.includes(activeMissionId));
     const [isRecording, setIsRecording] = useState(false);
     const [selectedWorkspace, setSelectedWorkspace] = useState('General');
     const [expandedWorkspaces, setExpandedWorkspaces] = useState<string[]>(['General']);
@@ -472,9 +472,9 @@ const GenieFlowHQPage: React.FC = () => {
         const isBackgroundRoutine = Boolean(overrideOptions?.backgroundRoutine);
 
         // 🛡️ SENTINEL SECURITY SCAN (Immediate Feedback)
-        if (!isBackgroundRoutine) {
-            if (isSending) return;
-            setIsSending(true);
+        // Allow parallel missions: only guard if the SAME active mission is already running
+        if (!isBackgroundRoutine && !overrideOptions?.dedicatedMissionTitle && activeMissionId && runningMissionIds.includes(activeMissionId)) {
+            return;
         }
 
         try {
@@ -482,7 +482,6 @@ const GenieFlowHQPage: React.FC = () => {
             const securityResult: any = await Guardrails.scanInput(inputToSend);
             if (securityResult?.blocked) {
                 alert(`⚠️ SECURITY BLOCK: ${securityResult.reason}\n\nYour request has been intercepted for safety.`);
-                if (!isBackgroundRoutine) setIsSending(false);
                 overrideOptions?.onFinally?.();
                 return;
             }
@@ -530,7 +529,7 @@ const GenieFlowHQPage: React.FC = () => {
         }
 
         // Add user message to mission view and persist to disk transcript
-        setRunningMissionId(missionIdToUse);
+        startMissionRun(missionIdToUse);
         addMissionMessage(missionIdToUse, {
             role: 'user',
             content: inputToSend
@@ -760,8 +759,8 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 agentName: 'System Orchestrator'
             }).catch(() => { });
         } finally {
-            if (!isBackgroundRoutine) {
-                setIsSending(false);
+            if (missionIdToUse) {
+                finishMissionRun(missionIdToUse);
             }
             overrideOptions?.onFinally?.();
         }
@@ -769,7 +768,9 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
 
     const handleStopHqMission = () => {
         sovereignAgentOrchestrator.abortMission();
-        setIsSending(false);
+        if (activeMissionId) {
+            finishMissionRun(activeMissionId);
+        }
     };
 
     return (

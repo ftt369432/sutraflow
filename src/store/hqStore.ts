@@ -38,6 +38,7 @@ interface HQState {
     missions: Mission[];
     activeMissionId: string | null;
     runningMissionId: string | null;
+    runningMissionIds: string[];
     workspaces: string[]; // List of workspace folder names
     isLoading: boolean;
     error: string | null;
@@ -48,6 +49,8 @@ interface HQState {
     deleteMission: (id: string) => void;
     setActiveMission: (id: string | null) => void;
     setRunningMissionId: (id: string | null) => void;
+    startMissionRun: (id: string) => void;
+    finishMissionRun: (id: string) => void;
     addWorkspace: (name: string) => void;
     deleteWorkspace: (name: string) => void;
     syncMissionWithManifest: (id: string, state: OrchestrationState) => void;
@@ -64,10 +67,30 @@ export const useHQStore = create<HQState>()(
             missions: [],
             activeMissionId: null,
             runningMissionId: null,
+            runningMissionIds: [],
             workspaces: ['General', 'Legal', 'Research'], // Default workspaces
             isLoading: false,
             error: null,
-            setRunningMissionId: (id) => set({ runningMissionId: id }),
+            setRunningMissionId: (id) =>
+                set((state) => {
+                    if (!id) return { runningMissionId: null, runningMissionIds: [] };
+                    const next = state.runningMissionIds.includes(id)
+                        ? state.runningMissionIds
+                        : [...state.runningMissionIds, id];
+                    return { runningMissionId: next[0] ?? null, runningMissionIds: next };
+                }),
+            startMissionRun: (id) =>
+                set((state) => {
+                    const next = state.runningMissionIds.includes(id)
+                        ? state.runningMissionIds
+                        : [...state.runningMissionIds, id];
+                    return { runningMissionId: next[0] ?? null, runningMissionIds: next };
+                }),
+            finishMissionRun: (id) =>
+                set((state) => {
+                    const next = state.runningMissionIds.filter((x) => x !== id);
+                    return { runningMissionId: next[0] ?? null, runningMissionIds: next };
+                }),
 
             addMission: (mission) => {
                 const id = `MISSION-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
@@ -271,6 +294,7 @@ export const useHQStore = create<HQState>()(
                 // Clean up any stale 'running' trace spinners left over from an interrupted page reload
                 if (!state || !Array.isArray(state.missions)) return;
                 state.runningMissionId = null;
+                state.runningMissionIds = [];
                 let changed = false;
                 const cleanedMissions = state.missions.map((m) => {
                     if (!Array.isArray(m.history)) return m;
