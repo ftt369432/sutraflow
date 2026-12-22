@@ -77,9 +77,26 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         properties: {
           path: { type: 'string', description: 'Absolute path to write to' },
           content: { type: 'string', description: 'Content to write into the file' },
-          overwrite: { type: 'boolean', description: 'Whether to overwrite if exists' }
+          overwrite: { type: 'boolean', description: 'Whether to overwrite if exists' },
+          syncToCloud: { type: 'boolean', description: 'Set true to also mirror this file to Cloud SutraDrive for mobile/cross-device access' }
         },
         required: ['path', 'content']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'save_to_cloud_drive',
+      description: 'Save a document directly to Cloud SutraDrive (Supabase) so it is immediately accessible on mobile and other computers signed into https://sutraflow.us. Use when the user asks to save to Cloud SutraDrive, online drive, or mobile-accessible storage.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Document filename or title (e.g., "Troy_Manuel_Brief.md")' },
+          content: { type: 'string', description: 'Full text/markdown content of the document' },
+          folder: { type: 'string', description: 'Optional Cloud SutraDrive folder name (e.g., "Cases - Troy Manuel")' }
+        },
+        required: ['title', 'content']
       }
     }
   },
@@ -1353,6 +1370,33 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         } catch (_wErr) { }
       }
 
+      // Optional Cloud SutraDrive mirror: runs when Cloud Auto-Sync is ON, syncToCloud=true, or on remote/mobile web
+      let cloudSyncNote = '';
+      try {
+        const isElectron = typeof window !== 'undefined' && Boolean((window as any).electronBridge?.fs);
+        const isLocalHost =
+          typeof window !== 'undefined' &&
+          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        const autoSyncEnabled =
+          typeof localStorage !== 'undefined' &&
+          localStorage.getItem('sutraflow_drive_cloud_autosync') === 'true';
+        const shouldMirrorToCloud =
+          Boolean(args.syncToCloud) || autoSyncEnabled || (!isElectron && !isLocalHost);
+
+        if (shouldMirrorToCloud) {
+          const { aiDriveService } = await import('../drive/aiDriveService');
+          const { isSupabaseConfigured } = await import('../../lib/supabase');
+          if (isSupabaseConfigured()) {
+            const title = resolvedWrittenPath.split(/[/\\]/).pop() || 'Untitled Document.md';
+            const docType = title.endsWith('.md') ? 'markdown' : 'text';
+            await aiDriveService.saveCanvasDocument(title, fileContent, docType, null);
+            cloudSyncNote = ' ☁️ Synced to Cloud SutraDrive (available on mobile & sutraflow.us).';
+          }
+        }
+      } catch (cloudErr: any) {
+        cloudSyncNote = ` (Cloud sync skipped: ${cloudErr?.message || 'sign in to Supabase'})`;
+      }
+
       // Broadcast live canvas creation event & debounced Drive tree refresh
       if (typeof window !== 'undefined' && fileContent && fileContent.trim().length > 0) {
         const title = resolvedWrittenPath.split(/[/\\]/).pop() || 'Untitled Document';
@@ -1371,7 +1415,37 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           detail: { path: resolvedWrittenPath, requestedPath: filePath, title, length: fileContent?.length || 0 }
         }));
       }
-      return `Successfully wrote file to '${resolvedWrittenPath}' (${fileContent?.length || 0} bytes). Canvas auto-mounted and Drive tree refreshed.`;
+      return `Successfully wrote file to '${resolvedWrittenPath}' (${fileContent?.length || 0} bytes).${cloudSyncNote} Canvas auto-mounted and Drive tree refreshed.`;
+    }
+
+    case 'save_to_cloud_drive': {
+      const title = String(args.title || args.filename || args.name || '').trim();
+      const content = String(args.content ?? args.text ?? args.body ?? '').trim();
+      const folderName = String(args.folder || args.folderName || '').trim();
+      if (!title || !content) {
+        return 'Error: both title and content are required for save_to_cloud_drive.';
+      }
+      try {
+        const { aiDriveService } = await import('../drive/aiDriveService');
+        const { isSupabaseConfigured } = await import('../../lib/supabase');
+        if (!isSupabaseConfigured()) {
+          return 'Error: Supabase Cloud SutraDrive is not configured in this session.';
+        }
+        let folderId: string | null = null;
+        if (folderName) {
+          try {
+            const folder = await aiDriveService.createFolder(folderName, null);
+            folderId = folder?.id || null;
+          } catch {
+            folderId = null;
+          }
+        }
+        const docType = title.toLowerCase().endsWith('.md') ? 'markdown' : 'text';
+        const saved = await aiDriveService.saveCanvasDocument(title, content, docType, folderId);
+        return `☁️ Saved '${title}' (${content.length} bytes) directly to Cloud SutraDrive${folderName ? ` inside folder '${folderName}'` : ''}${saved?.id ? ` (id: ${saved.id})` : ''}. Accessible immediately on mobile and https://sutraflow.us/drive.`;
+      } catch (err: any) {
+        return `Error saving to Cloud SutraDrive: ${err?.message || 'Ensure you are signed into your Supabase account.'}`;
+      }
     }
 
     case 'list_dir': {

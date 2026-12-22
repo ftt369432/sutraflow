@@ -90,7 +90,18 @@ export const GenieDrivePage: React.FC = () => {
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [driveMode, setDriveMode] = useState<DriveMode>('local');
+  const [driveMode, setDriveMode] = useState<DriveMode>(() => {
+    if (typeof window !== 'undefined') {
+      const isElectron = Boolean((window as any).electronBridge?.fs);
+      const isLocalHost =
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+      if (!isElectron && !isLocalHost && isSupabaseConfigured()) {
+        return 'cloud';
+      }
+    }
+    return 'local';
+  });
   const [currentPath, setCurrentPath] = useState<string>(LOCAL_ROOT);
   const [entries, setEntries] = useState<SovereignFsEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
