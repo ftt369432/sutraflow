@@ -145,3 +145,41 @@ flowchart LR
 ### D. Cloudflare Edge MCP & Arcade Cloud Gateway (`workers/mcp-gateway.ts`, `mcp.json`, `CloudMcpPage.tsx`)
 * **`/mcp` (`CloudMcpPage.tsx`):** Added 1-click **Antigravity Config** (`~/.gemini/antigravity/mcp_config.json`) and **Claude Code / VS Code / Windsurf / Universal Streamable HTTP** (`https://sutraflow.us/mcp`) cards plus an **Installed Plugins & Gateways** section (`arcade`, `cloudflare`, `sutraflow-sovereign-vault`).
 * **Pure-Cloud Email Proxy (`workers/mcp-gateway.ts`, `wrangler.jsonc`):** Mounted `/api/arcade/*` (`/status`, `/authorize`, `/execute`) and `/api/email/*` on Cloudflare Workers (`sutraflow-us`) ready to route Gmail & Microsoft Outlook Mail through Arcade once `ARCADE_API_KEY` is added via `wrangler secret put ARCADE_API_KEY`.
+
+---
+
+## 6. Architecture Upgrade (December 20–23, 2026 — SutraFlow v2.7 Sovereign Production)
+
+> **Canonical Local Path:** `c:\00 apps\sutraflow` (`https://github.com/ftt369432/sutraflow.git` — `main`)  
+> **Live Production Domain:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us`)  
+> **Companion App:** Airship (`C:\00 apps\airship`, live dashboard at `https://airship-dashboard.pinnacleconsulting432.workers.dev`)
+
+### A. Security Hardening & SOC 2-Aligned Proxy (`workers/mcp-gateway.ts`, `src/services/ai/NvidiaBuildService.ts`, `vite.config.ts`)
+* **Zero Secret Keys in Frontend Bundle:** Removed `VITE_SUPABASE_SECRET_KEY` and renamed `VITE_NVIDIA_API_KEY` → `NVIDIA_API_KEY` (server-side only in `.env` and Cloudflare Worker Secrets: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NVIDIA_API_KEY`). Verified 0 real `nvapi-` / `sb_secret_` tokens in `build/assets/*.js`.
+* **Authenticated `/api/nvidia/*` Streaming Proxy:** Enforces Supabase session JWT verification (`401` when unauthenticated), strict CORS allowlist (`https://sutraflow.us`, `http://localhost:3000`), and 60 req/min per-IP rate limiting.
+
+### B. Local RTX 4090 Sovereign Inference Stack (Ollama `:11434`)
+* **Active Default Model:** **`qwen4-fable:35b-a3b`** (~33 GB, ~133.8 tok/s on RTX 4090; built by pairing `banyohavlusu23/Qwen4-35B-A3B-Fable-5-Coding-Distilled-GGUF` `IQ4_XS` with the 14.08 GB `per_layer_token_embd.weight` PLE tensor).
+* **Retained Local Models:** `qwen4-fable:35b-a3b` (default), `qwen4:35b-a3b` (base fallback), `nomic-embed-text:latest` (274 MB RAG/SutraDrive embeddings). Legacy models purged.
+* **Synced Across All Selectors:** `.env` (`VITE_LOCAL_MODEL=qwen4-fable:35b-a3b`), `modelCatalog.ts`, `ChatModelSelector.tsx`, `aiModels.ts`, `SovereignAgentOrchestrator.ts`, `CommandPalette.tsx`, `TokenTracker.ts`.
+
+### C. Universal Data-Driven Vertical Pack Engine (`src/services/packs/verticalPackEngine.ts`)
+* **Zero Hardcoded Industry Rules in Core:** Auto-discovers any vertical pack placed under `.agents/packs/<vertical_id>/` containing:
+  * `vertical_manifest.json` (pack metadata, vault folder mappings, review gates, MCP server bindings, deterministic deadline rules)
+  * `tag_taxonomy.yaml` (weighted keyword classifiers, auto-tags, priority levels)
+  * `SKILL.md` (domain grounding protocol & QA rules)
+* **Flagship Starter Pack #1:** `.agents/packs/ca_law_wcab_pi/` + `.agents/skills/ca-law-wcab-pi-intake-qa/SKILL.md`. Wired directly into `quickRoutineRunner.ts` so incoming emails/documents are auto-tagged, routed to the right vault folder, and staged with `AWAITING_APPROVAL` when `review_gate_required` is set.
+
+### D. Global Quick Routines, Multi-Email Calendar Sync & Background Isolation
+* **Global Right-Sidebar Routines (`RightToolbar.tsx`, `activeContextStore.ts`, `quickRoutineRunner.ts`):** Run any routine from Email, Calendar, Tasks, or Dashboard. Pulls live IMAP inbox (`pageSize: 100`) with client-side sender/subject/body matching, creates **one deduplicated Calendar event + Priority Task + SutraDrive brief per matching email** (with stale-year `2026 → 2027` roll-forward), and posts a Review Card to Dashboard & HQ Review Queue.
+* **Persistent Background Autonomy (`src/cortex/Heartbeat.ts`):** `Auto: LIVE` persists across reloads (`localStorage`) and dispatches scheduled (non-`On-Demand`) routines via `quickRoutineRunner` from any page without needing `/hq` open.
+* **True Parallel HQ & Background Routine Isolation (`hqStore.ts`, `GenieFlowHQPage.tsx`):** `runningMissionIds: string[]` enables concurrent missions; `addMission(..., { activate: false })` + `isSubagent: isBackgroundRoutine` ensures background routines never hijack `activeMissionId` or pop open the user's side viewport.
+* **Universal Anti-Loop Circuit Breaker & Clean Memory Graph (`SovereignAgentOrchestrator.ts`):**
+  * Catches consecutive meta/bookkeeping tool loops (`update_task_steps`, `save_brain_memory`, `create_entities`, `read_graph`, `list_custom_tools`) after 2 turns by stripping the tool, and trips a forced final text synthesis at 3 turns (or 3 identical tool calls / 4 repetitive non-coding calls).
+  * Cleaned Phase 3 Knowledge Graph ingestion to store only verified high-signal entities (`ADJ*`, statutes, case citations, core systems) instead of ALL-CAPS/Title-Case noise.
+
+### E. Cross-Device Cloud SutraDrive, Parent Task Cards & SEO/GEO
+* **Cloud SutraDrive & Attached Drive MCP Tools (`GenieDrivePage.tsx`, `McpToolRegistry.ts`):** Auto-opens in `cloud` mode on remote/mobile browsers; added `save_to_cloud_drive` and cloud/attached-drive fallback in `find_files` and `view_file`.
+* **Parent Case Cards (`TasksPage.tsx`):** Collapsible parent case/project cards with Sub-Agent Role badges, `Sync to Calendar`, and `Run All`.
+* **SEO & AI Search (`index.html`, `SEO.tsx`, `public/robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`):** Canonicalized to `https://sutraflow.us`, full Open Graph/Twitter/JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`, `FAQPage`), and `SutraDrive` branding across marketing pages.
+
