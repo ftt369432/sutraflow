@@ -44,7 +44,10 @@ interface HQState {
     error: string | null;
 
     // Actions
-    addMission: (mission: Omit<Mission, 'id' | 'createdAt' | 'updatedAt' | 'pinnedItems' | 'history'>) => string;
+    addMission: (
+        mission: Omit<Mission, 'id' | 'createdAt' | 'updatedAt' | 'pinnedItems' | 'history'>,
+        options?: { activate?: boolean }
+    ) => string;
     updateMission: (id: string, updates: Partial<Mission>) => void;
     deleteMission: (id: string) => void;
     setActiveMission: (id: string | null) => void;
@@ -92,9 +95,10 @@ export const useHQStore = create<HQState>()(
                     return { runningMissionId: next[0] ?? null, runningMissionIds: next };
                 }),
 
-            addMission: (mission) => {
+            addMission: (mission, options) => {
                 const id = `MISSION-${Math.random().toString(36).substring(2, 11).toUpperCase()}`;
                 const now = new Date().toISOString();
+                const shouldActivate = options?.activate !== false;
                 const newMission: Mission = {
                     ...mission,
                     id,
@@ -108,7 +112,7 @@ export const useHQStore = create<HQState>()(
                 };
                 set((state) => ({
                     missions: [newMission, ...state.missions],
-                    activeMissionId: id
+                    activeMissionId: shouldActivate ? id : state.activeMissionId
                 }));
                 return id;
             },

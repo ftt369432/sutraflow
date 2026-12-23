@@ -497,7 +497,7 @@ const GenieFlowHQPage: React.FC = () => {
             if (existingDedicated) {
                 missionIdToUse = existingDedicated.id;
             } else {
-                // Start a dedicated Mission flow
+                // Start a dedicated Mission flow (do NOT hijack activeMissionId for background routines)
                 missionIdToUse = addMission({
                     title: overrideOptions?.dedicatedMissionTitle || 'Quick Command Mission',
                     goal: inputToSend,
@@ -517,7 +517,7 @@ const GenieFlowHQPage: React.FC = () => {
                 tags: [],
                 unreadNotifications: 0,
                 needsInput: false
-                });
+                }, { activate: !isBackgroundRoutine });
             }
             if (!isBackgroundRoutine && missionIdToUse) {
                 setActiveMission(missionIdToUse);
@@ -545,7 +545,7 @@ const GenieFlowHQPage: React.FC = () => {
             const localContext = await gatherHqLocalDiskGrounding(
                 inputToSend,
                 currentMission?.pinnedItems || [],
-                openViewportTab,
+                isBackgroundRoutine ? undefined : openViewportTab,
                 currentMission?.goal || currentMission?.title
             );
             // Execute using active AI model (Nebius / RTX 4090 / Gemini)
@@ -665,6 +665,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         model: overrideOptions?.model,
                         maxTurns: 50,
                         missionId: mid,
+                        isSubagent: isBackgroundRoutine,
                         conversationHistory: priorHistory,
                         attachments: imagesToSend,
                         onProgress: (p: AgentStepProgress) => {
@@ -720,7 +721,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                     Boolean(unwrapped.suggestedFileName) ||
                     cleanBody.includes('```mermaid') ||
                     (cleanBody.length >= 2200 && /^#\s+/m.test(cleanBody));
-                if (isSubstantialDeliverable) {
+                if (!isBackgroundRoutine && isSubstantialDeliverable) {
                     const docId = `deliverable_${mid}`;
                     const title = unwrapped.suggestedFileName || activeMission?.title || 'Deliverable Document';
                     openViewportTab(docId, title, 'document', cleanBody);
