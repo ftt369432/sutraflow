@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0.0",
+  "product": "SutraFlow OS",
+  "domain": "sutraflow.us",
+  "app_root": "03_APPS/sutraflow",
+  "vertical_pack": {
+    "vertical_id": "tpa_claims",
+    "display_name": "TPAs / Claims Administrators",
+    "tier": "standard",
+    "pack_prefix": "tpa_",
+    "pack_files": [
+      "tpa_vertical_manifest.json",
+      "tpa_tag_taxonomy.yaml",
+      "tpa_SKILL.md"
+    ],
+    "skill_loader": "SkillRegistry.ts"
+  },
+  "tenant_isolation": {
+    "isolation_profile": "sutraflow_isolated_account_v4",
+    "tenant_id": "replace_with_tpa_tenant_id",
+    "supabase_rls_key": "tenant_id",
+    "enforce_separate_zustand_store": true,
+    "cross_tenant_retrieval": false,
+    "shared_prompt_cache": false
+  },
+  "entity_branding": {
+    "organization_display_name": "replace_with_tpa_legal_name",
+    "entity_type": "tpa",
+    "separate_letterhead_template": true,
+    "crpc_5_4_entity_separation": true,
+    "allow_non_lawyer_fee_sharing_labels": false
+  },
+  "vault_namespaces": {
+    "root": "vault/{tenant_id}/tpa_claims",
+    "inbox_dropzone": "vault/{tenant_id}/tpa_claims/00_INBOX_DROPZONE",
+    "claims_root": "vault/{tenant_id}/tpa_claims/01_CLAIMS",
+    "claim_subfolders": [
+      "01_INTAKE_NOTICES",
+      "02_UR_IMR",
+      "03_MEDICAL_EXAMS",
+      "04_BILLING_EOR",
+      "05_LITIGATION_RESERVES",
+      "06_DRAFTS_REVIEW_GATE"
+    ],
+    "claim_log_filename": "claim_log.md",
+    "sop_guidelines": "vault/{tenant_id}/tpa_claims/02_SOP_GUIDELINES"
+  },
+  "read_only_bridge": {
+    "mode": "read_only",
+    "allow_source_move": false,
+    "allow_source_rename": false,
+    "allow_source_delete": false,
+    "allow_source_overwrite": false,
+    "sources": [
+      {
+        "type": "email",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Ingest claim correspondence and attachments without mutating mailbox state."
+      },
+      {
+        "type": "efax",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Mirror inbound RFAs, bills, and DWC forms with timestamp and SHA-256 hash."
+      },
+      {
+        "type": "scanned_pdf",
+        "enabled": true,
+        "read_only": true,
+        "notes": "OCR mailroom scan drops into claim folders."
+      },
+      {
+        "type": "windows_smb_folder",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Mount legacy claim server shares read-only."
+      },
+      {
+        "type": "google_drive",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Bridge designated Drive folders with read-only permissions."
+      }
+    ],
+    "ingestion_pipeline": {
+      "ocr_enabled": true,
+      "eams_adj_parser_enabled": true,
+      "hash_algorithm": "sha256",
+      "append_only_claim_log": true
+    }
+  },
+  "human_review_gate": {
+    "mandatory": true,
+    "mode": "adjuster_or_supervisor_signoff",
+    "stage_outputs_in": "06_DRAFTS_REVIEW_GATE",
+    "block_direct_notice_dispatch": true,
+    "block_direct_ur_issuance": true,
+    "block_direct_reserve_change": true,
+    "block_direct_settlement_offer": true,
+    "require_named_reviewer_id": true,
+    "require_timestamped_approval_log": true
+  },
+  "deterministic_tools": {
+    "mcp_server": "sutra_mcp_unified.py",
+    "disallow_llm_arithmetic": true,
+    "route_to_mcp_for": [
+      "lc_5402_90_day_clock_calculation",
+      "ur_5_business_day_and_72hr_clock",
+      "imr_30_day_window_calculation",
+      "lc_4603_2_payment_and_interest_clock",
+      "lc_4622_medlegal_clock_calculation",
+      "duplicate_bill_and_eor_delta_check",
+      "reserve_worksheet_arithmetic"
+    ],
+    "fallback_when_tool_unavailable": "flag_for_supervisor_calculation_do_not_estimate"
+  },
+  "compliance_and_security": {
+    "inference_mode": "local_on_prem_or_signed_baa",
+    "signed_baa_required_for_cloud": true,
+    "zero_public_training": true,
+    "zero_vendor_retention_when_cloud": true,
+    "zero_real_phi_in_demos": true,
+    "synthetic_demo_fixture": {
+      "caption": "JOHN DOE v. ACME LOGISTICS",
+      "case_number": "ADJ9990001",
+      "contains_real_phi": false
+    },
+    "privacy_and_regulatory_rules": [
+      "HIPAA 45 CFR § 164 (Privacy, Security, and Breach Notification Rules)",
+      "CA CMIA Civ. Code § 56 et seq.",
+      "CA LC § 5402(b) (90-day investigatory/presumption period)",
+      "CA LC § 4610 (Utilization Review timeliness)",
+      "CA LC § 4603.2 / § 4622 (Billing and Med-Legal payment clocks)"
+    ]
+  },
+  "audit_logging": {
+    "log_ingestion_events": true,
+    "log_auto_tag_decisions": true,
+    "log_vault_citations": true,
+    "log_review_gate_approvals": true,
+    "store_raw_phi_in_telemetry": false
+  }
+}

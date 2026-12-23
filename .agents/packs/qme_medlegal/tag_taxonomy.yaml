@@ -1,0 +1,270 @@
+# SutraFlow OS (sutraflow.us) — Vertical Pack 3: QME & Treating Physicians / Med-Legal Clinics
+# Drop-in correspondence auto-tagging taxonomy for 03_APPS/sutraflow
+# All page counts, ML fee calculations, and statutory deadlines run deterministically via sutra_mcp_unified.py.
+
+version: "1.0.0"
+vertical_id: "qme_medlegal"
+isolation_profile: "sutraflow_isolated_account_v4"
+default_status: "pending_clinic_triage"
+default_priority: "normal"
+fallback_tag: "ADMIN/UNCLASSIFIED"
+
+global_extract:
+  - source_filename
+  - source_sha256
+  - date_received
+  - document_date
+  - patient_id_or_name
+  - claim_number
+  - adj_number
+  - sending_party
+  - proof_of_service_attached
+  - page_count
+
+rules:
+  - tag: "ADMIN/QME-APPT-COVER"
+    label: "QME Panel Appointment & Advocacy / Joint Cover Letter"
+    vault_folder: "01_COVER_LETTERS"
+    priority: "critical"
+    match_any:
+      - "QME Appointment"
+      - "Advocacy Letter"
+      - "Joint Cover Letter"
+      - "Cover Letter"
+      - "Panel Number"
+      - "Examination Scheduled"
+    regex_patterns:
+      - "(?i)(joint|advocacy)\\s+cover\\s+letter"
+      - "(?i)qme\\s+(appointment|examination|evaluation)\\s+(notice|letter|confirmation)"
+    extract:
+      - panel_number
+      - exam_date
+      - specialty
+      - issues_posed
+      - opposing_party_served
+      - record_inventory_listed
+    deadline_rules:
+      - rule_id: "qme_30_day_report_clock"
+        condition: "exam_date present"
+        calculator: "sutra_mcp_unified.py"
+        basis: "8 CCR § 38: 30-day QME report service deadline from exam date"
+        review_required: true
+
+  - tag: "FORM/DWC-109-110-122"
+    label: "QME Forms 109 / 110 / 122 & Service Notices"
+    vault_folder: "01_COVER_LETTERS"
+    priority: "high"
+    match_any:
+      - "Form 109"
+      - "Form 110"
+      - "Form 122"
+      - "QME Form 109"
+      - "QME Form 110"
+      - "QME Form 122"
+      - "109 Notice"
+      - "110 Notice"
+      - "122 Notice"
+    regex_patterns:
+      - "(?i)(qme\\s+|dwc\\s+)?form\\s+(109|110|122)\\b"
+      - "(?i)notice\\s+of\\s+qualified\\s+medical\\s+evaluation"
+    extract:
+      - form_number
+      - service_date
+      - service_method
+      - exam_date
+      - interpreter_requested
+      - proof_of_service_present
+    deadline_rules:
+      - rule_id: "qme_form_service_compliance"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify QME notice/appointment/declaration service timing rules"
+        review_required: true
+
+  - tag: "SHIELD/EX-PARTE-4062-3"
+    label: "LC § 4062.3 Ex Parte Communication / Objection Alert"
+    vault_folder: "02_EXCHANGE_DISCLOSURE"
+    priority: "critical"
+    match_any:
+      - "4062.3"
+      - "Ex Parte"
+      - "Unilateral"
+      - "Objection to Records"
+      - "Non-Medical Records"
+      - "Communication with QME"
+    regex_patterns:
+      - "(?i)\\b4062\\.3\\b"
+      - "(?i)ex\\s+parte"
+      - "(?i)objection\\s+to\\s+(non[-\\s]?medical\\s+)?records"
+    extract:
+      - sending_party
+      - proof_of_service_both_parties
+      - date_served_on_opposing
+      - objection_noted
+      - quarantine_required
+    deadline_rules:
+      - rule_id: "lc_4062_3_20_day_service_check"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4062.3(b): verify 20-day advance service to opposing party; quarantine unilateral packets"
+        review_required: true
+
+  - tag: "MED/PRIOR-RECORDS"
+    label: "Indexed Prior Medical Records Packet"
+    vault_folder: "02_RECORD_PACKET"
+    priority: "high"
+    match_any:
+      - "Medical Records"
+      - "Record Packet"
+      - "Chart Notes"
+      - "Operative Report"
+      - "Physical Therapy"
+      - "Subpoenaed Records"
+    regex_patterns:
+      - "(?i)(medical|subpoenaed)\\s+records?\\s*(packet|summary|review)?"
+      - "(?i)operative\\s+report"
+    extract:
+      - provider_names
+      - date_range_start
+      - date_range_end
+      - page_count
+      - proof_of_service_attached
+    deadline_rules:
+      - rule_id: "record_page_count_ml_audit"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Deterministic page count verification for med-legal excess page billing"
+        review_required: true
+
+  - tag: "DIAG/IMAGING-LABS"
+    label: "Diagnostic Imaging & Electrodiagnostic Studies (MRI, CT, EMG, X-Ray)"
+    vault_folder: "03_DIAGNOSTICS_IMAGING"
+    priority: "high"
+    match_any:
+      - "MRI"
+      - "CT Scan"
+      - "EMG"
+      - "NCV"
+      - "X-Ray"
+      - "Radiology"
+      - "Ultrasound"
+    regex_patterns:
+      - "(?i)\\b(MRI|CT|EMG|NCV|X[-\\s]?Ray)\\b"
+      - "(?i)radiology\\s+report"
+    extract:
+      - modality
+      - body_part
+      - study_date
+      - interpreting_physician
+      - key_impression
+    deadline_rules:
+      - rule_id: "missing_film_or_report_flag"
+        condition: "impression_missing"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Flag incomplete diagnostic record for physician review"
+        review_required: true
+
+  - tag: "FLAG/MISSING-RECORDS"
+    label: "Missing Records / Incomplete Packet Notice"
+    vault_folder: "02_RECORD_PACKET"
+    priority: "high"
+    match_any:
+      - "Missing Records"
+      - "Incomplete Packet"
+      - "Records Not Enclosed"
+      - "Pending Records"
+      - "Deficient Service"
+    regex_patterns:
+      - "(?i)(missing|incomplete|pending|omitted)\\s+(medical\\s+)?records?"
+    extract:
+      - missing_item_description
+      - referenced_provider
+      - referenced_date_range
+      - request_sent_date
+    deadline_rules:
+      - rule_id: "supplemental_record_followup"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Track missing-record hold prior to report finalization"
+        review_required: true
+
+  - tag: "MED/PR-2-PR-4"
+    label: "Treating Physician Progress (PR-2) or P&S Report (PR-4)"
+    vault_folder: "04_REPORTS_DRAFTS"
+    priority: "high"
+    match_any:
+      - "PR-2"
+      - "PR-4"
+      - "Primary Treating Physician"
+      - "Permanent and Stationary"
+    regex_patterns:
+      - "(?i)\\bPR[-\\s]?[24]\\b"
+      - "(?i)permanent\\s+(and|&)\\s+stationary"
+    extract:
+      - date_of_service
+      - work_status
+      - mmi_status
+      - wpi_percent
+      - rfa_attached
+    deadline_rules:
+      - rule_id: "pr2_pr4_physician_review"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Route draft through physician review gate; check AMA 5th Ed. WPI if PR-4"
+        review_required: true
+
+  - tag: "UTIL/RFA-UR-IMR"
+    label: "RFA / Utilization Review (UR) / IMR Correspondence"
+    vault_folder: "04_REPORTS_DRAFTS"
+    priority: "high"
+    match_any:
+      - "Request for Authorization"
+      - "DWC Form RFA"
+      - "Utilization Review"
+      - "IMR Determination"
+    regex_patterns:
+      - "(?i)\\b(RFA|UR|IMR)\\b"
+      - "(?i)(request\\s+for\\s+authorization|utilization\\s+review|independent\\s+medical\\s+review)"
+    extract:
+      - document_subtype
+      - requested_treatment
+      - determination_outcome
+      - decision_date
+      - mtus_citation
+    deadline_rules:
+      - rule_id: "imr_30_day_clinic_alert"
+        condition: "determination_outcome in ['denied', 'modified', 'non-certified']"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Log 30-day IMR appeal window under CA LC § 4610.5"
+        review_required: true
+
+  - tag: "BILL/ML-FEE-SCHEDULE"
+    label: "Medical-Legal Fee Schedule Billing (ML200–ML206 / Excess Pages)"
+    vault_folder: "05_BILLING_ML"
+    priority: "normal"
+    match_any:
+      - "ML200"
+      - "ML201"
+      - "ML202"
+      - "ML203"
+      - "ML204"
+      - "ML205"
+      - "ML206"
+      - "MLPRR"
+      - "Med-Legal Fee Schedule"
+    regex_patterns:
+      - "(?i)\\bML[-\\s]?(20[0-6]|PRR)\\b"
+      - "(?i)medical[-\\s]?legal\\s+fee\\s+schedule"
+    extract:
+      - ml_code
+      - modifiers
+      - verified_page_count
+      - excess_pages_claimed
+      - billed_amount
+      - attestation_signed
+    deadline_rules:
+      - rule_id: "ml_fee_schedule_math"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Deterministic ML fee schedule + excess page calculation under 8 CCR § 9795"
+        review_required: true

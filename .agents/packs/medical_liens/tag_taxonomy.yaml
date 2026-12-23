@@ -1,0 +1,254 @@
+# SutraFlow OS (sutraflow.us) — Vertical Pack 4: Medical Collections & Lien Clinics
+# Drop-in correspondence auto-tagging taxonomy for 03_APPS/sutraflow
+# All bill-vs-paid math, statutory clocks, penalties, and interest run deterministically via sutra_mcp_unified.py.
+
+version: "1.0.0"
+vertical_id: "medical_liens"
+isolation_profile: "sutraflow_isolated_account_v4"
+default_status: "pending_collections_triage"
+default_priority: "normal"
+fallback_tag: "ADMIN/UNCLASSIFIED"
+
+global_extract:
+  - source_filename
+  - source_sha256
+  - date_received
+  - document_date
+  - account_id
+  - patient_name
+  - claim_number
+  - adj_number
+  - carrier_or_tpa
+  - date_of_service
+
+rules:
+  - tag: "BILL/CMS-1500"
+    label: "HCFA / CMS-1500 Billing Statement & Supporting Report"
+    vault_folder: "01_BILLS_REPORTS"
+    priority: "high"
+    match_any:
+      - "CMS-1500"
+      - "CMS 1500"
+      - "HCFA-1500"
+      - "HCFA"
+      - "UB-04"
+      - "Health Insurance Claim Form"
+    regex_patterns:
+      - "(?i)(cms|hcfa)[-\\s]?1500"
+      - "(?i)\\bub[-\\s]?04\\b"
+    extract:
+      - provider_npi
+      - cpt_or_ml_codes
+      - billed_total
+      - submission_date
+      - electronic_or_paper
+      - supporting_report_attached
+    deadline_rules:
+      - rule_id: "lc_4603_2_initial_clock"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Start LC § 4603.2(b) 45-working-day (or 60-day / electronic) payment clock"
+        review_required: true
+
+  - tag: "BILL/EOR-EOB"
+    label: "EOR / EOB Underpayment or Denial Notice"
+    vault_folder: "02_EOR_DENIALS"
+    priority: "critical"
+    match_any:
+      - "EOR"
+      - "EOB"
+      - "Explanation of Review"
+      - "Explanation of Benefits"
+      - "Denied"
+      - "Reduced"
+      - "Underpayment"
+    regex_patterns:
+      - "(?i)\\b(EOR|EOB)\\b"
+      - "(?i)explanation\\s+of\\s+(review|benefits)"
+    extract:
+      - billed_amount
+      - paid_amount
+      - balance_delta
+      - reduction_or_denial_codes
+      - eor_date
+      - check_number
+      - service_date
+    deadline_rules:
+      - rule_id: "lc_4603_2_b_penalty_interest"
+        condition: "paid_amount < billed_amount"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4603.2(b): audit 45/60-day clock, 15% self-executing penalty + 10% per annum interest"
+        review_required: true
+      - rule_id: "sbr_90_day_window"
+        condition: "underpaid_or_denied"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4603.6 / 8 CCR § 9792.5.5: 90-day Second Bill Review deadline"
+        review_required: true
+
+  - tag: "STAT/LC-4622-OBJECTION"
+    label: "LC § 4622 Medical-Legal Payment / Objection (60-Day Clock)"
+    vault_folder: "03_CORRESPONDENCE"
+    priority: "critical"
+    match_any:
+      - "LC 4622"
+      - "4622"
+      - "Med-Legal Objection"
+      - "Contested Med-Legal"
+      - "Medical-Legal Expense"
+    regex_patterns:
+      - "(?i)\\b4622\\b"
+      - "(?i)med(ical)?[-\\s]?legal\\s+(objection|expense|denial)"
+    extract:
+      - bill_receipt_date
+      - objection_date
+      - objection_reason
+      - billed_amount
+      - paid_amount
+      - proof_of_service_present
+    deadline_rules:
+      - rule_id: "lc_4622_60_day_clock"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4622: 60-day payment/objection window; verify 10% penalty + 7% interest applicability"
+        review_required: true
+
+  - tag: "DISPUTE/SBR-IBR"
+    label: "Second Bill Review (SBR) or Independent Bill Review (IBR)"
+    vault_folder: "02_EOR_DENIALS"
+    priority: "critical"
+    match_any:
+      - "Second Bill Review"
+      - "SBR"
+      - "Independent Bill Review"
+      - "IBR"
+      - "DWC Form SBR-1"
+      - "DWC Form IBR-1"
+    regex_patterns:
+      - "(?i)\\b(SBR|IBR)([-\\s]?1)?\\b"
+      - "(?i)(second|independent)\\s+bill\\s+review"
+    extract:
+      - filing_type
+      - submission_date
+      - eor_response_date
+      - disputed_amount
+      - fee_receipt_attached
+    deadline_rules:
+      - rule_id: "ibr_30_day_trigger"
+        condition: "filing_type == sbr_response"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4603.6: 30-day IBR request window following final SBR determination"
+        review_required: true
+
+  - tag: "LIEN/4903-PACKET"
+    label: "Lien Filing & Declaration Packet (LC § 4903.05 / § 4903.8)"
+    vault_folder: "04_LIEN_LITIGATION"
+    priority: "high"
+    match_any:
+      - "4903.05"
+      - "4903.8"
+      - "4903.5"
+      - "Notice and Request for Allowance of Lien"
+      - "Lien Activation"
+      - "DWC-LIEN"
+      - "Assignment of Lien"
+    regex_patterns:
+      - "(?i)\\b4903\\.(05|5|8)\\b"
+      - "(?i)notice\\s+and\\s+request\\s+for\\s+allowance\\s+of\\s+lien"
+    extract:
+      - lien_claimant
+      - lc_4903_05_declaration_signed
+      - lc_4903_8_declaration_signed
+      - filing_fee_paid
+      - claimed_balance
+      - filing_date
+    deadline_rules:
+      - rule_id: "lc_4903_5_sol_check"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify LC § 4903.5 lien filing statute of limitations from DOS"
+        review_required: true
+
+  - tag: "LIT/WCAB-TRIAL-NOTICE"
+    label: "WCAB Lien Conference / Trial Notice / Order"
+    vault_folder: "04_LIEN_LITIGATION"
+    priority: "critical"
+    match_any:
+      - "Lien Conference"
+      - "Lien Trial"
+      - "Notice of Hearing"
+      - "Notice of Trial"
+      - "Order Taking Off Calendar"
+      - "Minute Order"
+      - "Dismissal"
+    regex_patterns:
+      - "(?i)lien\\s+(conference|trial)"
+      - "(?i)notice\\s+of\\s+(hearing|trial)"
+      - "(?i)(minute\\s+order|notice\\s+of\\s+intent\\s+to\\s+dismiss)"
+    extract:
+      - hearing_type
+      - hearing_date
+      - wcab_venue
+      - judge_name
+      - pretrial_conference_statement_due
+      - appearance_required
+    deadline_rules:
+      - rule_id: "hearing_exhibit_prep_window"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Calendar exhibit packet, proof of service, and witness list ahead of conference/trial"
+        review_required: true
+
+  - tag: "SETTLE/OFFER-ORDER"
+    label: "Settlement Offer, S&C, C&R, or Order Approving"
+    vault_folder: "04_LIEN_LITIGATION"
+    priority: "high"
+    match_any:
+      - "Settlement Offer"
+      - "Compromise and Release"
+      - "C&R"
+      - "Stipulations"
+      - "Order Approving"
+      - "OACR"
+      - "Release of Lien"
+    regex_patterns:
+      - "(?i)settlement\\s+offer"
+      - "(?i)(compromise\\s+(and|&)\\s+release|OACR|release\\s+of\\s+lien)"
+    extract:
+      - offer_amount
+      - claimed_balance
+      - recovery_ratio_input
+      - payment_deadline_days
+      - settlement_approval_date
+      - lien_resolved
+    deadline_rules:
+      - rule_id: "settlement_offer_reconciliation"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify offer vs. ledger principal, penalty, and interest via MCP"
+        review_required: true
+
+  - tag: "COMPL/LC-139-32"
+    label: "LC § 139.32 Conflict-of-Interest / Financial Disclosure Check"
+    vault_folder: "03_CORRESPONDENCE"
+    priority: "high"
+    match_any:
+      - "139.32"
+      - "Financial Interest"
+      - "Conflict of Interest"
+      - "Disclosure Statement"
+      - "Beneficial Ownership"
+      - "Interested Party"
+    regex_patterns:
+      - "(?i)\\b139\\.32\\b"
+      - "(?i)(financial\\s+interest|conflict\\s+of\\s+interest)\\s+disclosure"
+    extract:
+      - disclosing_entity
+      - disclosed_relationship
+      - signature_present
+      - filing_date
+    deadline_rules:
+      - rule_id: "lc_139_32_disclosure_gate"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Flag missing or expired LC § 139.32 disclosure prior to lien pursuit"
+        review_required: true

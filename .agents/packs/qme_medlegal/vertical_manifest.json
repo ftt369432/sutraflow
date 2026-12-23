@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0.0",
+  "product": "SutraFlow OS",
+  "domain": "sutraflow.us",
+  "app_root": "03_APPS/sutraflow",
+  "vertical_pack": {
+    "vertical_id": "qme_medlegal",
+    "display_name": "QME & Treating Physicians / Med-Legal Clinics",
+    "tier": "standard",
+    "pack_prefix": "qme_clinic_",
+    "pack_files": [
+      "qme_clinic_vertical_manifest.json",
+      "qme_clinic_tag_taxonomy.yaml",
+      "qme_clinic_SKILL.md"
+    ],
+    "skill_loader": "SkillRegistry.ts"
+  },
+  "tenant_isolation": {
+    "isolation_profile": "sutraflow_isolated_account_v4",
+    "tenant_id": "replace_with_clinic_tenant_id",
+    "supabase_rls_key": "tenant_id",
+    "enforce_separate_zustand_store": true,
+    "cross_tenant_retrieval": false,
+    "shared_prompt_cache": false
+  },
+  "entity_branding": {
+    "clinic_display_name": "replace_with_clinic_legal_name",
+    "entity_type": "med_legal_clinic",
+    "separate_letterhead_template": true,
+    "crpc_5_4_entity_separation": true,
+    "allow_non_lawyer_fee_sharing_labels": false
+  },
+  "vault_namespaces": {
+    "root": "vault/{tenant_id}/qme_medlegal",
+    "inbox_dropzone": "vault/{tenant_id}/qme_medlegal/00_INBOX_DROPZONE",
+    "evals_root": "vault/{tenant_id}/qme_medlegal/01_EVALS",
+    "eval_subfolders": [
+      "01_COVER_LETTERS",
+      "02_RECORD_PACKET",
+      "03_DIAGNOSTICS_IMAGING",
+      "04_REPORTS_DRAFTS",
+      "05_BILLING_ML",
+      "06_PHYSICIAN_REVIEW_GATE"
+    ],
+    "record_review_log_filename": "record_review_log.md",
+    "exchange_disclosure": "vault/{tenant_id}/qme_medlegal/02_EXCHANGE_DISCLOSURE"
+  },
+  "read_only_bridge": {
+    "mode": "read_only",
+    "allow_source_move": false,
+    "allow_source_rename": false,
+    "allow_source_delete": false,
+    "allow_source_overwrite": false,
+    "sources": [
+      {
+        "type": "email",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Ingest scheduling notices and cover letters without altering mailbox state."
+      },
+      {
+        "type": "efax",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Mirror inbound Forms 109/110/122, RFAs, and prior medical packets."
+      },
+      {
+        "type": "scanned_pdf",
+        "enabled": true,
+        "read_only": true,
+        "notes": "OCR paper record packets and diagnostic imaging reports."
+      },
+      {
+        "type": "windows_smb_folder",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Mount clinic server folders read-only."
+      },
+      {
+        "type": "google_drive",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Bridge designated Drive folders with read-only scope."
+      }
+    ],
+    "ingestion_pipeline": {
+      "ocr_enabled": true,
+      "eams_adj_parser_enabled": true,
+      "hash_algorithm": "sha256",
+      "append_only_record_log": true
+    }
+  },
+  "human_review_gate": {
+    "mandatory": true,
+    "mode": "evaluating_physician_signoff",
+    "stage_outputs_in": "06_PHYSICIAN_REVIEW_GATE",
+    "block_direct_report_finalization": true,
+    "block_direct_report_service": true,
+    "block_ex_parte_communication": true,
+    "require_named_physician_id": true,
+    "require_timestamped_approval_log": true
+  },
+  "deterministic_tools": {
+    "mcp_server": "sutra_mcp_unified.py",
+    "disallow_llm_arithmetic": true,
+    "route_to_mcp_for": [
+      "qme_30_day_report_deadline",
+      "page_count_and_excess_page_fee_calc",
+      "med_legal_fee_schedule_lookup",
+      "lc_4062_3_service_20_day_check",
+      "lc_4628_attestation_checklist",
+      "ama_guides_5th_rating_combination"
+    ],
+    "fallback_when_tool_unavailable": "flag_for_physician_admin_check_do_not_estimate"
+  },
+  "compliance_and_security": {
+    "inference_mode": "local_on_prem_or_signed_baa",
+    "signed_baa_required_for_cloud": true,
+    "zero_public_training": true,
+    "zero_vendor_retention_when_cloud": true,
+    "zero_real_phi_in_demos": true,
+    "synthetic_demo_fixture": {
+      "caption": "JOHN DOE v. ACME LOGISTICS",
+      "case_number": "ADJ9990001",
+      "contains_real_phi": false
+    },
+    "privacy_and_regulatory_rules": [
+      "HIPAA 45 CFR § 164 (Privacy, Security, and Breach Notification Rules)",
+      "CA CMIA Civ. Code § 56 et seq.",
+      "CA LC § 4062.3 (Ex Parte Communication Prohibition & 20-day Record Service)",
+      "CA LC § 4628 (Report Integrity & Disclosure Declaration)",
+      "CA LC § 139.32 (Financial Interest Disclosure)"
+    ]
+  },
+  "audit_logging": {
+    "log_ingestion_events": true,
+    "log_auto_tag_decisions": true,
+    "log_ex_parte_flags": true,
+    "log_vault_citations": true,
+    "log_physician_signoffs": true,
+    "store_raw_phi_in_telemetry": false
+  }
+}
