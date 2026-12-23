@@ -108,7 +108,7 @@ const PRICING_TIERS: PricingTier[] = [
       'Zero external data egress option (Air-gapped capable)',
       'Custom fine-tuned domain & corporate vector models',
       'Unlimited seats & multi-tenant custom domains',
-      'HIPAA, SOC 2 Type II compliance & SLA guarantees',
+      'HIPAA & SOC 2-aligned sovereign architecture & SLA options',
       'Custom API connectors (Slack, Notion, CRM, Internal APIs)',
       '24/7 dedicated engineering concierge'
     ]
