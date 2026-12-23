@@ -125,27 +125,33 @@ async function searchLiveInboxForRoutine(query: string): Promise<ActiveEmailCont
     const account = accounts[0];
     if (!account) return [];
 
+    // Fetch full recent inbox WITHOUT server-side IMAP search (which often misses sender substrings
+    // like "pinnacleconsulting" inside display-name/address headers), then filter reliably client-side.
     const res = await emailServiceAdapter.getMessages(account.id, {
       folderId: 'INBOX',
-      pageSize: 50,
-      search: query || undefined,
+      pageSize: 100,
     });
     const list = res?.messages || [];
-    const qLower = (query || '').toLowerCase();
+    const qLower = (query || '').toLowerCase().trim();
     const filtered = qLower
       ? list.filter((m: any) => {
-          const fromStr = typeof m.from === 'string' ? m.from : m.from?.email || m.from?.name || '';
-          const hay = `${fromStr} ${m.subject || ''} ${m.snippet || ''}`.toLowerCase();
+          const fromStr = typeof m.from === 'string'
+            ? m.from
+            : `${m.from?.name || ''} ${m.from?.email || ''}`;
+          const hay = `${fromStr} ${m.subject || ''} ${m.snippet || ''} ${m.body || ''}`.toLowerCase();
           return hay.includes(qLower);
         })
-      : list.slice(0, 5);
+      : list.slice(0, 8);
 
-    const chosen = (filtered.length > 0 ? filtered : list.slice(0, 5)).slice(0, 8);
+    // If a specific sender/query was requested, return ALL matches (up to 15) — never silently substitute unrelated emails
+    const chosen = (qLower ? filtered : list).slice(0, 15);
     return chosen.map((m: any) => ({
       id: m.id,
       accountId: m.accountId || account.id,
       subject: m.subject || '(No Subject)',
-      from: typeof m.from === 'string' ? m.from : m.from?.email || m.from?.name || 'Unknown',
+      from: typeof m.from === 'string'
+        ? m.from
+        : [m.from?.name, m.from?.email ? `<${m.from.email}>` : ''].filter(Boolean).join(' ') || 'Unknown',
       to: Array.isArray(m.to) ? m.to.join(', ') : (m.to || ''),
       date: m.date ? String(m.date) : new Date().toISOString(),
       snippet: m.snippet || '',
@@ -167,7 +173,7 @@ async function searchLiveInboxForRoutine(query: string): Promise<ActiveEmailCont
 
 async function hydrateEmailBodies(emails: ActiveEmailContext[]): Promise<ActiveEmailContext[]> {
   const hydrated: ActiveEmailContext[] = [];
-  for (const email of emails.slice(0, 5)) {
+  for (const email of emails.slice(0, 15)) {
     if (email.body && email.body.length > (email.snippet?.length || 0) + 40) {
       hydrated.push(email);
       continue;
@@ -365,37 +371,81 @@ export async function runQuickRoutine(
       }
     }
 
-    // 3. Calendar Event
+    // 3. Calendar Event(s) — one deduplicated event per matching email (or 1 fallback routine event)
     if (caps.wantsCalendar) {
-      emit('Scheduling work block on Calendar…');
+      emit('Scheduling work block(s) on Calendar…');
       try {
-        const start = extractTargetDateFromText(combinedText || routine.description || '');
-        const end = new Date(start.getTime() + 60 * 60 * 1000);
-        const eventTitle = primary
-          ? `Project Work: ${projectLabel}`
-          : `Routine: ${routine.title}`;
+        const calStore = useCalendarStore.getState();
+        const existingEvents = calStore.events || [];
+        let createdCount = 0;
+        let skippedCount = 0;
+        const scheduledLabels: string[] = [];
 
-        calendarEventId = useCalendarStore.getState().addEvent({
-          title: eventTitle,
-          description: primary
-            ? `Created by Quick Routine "${routine.title}" from email "${primary.subject}" (From: ${primary.from}).`
-            : `Created by Quick Routine "${routine.title}".`,
-          start,
-          end,
-          allDay: false,
-          sourceId: 'automation',
-          tags: ['quick-routine', routine.category],
-          sourceEmail: primary?.id,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        });
-
-        steps.push({
-          step: 'calendar',
-          label: 'Calendar Scheduled',
-          status: 'completed',
-          detail: `"${eventTitle}" set for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
-        });
+        if (emails.length > 0) {
+          for (let i = 0; i < emails.length; i++) {
+            const em = emails[i];
+            const itemLabel = slugifyProjectName(em.subject);
+            const eventTitle = `Case Work: ${itemLabel}`;
+            const alreadyExists = existingEvents.some(
+              (ev) =>
+                (ev.sourceEmail && ev.sourceEmail === em.id) ||
+                ev.title.toLowerCase().trim() === eventTitle.toLowerCase().trim()
+            );
+            if (alreadyExists) {
+              skippedCount++;
+              continue;
+            }
+            const start = extractTargetDateFromText(`${em.subject}\n${em.body || em.snippet || ''}`);
+            // Stagger same-day default blocks by 30 minutes so they don't stack on top of each other
+            start.setMinutes(start.getMinutes() + (createdCount % 8) * 30);
+            const end = new Date(start.getTime() + 60 * 60 * 1000);
+            const evId = calStore.addEvent({
+              title: eventTitle,
+              description: `Created by Quick Routine "${routine.title}" from email "${em.subject}" (From: ${em.from}).\n\n${(em.snippet || '').slice(0, 280)}`,
+              start,
+              end,
+              allDay: false,
+              sourceId: 'automation',
+              tags: ['quick-routine', routine.category],
+              sourceEmail: em.id,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            });
+            if (!calendarEventId) calendarEventId = evId;
+            createdCount++;
+            scheduledLabels.push(`${itemLabel} (${start.toLocaleDateString()})`);
+          }
+          steps.push({
+            step: 'calendar',
+            label: 'Calendar Scheduled',
+            status: 'completed',
+            detail:
+              createdCount > 0
+                ? `Scheduled ${createdCount} event${createdCount === 1 ? '' : 's'}${skippedCount > 0 ? ` (${skippedCount} already on calendar)` : ''}: ${scheduledLabels.slice(0, 3).join(', ')}${scheduledLabels.length > 3 ? ` +${scheduledLabels.length - 3} more` : ''}`
+                : `All ${skippedCount} matching email(s) already scheduled on Calendar (skipped duplicates)`,
+          });
+        } else {
+          const start = extractTargetDateFromText(routine.description || routine.instructionsMarkdown || '');
+          const end = new Date(start.getTime() + 60 * 60 * 1000);
+          const eventTitle = `Routine: ${routine.title}`;
+          calendarEventId = calStore.addEvent({
+            title: eventTitle,
+            description: `Created by Quick Routine "${routine.title}".`,
+            start,
+            end,
+            allDay: false,
+            sourceId: 'automation',
+            tags: ['quick-routine', routine.category],
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          });
+          steps.push({
+            step: 'calendar',
+            label: 'Calendar Scheduled',
+            status: 'completed',
+            detail: `"${eventTitle}" set for ${start.toLocaleDateString()} at ${start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          });
+        }
       } catch (err: any) {
         steps.push({
           step: 'calendar',
@@ -406,32 +456,65 @@ export async function runQuickRoutine(
       }
     }
 
-    // 4. Priority Task
+    // 4. Priority Task(s) — one deduplicated task per matching email
     if (caps.wantsTasks) {
-      emit('Adding Priority Task…');
+      emit('Adding Priority Task(s)…');
       try {
-        const dueDate = extractTargetDateFromText(combinedText || '');
-        const taskTitle = primary
-          ? `${projectLabel} — Review & Complete`
-          : `${routine.title} — Follow-Through`;
+        const taskStore = useTaskStore.getState();
+        const existingTasks = taskStore.tasks || [];
+        let createdTasks = 0;
+        let skippedTasks = 0;
 
-        taskId = await useTaskStore.getState().addTask({
-          title: taskTitle,
-          description: primary
-            ? `Auto-created from email "${primary.subject}" (${primary.from}) via Quick Routine "${routine.title}".`
-            : `Auto-created via Quick Routine "${routine.title}".`,
-          status: 'To Do',
-          priority: 'High',
-          dueDate: dueDate.toISOString(),
-          tags: ['quick-routine', routine.category],
-        });
-
-        steps.push({
-          step: 'tasks',
-          label: 'Priority Task Added',
-          status: 'completed',
-          detail: `"${taskTitle}" (Due ${dueDate.toLocaleDateString()})`,
-        });
+        if (emails.length > 0) {
+          for (const em of emails) {
+            const itemLabel = slugifyProjectName(em.subject);
+            const taskTitle = `${itemLabel} — Review & Complete`;
+            const exists = existingTasks.some(
+              (t) => t.title.toLowerCase().trim() === taskTitle.toLowerCase().trim()
+            );
+            if (exists) {
+              skippedTasks++;
+              continue;
+            }
+            const dueDate = extractTargetDateFromText(`${em.subject}\n${em.body || em.snippet || ''}`);
+            const tId = await taskStore.addTask({
+              title: taskTitle,
+              description: `Auto-created from email "${em.subject}" (${em.from}) via Quick Routine "${routine.title}".`,
+              status: 'To Do',
+              priority: 'High',
+              dueDate: dueDate.toISOString(),
+              tags: ['quick-routine', routine.category],
+            });
+            if (!taskId) taskId = tId;
+            createdTasks++;
+          }
+          steps.push({
+            step: 'tasks',
+            label: 'Priority Tasks Added',
+            status: 'completed',
+            detail:
+              createdTasks > 0
+                ? `Added ${createdTasks} task${createdTasks === 1 ? '' : 's'}${skippedTasks > 0 ? ` (${skippedTasks} already existed)` : ''}`
+                : `All ${skippedTasks} matching task(s) already exist`,
+          });
+        } else {
+          const dueDate = extractTargetDateFromText(routine.instructionsMarkdown || '');
+          const taskTitle = `${routine.title} — Follow-Through`;
+          taskId = await taskStore.addTask({
+            title: taskTitle,
+            description: `Auto-created via Quick Routine "${routine.title}".`,
+            status: 'To Do',
+            priority: 'High',
+            dueDate: dueDate.toISOString(),
+            tags: ['quick-routine', routine.category],
+          });
+          steps.push({
+            step: 'tasks',
+            label: 'Priority Task Added',
+            status: 'completed',
+            detail: `"${taskTitle}" (Due ${dueDate.toLocaleDateString()})`,
+          });
+        }
       } catch (err: any) {
         steps.push({
           step: 'tasks',

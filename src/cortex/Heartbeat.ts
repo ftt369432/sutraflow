@@ -97,9 +97,12 @@ class HeartbeatService {
         this.isAlive = true;
         this._consecutiveFailures = 0;
         this._isPaused = true;
-        this.isAutonomous = false;
-        try { localStorage.setItem('genieflow_autonomy_enabled', 'false'); } catch {}
-        console.log(`💓 Cortex Heartbeat initialized in PAUSED mode (Autonomy: DISABLED). Resume anytime from Settings or Cortex.`);
+        let savedAutonomy = false;
+        try {
+            savedAutonomy = localStorage.getItem('genieflow_autonomy_enabled') === 'true';
+        } catch {}
+        this.isAutonomous = savedAutonomy;
+        console.log(`💓 Cortex Heartbeat initialized in ${savedAutonomy ? 'AUTONOMOUS (LIVE)' : 'PAUSED'} mode. Toggle anytime from HQ Routines or Settings.`);
         await this.seedSovereignMissions();
         this.intervalId = setInterval(() => this.pulse(), this.pulsRateMs);
     }
@@ -208,12 +211,22 @@ class HeartbeatService {
                 };
                 for (const r of routines) {
                     if (!r.isActive) continue;
+                    // Skip purely On-Demand routines from automatic heartbeat ticks
+                    if (/^on[- ]?demand$/i.test((r.schedule || '').trim())) continue;
                     const intervalMs = parseScheduleMs(r.schedule);
                     const lastAt = lastRunMap[r.id] || 0;
                     if (now - lastAt >= intervalMs) {
                         lastRunMap[r.id] = now;
-                        console.log(`⏱️ Heartbeat: Dispatching scheduled routine "${r.title}" (${r.schedule})`);
-                        window.dispatchEvent(new CustomEvent('sutraflow:execute-routine', { detail: { routineId: r.id } }));
+                        console.log(`⏱️ Heartbeat: Running scheduled routine "${r.title}" (${r.schedule}) in background`);
+                        import('../services/routines/quickRoutineRunner')
+                            .then(({ runQuickRoutine, isRoutineRunning }) => {
+                                if (!isRoutineRunning(r.id)) {
+                                    void runQuickRoutine(r).catch((e) =>
+                                        console.warn(`⏱️ Heartbeat routine "${r.title}" failed:`, e)
+                                    );
+                                }
+                            })
+                            .catch(() => {});
                     }
                 }
             } catch (err) {
