@@ -1502,13 +1502,18 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           : activeProviderHint === 'antigravity'
             ? 'antigravity/agy-acp'
             : ['private', 'local', 'ollama'].includes(activeProviderHint)
-            ? `ollama/${(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : '') || 'qwen3.8:27b'}`
+            ? `ollama/${(typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : '') || 'qwen4-fable:35b-a3b'}`
             : model;
 
     let maxTurns = requestedMaxTurns;
     let finalContent = '';
     let consecutiveListDirCount = 0;
     let consecutiveWebSearchCount = 0;
+    let consecutiveChecklistTurns = 0;
+    let consecutiveIdenticalToolCount = 0;
+    let lastTurnToolSignature = '';
+    let suppressChecklistToolNextTurn = false;
+    let forceFinalSynthesisNextTurn = false;
     let createdFilesCount = 0;
     let autoContinueCount = 0;
     let latestChecklistSteps: Array<{ title: string; status: string }> = [];
@@ -1546,13 +1551,20 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
         break;
       }
       try {
+        const wasForcedSynthesisTurn = forceFinalSynthesisNextTurn;
+        let liveTools = getLiveScopedTools();
+        if (suppressChecklistToolNextTurn && Array.isArray(liveTools)) {
+          liveTools = liveTools.filter((t: any) => t?.function?.name !== 'update_task_steps');
+        }
         const payload: any = {
           model,
           messages,
-          tools: getLiveScopedTools(),
+          ...(wasForcedSynthesisTurn ? {} : { tools: liveTools }),
           temperature,
           max_tokens: 8192
         };
+        suppressChecklistToolNextTurn = false;
+        forceFinalSynthesisNextTurn = false;
 
         const isLocalPreferred = options.preferLocal ?? (requestedProvider === 'auto' && typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase()));
         const data = await this.executeResilientChatCall(payload, apiKey, turn, maxTurns, onProgress, Boolean(isLocalPreferred), requestedProvider);
@@ -1612,6 +1624,13 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
         if (!toolCalls || toolCalls.length === 0) {
           const unwrapped = unwrapModelDeliverable(cleanText);
           const candidateContent = unwrapped.content || cleanText;
+
+          if (wasForcedSynthesisTurn && candidateContent.trim().length > 0) {
+            console.log(`✅ SovereignAgentOrchestrator: Completed cleanly after loop-breaker synthesis on turn ${turn}.`);
+            lastCompletedTurn = baseTurnOffset + turn;
+            finalContent = candidateContent;
+            break;
+          }
 
           // Check if this is an actual substantial deliverable or just an acknowledgment / plan preamble
           const isSubstantialDeliverable = 
@@ -1872,6 +1891,61 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
         });
 
         const toolResponses = await Promise.all(toolPromises);
+
+        // 🛡️ Universal Anti-Loop & Checklist Circuit Breaker
+        const allChecklistOnly = toolCalls.every((tc: any) => tc.function?.name === 'update_task_steps');
+        if (allChecklistOnly) {
+          consecutiveChecklistTurns++;
+        } else {
+          consecutiveChecklistTurns = 0;
+        }
+
+        const turnToolSig = toolCalls
+          .map((tc: any) => {
+            const rawArgs = typeof tc.function?.arguments === 'string'
+              ? tc.function.arguments
+              : JSON.stringify(tc.function?.arguments || {});
+            return `${tc.function?.name || 'unknown'}:${rawArgs.trim()}`;
+          })
+          .sort()
+          .join('|');
+
+        if (turnToolSig && turnToolSig === lastTurnToolSignature) {
+          consecutiveIdenticalToolCount++;
+        } else {
+          lastTurnToolSignature = turnToolSig;
+          consecutiveIdenticalToolCount = 1;
+        }
+
+        const lastToolResp = toolResponses[toolResponses.length - 1];
+        const allStepsFinished =
+          latestChecklistSteps.length > 0 &&
+          latestChecklistSteps.every((s) => ['done', 'completed', 'skipped'].includes(String(s.status).toLowerCase()));
+
+        if (allChecklistOnly && consecutiveChecklistTurns >= 2) {
+          suppressChecklistToolNextTurn = true;
+          if (allStepsFinished || consecutiveChecklistTurns >= 3) {
+            console.warn(`🛑 SovereignAgentOrchestrator: Breaking update_task_steps loop on turn ${turn} (${consecutiveChecklistTurns} consecutive checklist turns). Forcing final response.`);
+            forceFinalSynthesisNextTurn = true;
+            if (lastToolResp) {
+              lastToolResp.content += '\n\n[LOOP BREAKER]: Your task checklist is already updated. Tool calling is disabled for the next turn — immediately present your complete final answer/deliverable to the user now.';
+            }
+          } else {
+            console.warn(`⚠️ SovereignAgentOrchestrator: Suppressing update_task_steps on next turn (${consecutiveChecklistTurns} consecutive checklist turns).`);
+            if (lastToolResp) {
+              lastToolResp.content += '\n\n[LOOP GUARD]: You already updated the checklist on the previous turn. update_task_steps is disabled for the next turn. Execute your next real action tool (view_file, grep_search, write_to_file, run_command, etc.) OR present your final response now.';
+            }
+          }
+        } else if (consecutiveIdenticalToolCount >= 3) {
+          console.warn(`🛑 SovereignAgentOrchestrator: Loop breaker tripped on turn ${turn} (${consecutiveIdenticalToolCount}x identical tool call). Forcing final text synthesis.`);
+          forceFinalSynthesisNextTurn = true;
+          if (lastToolResp) {
+            lastToolResp.content += `\n\n[LOOP BREAKER]: Repeated identical tool call detected (${consecutiveIdenticalToolCount} consecutive turns). Tool calling is disabled for the next turn — immediately synthesize and present your complete final answer/deliverable now.`;
+          }
+        } else if (consecutiveIdenticalToolCount === 2 && lastToolResp) {
+          lastToolResp.content += '\n\n[LOOP GUARD]: You just called the exact same tool with identical arguments twice in a row. Do NOT repeat this call — move to the next step or present your final answer.';
+        }
+
         messages.push(...toolResponses);
         lastCompletedTurn = baseTurnOffset + turn;
 
