@@ -1,0 +1,401 @@
+# SutraFlow OS (sutraflow.us) — Vertical Pack 1: California Law Firms (WCAB / PI / Litigation)
+# Drop-in correspondence auto-tagging taxonomy for 03_APPS/sutraflow
+# All deadline computations must execute deterministically via sutra_mcp_unified.py (never LLM math).
+
+version: "1.0.0"
+vertical_id: "ca_law_wcab_pi"
+isolation_profile: "sutraflow_isolated_account_v4"
+default_status: "pending_human_triage"
+default_priority: "normal"
+fallback_tag: "ADMIN/UNCLASSIFIED"
+
+global_extract:
+  - source_filename
+  - source_sha256
+  - date_received
+  - document_date
+  - adj_number
+  - claim_number
+  - injured_worker_or_plaintiff
+  - serving_party
+  - proof_of_service_date
+  - proof_of_service_method
+
+rules:
+  - tag: "MED/PR-2"
+    label: "Primary Treating Physician Progress Report (PR-2)"
+    vault_folder: "02_MEDICAL_MEDLEGAL"
+    priority: "high"
+    match_any:
+      - "PR-2"
+      - "PR2"
+      - "Primary Treating Physician's Progress Report"
+      - "Progress Report"
+    regex_patterns:
+      - "(?i)\\bPR[-\\s]?2\\b"
+      - "(?i)primary\\s+treating\\s+physician.?s\\s+progress\\s+report"
+    extract:
+      - date_of_service
+      - treating_physician
+      - work_status
+      - restrictions_summary
+      - rfa_attached
+      - mmi_or_ps_status
+      - body_parts_addressed
+    deadline_rules:
+      - rule_id: "rfa_ur_review_if_attached"
+        condition: "rfa_attached == true"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4610 UR business-day window (verify mail/electronic service)"
+        review_required: true
+      - rule_id: "dispute_td_or_work_status_check"
+        condition: "work_status changed"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify benefit notice alignment with updated work status"
+        review_required: true
+
+  - tag: "MEDLEGAL/QME-AME-REPORT"
+    label: "QME or AME Medical-Legal Evaluation Report"
+    vault_folder: "02_MEDICAL_MEDLEGAL"
+    priority: "critical"
+    match_any:
+      - "Qualified Medical Evaluator"
+      - "Agreed Medical Evaluator"
+      - "QME Report"
+      - "AME Report"
+      - "Supplemental QME"
+      - "Supplemental AME"
+      - "PQME"
+    regex_patterns:
+      - "(?i)\\b(PQME|QME|AME)\\b.{0,30}\\b(report|evaluation|supplemental)\\b"
+      - "(?i)(qualified|agreed)\\s+medical\\s+evaluat(or|ion)"
+    extract:
+      - evaluator_name
+      - specialty
+      - exam_date
+      - report_date
+      - mmi_status
+      - wpi_percent
+      - apportionment_stated
+      - future_medical_findings
+      - lc_4628_declaration_present
+    deadline_rules:
+      - rule_id: "qme_objection_or_supplemental_review"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Calendar objection, supplemental letter, or cross-exam deposition review"
+        review_required: true
+      - rule_id: "ama_guides_5th_rating_check"
+        condition: "wpi_percent present"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Route WPI/apportionment rating math through deterministic AMA 5th Ed. tool"
+        review_required: true
+
+  - tag: "MEDLEGAL/QME-PANEL"
+    label: "DWC Panel QME Notice / Panel List"
+    vault_folder: "02_MEDICAL_MEDLEGAL"
+    priority: "critical"
+    match_any:
+      - "QME Panel"
+      - "Panel List"
+      - "Medical Unit"
+      - "Request for Panel"
+      - "LC 4062.2"
+      - "4062.2"
+      - "4062.1"
+    regex_patterns:
+      - "(?i)panel\\s+(number|no\\.?|#)\\s*[:\\s]*\\d+"
+      - "(?i)\\b4062\\.[12]\\b"
+      - "(?i)qualified\\s+medical\\s+evaluator\\s+panel"
+    extract:
+      - panel_number
+      - panel_issue_date
+      - specialty_code
+      - panel_physicians
+      - requesting_party
+    deadline_rules:
+      - rule_id: "qme_panel_strike_window"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4062.2 10-day strike window (plus applicable service days per CCR)"
+        review_required: true
+      - rule_id: "qme_scheduling_followup"
+        condition: "post_strike"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify 10-day appointment scheduling / 90-day exam availability check"
+        review_required: true
+
+  - tag: "PLEAD/DOR"
+    label: "Declaration of Readiness to Proceed (DOR)"
+    vault_folder: "01_PLEADINGS"
+    priority: "critical"
+    match_any:
+      - "Declaration of Readiness"
+      - "Declaration of Readiness to Proceed"
+      - "DOR"
+      - "Expedited Hearing"
+      - "Mandatory Settlement Conference"
+    regex_patterns:
+      - "(?i)declaration\\s+of\\s+readiness(\\s+to\\s+proceed)?"
+      - "(?i)\\bDOR\\b"
+    extract:
+      - filing_party
+      - hearing_type_requested
+      - issues_stated
+      - filing_date
+      - service_date
+    deadline_rules:
+      - rule_id: "dor_objection_10_day"
+        condition: "served_by_adverse_party"
+        calculator: "sutra_mcp_unified.py"
+        basis: "8 CCR § 10744 DOR objection deadline (10 calendar days + service days)"
+        review_required: true
+
+  - tag: "NOTICE/DENIAL"
+    label: "Claim Denial / Delay / Benefit Termination Notice"
+    vault_folder: "04_BENEFITS_BILLING"
+    priority: "critical"
+    match_any:
+      - "Notice of Denial"
+      - "Notice Regarding Denial"
+      - "Claim Denied"
+      - "Notice of Delay"
+      - "Delay Notice"
+      - "Notice of Termination"
+      - "Cessation of Benefits"
+    regex_patterns:
+      - "(?i)notice\\s+(of|regarding)\\s+(denial|delay|termination|cessation)"
+      - "(?i)(claim|liability|injury)\\s+is\\s+denied"
+    extract:
+      - notice_type
+      - denial_basis
+      - affected_benefits
+      - notice_date
+      - effective_date
+      - statute_cited
+    deadline_rules:
+      - rule_id: "denial_investigation_and_sol_check"
+        condition: "notice_type == denial"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify LC § 5402 90-day presumption window and LC § 5405 SOL review"
+        review_required: true
+      - rule_id: "delay_90_day_clock"
+        condition: "notice_type == delay"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Calculate 90-day decision date from DWC-1 receipt"
+        review_required: true
+
+  - tag: "DISC/SUBPOENA"
+    label: "Subpoena / Subpoena Duces Tecum (SDT)"
+    vault_folder: "03_DISCOVERY_SUBPOENAS"
+    priority: "high"
+    match_any:
+      - "Subpoena"
+      - "Subpoena Duces Tecum"
+      - "SDT"
+      - "Notice to Consumer"
+      - "Deposition Subpoena"
+      - "Custodian of Records"
+    regex_patterns:
+      - "(?i)\\bsubpoena(\\s+duces\\s+tecum)?\\b"
+      - "(?i)\\bSDT\\b"
+      - "(?i)notice\\s+to\\s+consumer"
+    extract:
+      - subpoena_type
+      - issuing_party
+      - target_custodian_or_witness
+      - records_scope
+      - production_or_appearance_date
+      - consumer_notice_attached
+    deadline_rules:
+      - rule_id: "subpoena_motion_to_quash_or_objection"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Calendar objection/motion to quash review prior to production date"
+        review_required: true
+
+  - tag: "UTIL/RFA"
+    label: "Request for Authorization (DWC Form RFA)"
+    vault_folder: "02_MEDICAL_MEDLEGAL"
+    priority: "critical"
+    match_any:
+      - "Request for Authorization"
+      - "DWC Form RFA"
+      - "RFA"
+    regex_patterns:
+      - "(?i)request\\s+for\\s+authorization"
+      - "(?i)\\bDWC\\s+Form\\s+RFA\\b"
+      - "(?i)\\bRFA\\b"
+    extract:
+      - requesting_physician
+      - requested_treatment
+      - cpt_codes
+      - expedite_checked
+      - date_signed
+      - date_submitted
+    deadline_rules:
+      - rule_id: "ur_response_clock"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4610: standard 5 business days or expedited 72 hours"
+        review_required: true
+
+  - tag: "UTIL/UR"
+    label: "Utilization Review (UR) Determination"
+    vault_folder: "02_MEDICAL_MEDLEGAL"
+    priority: "high"
+    match_any:
+      - "Utilization Review"
+      - "UR Determination"
+      - "UR Decision"
+      - "Certified"
+      - "Modified"
+      - "Non-Certified"
+      - "Deferred"
+    regex_patterns:
+      - "(?i)utilization\\s+review\\s+(determination|decision|letter)"
+      - "(?i)\\b(non[-\\s]?certified|ur\\s+denial|ur\\s+modification)\\b"
+    extract:
+      - ur_outcome
+      - reviewer_name
+      - decision_date
+      - communicated_date
+      - original_rfa_date
+      - mtus_guideline_cited
+      - imr_application_attached
+    deadline_rules:
+      - rule_id: "imr_filing_30_day"
+        condition: "ur_outcome in ['denied', 'modified', 'non-certified']"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4610.5 30-day IMR appeal window from service of UR decision"
+        review_required: true
+      - rule_id: "ur_timeliness_audit"
+        condition: "original_rfa_date present"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Audit UR timeliness under LC § 4610 / Dubon analysis"
+        review_required: true
+
+  - tag: "UTIL/IMR"
+    label: "Independent Medical Review (IMR) Notice or Determination"
+    vault_folder: "02_MEDICAL_MEDLEGAL"
+    priority: "high"
+    match_any:
+      - "Independent Medical Review"
+      - "IMR Determination"
+      - "Maximus"
+      - "Notice of Assignment"
+      - "CMN"
+    regex_patterns:
+      - "(?i)independent\\s+medical\\s+review"
+      - "(?i)\\bIMR\\b.{0,25}\\b(determination|decision|notice|appeal|cmn)\\b"
+    extract:
+      - imr_case_number
+      - determination_outcome
+      - decision_date
+      - service_date
+      - disputed_treatment
+    deadline_rules:
+      - rule_id: "imr_appeal_30_day"
+        condition: "determination_outcome == upheld"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 4610.6(h) 30-day statutory appeal window (limited grounds)"
+        review_required: true
+
+  - tag: "SETTLE/CR-STIPS"
+    label: "Settlement Agreement / Compromise & Release (C&R) / Stipulations"
+    vault_folder: "01_PLEADINGS"
+    priority: "critical"
+    match_any:
+      - "Compromise and Release"
+      - "Compromise & Release"
+      - "C&R"
+      - "Stipulations with Request for Award"
+      - "Order Approving"
+      - "OACR"
+      - "Award"
+    regex_patterns:
+      - "(?i)compromise\\s+(and|&)\\s+release"
+      - "(?i)\\b(C&R|OACR)\\b"
+      - "(?i)stipulations\\s+with\\s+request\\s+for\\s+award"
+    extract:
+      - settlement_type
+      - gross_amount
+      - attorney_fee_requested
+      - lien_resolution_terms
+      - qme_or_rating_basis
+      - order_approval_date
+      - payment_due_terms
+    deadline_rules:
+      - rule_id: "settlement_payment_interest_clock"
+        condition: "order_approval_date present"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify LC § 5800 interest / payment window and verify gross-to-net math via MCP"
+        review_required: true
+      - rule_id: "recon_window_if_order_served"
+        condition: "order_approval_date present"
+        calculator: "sutra_mcp_unified.py"
+        basis: "CA LC § 5903 20-day Petition for Reconsideration check (+ service days)"
+        review_required: true
+
+  - tag: "PLEAD/PENALTY-PETITION"
+    label: "Petition for Penalties / Sanctions / Attorney Fees"
+    vault_folder: "01_PLEADINGS"
+    priority: "high"
+    match_any:
+      - "Petition for Penalties"
+      - "Petition for Penalty"
+      - "LC 5814"
+      - "5814"
+      - "LC 5813"
+      - "5813"
+      - "LC 4650"
+      - "4650(d)"
+      - "Sanctions"
+    regex_patterns:
+      - "(?i)petition\\s+for\\s+(penalt(y|ies)|sanctions)"
+      - "(?i)\\b(5814|5813|4650\\s*\\(d\\))\\b"
+    extract:
+      - statute_cited
+      - delayed_benefit_type
+      - alleged_delay_dates
+      - claimed_penalty_amount
+      - attorney_fee_demand
+      - filing_date
+    deadline_rules:
+      - rule_id: "penalty_math_and_response_window"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Verify LC § 5814/§ 4650(d) penalty cap/math and answer/opposition date"
+        review_required: true
+
+  - tag: "LIEN/NOTICE-CLAIM"
+    label: "Lien Notice / Notice and Request for Allowance of Lien"
+    vault_folder: "04_BENEFITS_BILLING"
+    priority: "normal"
+    match_any:
+      - "Notice and Request for Allowance of Lien"
+      - "Lien Claim"
+      - "Lien Claimant"
+      - "DWC-LIEN"
+      - "LC 4903"
+      - "4903"
+      - "LC 4622"
+      - "LC 4603.2"
+    regex_patterns:
+      - "(?i)notice\\s+and\\s+request\\s+for\\s+allowance\\s+of\\s+lien"
+      - "(?i)\\blien\\s+(claim|claimant|conference|notice)\\b"
+      - "(?i)\\b(4903|4622|4603\\.2)\\b"
+    extract:
+      - lien_claimant
+      - lien_type
+      - billed_total
+      - paid_total
+      - claimed_balance
+      - dates_of_service
+      - filing_date
+    deadline_rules:
+      - rule_id: "lien_balance_and_statute_audit"
+        condition: "always"
+        calculator: "sutra_mcp_unified.py"
+        basis: "Deterministic bill-vs-paid delta, LC § 4903.5 filing window, and LC § 4622/4603.2 check"
+        review_required: true

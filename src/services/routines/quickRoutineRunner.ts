@@ -6,6 +6,7 @@ import type { ActiveContextState, ActiveEmailContext } from '../../store/activeC
 import emailServiceAdapter from '../email/EmailServiceAdapter';
 import { aiDriveService } from '../drive/aiDriveService';
 import { nvidiaBuild } from '../ai/NvidiaBuildService';
+import { classifyDocumentWithPack, getActiveVerticalPack } from '../packs/verticalPackEngine';
 
 export type QuickRoutineStepKey =
   | 'context'
@@ -296,10 +297,16 @@ export async function runQuickRoutine(
       ].join('\n'))
       .join('\n\n');
 
+    // Data-driven Vertical Pack classification (zero hardcoded industry rules)
+    const activePack = getActiveVerticalPack();
+    const packMatch = classifyDocumentWithPack(`${routine.title}\n${combinedText}`, activePack);
+
     // 2. SutraDrive Folder & Attachments / Brief
     if (caps.wantsFolderAndFiles) {
       emit('Creating SutraDrive folder & saving files…');
-      folderName = caps.requestedFolderName || `Projects - ${projectLabel}`;
+      folderName =
+        caps.requestedFolderName ||
+        (packMatch ? `${packMatch.vaultFolder} - ${projectLabel}` : `Projects - ${projectLabel}`);
       try {
         let folderId: string | null = null;
         try {
@@ -439,11 +446,31 @@ export async function runQuickRoutine(
     emit('Running Sovereign AI to complete deliverable…');
     let aiOutput = '';
     try {
+      const packContextBlock = packMatch
+        ? [
+            `## Active Vertical Pack Classification (${packMatch.displayName})`,
+            `- **Auto-Tag:** \`${packMatch.tag}\` (${packMatch.label})`,
+            `- **Priority:** ${packMatch.priority.toUpperCase()}`,
+            `- **Vault Folder:** \`${packMatch.vaultFolder}\``,
+            `- **Human Review Gate:** ${packMatch.reviewGateRequired ? `MANDATORY — stage outputs in \`${packMatch.stageOutputsIn}\` with status AWAITING_APPROVAL` : 'Optional'}`,
+            packMatch.deadlineRules.length > 0
+              ? `- **Deterministic Deadline Rules (${packMatch.mcpServer || 'MCP'}):**\n${packMatch.deadlineRules.map((r) => `  - ${r.rule_id}: ${r.basis}`).join('\n')}`
+              : '',
+            activePack?.skillMarkdown
+              ? `\n## Vertical Pack Grounding Protocol\n${activePack.skillMarkdown.slice(0, 2200)}`
+              : '',
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : '';
+
       const prompt = [
         `You are SutraFlow Sovereign AI executing the Quick Routine "${routine.title}".`,
         '',
         '## Routine Directives',
         routine.instructionsMarkdown,
+        '',
+        packContextBlock,
         '',
         '## Active Context',
         combinedText || 'No specific email was selected; execute the routine directives generally.',
@@ -519,7 +546,9 @@ export async function runQuickRoutine(
     ].join('\n');
 
     const okCount = steps.filter((s) => s.status === 'completed').length;
-    const summary = `✓ ${okCount}/${steps.length} steps completed${folderName ? ` · SutraDrive: ${folderName}` : ''}${calendarEventId ? ' · Calendared' : ''}${taskId ? ' · Task added' : ''}`;
+    const tagBadge = packMatch ? `[${packMatch.tag}] ` : '';
+    const gateBadge = packMatch?.reviewGateRequired ? ' · AWAITING_APPROVAL' : '';
+    const summary = `${tagBadge}✓ ${okCount}/${steps.length} steps completed${folderName ? ` · SutraDrive: ${folderName}` : ''}${calendarEventId ? ' · Calendared' : ''}${taskId ? ' · Task added' : ''}${gateBadge}`;
 
     useReviewQueueStore.getState().completeRun(reviewItemId, {
       title: reviewTitle,

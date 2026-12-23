@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "product": "SutraFlow OS",
+  "domain": "sutraflow.us",
+  "app_root": "03_APPS/sutraflow",
+  "vertical_pack": {
+    "vertical_id": "ca_law_wcab_pi",
+    "display_name": "California Law Firms (WCAB / PI / Litigation)",
+    "tier": "flagship",
+    "pack_files": [
+      "vertical_manifest.json",
+      "tag_taxonomy.yaml",
+      "SKILL.md"
+    ],
+    "skill_loader": "SkillRegistry.ts"
+  },
+  "tenant_isolation": {
+    "isolation_profile": "sutraflow_isolated_account_v4",
+    "tenant_id": "replace_with_facility_tenant_id",
+    "supabase_rls_key": "tenant_id",
+    "enforce_separate_zustand_store": true,
+    "cross_tenant_retrieval": false,
+    "shared_prompt_cache": false
+  },
+  "entity_branding": {
+    "firm_display_name": "replace_with_firm_legal_name",
+    "entity_type": "law_firm",
+    "separate_letterhead_template": true,
+    "crpc_5_4_entity_separation": true,
+    "allow_non_lawyer_fee_sharing_labels": false
+  },
+  "vault_namespaces": {
+    "root": "vault/{tenant_id}/ca_law_wcab_pi",
+    "inbox_dropzone": "vault/{tenant_id}/ca_law_wcab_pi/00_INBOX_DROPZONE",
+    "matters_root": "vault/{tenant_id}/ca_law_wcab_pi/01_MATTERS",
+    "matter_subfolders": [
+      "01_PLEADINGS",
+      "02_MEDICAL_MEDLEGAL",
+      "03_DISCOVERY_SUBPOENAS",
+      "04_BENEFITS_BILLING",
+      "05_DRAFTS_REVIEW_GATE"
+    ],
+    "matter_log_filename": "case_log.md",
+    "precedents_authorities": "vault/{tenant_id}/ca_law_wcab_pi/02_PRECEDENTS_AUTHORITIES"
+  },
+  "read_only_bridge": {
+    "mode": "read_only",
+    "allow_source_move": false,
+    "allow_source_rename": false,
+    "allow_source_delete": false,
+    "allow_source_overwrite": false,
+    "sources": [
+      {
+        "type": "email",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Ingest attachments and message headers into OCR queue without modifying mailbox state."
+      },
+      {
+        "type": "efax",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Mirror inbound e-fax PDFs with received timestamp and source hash."
+      },
+      {
+        "type": "scanned_pdf",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Accept scanner output folder PDFs for OCR and EAMS/ADJ parsing."
+      },
+      {
+        "type": "windows_smb_folder",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Mount existing office server shares with read-only OS permissions."
+      },
+      {
+        "type": "google_drive",
+        "enabled": true,
+        "read_only": true,
+        "notes": "Bridge designated Drive folders with read-only scope."
+      }
+    ],
+    "ingestion_pipeline": {
+      "ocr_enabled": true,
+      "eams_adj_parser_enabled": true,
+      "hash_algorithm": "sha256",
+      "append_only_case_log": true
+    }
+  },
+  "human_review_gate": {
+    "mandatory": true,
+    "mode": "attorney_or_authorized_rep_signoff",
+    "stage_outputs_in": "05_DRAFTS_REVIEW_GATE",
+    "block_direct_efiling": true,
+    "block_direct_client_send": true,
+    "block_direct_opposing_counsel_send": true,
+    "require_named_reviewer_id": true,
+    "require_timestamped_approval_log": true
+  },
+  "deterministic_tools": {
+    "mcp_server": "sutra_mcp_unified.py",
+    "disallow_llm_arithmetic": true,
+    "route_to_mcp_for": [
+      "statutory_deadline_calculation",
+      "service_rule_day_counting",
+      "ama_guides_5th_rating_combination",
+      "pd_td_benefit_rate_calculation",
+      "penalty_and_interest_calculation",
+      "settlement_and_lien_math"
+    ],
+    "fallback_when_tool_unavailable": "flag_for_human_calculation_do_not_estimate"
+  },
+  "compliance_and_security": {
+    "inference_mode": "local_on_prem_or_signed_baa",
+    "signed_baa_required_for_cloud": true,
+    "zero_public_training": true,
+    "zero_vendor_retention_when_cloud": true,
+    "zero_real_phi_in_demos": true,
+    "synthetic_demo_fixture": {
+      "caption": "JOHN DOE v. ACME LOGISTICS",
+      "case_number": "ADJ9990001",
+      "contains_real_phi": false
+    },
+    "legal_rules": [
+      "CRPC Rule 1.1 (Competence)",
+      "CRPC Rule 1.6 (Confidential Information)",
+      "CRPC Rule 5.1 (Responsibilities of Managerial and Supervisory Lawyers)",
+      "CRPC Rule 5.3 (Responsibilities Regarding Nonlawyer Assistance)",
+      "CRPC Rule 5.4 (Financial and Similar Arrangements / Entity Separation)",
+      "CRPC Rule 7.1 (Communications Concerning a Lawyer's Services)",
+      "CA Bus. & Prof. Code § 6068(e) (Duty of Confidentiality)"
+    ],
+    "privacy_rules": [
+      "HIPAA 45 CFR § 164 (Privacy, Security, and Breach Notification Rules)",
+      "CA CMIA Civ. Code § 56 et seq."
+    ]
+  },
+  "audit_logging": {
+    "log_ingestion_events": true,
+    "log_auto_tag_decisions": true,
+    "log_vault_citations": true,
+    "log_review_gate_approvals": true,
+    "store_raw_phi_in_telemetry": false
+  }
+}
