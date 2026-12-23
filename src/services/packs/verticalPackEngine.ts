@@ -31,6 +31,26 @@ export interface PackTaxonomy {
   rules: PackTaxonomyRule[];
 }
 
+export interface PackPreFlightCheck {
+  check_id: string;
+  label: string;
+  trigger_keywords: string[];
+  required_documents: Array<{
+    key: string;
+    label: string;
+    match_any: string[];
+  }>;
+  blocking_mode?: 'flag_deficit' | 'block_draft';
+}
+
+export interface PreFlightDeficitReport {
+  checkId: string;
+  label: string;
+  blockingMode: 'flag_deficit' | 'block_draft';
+  presentDocuments: string[];
+  missingDocuments: string[];
+}
+
 export interface VerticalManifest {
   schema_version: string;
   product: string;
@@ -63,6 +83,7 @@ export interface VerticalManifest {
     route_to_mcp_for?: string[];
     fallback_when_tool_unavailable?: string;
   };
+  pre_flight_checks?: PackPreFlightCheck[];
 }
 
 export interface LoadedVerticalPack {
@@ -258,4 +279,48 @@ export function classifyDocumentWithPack(
   }
 
   return null;
+}
+
+/**
+ * Declarative Mandatory Deficit Gate: checks any active vertical pack's
+ * `pre_flight_checks` against available text & filenames before drafting.
+ */
+export function evaluatePreFlightDeficits(
+  pack: LoadedVerticalPack | null,
+  contextText: string,
+  availableFileNames: string[] = []
+): PreFlightDeficitReport[] {
+  if (!pack?.manifest?.pre_flight_checks?.length) return [];
+  const hay = `${contextText || ''}\n${availableFileNames.join(' ')}`.toLowerCase();
+  const reports: PreFlightDeficitReport[] = [];
+
+  for (const check of pack.manifest.pre_flight_checks) {
+    const triggered = (check.trigger_keywords || []).some(
+      (kw) => kw && hay.includes(kw.toLowerCase())
+    );
+    if (!triggered) continue;
+
+    const presentDocuments: string[] = [];
+    const missingDocuments: string[] = [];
+
+    for (const req of check.required_documents || []) {
+      const found = (req.match_any || []).some(
+        (kw) => kw && hay.includes(kw.toLowerCase())
+      );
+      if (found) presentDocuments.push(req.label);
+      else missingDocuments.push(req.label);
+    }
+
+    if (missingDocuments.length > 0) {
+      reports.push({
+        checkId: check.check_id,
+        label: check.label,
+        blockingMode: check.blocking_mode || 'flag_deficit',
+        presentDocuments,
+        missingDocuments,
+      });
+    }
+  }
+
+  return reports;
 }

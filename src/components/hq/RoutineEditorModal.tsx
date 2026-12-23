@@ -31,6 +31,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
   const [description, setDescription] = useState(routine?.description || '');
   const [instructionsMarkdown, setInstructionsMarkdown] = useState(routine?.instructionsMarkdown || `# ROUTINE SPECIFICATION\nTrigger: On-Demand\nDirectives:\n1. Execute task with zero placeholders.\n2. Verify against local files.\n3. Output verified receipt.`);
   const [isActive, setIsActive] = useState(routine?.isActive ?? true);
+  const [localOnly, setLocalOnly] = useState(routine?.localOnly ?? false);
   const [isSaved, setIsSaved] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [isAiGenerating, setIsAiGenerating] = useState(false);
@@ -44,6 +45,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       setDescription(routine.description);
       setInstructionsMarkdown(routine.instructionsMarkdown);
       setIsActive(routine.isActive);
+      setLocalOnly(Boolean(routine.localOnly));
     } else {
       setTitle('New Autonomous Routine');
       setSchedule('Hourly');
@@ -52,6 +54,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       setDescription('');
       setInstructionsMarkdown(`# ROUTINE SPECIFICATION\nTrigger: On-Demand\nDirectives:\n1. Execute task with zero placeholders.\n2. Verify against local files.\n3. Output verified receipt.`);
       setIsActive(true);
+      setLocalOnly(false);
     }
     setAiPrompt('');
     setIsSaved(false);
@@ -156,6 +159,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         description,
         instructionsMarkdown,
         isActive,
+        localOnly,
       });
       const latest = useRoutineStore.getState().routines[0];
       return latest || {
@@ -168,6 +172,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
         description,
         instructionsMarkdown,
         isActive,
+        localOnly,
       };
     }
     updateRoutine(routine!.id, {
@@ -178,6 +183,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       description,
       instructionsMarkdown,
       isActive,
+      localOnly,
     });
     return {
       ...routine!,
@@ -188,6 +194,7 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
       description,
       instructionsMarkdown,
       isActive,
+      localOnly,
     };
   };
 
@@ -329,6 +336,18 @@ export const RoutineEditorModal: React.FC<RoutineEditorModalProps> = ({
                 <option value="contest">Contest / Custom Slot</option>
               </select>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-500/20">
+            <div>
+              <span className="font-bold text-emerald-800 dark:text-emerald-300 block">
+                Zero-PHI-Egress (Local RTX 4090 / Offline Only)
+              </span>
+              <span className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">
+                Blocks all cloud LLM calls — runs strictly on local Ollama or deterministic filing
+              </span>
+            </div>
+            <Switch checked={localOnly} onCheckedChange={setLocalOnly} />
           </div>
 
           <div>

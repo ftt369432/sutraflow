@@ -6,7 +6,7 @@ import type { ActiveContextState, ActiveEmailContext } from '../../store/activeC
 import emailServiceAdapter from '../email/EmailServiceAdapter';
 import { aiDriveService } from '../drive/aiDriveService';
 import { nvidiaBuild } from '../ai/NvidiaBuildService';
-import { classifyDocumentWithPack, getActiveVerticalPack } from '../packs/verticalPackEngine';
+import { classifyDocumentWithPack, evaluatePreFlightDeficits, getActiveVerticalPack } from '../packs/verticalPackEngine';
 
 export type QuickRoutineStepKey =
   | 'context'
@@ -525,8 +525,23 @@ export async function runQuickRoutine(
       }
     }
 
-    // 5. HQ / Workbench AI Deliverable (+ Optional Follow-Up Draft)
-    emit('Running Sovereign AI to complete deliverable…');
+    // 5. HQ / Workbench AI Deliverable (+ Optional Follow-Up Draft + Zero-PHI-Egress + Deficit Gate)
+    emit(routine.localOnly ? 'Running Local RTX 4090 (Zero-PHI-Egress)…' : 'Running Sovereign AI to complete deliverable…');
+    const deficitReports = evaluatePreFlightDeficits(
+      activePack,
+      `${routine.title}\n${routine.instructionsMarkdown}\n${combinedText}`,
+      savedFiles
+    );
+    const deficitNoticeBlock = deficitReports.length > 0
+      ? [
+          '## ⚠️ Mandatory Pre-Flight Deficit Gate',
+          ...deficitReports.map(
+            (d) =>
+              `- **${d.label}:** Missing required record(s): ${d.missingDocuments.join(', ')}. Do NOT invent or assume facts from missing documents; explicitly list these deficits at the top of the deliverable.`
+          ),
+        ].join('\n')
+      : '';
+
     let aiOutput = '';
     try {
       const packContextBlock = packMatch
@@ -554,6 +569,7 @@ export async function runQuickRoutine(
         routine.instructionsMarkdown,
         '',
         packContextBlock,
+        deficitNoticeBlock,
         '',
         '## Active Context',
         combinedText || 'No specific email was selected; execute the routine directives generally.',
@@ -571,19 +587,52 @@ export async function runQuickRoutine(
         .filter(Boolean)
         .join('\n');
 
-      const rawAiOutput = await nvidiaBuild.generateText(prompt, {
-        model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
-        temperature: 0.3,
-        maxTokens: 4096,
-      });
-      aiOutput = (rawAiOutput || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+      if (routine.localOnly) {
+        // Strict Zero-PHI-Egress: ONLY call local Ollama on 127.0.0.1:11434 — never egress to cloud APIs
+        const localModel =
+          (typeof localStorage !== 'undefined' && localStorage.getItem('genieflow_local_model')) ||
+          'qwen4-fable:35b-a3b';
+        const resp = await fetch('http://127.0.0.1:11434/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: localModel,
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.2,
+            max_tokens: 4096,
+          }),
+        });
+        if (!resp.ok) {
+          throw new Error(`Local Ollama unavailable (${resp.status}) — cloud fallback blocked by Zero-PHI-Egress mode`);
+        }
+        const json = await resp.json();
+        const rawLocal = json?.choices?.[0]?.message?.content || '';
+        aiOutput = rawLocal.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+        steps.push({
+          step: 'workbench',
+          label: 'Local Zero-PHI Deliverable Ready',
+          status: 'completed',
+          detail: `Generated strictly on local GPU (${localModel}) — 0 bytes sent to cloud`,
+        });
+      } else {
+        const rawAiOutput = await nvidiaBuild.generateText(prompt, {
+          model: 'nvidia/nemotron-3.5-lightning-30b-a3b',
+          temperature: 0.3,
+          maxTokens: 4096,
+        });
+        aiOutput = (rawAiOutput || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
 
-      steps.push({
-        step: 'workbench',
-        label: 'HQ Deliverable Ready',
-        status: 'completed',
-        detail: 'Generated via Sovereign NVIDIA Nemotron engine',
-      });
+        steps.push({
+          step: 'workbench',
+          label: 'HQ Deliverable Ready',
+          status: 'completed',
+          detail: 'Generated via Sovereign NVIDIA Nemotron engine',
+        });
+      }
+
+      if (deficitNoticeBlock && !aiOutput.includes('Mandatory Pre-Flight Deficit Gate')) {
+        aiOutput = `${deficitNoticeBlock}\n\n${aiOutput}`;
+      }
     } catch (err: any) {
       aiOutput = [
         `## Executive Summary`,

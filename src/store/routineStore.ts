@@ -12,6 +12,7 @@ export interface AutonomousRoutine {
   schedule: string;
   description: string;
   isActive: boolean;
+  localOnly?: boolean;
   modelTier?: ModelTierId;
   lastRunTimestamp?: string;
   lastRunStatus?: 'success' | 'error';

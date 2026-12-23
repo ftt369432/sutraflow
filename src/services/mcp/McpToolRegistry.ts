@@ -1042,6 +1042,37 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['task_id']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'verify_ledger_math',
+      description: 'Deterministic triple-reconciliation math auditor for invoices, liens, billing ledgers, and penalty/interest schedules. Checks units*rate == line_total, sum(lines) == subtotal, and subtotal - credits + penalties + interest == grand_total within $0.01.',
+      parameters: {
+        type: 'object',
+        properties: {
+          items: {
+            type: 'array',
+            description: 'Line items to verify',
+            items: {
+              type: 'object',
+              properties: {
+                label: { type: 'string' },
+                units: { type: 'number' },
+                rate: { type: 'number' },
+                line_total: { type: 'number' }
+              }
+            }
+          },
+          claimed_subtotal: { type: 'number', description: 'Optional claimed subtotal to verify against sum of line totals' },
+          credits: { type: 'number', description: 'Payments or credits subtracted from subtotal (default 0)' },
+          penalties: { type: 'number', description: 'Statutory or contractual penalties added (default 0)' },
+          interest: { type: 'number', description: 'Accrued interest added (default 0)' },
+          claimed_grand_total: { type: 'number', description: 'Optional claimed grand total to verify' }
+        },
+        required: ['items']
+      }
+    }
   }
 ];
 
@@ -1115,7 +1146,8 @@ const UNIVERSAL_EXTENSION_TOOLS = new Set([
   'email_move_messages',
   'list_tasks',
   'create_task',
-  'update_task'
+  'update_task',
+  'verify_ledger_math'
 ]);
 
 /**
@@ -2773,6 +2805,70 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       const updated = await taskService.updateTask(taskId, updates);
       if (!updated) return JSON.stringify({ error: `Task "${taskId}" not found.` });
       return JSON.stringify({ updated: true, task: updated }, null, 2);
+    }
+
+    case 'verify_ledger_math': {
+      const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+      const items = Array.isArray(args.items) ? args.items : [];
+      const discrepancies: Array<{ scope: string; expected: number; actual: number; delta: number; note: string }> = [];
+      let computedLineSum = 0;
+
+      items.forEach((item: any, idx: number) => {
+        const label = String(item?.label || `Row ${idx + 1}`);
+        const hasUnitsRate = typeof item?.units === 'number' && typeof item?.rate === 'number';
+        const hasLineTotal = typeof item?.line_total === 'number';
+        const expectedRow = hasUnitsRate ? round2(item.units * item.rate) : round2(item?.line_total ?? 0);
+        const actualRow = hasLineTotal ? round2(item.line_total) : expectedRow;
+
+        if (hasUnitsRate && hasLineTotal && Math.abs(expectedRow - actualRow) > 0.01) {
+          discrepancies.push({
+            scope: `item:${label}`,
+            expected: expectedRow,
+            actual: actualRow,
+            delta: round2(actualRow - expectedRow),
+            note: `${item.units} × $${item.rate} = $${expectedRow.toFixed(2)}, but line_total is $${actualRow.toFixed(2)}`
+          });
+        }
+        computedLineSum = round2(computedLineSum + expectedRow);
+      });
+
+      const credits = round2(args.credits ?? 0);
+      const penalties = round2(args.penalties ?? 0);
+      const interest = round2(args.interest ?? 0);
+      const computedGrandTotal = round2(computedLineSum - credits + penalties + interest);
+
+      if (typeof args.claimed_subtotal === 'number' && Math.abs(computedLineSum - round2(args.claimed_subtotal)) > 0.01) {
+        discrepancies.push({
+          scope: 'subtotal',
+          expected: computedLineSum,
+          actual: round2(args.claimed_subtotal),
+          delta: round2(round2(args.claimed_subtotal) - computedLineSum),
+          note: `Sum of rows is $${computedLineSum.toFixed(2)}, claimed subtotal is $${round2(args.claimed_subtotal).toFixed(2)}`
+        });
+      }
+
+      if (typeof args.claimed_grand_total === 'number' && Math.abs(computedGrandTotal - round2(args.claimed_grand_total)) > 0.01) {
+        discrepancies.push({
+          scope: 'grand_total',
+          expected: computedGrandTotal,
+          actual: round2(args.claimed_grand_total),
+          delta: round2(round2(args.claimed_grand_total) - computedGrandTotal),
+          note: `Subtotal ($${computedLineSum.toFixed(2)}) - Credits ($${credits.toFixed(2)}) + Penalties ($${penalties.toFixed(2)}) + Interest ($${interest.toFixed(2)}) = $${computedGrandTotal.toFixed(2)}, claimed $${round2(args.claimed_grand_total).toFixed(2)}`
+        });
+      }
+
+      return JSON.stringify({
+        passed: discrepancies.length === 0,
+        row_count: items.length,
+        computed: {
+          subtotal: computedLineSum,
+          credits,
+          penalties,
+          interest,
+          grand_total: computedGrandTotal
+        },
+        discrepancies
+      }, null, 2);
     }
 
     default: {

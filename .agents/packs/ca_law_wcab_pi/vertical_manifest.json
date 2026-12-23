@@ -111,6 +111,29 @@
     ],
     "fallback_when_tool_unavailable": "flag_for_human_calculation_do_not_estimate"
   },
+  "pre_flight_checks": [
+    {
+      "check_id": "wcab_trial_brief_or_recon",
+      "label": "WCAB Trial Brief / Petition for Reconsideration Deficit Gate",
+      "trigger_keywords": ["trial brief", "reconsideration", "recon", "v6 brief", "lien trial"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "info_page", "label": "EAMS / Case Info Page", "match_any": ["info page", "eams", "adj"] },
+        { "key": "ptcs", "label": "Pre-Trial Conference Statement (PTCS)", "match_any": ["ptcs", "pre-trial conference statement", "pretrial"] },
+        { "key": "ledger_or_eor", "label": "Billing Ledger / DaisyBill / EORs", "match_any": ["daisybill", "ledger", "eor", "sbr", "invoice", "billing"] }
+      ]
+    },
+    {
+      "check_id": "wcab_penalty_petition",
+      "label": "LC § 4622 / 5814 Penalty Petition Deficit Gate",
+      "trigger_keywords": ["penalty petition", "lc 4622", "4622", "5814", "sanctions"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "eor_or_sbr", "label": "EOR / Second Bill Review (SBR)", "match_any": ["eor", "sbr", "explanation of review", "second bill review"] },
+        { "key": "proof_of_service", "label": "Proof of Service / Billing Date", "match_any": ["proof of service", "pos", "served", "service date", "billed"] }
+      ]
+    }
+  ],
   "compliance_and_security": {
     "inference_mode": "local_on_prem_or_signed_baa",
     "signed_baa_required_for_cloud": true,
