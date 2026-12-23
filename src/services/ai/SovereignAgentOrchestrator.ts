@@ -1511,8 +1511,10 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
     let consecutiveWebSearchCount = 0;
     let consecutiveChecklistTurns = 0;
     let consecutiveIdenticalToolCount = 0;
+    let consecutiveSameToolNameCount = 0;
     let lastTurnToolSignature = '';
-    let suppressChecklistToolNextTurn = false;
+    let lastTurnToolNames = '';
+    let suppressedToolNamesNextTurn = new Set<string>();
     let forceFinalSynthesisNextTurn = false;
     let createdFilesCount = 0;
     let autoContinueCount = 0;
@@ -1553,8 +1555,8 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
       try {
         const wasForcedSynthesisTurn = forceFinalSynthesisNextTurn;
         let liveTools = getLiveScopedTools();
-        if (suppressChecklistToolNextTurn && Array.isArray(liveTools)) {
-          liveTools = liveTools.filter((t: any) => t?.function?.name !== 'update_task_steps');
+        if (suppressedToolNamesNextTurn.size > 0 && Array.isArray(liveTools)) {
+          liveTools = liveTools.filter((t: any) => !suppressedToolNamesNextTurn.has(t?.function?.name));
         }
         const payload: any = {
           model,
@@ -1563,7 +1565,7 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           temperature,
           max_tokens: 8192
         };
-        suppressChecklistToolNextTurn = false;
+        suppressedToolNamesNextTurn = new Set<string>();
         forceFinalSynthesisNextTurn = false;
 
         const isLocalPreferred = options.preferLocal ?? (requestedProvider === 'auto' && typeof localStorage !== 'undefined' && ['private', 'local', 'ollama'].includes((localStorage.getItem('genieflow_ai_provider') || localStorage.getItem('ai_provider') || '').toLowerCase()));
@@ -1892,12 +1894,31 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
 
         const toolResponses = await Promise.all(toolPromises);
 
-        // 🛡️ Universal Anti-Loop & Checklist Circuit Breaker
-        const allChecklistOnly = toolCalls.every((tc: any) => tc.function?.name === 'update_task_steps');
-        if (allChecklistOnly) {
+        // 🛡️ Universal Anti-Loop & Meta-Tool Circuit Breaker
+        const META_BOOKKEEPING_TOOLS = new Set([
+          'update_task_steps',
+          'save_brain_memory',
+          'create_entities',
+          'add_observations',
+          'create_relations',
+          'read_graph',
+          'list_custom_tools',
+        ]);
+        const turnNamesList = Array.from(new Set(toolCalls.map((tc: any) => String(tc.function?.name || 'unknown')))).sort();
+        const turnNamesKey = turnNamesList.join(',');
+        const allMetaBookkeepingOnly = turnNamesList.every((n) => META_BOOKKEEPING_TOOLS.has(n));
+
+        if (allMetaBookkeepingOnly) {
           consecutiveChecklistTurns++;
         } else {
           consecutiveChecklistTurns = 0;
+        }
+
+        if (turnNamesKey && turnNamesKey === lastTurnToolNames) {
+          consecutiveSameToolNameCount++;
+        } else {
+          lastTurnToolNames = turnNamesKey;
+          consecutiveSameToolNameCount = 1;
         }
 
         const turnToolSig = toolCalls
@@ -1922,18 +1943,18 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           latestChecklistSteps.length > 0 &&
           latestChecklistSteps.every((s) => ['done', 'completed', 'skipped'].includes(String(s.status).toLowerCase()));
 
-        if (allChecklistOnly && consecutiveChecklistTurns >= 2) {
-          suppressChecklistToolNextTurn = true;
+        if (allMetaBookkeepingOnly && consecutiveChecklistTurns >= 2) {
+          for (const n of turnNamesList) suppressedToolNamesNextTurn.add(n);
           if (allStepsFinished || consecutiveChecklistTurns >= 3) {
-            console.warn(`🛑 SovereignAgentOrchestrator: Breaking update_task_steps loop on turn ${turn} (${consecutiveChecklistTurns} consecutive checklist turns). Forcing final response.`);
+            console.warn(`🛑 SovereignAgentOrchestrator: Breaking ${turnNamesKey} meta-tool loop on turn ${turn} (${consecutiveChecklistTurns} consecutive turns). Forcing final response.`);
             forceFinalSynthesisNextTurn = true;
             if (lastToolResp) {
-              lastToolResp.content += '\n\n[LOOP BREAKER]: Your task checklist is already updated. Tool calling is disabled for the next turn — immediately present your complete final answer/deliverable to the user now.';
+              lastToolResp.content += `\n\n[LOOP BREAKER]: You have called ${turnNamesKey} ${consecutiveChecklistTurns} consecutive turns in a row. Tool calling is disabled for the next turn — immediately present your complete final answer/deliverable to the user now.`;
             }
           } else {
-            console.warn(`⚠️ SovereignAgentOrchestrator: Suppressing update_task_steps on next turn (${consecutiveChecklistTurns} consecutive checklist turns).`);
+            console.warn(`⚠️ SovereignAgentOrchestrator: Suppressing ${turnNamesKey} on next turn (${consecutiveChecklistTurns} consecutive turns).`);
             if (lastToolResp) {
-              lastToolResp.content += '\n\n[LOOP GUARD]: You already updated the checklist on the previous turn. update_task_steps is disabled for the next turn. Execute your next real action tool (view_file, grep_search, write_to_file, run_command, etc.) OR present your final response now.';
+              lastToolResp.content += `\n\n[LOOP GUARD]: You already called ${turnNamesKey} on consecutive turns. It is temporarily disabled for the next turn. Execute a real action tool (view_file, grep_search, write_to_file, run_command, etc.) OR present your final response to the user now.`;
             }
           }
         } else if (consecutiveIdenticalToolCount >= 3) {
@@ -1941,6 +1962,15 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           forceFinalSynthesisNextTurn = true;
           if (lastToolResp) {
             lastToolResp.content += `\n\n[LOOP BREAKER]: Repeated identical tool call detected (${consecutiveIdenticalToolCount} consecutive turns). Tool calling is disabled for the next turn — immediately synthesize and present your complete final answer/deliverable now.`;
+          }
+        } else if (
+          consecutiveSameToolNameCount >= 4 &&
+          !turnNamesList.some((n) => ['view_file', 'write_to_file', 'replace_file_content', 'append_to_file', 'run_command'].includes(n))
+        ) {
+          console.warn(`🛑 SovereignAgentOrchestrator: Breaking repetitive ${turnNamesKey} loop (${consecutiveSameToolNameCount} consecutive turns). Forcing final text synthesis.`);
+          forceFinalSynthesisNextTurn = true;
+          if (lastToolResp) {
+            lastToolResp.content += `\n\n[LOOP BREAKER]: You have called ${turnNamesKey} ${consecutiveSameToolNameCount} times in a row. Tool calling is disabled for the next turn — synthesize what you have and reply to the user now.`;
           }
         } else if (consecutiveIdenticalToolCount === 2 && lastToolResp) {
           lastToolResp.content += '\n\n[LOOP GUARD]: You just called the exact same tool with identical arguments twice in a row. Do NOT repeat this call — move to the next step or present your final answer.';
@@ -2078,17 +2108,18 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
       }
     }
 
-    // 🧠 Phase 3: Autonomous Post-Mission Reflection & Memory Ingestion
+    // 🧠 Phase 3: Autonomous Post-Mission Reflection & Memory Ingestion (clean high-signal filter)
     try {
-      const entityMatches = finalContent.match(/(?:ADJ\d+|[A-Z][a-z]+ v\. [A-Z][a-z]+|Labor Code § \d+|8 CCR § \d+|penalty of \$[\d,]+|\b(?:AGNETICS|SutraFlow|SutraFlow|Spectrum|Medland|[A-Z][A-Z0-9_\-]{2,}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b)/g);
+      const entityMatches = finalContent.match(/(?:ADJ\d+|[A-Z][a-z]+ v\. [A-Z][a-z]+|Labor Code § \d+|8 CCR § \d+|penalty of \$[\d,]+|\b(?:SutraFlow|SutraDrive|Agent HQ|Master Manifest|VerticalPackEngine|NVIDIA|WCAB|PQME|QME|QME|EAMS)\b)/g);
       if (entityMatches && entityMatches.length > 0) {
-        const blacklist = new Set([
-          'This', 'That', 'With', 'From', 'Have', 'When', 'What', 'Your', 'Their', 'These', 'Those',
-          'United States', 'California', 'Executive Summary', 'Takeaway', 'Next Steps', 'Action Items',
-          'Table', 'Figure', 'Section', 'Standard', 'Status', 'Option', 'Options', 'Tier', 'Tiers'
-        ]);
-        const unique = Array.from(new Set(entityMatches))
-          .filter(u => u.length > 2 && !blacklist.has(u))
+        const cleanObjective = userObjective
+          .replace(/VERIFIED DISK GROUNDING:[\s\S]*/i, '')
+          .replace(/\[AUTONOMOUS ROUTINE TRIGGER:[^\]]*\]/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 90);
+        const unique = Array.from(new Set(entityMatches.map((m) => m.replace(/\s+/g, ' ').trim())))
+          .filter((u) => u.length > 2)
           .slice(0, 6);
 
         const newEntities = unique.map((u: string) => {
@@ -2096,14 +2127,12 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           if (u.startsWith('ADJ')) entityType = 'WCAB_Claim';
           else if (u.includes('§')) entityType = 'Statutory_Authority';
           else if (u.includes(' v. ')) entityType = 'Legal_Precedent';
-          else if (['AGNETICS', 'GENIEFLOW', 'SUTRAFLOW', 'SPECTRUM', 'MEDLAND'].some(b => u.toUpperCase().includes(b))) entityType = 'Enterprise_System';
-          else if (u.includes(' ')) entityType = 'Project_Or_Workflow';
-          else if (/^[A-Z0-9_\-]+$/.test(u)) entityType = 'Architecture_Module';
+          else if (['SUTRAFLOW', 'SUTRADRIVE', 'AGENT HQ', 'MASTER MANIFEST', 'VERTICALPACKENGINE', 'NVIDIA'].includes(u.toUpperCase())) entityType = 'Enterprise_System';
 
           return {
             name: u,
             entityType,
-            observations: [`Synthesized from mission: "${userObjective.slice(0, 80)}..." on ${new Date().toLocaleDateString()}`]
+            observations: [`Captured from mission "${cleanObjective || 'Agent HQ session'}" on ${new Date().toLocaleDateString()}`]
           };
         });
 
