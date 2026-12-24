@@ -183,3 +183,16 @@ flowchart LR
 * **Parent Case Cards (`TasksPage.tsx`):** Collapsible parent case/project cards with Sub-Agent Role badges, `Sync to Calendar`, and `Run All`.
 * **SEO & AI Search (`index.html`, `SEO.tsx`, `public/robots.txt`, `sitemap.xml`, `llms.txt`, `llms-full.txt`):** Canonicalized to `https://sutraflow.us`, full Open Graph/Twitter/JSON-LD (`Organization`, `WebSite`, `SoftwareApplication`, `FAQPage`), and `SutraDrive` branding across marketing pages.
 
+### F. Phase 1 Parity Upgrades, 4 Hive Brain Packs & Live Production Verification (December 23–24, 2026)
+* **All 4 Hive Brain Vertical Packs Live (`.agents/packs/`):** Auto-discovered by `VerticalPackEngine`:
+  * `ca_law_wcab_pi` (California Law Firms — WCAB / PI / Litigation)
+  * `tpa_claims` (TPAs / Claims Administrators)
+  * `qme_medlegal` (QME & Treating Physicians / Med-Legal Clinics)
+  * `medical_liens` (Medical Collections & Lien Clinics)
+* **Zero-PHI-Egress Routine Mode (`routineStore.ts`, `RoutineEditorModal.tsx`, `quickRoutineRunner.ts`):** Per-routine `localOnly` toggle forces strict local RTX 4090 Ollama (`127.0.0.1:11434`) execution with zero cloud LLM fallback.
+* **Deterministic Triple-Reconciliation Math Auditor (`verify_ledger_math`):** Registered across `McpToolRegistry.ts`, local unified MCP (`sutra_mcp_unified.py`), and remote Edge MCP (`workers/mcp-gateway.ts`).
+* **Declarative Mandatory Deficit Gate (`pre_flight_checks`):** Configured in `vertical_manifest.json` + `evaluatePreFlightDeficits()` in `verticalPackEngine.ts` + exposed via `list_vertical_packs` and `evaluate_vertical_pack` on both Local and Edge MCPs.
+* **Non-Payment MCP Kill-Switch (`workers/mcp-gateway.ts`, `supabase/migrations/20261223_mcp_api_keys_killswitch.sql`):** Verifies SHA-256 hashed Bearer tokens against Supabase `mcp_api_keys` (60s cache) and automatically returns `HTTP 402 Payment Required` when `is_active = false`, `subscription_status` is inactive/past-due, or `expires_at` has passed.
+* **Hands-Free Cloudflare Deploys & 100% Green Live Smoke Test:** Deployed to `https://sutraflow.us` (Version `787acfa2-ca45-4def-a789-d70ee0d27324`) using `CLOUDFLARE_API_TOKEN` in local gitignored `.env` + `NODE_OPTIONS='--use-system-ca'`. Verified live in Chrome with 0 console/CORS/4xx/5xx errors across `/`, `/solutions`, `/pricing` (Intake modal), `/auth/login`, `/robots.txt`, and `/llms.txt`.
+
+
