@@ -24,6 +24,7 @@ CREATE INDEX IF NOT EXISTS idx_mcp_api_keys_user ON public.mcp_api_keys(user_id)
 ALTER TABLE public.mcp_api_keys ENABLE ROW LEVEL SECURITY;
 
 -- Users can only read their own key metadata (never raw keys); service role manages billing status
-CREATE POLICY IF NOT EXISTS "Users view own MCP keys"
+DROP POLICY IF EXISTS "Users view own MCP keys" ON public.mcp_api_keys;
+CREATE POLICY "Users view own MCP keys"
   ON public.mcp_api_keys FOR SELECT
   USING (auth.uid() = user_id);
