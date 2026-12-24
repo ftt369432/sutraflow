@@ -252,6 +252,93 @@ try:
 except Exception as e:
     print(f"[!] Warning: web_mcp load error: {e}", file=sys.stderr)
 
+
+@app.tool()
+def verify_ledger_math(
+    items: List[Dict[str, Any]],
+    claimed_subtotal: Optional[float] = None,
+    credits: float = 0.0,
+    penalties: float = 0.0,
+    interest: float = 0.0,
+    claimed_grand_total: Optional[float] = None,
+) -> str:
+    """Deterministic triple-reconciliation math auditor for invoices, liens, and penalty/interest schedules."""
+    discrepancies: List[Dict[str, Any]] = []
+    subtotal = 0.0
+    for idx, item in enumerate(items or []):
+        label = str(item.get("label") or f"Row {idx + 1}")
+        has_ur = isinstance(item.get("units"), (int, float)) and isinstance(item.get("rate"), (int, float))
+        has_lt = isinstance(item.get("line_total"), (int, float))
+        expected = round(float(item["units"]) * float(item["rate"]), 2) if has_ur else round(float(item.get("line_total") or 0), 2)
+        actual = round(float(item["line_total"]), 2) if has_lt else expected
+        if has_ur and has_lt and abs(expected - actual) > 0.01:
+            discrepancies.append({"scope": f"item:{label}", "expected": expected, "actual": actual, "delta": round(actual - expected, 2)})
+        subtotal = round(subtotal + expected, 2)
+    credits_r, penalties_r, interest_r = round(float(credits or 0), 2), round(float(penalties or 0), 2), round(float(interest or 0), 2)
+    grand_total = round(subtotal - credits_r + penalties_r + interest_r, 2)
+    if claimed_subtotal is not None and abs(subtotal - round(float(claimed_subtotal), 2)) > 0.01:
+        discrepancies.append({"scope": "subtotal", "expected": subtotal, "actual": round(float(claimed_subtotal), 2)})
+    if claimed_grand_total is not None and abs(grand_total - round(float(claimed_grand_total), 2)) > 0.01:
+        discrepancies.append({"scope": "grand_total", "expected": grand_total, "actual": round(float(claimed_grand_total), 2)})
+    return json.dumps({
+        "passed": len(discrepancies) == 0,
+        "row_count": len(items or []),
+        "computed": {"subtotal": subtotal, "credits": credits_r, "penalties": penalties_r, "interest": interest_r, "grand_total": grand_total},
+        "discrepancies": discrepancies,
+    }, indent=2)
+
+
+@app.tool()
+def list_vertical_packs() -> str:
+    """List all installed SutraFlow Hive Brain Vertical Packs under .agents/packs/."""
+    packs_root = os.path.join(BASE_DIR, ".agents", "packs")
+    packs: List[Dict[str, Any]] = []
+    if os.path.isdir(packs_root):
+        for entry in sorted(os.listdir(packs_root)):
+            m_path = os.path.join(packs_root, entry, "vertical_manifest.json")
+            if os.path.isfile(m_path):
+                try:
+                    with open(m_path, "r", encoding="utf-8") as f:
+                        m = json.load(f)
+                    vp = m.get("vertical_pack", {})
+                    packs.append({
+                        "vertical_id": vp.get("vertical_id", entry),
+                        "display_name": vp.get("display_name", entry),
+                        "tier": vp.get("tier", "standard"),
+                        "review_gate_mandatory": bool(m.get("human_review_gate", {}).get("mandatory", True)),
+                        "pre_flight_checks": len(m.get("pre_flight_checks", [])),
+                    })
+                except Exception:
+                    pass
+    return json.dumps({"count": len(packs), "packs": packs}, indent=2)
+
+
+@app.tool()
+def evaluate_vertical_pack(vertical_id: str, text: str, available_files: Optional[List[str]] = None) -> str:
+    """Evaluate text & available filenames against a Hive Brain Vertical Pack's pre_flight_checks Deficit Gate."""
+    m_path = os.path.join(BASE_DIR, ".agents", "packs", vertical_id, "vertical_manifest.json")
+    if not os.path.isfile(m_path):
+        return json.dumps({"error": f"Vertical pack '{vertical_id}' not found."})
+    with open(m_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+    hay = f"{text or ''} {' '.join(available_files or [])}".lower()
+    deficits: List[Dict[str, Any]] = []
+    for chk in manifest.get("pre_flight_checks", []):
+        if any(kw.lower() in hay for kw in chk.get("trigger_keywords", []) if kw):
+            missing = [
+                req.get("label", req.get("key", ""))
+                for req in chk.get("required_documents", [])
+                if not any(kw.lower() in hay for kw in req.get("match_any", []) if kw)
+            ]
+            if missing:
+                deficits.append({"check_id": chk.get("check_id"), "label": chk.get("label"), "missing_documents": missing})
+    return json.dumps({
+        "vertical_id": vertical_id,
+        "review_gate_required": bool(manifest.get("human_review_gate", {}).get("mandatory", True)),
+        "status": "DEFICIT_FLAGGED" if deficits else "READY_FOR_REVIEW_GATE",
+        "deficits": deficits,
+    }, indent=2)
+
 # -------------------------------------------------------------
 # 3. Server Startup & CLI Interface
 # -------------------------------------------------------------

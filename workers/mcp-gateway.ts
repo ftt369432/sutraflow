@@ -19,6 +19,8 @@ interface Env extends OAuthPipelineEnv {
   };
   SUTRAFLOW_MCP_KEYS?: string;
   NVIDIA_API_KEY?: string;
+  SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 const MAX_BODY_BYTES = 64 * 1024;
@@ -64,31 +66,106 @@ async function constantTimeEqual(a: string, b: string): Promise<boolean> {
   return diff === 0;
 }
 
-async function authenticateBearer(request: Request, env: Env): Promise<{ ok: boolean; clientId?: string }> {
-  const rawKeys = (env.SUTRAFLOW_MCP_KEYS || '').trim();
-  if (!rawKeys) {
-    // Fail-closed: if no secret is configured, reject all remote requests
-    return { ok: false };
-  }
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = await sha256Bytes(value);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+const KEY_CACHE_TTL_MS = 60_000;
+const supabaseKeyCache = new Map<
+  string,
+  { ok: boolean; status: number; clientId?: string; reason?: string; cachedAt: number }
+>();
+
+async function authenticateBearer(
+  request: Request,
+  env: Env
+): Promise<{ ok: boolean; status?: number; clientId?: string; reason?: string }> {
   const auth = request.headers.get('Authorization') || '';
   if (!auth.startsWith('Bearer ')) {
-    return { ok: false };
+    return { ok: false, status: 401, reason: 'Unauthorized. Valid Bearer API key required.' };
   }
   const token = auth.slice(7).trim();
   if (!token || token.length < 16 || token.length > 256) {
-    return { ok: false };
+    return { ok: false, status: 401, reason: 'Unauthorized. Invalid Bearer token format.' };
   }
 
-  const entries = rawKeys.split(',').map((s) => s.trim()).filter(Boolean);
-  for (const entry of entries) {
-    const colonIdx = entry.indexOf(':');
-    const label = colonIdx > 0 ? entry.slice(0, colonIdx).trim() : 'client';
-    const expectedKey = colonIdx > 0 ? entry.slice(colonIdx + 1).trim() : entry;
-    if (expectedKey && (await constantTimeEqual(token, expectedKey))) {
-      return { ok: true, clientId: label };
+  // 1. Check static master/admin keys in Worker Secret (SUTRAFLOW_MCP_KEYS)
+  const rawKeys = (env.SUTRAFLOW_MCP_KEYS || '').trim();
+  if (rawKeys) {
+    const entries = rawKeys.split(',').map((s) => s.trim()).filter(Boolean);
+    for (const entry of entries) {
+      const colonIdx = entry.indexOf(':');
+      const label = colonIdx > 0 ? entry.slice(0, colonIdx).trim() : 'client';
+      const expectedKey = colonIdx > 0 ? entry.slice(colonIdx + 1).trim() : entry;
+      if (expectedKey && (await constantTimeEqual(token, expectedKey))) {
+        return { ok: true, clientId: label };
+      }
     }
   }
-  return { ok: false };
+
+  // 2. Live Billing Kill-Switch: verify SHA-256 hashed client key against Supabase `mcp_api_keys`
+  const supabaseUrl = (env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const serviceKey = (env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (supabaseUrl && serviceKey) {
+    const tokenHash = await sha256Hex(token);
+    const cached = supabaseKeyCache.get(tokenHash);
+    if (cached && Date.now() - cached.cachedAt < KEY_CACHE_TTL_MS) {
+      return cached;
+    }
+
+    try {
+      const lookupUrl = `${supabaseUrl}/rest/v1/mcp_api_keys?key_hash=eq.${encodeURIComponent(tokenHash)}&select=client_label,is_active,subscription_status,expires_at&limit=1`;
+      const res = await fetch(lookupUrl, {
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          Accept: 'application/json',
+        },
+      });
+      if (res.ok) {
+        const rows = (await res.json()) as Array<{
+          client_label?: string;
+          is_active?: boolean;
+          subscription_status?: string;
+          expires_at?: string | null;
+        }>;
+        const row = rows?.[0];
+        if (row) {
+          const activeStatuses = new Set(['active', 'trialing']);
+          const subStatus = String(row.subscription_status || 'inactive').toLowerCase();
+          const expired = row.expires_at ? new Date(row.expires_at).getTime() < Date.now() : false;
+
+          if (!row.is_active || !activeStatuses.has(subStatus) || expired) {
+            const denied = {
+              ok: false,
+              status: 402,
+              clientId: row.client_label || 'client',
+              reason: 'Payment Required: SutraFlow MCP access suspended due to inactive or past-due subscription.',
+              cachedAt: Date.now(),
+            };
+            supabaseKeyCache.set(tokenHash, denied);
+            return denied;
+          }
+
+          const allowed = {
+            ok: true,
+            status: 200,
+            clientId: row.client_label || 'subscriber',
+            cachedAt: Date.now(),
+          };
+          supabaseKeyCache.set(tokenHash, allowed);
+          return allowed;
+        }
+      }
+    } catch {
+      // Fail-closed on lookup errors
+    }
+  }
+
+  return { ok: false, status: 401, reason: 'Unauthorized. Valid Bearer API key required.' };
 }
 
 function checkRateLimit(bucketKey: string): { allowed: boolean; retryAfterSec: number } {
@@ -208,6 +285,57 @@ const MCP_TOOLS = [
         text: { type: 'string', description: 'Text to scan and redact for direct identifiers (SSN, DOB, Phone, Email, MRN)' },
       },
       required: ['text'],
+    },
+  },
+  {
+    name: 'verify_ledger_math',
+    description:
+      'Deterministic triple-reconciliation math auditor for invoices, liens, billing ledgers, and penalty/interest schedules.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              label: { type: 'string' },
+              units: { type: 'number' },
+              rate: { type: 'number' },
+              line_total: { type: 'number' },
+            },
+          },
+        },
+        claimed_subtotal: { type: 'number' },
+        credits: { type: 'number', default: 0 },
+        penalties: { type: 'number', default: 0 },
+        interest: { type: 'number', default: 0 },
+        claimed_grand_total: { type: 'number' },
+      },
+      required: ['items'],
+    },
+  },
+  {
+    name: 'list_vertical_packs',
+    description:
+      'List all active SutraFlow Hive Brain Vertical Packs (ca_law_wcab_pi, tpa_claims, qme_medlegal, medical_liens) and their compliance gates.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+  },
+  {
+    name: 'evaluate_vertical_pack',
+    description:
+      'Classify document text against a SutraFlow Hive Brain Vertical Pack and run the Mandatory Pre-Flight Deficit Gate.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        vertical_id: { type: 'string', description: 'ca_law_wcab_pi | tpa_claims | qme_medlegal | medical_liens' },
+        text: { type: 'string', description: 'Document or email text to classify and pre-flight check' },
+        available_files: { type: 'array', items: { type: 'string' }, description: 'Optional list of attached filenames in the case folder' },
+      },
+      required: ['vertical_id', 'text'],
     },
   },
 ];
@@ -371,6 +499,63 @@ function executeTool(name: string, args: Record<string, any>): Record<string, an
       };
     }
 
+    case 'verify_ledger_math': {
+      const round2 = (n: number) => Math.round((Number(n) || 0) * 100) / 100;
+      const items = Array.isArray(args.items) ? args.items : [];
+      const discrepancies: Array<{ scope: string; expected: number; actual: number; delta: number; note: string }> = [];
+      let subtotal = 0;
+      items.forEach((item: any, idx: number) => {
+        const label = String(item?.label || `Row ${idx + 1}`);
+        const hasUR = typeof item?.units === 'number' && typeof item?.rate === 'number';
+        const hasLT = typeof item?.line_total === 'number';
+        const expected = hasUR ? round2(item.units * item.rate) : round2(item?.line_total ?? 0);
+        const actual = hasLT ? round2(item.line_total) : expected;
+        if (hasUR && hasLT && Math.abs(expected - actual) > 0.01) {
+          discrepancies.push({ scope: `item:${label}`, expected, actual, delta: round2(actual - expected), note: `${item.units} x $${item.rate} != $${actual}` });
+        }
+        subtotal = round2(subtotal + expected);
+      });
+      const credits = round2(args.credits ?? 0);
+      const penalties = round2(args.penalties ?? 0);
+      const interest = round2(args.interest ?? 0);
+      const grand_total = round2(subtotal - credits + penalties + interest);
+      if (typeof args.claimed_subtotal === 'number' && Math.abs(subtotal - round2(args.claimed_subtotal)) > 0.01) {
+        discrepancies.push({ scope: 'subtotal', expected: subtotal, actual: round2(args.claimed_subtotal), delta: round2(round2(args.claimed_subtotal) - subtotal), note: 'Subtotal mismatch' });
+      }
+      if (typeof args.claimed_grand_total === 'number' && Math.abs(grand_total - round2(args.claimed_grand_total)) > 0.01) {
+        discrepancies.push({ scope: 'grand_total', expected: grand_total, actual: round2(args.claimed_grand_total), delta: round2(round2(args.claimed_grand_total) - grand_total), note: 'Grand total mismatch' });
+      }
+      return { passed: discrepancies.length === 0, row_count: items.length, computed: { subtotal, credits, penalties, interest, grand_total }, discrepancies };
+    }
+
+    case 'list_vertical_packs': {
+      return {
+        packs: [
+          { vertical_id: 'ca_law_wcab_pi', display_name: 'California Law Firms (WCAB / PI / Litigation)', review_gate: true },
+          { vertical_id: 'tpa_claims', display_name: 'Third-Party Administrators & Claims Defense', review_gate: true },
+          { vertical_id: 'qme_medlegal', display_name: 'QME / AME Medical-Legal Evaluators', review_gate: true },
+          { vertical_id: 'medical_liens', display_name: 'Medical Lien Claimants & Collections', review_gate: true },
+        ],
+      };
+    }
+
+    case 'evaluate_vertical_pack': {
+      const vid = String(args.vertical_id || 'ca_law_wcab_pi');
+      const hay = `${String(args.text || '')} ${(Array.isArray(args.available_files) ? args.available_files.join(' ') : '')}`.toLowerCase();
+      const missing: string[] = [];
+      if (vid === 'ca_law_wcab_pi' && /\b(trial brief|reconsideration|recon|lien trial)\b/.test(hay)) {
+        if (!/\b(info page|eams|adj)\b/.test(hay)) missing.push('EAMS / Case Info Page');
+        if (!/\b(ptcs|pre-trial conference statement|pretrial)\b/.test(hay)) missing.push('Pre-Trial Conference Statement (PTCS)');
+        if (!/\b(daisybill|ledger|eor|sbr|invoice|billing)\b/.test(hay)) missing.push('Billing Ledger / DaisyBill / EORs');
+      }
+      return {
+        vertical_id: vid,
+        review_gate_required: true,
+        status: missing.length > 0 ? 'DEFICIT_FLAGGED' : 'READY_FOR_REVIEW_GATE',
+        missing_required_documents: missing,
+      };
+    }
+
     default:
       throw new Error(`Unknown tool: ${name}`);
   }
@@ -392,11 +577,12 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
   const startMs = Date.now();
   const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
 
-  // 1. Authenticate Bearer token in constant time (fail-closed)
+  // 1. Authenticate Bearer token in constant time (fail-closed + live Supabase billing kill-switch)
   const auth = await authenticateBearer(request, env);
   if (!auth.ok) {
-    console.log(JSON.stringify({ event: 'mcp_auth_denied', ip: clientIp, status: 401 }));
-    return jsonResponse({ error: 'Unauthorized. Valid Bearer API key required.' }, 401, {
+    const denyStatus = auth.status || 401;
+    console.log(JSON.stringify({ event: 'mcp_auth_denied', ip: clientIp, clientId: auth.clientId, status: denyStatus }));
+    return jsonResponse({ error: auth.reason || 'Unauthorized. Valid Bearer API key required.' }, denyStatus, {
       'WWW-Authenticate': 'Bearer realm="SutraFlow MCP"',
     });
   }
