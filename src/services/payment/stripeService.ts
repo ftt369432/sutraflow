@@ -100,8 +100,8 @@ export async function createSubscription(params: SubscriptionParams): Promise<Ch
     return { redirected: true, mode: 'payment-link', url: targetUrl };
   }
 
-  // 2. Supabase Edge Function (`create-checkout-session`) if configured
-  if (isSupabaseConfigured()) {
+  // 2. Supabase Edge Function (`create-checkout-session`) only when explicitly enabled
+  if (isSupabaseConfigured() && import.meta.env.VITE_ENABLE_STRIPE_EDGE === 'true') {
     try {
       const client = getSupabaseClient();
       const { data, error } = await client.functions.invoke('create-checkout-session', {

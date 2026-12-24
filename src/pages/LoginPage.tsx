@@ -442,11 +442,13 @@ const LoginPageContent = () => {
               <div className="flex items-center mb-8 flex-wrap sm:flex-nowrap">
                 <div className="w-16 h-16 mr-5 flex items-center justify-center shrink-0">
                   <img 
-                    src="./logos/sutra-logo.png" 
+                    src="/logos/sutra-logo.png" 
                     alt="SutraFlow" 
                     className="w-full h-full object-contain filter drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)] hover:scale-105 transition-transform duration-300" 
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = './logos/nous-sphere-logo.png';
+                      const img = e.currentTarget;
+                      img.onerror = null;
+                      img.src = '/logos/nous-sphere-logo.png';
                     }}
                   />
                 </div>

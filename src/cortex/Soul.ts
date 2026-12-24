@@ -97,13 +97,13 @@ class Soul {
      */
     private async loadManifest(soulId: string, teamId?: string) {
         try {
-            // PRIORITY 1: Try GenieDrive (Evolved Identity)
-            const fromDrive = await this.tryLoadFromGenieDrive(soulId, teamId);
-            if (fromDrive) return;
-
-            // PRIORITY 2: Try Custom Markdown in cortex/souls/
+            // PRIORITY 1: Try Custom Markdown in cortex/souls/ (zero network 400s on public pages)
             const fromMarkdown = await this.tryLoadFromMarkdown(soulId);
             if (fromMarkdown) return;
+
+            // PRIORITY 2: Try SutraDrive (Evolved Identity) only if local markdown is absent
+            const fromDrive = await this.tryLoadFromGenieDrive(soulId, teamId);
+            if (fromDrive) return;
 
             // PRIORITY 3: Try existing personas.ts (what already works!)
             const fromPersonas = this.tryLoadFromExistingPersonas(soulId);

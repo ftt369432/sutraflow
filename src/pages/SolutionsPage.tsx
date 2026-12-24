@@ -828,7 +828,7 @@ export default function SolutionsPage() {
       <footer className="py-8 bg-gray-100 dark:bg-black/60 border-t border-gray-200 dark:border-white/5 text-center text-xs text-gray-500 dark:text-slate-400">
         <div className="container mx-auto px-4 max-w-7xl flex flex-col md:flex-row items-center justify-between gap-4">
           <div>
-            © {new Date().getFullYear()} SutraFlow / SutraFlow. All rights reserved. Sovereign Intelligence & Enterprise Protocols.
+            © {new Date().getFullYear()} SutraFlow OS. All rights reserved. Sovereign Intelligence & Enterprise Protocols.
           </div>
           <div className="flex items-center gap-6">
             <Link to="/solutions" className="hover:text-gray-900 dark:hover:text-white transition-colors">Universal Brain</Link>
