@@ -1148,20 +1148,39 @@ export function getScopedToolDefinitions(
   const allowSubagents = options.allowSubagents !== false;
   const isLegalContext = /\b(wcab|qme|pqme|ame|labor code|lc\s*§|8\s*ccr|ccp\s*§|pleading|petition|motion to compel|howell|subpoena|deposition|lien|eams|adj\d+|courtlistener|litigation|trial brief|attorney|law firm|personal injury|workers'? comp|statutory penalty|mtus|ur\s+denial|utilization review|medical-legal|med-legal|settlement demand)\b/i.test(contextText || '');
 
+  const obj = (contextText || '').toLowerCase();
+  const hasObjective = obj.trim().length > 0;
+  const wantsMedia = !hasObjective || /\b(image|photo|picture|logo|diagram|screenshot|visual|draw|render|icon|banner)\b/i.test(obj);
+  const wantsPdfOcr = !hasObjective || isLegalContext || /\b(pdf|ocr|scan|subpoena|medical|record|exhibit|packet|report|doc)\b/i.test(obj);
+  const wantsMcpMeta = !hasObjective || /\b(mcp|tool|plugin|server|install|custom|skill|integrate|connect)\b/i.test(obj);
+  const wantsPreview = !hasObjective || /\b(preview|app|html|dashboard|workbench|ui|page|website|component|build)\b/i.test(obj);
+  const wantsEmailOrg = !hasObjective || /\b(email|inbox|mail|folder|label|organize|move|archive|triage|gmail|imap)\b/i.test(obj);
+  const wantsMath = !hasObjective || isLegalContext || /\b(invoice|bill|billing|ledger|math|reconcil|lien|eor|sbr|ibr|penalty|interest|total|amount|fee|cost|price|\$)\b/i.test(obj);
+  const wantsGraphHeal = !hasObjective || /\b(memory|graph|heal|prune|clean|brain|entity|entities)\b/i.test(obj);
+
   const builtIns = SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
     const name = tool.function.name;
     // Skip alias duplicate write_file so schema stays lean
     if (name === 'write_file') return false;
     if (!allowSubagents && (name === 'invoke_subagent' || name === 'spawn_subagent' || name === 'spawn_parallel_subagents')) return false;
     if (!isLegalContext && LEGAL_DOMAIN_TOOL_NAMES.has(name)) return false;
+
+    // Smart intent-based pruning to cut Turn-1 prompt token bloat on focused prompts
+    if ((name === 'generate_image' || name === 'analyze_image') && !wantsMedia) return false;
+    if (name === 'ingest_pdf_ocr' && !wantsPdfOcr) return false;
+    if ((name === 'create_custom_tool' || name === 'list_custom_tools' || name === 'install_mcp_server' || name === 'call_mcp_tool') && !wantsMcpMeta) return false;
+    if ((name === 'open_app_preview' || name === 'propose_workbench_workflow') && !wantsPreview) return false;
+    if ((name === 'email_create_folder' || name === 'email_move_messages') && !wantsEmailOrg) return false;
+    if (name === 'verify_ledger_math' && !wantsMath) return false;
+    if (name === 'heal_memory_graph' && !wantsGraphHeal) return false;
     return true;
   });
 
-  // Append dynamically registered user/agent custom tools from .agents/tools/
+  // Append dynamically registered user/agent custom tools only when relevant
   const existingNames = new Set(builtIns.map((t) => t.function.name));
-  const customDefs = CustomToolManager.getDynamicToolDefinitions().filter(
-    (t) => !existingNames.has(t.function.name)
-  );
+  const customDefs = wantsMcpMeta
+    ? CustomToolManager.getDynamicToolDefinitions().filter((t) => !existingNames.has(t.function.name))
+    : [];
   return [...builtIns, ...customDefs];
 }
 
