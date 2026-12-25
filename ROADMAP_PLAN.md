@@ -28,17 +28,18 @@
 
 ---
 
-## 2. Phase 2 — Next Sprint (Omnichannel & Enterprise Growth)
+## 2. Phase 2 — Next Sprint (Omnichannel, Self-Building & Self-Healing)
 
 1. **Phone Service & AI Receptionist Integration (Twilio / Telnyx SIP → LiveKit → Quick Routine):**
    - Wire inbound/outbound phone calls to existing `AutomationVoiceHubTab.tsx` / `VoiceAgentCreator.tsx` + `livekit-client`, routing call transcripts through `VerticalPackEngine` → SutraDrive + Calendar callback + Priority Task + Dashboard Review Card.
-2. **Pre-Flight Deficit Rules for Remaining 3 Packs:**
-   - Add declarative `pre_flight_checks` to `tpa_claims`, `qme_medlegal`, and `medical_liens` `vertical_manifest.json` files (currently `ca_law_wcab_pi` has 2 active checks).
-3. **Email-Verified Automated Invoicing & Duplicate-Billing Shield:**
-   - Routine + MCP helper that cross-checks billable deliverables against Sent email attachments and prior invoice PDFs in SutraDrive/Vault to flag unbilled work and prevent double-billing.
-4. **Dynamic Persona HUD Presets & Knowledge Graph Noise Pruner:**
-   - Load dashboard KPI widgets and default routines dynamically from the active Vertical Pack.
-   - Add a 1-click "Prune Noise Entities" button in Settings / Memory Graph to clear legacy pre-v2.7 regex junk (`HELLO`, `YOUR`, `VERIFIED`, `DISK`, `GROUNDING`).
+2. ~~**Pre-Flight Deficit Rules for Remaining 3 Packs:**~~ **[COMPLETED — Dec 24, 2026]**
+   - Added declarative `pre_flight_checks` to `tpa_claims`, `qme_medlegal`, and `medical_liens` `vertical_manifest.json` files (all 4 packs now have 2 declarative deficit gates each).
+   - Removed hardcoded `ca_law_wcab_pi` checks in `workers/mcp-gateway.ts` so Edge MCP dynamically imports and evaluates all 4 JSON manifests directly.
+3. ~~**Self-Built Workflows via Prompt (Zero Hardcoding — e.g., Email-Verified Invoicing & Duplicate-Billing Shield):**~~ **[PRIMITIVES LIVE — Dec 24, 2026]**
+   - Added generic `create_quick_routine` and `list_quick_routines` tools to `McpToolRegistry.ts` (Universal Core + all Vertical Packs). Users can now prompt SutraFlow HQ to build, save, and schedule workflows itself (combining `email_search_inbox`, `find_files`, `verify_ledger_math`, and `create_quick_routine`) without hardcoding vertical workflows in TypeScript.
+4. **Self-Healing Memory Graph & Manifest-Driven Dynamic HUD:**
+   - **[COMPLETED — Dec 24, 2026]** Added autonomous self-healing Memory Graph hygiene (`src/services/ai/memoryGraphHealer.ts`, wired into `Heartbeat.ts` on startup + hourly, plus `heal_memory_graph` HQ tool) — automatically deduplicates entities, repairs dangling relations, and prunes orphaned low-signal noise nodes with zero hardcoded junk lists.
+   - **[NEXT]** Load dashboard KPI widgets and default routines declaratively from the active Vertical Pack manifest instead of hardcoding per-industry presets.
 
 ---
 

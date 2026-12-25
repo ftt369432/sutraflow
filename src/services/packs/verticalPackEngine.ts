@@ -291,7 +291,8 @@ export function evaluatePreFlightDeficits(
   availableFileNames: string[] = []
 ): PreFlightDeficitReport[] {
   if (!pack?.manifest?.pre_flight_checks?.length) return [];
-  const hay = `${contextText || ''}\n${availableFileNames.join(' ')}`.toLowerCase();
+  const normalizedFiles = availableFileNames.map((f) => `${f} ${f.replace(/_/g, ' ')}`).join(' ');
+  const hay = `${contextText || ''}\n${normalizedFiles}`.toLowerCase();
   const reports: PreFlightDeficitReport[] = [];
 
   for (const check of pack.manifest.pre_flight_checks) {

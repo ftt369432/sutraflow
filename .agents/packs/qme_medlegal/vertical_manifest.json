@@ -113,6 +113,30 @@
     ],
     "fallback_when_tool_unavailable": "flag_for_physician_admin_check_do_not_estimate"
   },
+  "pre_flight_checks": [
+    {
+      "check_id": "qme_record_review_ex_parte_gate",
+      "label": "LC § 4062.3 Record Review & Ex Parte Shield Deficit Gate",
+      "trigger_keywords": ["qme report", "ame report", "supplemental qme", "record review", "chronology", "ml201", "ml202", "ml203", "mlprr"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "advocacy_cover_letter", "label": "Party Advocacy / Joint Cover Letter", "match_any": ["cover letter", "advocacy letter", "joint letter", "qme appointment", "form 109", "form 110"] },
+        { "key": "proof_of_service_4062_3", "label": "LC § 4062.3 Proof of Service (20-Day Advance Exchange)", "match_any": ["proof of service", "pos", "4062.3", "served on both", "20-day", "20 day", "mutual service"] },
+        { "key": "record_packet_index", "label": "Indexed Medical Record Packet & Verified Page Count", "match_any": ["record packet", "page count", "pages", "subpoenaed", "medical records", "chronology", "mlprr"] }
+      ]
+    },
+    {
+      "check_id": "qme_final_report_4628_gate",
+      "label": "LC § 4628 / § 139.32 Report Finalization Deficit Gate",
+      "trigger_keywords": ["finalize report", "final qme", "lc 4628", "4628", "pr-4", "pr4", "p&s report", "mmi report", "serve report"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "lc_4628_declaration", "label": "LC § 4628 Report Integrity & Disclosure Declaration", "match_any": ["4628", "disclosure declaration", "under penalty of perjury", "record review attestation"] },
+        { "key": "lc_139_32_disclosure", "label": "LC § 139.32 Financial Interest Disclosure", "match_any": ["139.32", "financial interest", "conflict of interest", "disclosure"] },
+        { "key": "diagnostic_and_exam_records", "label": "Physical Exam Findings & Referenced Diagnostics/Imaging", "match_any": ["physical exam", "mri", "emg", "x-ray", "imaging", "diagnostic", "wpi", "ama guides"] }
+      ]
+    }
+  ],
   "compliance_and_security": {
     "inference_mode": "local_on_prem_or_signed_baa",
     "signed_baa_required_for_cloud": true,

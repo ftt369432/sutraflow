@@ -115,6 +115,29 @@
     ],
     "fallback_when_tool_unavailable": "flag_for_supervisor_calculation_do_not_estimate"
   },
+  "pre_flight_checks": [
+    {
+      "check_id": "tpa_denial_or_delay_notice",
+      "label": "LC § 5402(b) Claim Denial / Delay Notice Deficit Gate",
+      "trigger_keywords": ["denial notice", "delay notice", "lc 5402", "5402", "deny claim", "notice of denial"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "dwc1", "label": "DWC-1 Claim Form / Date of Receipt", "match_any": ["dwc-1", "dwc1", "claim form", "date received", "employer report", "5020"] },
+        { "key": "medical_or_investigation", "label": "Medical Report / Investigative Evidence (PR-2 / QME / AOE-COE)", "match_any": ["pr-2", "pr2", "pr-4", "qme", "ame", "aoe/coe", "aoe-coe", "medical report", "investigation"] },
+        { "key": "proof_of_service", "label": "Proof of Service / Statutory Notice Date", "match_any": ["proof of service", "pos", "served", "service date", "notice date"] }
+      ]
+    },
+    {
+      "check_id": "tpa_ur_or_eor_reduction",
+      "label": "LC § 4610 UR Non-Certification / EOR Bill Reduction Deficit Gate",
+      "trigger_keywords": ["ur denial", "ur modification", "non-certification", "eor reduction", "bill reduction", "utilization review", "imr response"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "rfa_or_bill", "label": "Request for Authorization (RFA) or Provider Bill (CMS-1500 / UB-04)", "match_any": ["rfa", "request for authorization", "cms-1500", "cms1500", "ub-04", "ub04", "invoice", "bill"] },
+        { "key": "clinical_or_fee_basis", "label": "Supporting Clinical Notes / MTUS Guidelines / OMFS Fee Basis", "match_any": ["mtus", "acoem", "omfs", "fee schedule", "clinical notes", "pr-2", "medical justification", "eor"] }
+      ]
+    }
+  ],
   "compliance_and_security": {
     "inference_mode": "local_on_prem_or_signed_baa",
     "signed_baa_required_for_cloud": true,

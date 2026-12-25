@@ -12,6 +12,31 @@
 
 import { handleImapEmailRequest } from './imap-client';
 import { handleOAuthPipelineRequest, type OAuthPipelineEnv } from './oauth-pipeline';
+import caLawManifest from '../.agents/packs/ca_law_wcab_pi/vertical_manifest.json';
+import tpaClaimsManifest from '../.agents/packs/tpa_claims/vertical_manifest.json';
+import qmeMedlegalManifest from '../.agents/packs/qme_medlegal/vertical_manifest.json';
+import medicalLiensManifest from '../.agents/packs/medical_liens/vertical_manifest.json';
+
+interface EdgePreFlightCheck {
+  check_id: string;
+  label: string;
+  trigger_keywords: string[];
+  blocking_mode?: string;
+  required_documents: Array<{ key: string; label: string; match_any: string[] }>;
+}
+
+interface EdgeVerticalManifest {
+  vertical_pack: { vertical_id: string; display_name: string; tier?: string };
+  human_review_gate?: { mandatory?: boolean; stage_outputs_in?: string };
+  pre_flight_checks?: EdgePreFlightCheck[];
+}
+
+const EDGE_VERTICAL_PACKS: EdgeVerticalManifest[] = [
+  caLawManifest as EdgeVerticalManifest,
+  tpaClaimsManifest as EdgeVerticalManifest,
+  qmeMedlegalManifest as EdgeVerticalManifest,
+  medicalLiensManifest as EdgeVerticalManifest,
+];
 
 interface Env extends OAuthPipelineEnv {
   ASSETS: {
@@ -530,29 +555,54 @@ function executeTool(name: string, args: Record<string, any>): Record<string, an
 
     case 'list_vertical_packs': {
       return {
-        packs: [
-          { vertical_id: 'ca_law_wcab_pi', display_name: 'California Law Firms (WCAB / PI / Litigation)', review_gate: true },
-          { vertical_id: 'tpa_claims', display_name: 'Third-Party Administrators & Claims Defense', review_gate: true },
-          { vertical_id: 'qme_medlegal', display_name: 'QME / AME Medical-Legal Evaluators', review_gate: true },
-          { vertical_id: 'medical_liens', display_name: 'Medical Lien Claimants & Collections', review_gate: true },
-        ],
+        packs: EDGE_VERTICAL_PACKS.map((m) => ({
+          vertical_id: m.vertical_pack.vertical_id,
+          display_name: m.vertical_pack.display_name,
+          tier: m.vertical_pack.tier || 'standard',
+          review_gate: Boolean(m.human_review_gate?.mandatory ?? true),
+          pre_flight_checks: (m.pre_flight_checks || []).length,
+        })),
       };
     }
 
     case 'evaluate_vertical_pack': {
       const vid = String(args.vertical_id || 'ca_law_wcab_pi');
-      const hay = `${String(args.text || '')} ${(Array.isArray(args.available_files) ? args.available_files.join(' ') : '')}`.toLowerCase();
-      const missing: string[] = [];
-      if (vid === 'ca_law_wcab_pi' && /\b(trial brief|reconsideration|recon|lien trial)\b/.test(hay)) {
-        if (!/\b(info page|eams|adj)\b/.test(hay)) missing.push('EAMS / Case Info Page');
-        if (!/\b(ptcs|pre-trial conference statement|pretrial)\b/.test(hay)) missing.push('Pre-Trial Conference Statement (PTCS)');
-        if (!/\b(daisybill|ledger|eor|sbr|invoice|billing)\b/.test(hay)) missing.push('Billing Ledger / DaisyBill / EORs');
+      const manifest = EDGE_VERTICAL_PACKS.find((m) => m.vertical_pack.vertical_id === vid);
+      if (!manifest) {
+        return {
+          error: `Vertical pack '${vid}' not found`,
+          available_packs: EDGE_VERTICAL_PACKS.map((m) => m.vertical_pack.vertical_id),
+        };
       }
+      const normalizedFiles = Array.isArray(args.available_files)
+        ? args.available_files.map((f: unknown) => `${String(f)} ${String(f).replace(/_/g, ' ')}`).join(' ')
+        : '';
+      const hay = `${String(args.text || '')} ${normalizedFiles}`.toLowerCase();
+      const deficits: Array<{ check_id: string; label: string; blocking_mode: string; missing_documents: string[] }> = [];
+      for (const chk of manifest.pre_flight_checks || []) {
+        const triggered = (chk.trigger_keywords || []).some((kw) => kw && hay.includes(kw.toLowerCase()));
+        if (!triggered) continue;
+        const missing = (chk.required_documents || [])
+          .filter((req) => !(req.match_any || []).some((kw) => kw && hay.includes(kw.toLowerCase())))
+          .map((req) => req.label);
+        if (missing.length > 0) {
+          deficits.push({
+            check_id: chk.check_id,
+            label: chk.label,
+            blocking_mode: chk.blocking_mode || 'flag_deficit',
+            missing_documents: missing,
+          });
+        }
+      }
+      const flatMissing = Array.from(new Set(deficits.flatMap((d) => d.missing_documents)));
       return {
         vertical_id: vid,
-        review_gate_required: true,
-        status: missing.length > 0 ? 'DEFICIT_FLAGGED' : 'READY_FOR_REVIEW_GATE',
-        missing_required_documents: missing,
+        display_name: manifest.vertical_pack.display_name,
+        review_gate_required: Boolean(manifest.human_review_gate?.mandatory ?? true),
+        stage_outputs_in: manifest.human_review_gate?.stage_outputs_in || '05_DRAFTS_REVIEW_GATE',
+        status: deficits.length > 0 ? 'DEFICIT_FLAGGED' : 'READY_FOR_REVIEW_GATE',
+        deficits,
+        missing_required_documents: flatMissing,
       };
     }
 

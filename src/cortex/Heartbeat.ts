@@ -21,6 +21,8 @@ class HeartbeatService {
     private _lastIntentionHash: string = '';
     private _lastProcessedMessageId: string | null = null;
     private _lastSoulCallTime: number = 0; // 🔢 Throttle tracker
+    private _lastMemoryHealTime: number = 0; // 🩺 Self-healing graph hygiene throttle
+    private readonly MEMORY_HEAL_INTERVAL_MS = 60 * 60 * 1000; // Hourly self-heal pass
 
     // 🧠 Smart resource conservation
     private _consecutiveFailures: number = 0;
@@ -104,7 +106,32 @@ class HeartbeatService {
         this.isAutonomous = savedAutonomy;
         console.log(`💓 Cortex Heartbeat initialized in ${savedAutonomy ? 'AUTONOMOUS (LIVE)' : 'PAUSED'} mode. Toggle anytime from HQ Routines or Settings.`);
         await this.seedSovereignMissions();
+        // 🩺 Run an initial non-blocking self-healing Memory Graph pass on startup
+        void this.runMemoryGraphSelfHeal();
         this.intervalId = setInterval(() => this.pulse(), this.pulsRateMs);
+    }
+
+    /**
+     * 🩺 Autonomous Self-Healing Memory Graph Pass
+     * Deduplicates entities, repairs dangling relations, and prunes orphaned
+     * low-signal noise nodes automatically on startup and hourly thereafter.
+     */
+    private async runMemoryGraphSelfHeal() {
+        const now = Date.now();
+        if (now - this._lastMemoryHealTime < this.MEMORY_HEAL_INTERVAL_MS) return;
+        this._lastMemoryHealTime = now;
+        try {
+            const { healPersistedMemoryGraph } = await import('../services/ai/memoryGraphHealer');
+            const report = healPersistedMemoryGraph();
+            if (report.changed) {
+                console.log(
+                    `🩺 Heartbeat Self-Heal: Memory Graph repaired (${report.beforeEntities} → ${report.afterEntities} entities; ` +
+                    `merged ${report.mergedDuplicates} dupes, pruned ${report.prunedNoiseNodes.length} noise orphans, repaired ${report.repairedRelations} relations).`
+                );
+            }
+        } catch (err) {
+            console.warn('🩺 Heartbeat Self-Heal skipped:', err);
+        }
     }
 
     /**
@@ -191,6 +218,9 @@ class HeartbeatService {
             timestamp: Date.now(),
             environment: 'browser'
         };
+
+        // 🩺 Periodic self-healing Memory Graph hygiene (runs hourly, zero LLM cost)
+        void this.runMemoryGraphSelfHeal();
 
         // ⏱️ Scheduled .md Routine Dispatcher (only when Autonomy is LIVE)
         if (this.isAutonomous && typeof window !== 'undefined') {

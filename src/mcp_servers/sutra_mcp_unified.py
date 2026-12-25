@@ -321,7 +321,8 @@ def evaluate_vertical_pack(vertical_id: str, text: str, available_files: Optiona
         return json.dumps({"error": f"Vertical pack '{vertical_id}' not found."})
     with open(m_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
-    hay = f"{text or ''} {' '.join(available_files or [])}".lower()
+    norm_files = " ".join(f"{fn} {str(fn).replace('_', ' ')}" for fn in (available_files or []))
+    hay = f"{text or ''} {norm_files}".lower()
     deficits: List[Dict[str, Any]] = []
     for chk in manifest.get("pre_flight_checks", []):
         if any(kw.lower() in hay for kw in chk.get("trigger_keywords", []) if kw):

@@ -1073,6 +1073,49 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         required: ['items']
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'list_quick_routines',
+      description: 'List all saved SutraFlow autonomous Quick Routines (title, schedule, active state, localOnly Zero-PHI flag, and description).',
+      parameters: {
+        type: 'object',
+        properties: {}
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'create_quick_routine',
+      description: 'Build, save, and activate a new autonomous SutraFlow Quick Routine (persisted to useRoutineStore and disk .md) from a user prompt without writing code. Use whenever the user asks SutraFlow to create a recurring or on-demand workflow (e.g., invoicing audit, duplicate-billing shield, inbox sweep, document triage).',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Short human-readable title for the routine' },
+          description: { type: 'string', description: '1-sentence summary of what the routine does' },
+          instructionsMarkdown: { type: 'string', description: 'Complete Markdown instructions/directives for the autonomous routine, including triggers, tools to call (e.g. email_search, find_files, verify_ledger_math), and human review gate rules' },
+          schedule: { type: 'string', description: 'Schedule string: "On-Demand", "Every 30 mins", "Hourly", "Daily", or "Weekly (Friday)"' },
+          category: { type: 'string', enum: ['business', 'legal', 'custom'], description: 'Routine category (default: business)' },
+          isActive: { type: 'boolean', description: 'Whether the routine is active immediately (default: true)' },
+          localOnly: { type: 'boolean', description: 'Set true for Zero-PHI-Egress local Ollama execution only (default: false)' },
+          fileName: { type: 'string', description: 'Optional .md filename (auto-generated from title if omitted)' }
+        },
+        required: ['title', 'description', 'instructionsMarkdown']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'heal_memory_graph',
+      description: 'Run the autonomous self-healing maintenance pass on SutraFlow Persistent Memory Graph (deduplicates entities, repairs dangling relations, and prunes orphaned low-signal noise nodes).',
+      parameters: {
+        type: 'object',
+        properties: {}
+      }
+    }
   }
 ];
 
@@ -1147,7 +1190,10 @@ const UNIVERSAL_EXTENSION_TOOLS = new Set([
   'list_tasks',
   'create_task',
   'update_task',
-  'verify_ledger_math'
+  'verify_ledger_math',
+  'list_quick_routines',
+  'create_quick_routine',
+  'heal_memory_graph'
 ]);
 
 /**
@@ -2869,6 +2915,97 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         },
         discrepancies
       }, null, 2);
+    }
+
+    case 'list_quick_routines': {
+      const { useRoutineStore } = await import('../../store/routineStore');
+      const routines = useRoutineStore.getState().routines || [];
+      return JSON.stringify({
+        count: routines.length,
+        routines: routines.map((r) => ({
+          id: r.id,
+          title: r.title,
+          fileName: r.fileName,
+          category: r.category,
+          schedule: r.schedule,
+          isActive: r.isActive,
+          localOnly: Boolean(r.localOnly),
+          description: r.description,
+          lastRunTimestamp: r.lastRunTimestamp,
+          lastReceipt: r.lastReceipt,
+        })),
+      }, null, 2);
+    }
+
+    case 'create_quick_routine': {
+      const { useRoutineStore } = await import('../../store/routineStore');
+      const title = String(args.title || '').trim();
+      const description = String(args.description || '').trim();
+      const instructionsMarkdown = String(args.instructionsMarkdown || '').trim();
+      if (!title || !instructionsMarkdown) {
+        return JSON.stringify({ error: 'Both title and instructionsMarkdown are required.' });
+      }
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 48) || 'custom_routine';
+      const rawFileName = String(args.fileName || `${slug}.md`).trim();
+      const fileName = rawFileName.endsWith('.md') ? rawFileName : `${rawFileName}.md`;
+      const schedule = String(args.schedule || 'On-Demand').trim();
+      const category = (['business', 'legal', 'custom'].includes(args.category) ? args.category : 'business') as 'business' | 'legal' | 'custom';
+      const isActive = args.isActive !== undefined ? Boolean(args.isActive) : true;
+      const localOnly = Boolean(args.localOnly);
+
+      const store = useRoutineStore.getState();
+      const existing = store.routines.find(
+        (r) => r.title.toLowerCase() === title.toLowerCase() || r.fileName.toLowerCase() === fileName.toLowerCase()
+      );
+      if (existing) {
+        store.updateRoutine(existing.id, {
+          title,
+          fileName,
+          category,
+          schedule,
+          description: description || existing.description,
+          isActive,
+          localOnly,
+          instructionsMarkdown,
+        });
+        return JSON.stringify({
+          status: 'updated',
+          id: existing.id,
+          title,
+          fileName,
+          schedule,
+          isActive,
+          localOnly,
+          message: `Updated autonomous routine "${title}" (${schedule}). It is now live in the Right Sidebar Quick Routines panel and scheduled in Heartbeat.`,
+        }, null, 2);
+      }
+
+      store.addRoutine({
+        title,
+        fileName,
+        category,
+        schedule,
+        description: description || title,
+        isActive,
+        localOnly,
+        modelTier: 'auto',
+        instructionsMarkdown,
+      });
+      return JSON.stringify({
+        status: 'created',
+        title,
+        fileName,
+        schedule,
+        isActive,
+        localOnly,
+        message: `Created and saved autonomous routine "${title}" (${schedule}, file: ${fileName}). It is now live in the Right Sidebar Quick Routines panel and scheduled in Heartbeat.`,
+      }, null, 2);
+    }
+
+    case 'heal_memory_graph': {
+      const { healPersistedMemoryGraph } = await import('../ai/memoryGraphHealer');
+      const report = healPersistedMemoryGraph();
+      return JSON.stringify(report, null, 2);
     }
 
     default: {

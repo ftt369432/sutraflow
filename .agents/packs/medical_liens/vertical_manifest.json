@@ -112,6 +112,29 @@
     ],
     "fallback_when_tool_unavailable": "flag_for_human_audit_do_not_estimate"
   },
+  "pre_flight_checks": [
+    {
+      "check_id": "lien_filing_or_demand_gate",
+      "label": "LC § 4903 / § 4603.2 / § 4622 Lien Filing & Demand Deficit Gate",
+      "trigger_keywords": ["lien filing", "file lien", "demand letter", "lc 4603.2", "4603.2", "lc 4622", "4622", "4903", "exhibit packet"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "itemized_bill_and_report", "label": "Itemized Bill (CMS-1500 / UB-04) & Supporting Medical Report", "match_any": ["cms-1500", "cms1500", "ub-04", "ub04", "itemized bill", "ledger", "medical report", "pr-2", "invoice"] },
+        { "key": "eor_or_objection", "label": "Carrier EOR / EOB or LC § 4622 Objection", "match_any": ["eor", "eob", "explanation of review", "objection", "denial", "check stub", "payment"] },
+        { "key": "statutory_declarations", "label": "Signed LC § 4903.05 / § 4903.8 & LC § 139.32 Declarations", "match_any": ["4903.05", "4903.8", "139.32", "declaration", "verification", "proof of service", "pos"] }
+      ]
+    },
+    {
+      "check_id": "sbr_ibr_dispute_gate",
+      "label": "LC § 4603.6 SBR / IBR Billing Dispute Deficit Gate",
+      "trigger_keywords": ["second bill review", "sbr", "independent bill review", "ibr", "lc 4603.6", "4603.6"],
+      "blocking_mode": "flag_deficit",
+      "required_documents": [
+        { "key": "original_eor", "label": "Original Explanation of Review (EOR) with Issue Date", "match_any": ["eor", "explanation of review", "issue date", "date of eor", "eob"] },
+        { "key": "fee_schedule_basis", "label": "OMFS / ML Fee Schedule Calculation & Supporting Codes", "match_any": ["omfs", "fee schedule", "cpt", "ml201", "ml202", "ml203", "sbr-1", "ibr-1", "underpayment"] }
+      ]
+    }
+  ],
   "compliance_and_security": {
     "inference_mode": "local_on_prem_or_signed_baa",
     "signed_baa_required_for_cloud": true,
