@@ -165,5 +165,29 @@
     "log_vault_citations": true,
     "log_review_gate_approvals": true,
     "store_raw_phi_in_telemetry": false
+  },
+  "hud_preset": {
+    "subtitle": "WCAB / PI Litigation · Human Review Gate & Deterministic Math Enforced",
+    "accent": "blue",
+    "kpis": [
+      { "id": "drafts_gate", "label": "Drafts Awaiting Attorney Sign-Off", "metric": "review_queue", "hint": "05_DRAFTS_REVIEW_GATE", "route": "/hq" },
+      { "id": "active_matters", "label": "Active HQ Missions", "metric": "active_missions", "hint": "Case briefs & audits", "route": "/hq" },
+      { "id": "deficit_gates", "label": "Pre-Flight Deficit Gates", "metric": "pre_flight_gates", "hint": "PTCS / EOR / POS checks", "route": "/hq" },
+      { "id": "case_vaults", "label": "Attached Case Vaults", "metric": "attached_drives", "hint": "Read-only source bridge", "route": "/drive" }
+    ],
+    "quick_prompts": [
+      { "label": "Run PTCS / Trial Brief Deficit Audit", "prompt": "Audit my active WCAB case folder using ca_law_wcab_pi pre-flight checks for Trial Brief readiness, verify ledger math via verify_ledger_math, and stage findings in 05_DRAFTS_REVIEW_GATE." },
+      { "label": "Sweep EAMS Notices & Hearings", "prompt": "Scan my inbox for EAMS Notice of Hearing or WCJ orders, extract ADJ numbers and dates, and stage calendar holds for attorney review." },
+      { "label": "Audit LC § 4622 / 5814 Penalty Triggers", "prompt": "Check recent carrier EORs and TTD notices against statutory payment clocks using deterministic MCP tools and flag penalty petition opportunities." }
+    ],
+    "recommended_routines": [
+      {
+        "title": "WCAB EAMS & Hearing Notice Sweep",
+        "schedule": "Every 30 mins",
+        "description": "Parses incoming EAMS hearing notices, verifies ADJ numbers, and stages calendar holds.",
+        "localOnly": true,
+        "instructionsMarkdown": "# ROUTINE: WCAB_EAMS_SWEEP.md\nTrigger: Every 30 mins (Zero-PHI Local)\nDirectives:\n1. Scan connected inbox for EAMS Notice of Hearing, MSC, or Trial orders.\n2. Extract Case Name, ADJ Number, Hearing Date, Venue, and WCJ.\n3. Stage calendar holds and summary in 05_DRAFTS_REVIEW_GATE for attorney sign-off."
+      }
+    ]
   }
 }

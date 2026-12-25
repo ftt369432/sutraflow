@@ -163,5 +163,29 @@
     "log_vault_citations": true,
     "log_physician_signoffs": true,
     "store_raw_phi_in_telemetry": false
+  },
+  "hud_preset": {
+    "subtitle": "QME / Med-Legal Clinics · LC § 4062.3 Ex Parte Shield & Physician Sign-Off Gate",
+    "accent": "emerald",
+    "kpis": [
+      { "id": "physician_gate", "label": "Awaiting Physician Sign-Off", "metric": "review_queue", "hint": "06_PHYSICIAN_REVIEW_GATE", "route": "/hq" },
+      { "id": "eval_missions", "label": "Active Record Reviews", "metric": "active_missions", "hint": "Chronologies & MLPRR", "route": "/hq" },
+      { "id": "qme_gates", "label": "Ex Parte & LC § 4628 Gates", "metric": "pre_flight_gates", "hint": "4062.3 / 4628 / 139.32", "route": "/hq" },
+      { "id": "clinic_vaults", "label": "Attached Record Vaults", "metric": "attached_drives", "hint": "Zero-PHI local indexing", "route": "/drive" }
+    ],
+    "quick_prompts": [
+      { "label": "Screen Packet for LC § 4062.3 Ex Parte Risk", "prompt": "Evaluate the incoming QME record packet against qme_medlegal pre-flight checks: verify mutual Proof of Service (20-day exchange), advocacy cover letter, and page count before physician review." },
+      { "label": "Verify LC § 4628 & § 139.32 Final Report Gate", "prompt": "Audit the draft QME/PR-4 report for LC § 4628 disclosure declaration, LC § 139.32 financial interest disclosure, and referenced diagnostic imaging before physician sign-off." },
+      { "label": "Calculate MLPRR Excess-Page Billing", "prompt": "Verify total medical record packet pages and calculate 8 CCR § 9795 MLPRR excess-page billing deterministically via verify_ledger_math." }
+    ],
+    "recommended_routines": [
+      {
+        "title": "QME Ex Parte & 30-Day Report Sentinel",
+        "schedule": "Hourly",
+        "description": "Screens incoming cover letters for LC § 4062.3 mutual service and tracks 30-day QME report deadlines.",
+        "localOnly": true,
+        "instructionsMarkdown": "# ROUTINE: QME_EX_PARTE_SENTINEL.md\nTrigger: Hourly (Zero-PHI Local)\nDirectives:\n1. Inspect incoming QME scheduling notices and record packets for dual-party Proof of Service.\n2. Flag unilateral communications to 02_EXCHANGE_DISCLOSURE with status EX_PARTE_HOLD_REVIEW.\n3. Track 30-day report service deadlines (8 CCR § 38) and stage summaries in 06_PHYSICIAN_REVIEW_GATE."
+      }
+    ]
   }
 }

@@ -24,6 +24,7 @@ import {
   ConflictItem,
   ProactiveLogItem
 } from '../components/dashboard/LifeInActionSchedule';
+import { VerticalPackHudStrip } from '../components/dashboard/VerticalPackHudStrip';
 
 const LOGS_STORAGE_KEY = 'genieflow_proactive_logs';
 const CONFLICTS_STORAGE_KEY = 'genieflow_pending_conflicts';
@@ -208,6 +209,9 @@ export function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Manifest-Driven Vertical Pack HUD (Zero Hardcoding) */}
+        <VerticalPackHudStrip />
 
         {/* Core Life in Action Surface */}
         <LifeInActionSchedule

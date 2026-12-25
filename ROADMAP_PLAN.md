@@ -37,9 +37,9 @@
    - Removed hardcoded `ca_law_wcab_pi` checks in `workers/mcp-gateway.ts` so Edge MCP dynamically imports and evaluates all 4 JSON manifests directly.
 3. ~~**Self-Built Workflows via Prompt (Zero Hardcoding — e.g., Email-Verified Invoicing & Duplicate-Billing Shield):**~~ **[PRIMITIVES LIVE — Dec 24, 2026]**
    - Added generic `create_quick_routine` and `list_quick_routines` tools to `McpToolRegistry.ts` (Universal Core + all Vertical Packs). Users can now prompt SutraFlow HQ to build, save, and schedule workflows itself (combining `email_search_inbox`, `find_files`, `verify_ledger_math`, and `create_quick_routine`) without hardcoding vertical workflows in TypeScript.
-4. **Self-Healing Memory Graph & Manifest-Driven Dynamic HUD:**
-   - **[COMPLETED — Dec 24, 2026]** Added autonomous self-healing Memory Graph hygiene (`src/services/ai/memoryGraphHealer.ts`, wired into `Heartbeat.ts` on startup + hourly, plus `heal_memory_graph` HQ tool) — automatically deduplicates entities, repairs dangling relations, and prunes orphaned low-signal noise nodes with zero hardcoded junk lists.
-   - **[NEXT]** Load dashboard KPI widgets and default routines declaratively from the active Vertical Pack manifest instead of hardcoding per-industry presets.
+4. ~~**Self-Healing Memory Graph & Manifest-Driven Dynamic HUD:**~~ **[COMPLETED — Dec 24, 2026]**
+   - Added autonomous self-healing Memory Graph hygiene (`src/services/ai/memoryGraphHealer.ts`, wired into `Heartbeat.ts` on startup + hourly, plus `heal_memory_graph` HQ tool) — automatically deduplicates entities, repairs dangling relations, and prunes orphaned low-signal noise nodes with zero hardcoded junk lists.
+   - Added declarative `hud_preset` to all 4 `vertical_manifest.json` files + `getActiveHudPreset()` in `verticalPackEngine.ts` + `<VerticalPackHudStrip />` on `/dashboard` (live Pack Switcher, manifest-driven KPIs, 1-click HQ launch prompts, and 1-click starter routine activation with zero hardcoded vertical UI).
 
 ---
 

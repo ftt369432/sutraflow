@@ -162,5 +162,29 @@
     "log_vault_citations": true,
     "log_review_gate_approvals": true,
     "store_raw_phi_in_telemetry": false
+  },
+  "hud_preset": {
+    "subtitle": "Medical Collections & Lien Clinics · Deterministic Ledger Math & SBR/IBR Clocks",
+    "accent": "amber",
+    "kpis": [
+      { "id": "manager_gate", "label": "Awaiting Manager / Rep Sign-Off", "metric": "review_queue", "hint": "05_DRAFTS_REVIEW_GATE", "route": "/hq" },
+      { "id": "lien_missions", "label": "Active Ledger & Demand Audits", "metric": "active_missions", "hint": "CMS-1500 vs EOR checks", "route": "/hq" },
+      { "id": "lien_gates", "label": "Lien & SBR/IBR Deficit Gates", "metric": "pre_flight_gates", "hint": "4903 / 4622 / 4603.6", "route": "/hq" },
+      { "id": "lien_routines", "label": "Active Billing Routines", "metric": "active_routines", "hint": "Penalty & SBR sweeps", "route": "/hq" }
+    ],
+    "quick_prompts": [
+      { "label": "Reconcile Bill vs EOR & Verify Ledger Math", "prompt": "Audit the account ledger using verify_ledger_math and medical_liens pre-flight checks: verify CMS-1500/UB-04 billed totals, EOR payments, LC § 4603.2/4622 penalties & interest, and required declarations." },
+      { "label": "Audit 90-Day SBR / 30-Day IBR Windows", "prompt": "Evaluate recent carrier EOR underpayments against medical_liens SBR/IBR pre-flight checks and flag approaching LC § 4603.6 statutory deadlines." },
+      { "label": "Pre-Filing LC § 4903.05 / § 139.32 Checklist", "prompt": "Verify all statutory prerequisites (medical report, itemized bill, EOR, signed LC § 4903.05/4903.8 & § 139.32 declarations) before staging a WCAB lien packet in 05_DRAFTS_REVIEW_GATE." }
+    ],
+    "recommended_routines": [
+      {
+        "title": "Lien EOR & 90-Day SBR Clock Sweep",
+        "schedule": "Daily",
+        "description": "Scans incoming EORs/denials, flags LC § 4603.2/4622 penalty clocks and 90-day SBR windows.",
+        "localOnly": true,
+        "instructionsMarkdown": "# ROUTINE: LIEN_EOR_SBR_SWEEP.md\nTrigger: Daily (Zero-PHI Local)\nDirectives:\n1. Scan connected inbox for EOR/EOBs and LC § 4622 objections.\n2. Run verify_ledger_math on billed vs paid deltas and flag 90-day SBR / 30-day IBR deadlines.\n3. Stage demand drafts in 05_DRAFTS_REVIEW_GATE for billing manager sign-off."
+      }
+    ]
   }
 }

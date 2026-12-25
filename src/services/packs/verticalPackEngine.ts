@@ -51,6 +51,43 @@ export interface PreFlightDeficitReport {
   missingDocuments: string[];
 }
 
+export type HudMetricKey =
+  | 'active_routines'
+  | 'review_queue'
+  | 'pending_tasks'
+  | 'active_missions'
+  | 'attached_drives'
+  | 'pre_flight_gates';
+
+export interface PackHudKpi {
+  id: string;
+  label: string;
+  metric: HudMetricKey;
+  hint: string;
+  route: string;
+}
+
+export interface PackHudQuickPrompt {
+  label: string;
+  prompt: string;
+}
+
+export interface PackHudRecommendedRoutine {
+  title: string;
+  schedule: string;
+  description: string;
+  localOnly?: boolean;
+  instructionsMarkdown: string;
+}
+
+export interface PackHudPreset {
+  subtitle: string;
+  accent?: 'blue' | 'indigo' | 'emerald' | 'amber';
+  kpis: PackHudKpi[];
+  quick_prompts: PackHudQuickPrompt[];
+  recommended_routines: PackHudRecommendedRoutine[];
+}
+
 export interface VerticalManifest {
   schema_version: string;
   product: string;
@@ -84,6 +121,7 @@ export interface VerticalManifest {
     fallback_when_tool_unavailable?: string;
   };
   pre_flight_checks?: PackPreFlightCheck[];
+  hud_preset?: PackHudPreset;
 }
 
 export interface LoadedVerticalPack {
@@ -188,6 +226,49 @@ export function setActiveVerticalPack(verticalId: string | null): void {
   } else {
     localStorage.setItem(ACTIVE_VERTICAL_PACK_KEY, verticalId);
   }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('sutraflow:vertical-pack-changed', { detail: { verticalId: verticalId || 'universal-core' } }));
+  }
+}
+
+export const UNIVERSAL_CORE_HUD_PRESET: PackHudPreset = {
+  subtitle: 'Universal Sovereign Agent OS · Local-First GPU + Self-Building Routines',
+  accent: 'blue',
+  kpis: [
+    { id: 'missions', label: 'Active Missions', metric: 'active_missions', hint: 'Agent HQ sessions', route: '/hq' },
+    { id: 'routines', label: 'Active Routines', metric: 'active_routines', hint: 'Autonomous Heartbeat', route: '/hq' },
+    { id: 'review', label: 'Review Queue', metric: 'review_queue', hint: 'Human sign-off gate', route: '/hq' },
+    { id: 'drives', label: 'Attached Vaults', metric: 'attached_drives', hint: 'Local & cloud drives', route: '/drive' },
+  ],
+  quick_prompts: [
+    { label: 'Build a New Autonomous Routine', prompt: 'Interview me briefly or build and save a new autonomous Quick Routine using create_quick_routine for my top recurring workflow.' },
+    { label: 'Audit Invoices & Block Duplicate Billing', prompt: 'Build and save an autonomous routine using create_quick_routine that cross-checks my Sent emails against prior invoice PDFs in SutraDrive, runs verify_ledger_math, flags unbilled work, and blocks double-billing.' },
+    { label: 'Run Memory Graph Self-Heal Check', prompt: 'Run heal_memory_graph and summarize what entities and connections are currently in my Persistent Memory Graph.' },
+  ],
+  recommended_routines: [],
+};
+
+export function getActiveHudPreset(explicitPack?: LoadedVerticalPack | null): {
+  verticalId: string;
+  displayName: string;
+  preset: PackHudPreset;
+  preFlightGateCount: number;
+} {
+  const pack = explicitPack !== undefined ? explicitPack : getActiveVerticalPack();
+  if (pack?.manifest?.hud_preset) {
+    return {
+      verticalId: pack.verticalId,
+      displayName: pack.displayName,
+      preset: pack.manifest.hud_preset,
+      preFlightGateCount: (pack.manifest.pre_flight_checks || []).length,
+    };
+  }
+  return {
+    verticalId: 'universal-core',
+    displayName: 'Universal Core',
+    preset: UNIVERSAL_CORE_HUD_PRESET,
+    preFlightGateCount: 0,
+  };
 }
 
 export function getActiveVerticalPack(): LoadedVerticalPack | null {

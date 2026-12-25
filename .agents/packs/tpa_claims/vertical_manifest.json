@@ -163,5 +163,29 @@
     "log_vault_citations": true,
     "log_review_gate_approvals": true,
     "store_raw_phi_in_telemetry": false
+  },
+  "hud_preset": {
+    "subtitle": "TPA & Claims Administration · LC § 5402 / § 4610 Timeliness & Supervisor Gate",
+    "accent": "indigo",
+    "kpis": [
+      { "id": "supervisor_gate", "label": "Awaiting Adjuster / Supervisor Sign-Off", "metric": "review_queue", "hint": "06_DRAFTS_REVIEW_GATE", "route": "/hq" },
+      { "id": "claim_missions", "label": "Active Claim Triage Missions", "metric": "active_missions", "hint": "UR / IMR / EOR audits", "route": "/hq" },
+      { "id": "tpa_gates", "label": "Mandatory Deficit Gates", "metric": "pre_flight_gates", "hint": "LC 5402 & UR/EOR checks", "route": "/hq" },
+      { "id": "tpa_routines", "label": "Active Clock Routines", "metric": "active_routines", "hint": "90-day & 5-day UR sweeps", "route": "/hq" }
+    ],
+    "quick_prompts": [
+      { "label": "Audit LC § 5402(b) 90-Day Denial Readiness", "prompt": "Evaluate the claim folder against tpa_claims pre-flight checks for LC § 5402(b) denial/delay notice compliance (DWC-1 receipt, medical/AOE-COE basis, Proof of Service) and stage draft in 06_DRAFTS_REVIEW_GATE." },
+      { "label": "Check Duplicate Bills & EOR Deltas", "prompt": "Cross-check incoming provider bills against prior EOR payments using verify_ledger_math to flag duplicate billing or OMFS fee-schedule deltas." },
+      { "label": "Track UR 5-Business-Day & 72-Hour Clocks", "prompt": "Scan incoming RFAs in the inbox and flag any urgent 72-hour expedited or 5-business-day standard UR deadlines approaching." }
+    ],
+    "recommended_routines": [
+      {
+        "title": "TPA RFA & LC § 5402 Clock Sentinel",
+        "schedule": "Hourly",
+        "description": "Monitors incoming DWC-1s and RFAs to surface 90-day investigatory and 5-day/72-hr UR clocks.",
+        "localOnly": true,
+        "instructionsMarkdown": "# ROUTINE: TPA_CLOCK_SENTINEL.md\nTrigger: Hourly (Zero-PHI Local)\nDirectives:\n1. Scan claim intake inbox for DWC-1 forms and Requests for Authorization (RFAs).\n2. Flag LC § 5402(b) 90-day and LC § 4610 UR timeliness clocks.\n3. Stage adjuster action cards in 06_DRAFTS_REVIEW_GATE without auto-dispatching notices."
+      }
+    ]
   }
 }
