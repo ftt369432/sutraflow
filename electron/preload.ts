@@ -136,4 +136,4 @@ contextBridge.exposeInMainWorld('electronBridge', {
   },
 });
 
-console.log('🔌 GenieFlow Earth Bridge: Preload initialized');
+console.log('🔌 SutraFlow Earth Bridge: Preload initialized');

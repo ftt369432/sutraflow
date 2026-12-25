@@ -7,7 +7,7 @@
  * - Provider tokens from third-party services
  */
 
-import { useEffect, useCallback, useState } from 'react';
+import { useEffect, useCallback, useState, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { googleTokenManager } from '../services/GoogleTokenManager';
 import { supabase } from '../lib/supabase';
@@ -24,6 +24,11 @@ interface TokenRefreshState {
 
 export function useTokenRefresh() {
   const { user, session } = useAuth();
+  const lastValidationRef = useRef<number>(0);
+  const isGoogleOAuthUser = Boolean(
+    user?.app_metadata?.provider === 'google' ||
+    (Array.isArray(user?.app_metadata?.providers) && user.app_metadata.providers.includes('google'))
+  );
   const [state, setState] = useState<TokenRefreshState>({
     isRefreshing: false,
     lastRefresh: null,
@@ -103,14 +108,13 @@ export function useTokenRefresh() {
 
   // Validate existing tokens without refreshing
   const validateTokens = useCallback(async (): Promise<void> => {
-    console.log('🔍 [TokenRefresh] Validating existing tokens');
+    lastValidationRef.current = Date.now();
     
     // Check Supabase session
     try {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession && currentSession.expires_at && currentSession.expires_at > Date.now() / 1000) {
         setState(prev => ({ ...prev, supabaseTokenStatus: 'valid' }));
-        console.log('✅ [TokenRefresh] Supabase token is valid');
       } else {
         setState(prev => ({ ...prev, supabaseTokenStatus: 'error' }));
         console.warn('⚠️ [TokenRefresh] Supabase token expired or missing');
@@ -120,21 +124,22 @@ export function useTokenRefresh() {
       console.error('❌ [TokenRefresh] Error checking Supabase token:', error);
     }
 
-    // Check Google token
+    // Check Google token only if a Google OAuth token is present or user signed in with Google
     try {
       const tokenInfo = googleTokenManager.getTokenInfo();
-      if (tokenInfo.hasToken && tokenInfo.isValid) {
+      if (!tokenInfo.hasToken && !isGoogleOAuthUser) {
+        setState(prev => ({ ...prev, googleTokenStatus: 'unknown' }));
+      } else if (tokenInfo.hasToken && tokenInfo.isValid) {
         setState(prev => ({ ...prev, googleTokenStatus: 'valid' }));
-        console.log('✅ [TokenRefresh] Google token is valid');
       } else {
         setState(prev => ({ ...prev, googleTokenStatus: 'error' }));
-        console.warn('⚠️ [TokenRefresh] Google token expired or missing');
+        console.warn('⚠️ [TokenRefresh] Google OAuth token expired — re-auth required for Google API');
       }
     } catch (error) {
       setState(prev => ({ ...prev, googleTokenStatus: 'error' }));
       console.error('❌ [TokenRefresh] Error checking Google token:', error);
     }
-  }, []);
+  }, [isGoogleOAuthUser]);
 
   // Main refresh function that handles all tokens
   const refreshAllTokens = useCallback(async (): Promise<void> => {
@@ -164,7 +169,7 @@ export function useTokenRefresh() {
         refreshPromises.push(refreshSupabaseToken());
       }
 
-      if (state.googleTokenStatus !== 'valid') {
+      if (isGoogleOAuthUser && state.googleTokenStatus !== 'valid') {
         refreshPromises.push(refreshGoogleToken());
       }
 
@@ -251,30 +256,25 @@ export function useTokenRefresh() {
     return () => clearInterval(interval);
   }, [user, refreshAllTokens]);
 
-  // Refresh when returning to app (visibility change) - with debounce to prevent flickering
+  // Refresh when returning to app (visibility change) - 5-minute cooldown via persistent ref
   useEffect(() => {
     const isSovereign = user?.id?.startsWith('sovereign-') || user?.app_metadata?.provider === 'mock';
     if (!user || isSovereign) return;
 
     let timeoutId: NodeJS.Timeout;
-    let lastValidation = 0;
+    const VISIBILITY_COOLDOWN_MS = 5 * 60 * 1000;
 
     const handleVisibilityChange = () => {
       if (!document.hidden) {
         const now = Date.now();
-        // Only validate if more than 5 seconds since last validation
-        if (now - lastValidation < 5000) {
-          console.log('👁️ [TokenRefresh] Skipping validation (too soon after last check)');
+        if (now - lastValidationRef.current < VISIBILITY_COOLDOWN_MS) {
           return;
         }
-        
-        // Debounce to prevent multiple rapid calls
         clearTimeout(timeoutId);
         timeoutId = setTimeout(() => {
-          console.log('👁️ [TokenRefresh] App became visible, checking tokens');
-          lastValidation = Date.now();
-          validateTokens();
-        }, 300); // 300ms debounce
+          lastValidationRef.current = Date.now();
+          void validateTokens();
+        }, 300);
       }
     };
 
@@ -283,7 +283,7 @@ export function useTokenRefresh() {
       clearTimeout(timeoutId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [user, validateTokens]);
+  }, [user?.id, validateTokens]);
 
   return {
     ...state,

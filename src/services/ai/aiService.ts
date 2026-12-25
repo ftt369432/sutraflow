@@ -48,21 +48,9 @@ export class AIService {
     this._groqKey = import.meta.env.VITE_GROQ_API_KEY;
     this._groqKey2 = import.meta.env.VITE_GROQ_API_KEY_2;
 
-    // 🔍 Safe Key Debugging
-    if (key && key.length > 5) {
-      const safeKey = `${key.substring(0, 4)}...${key.substring(key.length - 4)}`;
-      console.log(`[AIService] _initializeService: Validation - Primary Key present. Format: ${safeKey}, Length: ${key.length}`);
-    } else {
-      console.info('[AIService] _initializeService: No Gemini API key configured (using active local/other provider).');
-    }
-
-    if (key2 && key2.length > 5) {
-      const safeKey2 = `${key2.substring(0, 4)}...${key2.substring(key2.length - 4)}`;
-      console.log(`[AIService] _initializeService: Validation - Secondary Key present. Format: ${safeKey2}, Length: ${key2.length}`);
-    }
-
+    // Never log API key prefixes or lengths to browser console
     if (!key || key.length < 10) {
-      console.warn('[AIService] _initializeService: Primary Gemini API key is missing or invalid.');
+      console.info('[AIService] Gemini cloud key not set (using active local/configured provider).');
     } else {
       this._genAI = new GoogleGenerativeAI(key);
       // 🎯 Smart model selection: Use VITE_AI_MODEL if it looks like a gemini model, else VITE_GEMINI_MODEL

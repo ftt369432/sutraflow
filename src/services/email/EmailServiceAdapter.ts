@@ -65,11 +65,12 @@ export class EmailService {
 
       return list
         .filter((acc: any) => {
-          if (isOperator) return true;
+          const isLocalAnonymousOperator = isOperator && (!normalizedActive || normalizedActive === 'operator@sutraflow.local');
+          if (isLocalAnonymousOperator) return true;
           const accEmail = (acc?.email || '').trim().toLowerCase();
           const ownerEmail = (acc?.ownerEmail || '').trim().toLowerCase();
-          // Strict tenant isolation: never leak another account's mailbox when ownerEmail is missing
-          if (!ownerEmail) return accEmail === normalizedActive;
+          // Strict tenant isolation: match ownerEmail (or accEmail in Electron if ownerEmail was unset before sign-in)
+          if (!ownerEmail) return isOperator || accEmail === normalizedActive;
           return ownerEmail === normalizedActive;
         })
         .map((acc: any) => ({

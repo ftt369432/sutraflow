@@ -81,6 +81,10 @@ const describe = (name: string, a: any = {}): { verb: string; target: string } =
         case 'analyze_image': return { verb: 'Analyzed visual file', target: base(a.path) };
         case 'invoke_subagent': return { verb: 'Delegated subagent', target: String(a.role || '') };
         case 'update_task_steps': return { verb: 'Updated task checklist', target: `${Array.isArray(a.steps) ? a.steps.length : 0} steps` };
+        case 'verify_ledger_math': return { verb: 'Verified ledger math', target: `${Array.isArray(a.items) ? a.items.length : 0} rows` };
+        case 'create_quick_routine': return { verb: 'Built autonomous routine', target: String(a.title || '') };
+        case 'list_quick_routines': return { verb: 'Checked autonomous routines', target: '' };
+        case 'heal_memory_graph': return { verb: 'Self-healed memory graph', target: '' };
         default: return { verb: 'Completed', target: name };
     }
 };
@@ -151,7 +155,7 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
             if (p === 'gemini' || p === 'google') return `Gemini (${localStorage.getItem('genieflow_gemini_model') || 'gemini-3-flash-preview'})`;
             if (p === 'claude' || p === 'anthropic') return `Claude (${localStorage.getItem('genieflow_claude_model') || 'claude-sonnet-4'})`;
             if (p === 'nvidia') return 'NVIDIA Cloud NIM';
-            if (p === 'private' || p === 'local' || p === 'ollama') return `Local RTX 4090 (${localStorage.getItem('genieflow_local_model') || 'qwen3.8:27b'})`;
+            if (p === 'private' || p === 'local' || p === 'ollama') return `Local RTX 4090 (${localStorage.getItem('genieflow_local_model') || 'qwen4-fable:35b-a3b'})`;
             return p.toUpperCase();
         } catch {
             return 'Agent Engine';
@@ -280,11 +284,12 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
                 <div className="relative z-10 px-4 py-3 text-[12.5px] leading-relaxed text-slate-700 dark:text-slate-300 space-y-2.5">
                     {items.map(it => {
                         if (it.type === 'thought') {
-                            const isOpen = open[it.id] ?? true;
+                            const defaultOpen = status === 'running';
+                            const isOpen = open[it.id] ?? defaultOpen;
                             return (
                                 <div key={it.id} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
                                     <button
-                                        onClick={() => toggle(it.id, true)}
+                                        onClick={() => toggle(it.id, defaultOpen)}
                                         className="flex items-center gap-1.5 text-[11.5px] font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
                                     >
                                         <Chevron open={isOpen} />

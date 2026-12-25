@@ -132,23 +132,25 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
 
           
 
-          let folderName = cleanPath.split('/').filter(Boolean).pop() || normalized;
+          const leafName = cleanPath.split('/').filter(Boolean).pop() || normalized;
+          const lowerLeaf = leafName.toLowerCase();
+          let folderName = leafName;
 
           if (/^[a-zA-Z]:\/?$/.test(cleanPath)) {
             folderName = `Drive (${normalized.substring(0, 2).toUpperCase()})`;
-          } else if (cleanPath.toLowerCase().endsWith('my drive') || cleanPath.toLowerCase().includes('google drive') || cleanPath.toLowerCase() === 'g:/my drive') {
+          } else if (lowerLeaf === 'my drive' || cleanPath.toLowerCase() === 'g:/my drive') {
             folderName = `Google Drive (${normalized.substring(0, 2).toUpperCase()})`;
-          } else if (cleanPath.toLowerCase().includes('lexar')) {
+          } else if (lowerLeaf.includes('lexar')) {
             folderName = 'Travel Drive (Lexar)';
-          } else if (cleanPath.toLowerCase().includes('.genieflow_master')) {
+          } else if (lowerLeaf === 'my_memory_vault') {
+            folderName = 'Memory Vault (My_Memory_Vault)';
+          } else if (lowerLeaf === '.genieflow_master') {
             folderName = 'Master Workspace (.GENIEFLOW_MASTER)';
-          } else if (cleanPath.toLowerCase().includes('.genieflowai.brain')) {
+          } else if (lowerLeaf === '.genieflowai.brain') {
             folderName = 'Brain Vault (.genieflowai.brain)';
           }
 
-
-
-          console.log(`[GenieDrive] Attaching folder: ${normalized} as "${folderName}"`);
+          console.log(`[SutraDrive] Attaching folder: ${normalized} as "${folderName}"`);
 
           const items = await buildTreeFromElectronFs(normalized, driveId);
 
@@ -196,7 +198,10 @@ export const useAttachedDriveStore = create<AttachedDriveState>()(
 
           set((state) => ({
 
-            drives: [newDrive, ...state.drives.filter(d => d.rootPath !== normalized && d.name !== folderName)],
+            drives: [
+              newDrive,
+              ...state.drives.filter(d => (d.rootPath || '').toLowerCase() !== normalized.toLowerCase())
+            ],
 
             isAttaching: false
 

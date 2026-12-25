@@ -1282,8 +1282,8 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
 
     const apiKey = nvidiaBuild.getApiKey();
     
-    if (!apiKey) {
-      console.warn('NVIDIA API key missing, attempting fallback or prompt generation.');
+    if (!apiKey && options.provider === 'nvidia') {
+      console.warn('NVIDIA API key missing, attempting fallback provider.');
     }
 
     const trimmedObj = userObjective.trim();
@@ -1701,25 +1701,18 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
             continue;
           }
 
-          if (isSubstantialDeliverable || candidateContent.length > 500 || (options.isSubagent && candidateContent.length > 150)) {
+          const hasCompletedAnswer =
+            isSubstantialDeliverable ||
+            candidateContent.length > 500 ||
+            (options.isSubagent && candidateContent.length > 150) ||
+            (executedToolsLog.length > 0 && candidateContent.trim().length > 20) ||
+            (!needsToolAction && candidateContent.trim().length > 0);
+
+          if (hasCompletedAnswer) {
             console.log(`✅ SovereignAgentOrchestrator: Completed autonomously in ${turn} turns with deliverable.`);
             lastCompletedTurn = baseTurnOffset + turn;
-            if (options.isSubagent) {
-              finalContent = candidateContent;
-              break;
-            }
-            this.pausedSession = {
-              userObjective,
-              messages: [...messages],
-              writtenFiles: [...writtenFiles],
-              completedTurns: lastCompletedTurn,
-              toolSummary: [...executedToolsLog]
-            };
-            finalContent = [
-              candidateContent,
-              `\n\n---\n**Autonomy stopped after Step ${lastCompletedTurn}.** Click **Continue Execution** below (or reply \`continue\`) if you want me to keep going.`,
-              `<!-- SUTRAFLOW_CONTINUE_PROMPT -->`
-            ].join('\n');
+            this.pausedSession = null;
+            finalContent = candidateContent;
             break;
           }
           

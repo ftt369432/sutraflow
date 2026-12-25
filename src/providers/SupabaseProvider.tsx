@@ -49,9 +49,13 @@ function ensureAccountIsolation(email?: string | null): void {
     const previousIsolatedV2 = localStorage.getItem(ISOLATED_ACCOUNT_V2_KEY)?.trim().toLowerCase();
     const isNonOperator = normalized !== 'operator@sutraflow.local';
 
+    const isSwitchingRealAccounts =
+      Boolean(previousEmail) &&
+      previousEmail !== 'operator@sutraflow.local' &&
+      previousEmail !== normalized;
     const shouldPurgeBleed =
-      (previousEmail && previousEmail !== normalized) ||
-      (isNonOperator && previousIsolatedV2 !== normalized);
+      isSwitchingRealAccounts ||
+      (!isElectronApp && isNonOperator && previousIsolatedV2 !== normalized);
 
     // Always stamp the active account key FIRST so user-scoped stores read/write the new user's namespace
     localStorage.setItem(ACTIVE_ACCOUNT_EMAIL_KEY, normalized);
@@ -65,6 +69,9 @@ function ensureAccountIsolation(email?: string | null): void {
 
       // Reset in-memory RAM across all user-data stores, then rehydrate from this user's isolated namespace
       useAttachedDriveStore.getState().resetForAccountSwitch?.();
+      if (isElectronApp) {
+        void useAttachedDriveStore.getState().autoMountSovereignDrives?.();
+      }
       try {
         useCalendarStore.setState({ events: [] });
         useCalendarStore.persist?.rehydrate?.();
@@ -284,15 +291,20 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     // Get initial session
     let lastAuthEventTime = 0;
+    let lastSessionSignature = '';
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       const now = Date.now();
+      const sessionSig = session ? `${session.user?.id}:${session.access_token}` : 'signed_out';
 
-      // Aggressive debounce: Skip if same event within 1 second
+      // Skip redundant SIGNED_IN focus events when the user and access_token have not changed
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && sessionSig === lastSessionSignature) {
+        return;
+      }
       if (now - lastAuthEventTime < 1000 && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
-        console.log('SupabaseProvider: Skipping duplicate auth event:', event);
         return;
       }
       lastAuthEventTime = now;
+      lastSessionSignature = sessionSig;
 
       console.log('SupabaseProvider: Auth state change (from SupabaseProvider):', event, 'Session provider_token available:', !!session?.provider_token);
 

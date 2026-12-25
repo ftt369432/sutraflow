@@ -683,8 +683,21 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         }
                     }
                 );
+                // Strip any final-turn streamed thought that duplicates the final response card rendered below
+                const normResp = (response || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim();
+                const cleanedTrace = trace.filter((step, idx) => {
+                    if (step.kind !== 'thought' || !step.text) return true;
+                    const hasLaterTool = trace.slice(idx + 1).some(s => s.kind === 'tool_call' || s.kind === 'tool_result');
+                    if (hasLaterTool) return true;
+                    const normStep = step.text.replace(/\s+/g, ' ').trim();
+                    if (!normStep || !normResp) return true;
+                    if (normResp === normStep || normResp.startsWith(normStep.slice(0, Math.min(120, normStep.length))) || normStep.endsWith(normResp.slice(-Math.min(120, normResp.length)))) {
+                        return false;
+                    }
+                    return true;
+                });
                 updateMissionMessage(mid, traceMsgId, {
-                    metadata: { trace: [...trace], traceStatus: trace.some(t => t.kind === 'error') ? 'error' : 'complete' }
+                    metadata: { trace: cleanedTrace, traceStatus: cleanedTrace.some(t => t.kind === 'error') ? 'error' : 'complete' }
                 });
             } else {
                 // Fallback (no Nebius key): single-shot generation on the configured provider

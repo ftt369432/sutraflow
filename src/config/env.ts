@@ -243,15 +243,6 @@ export function getEnv(): EnvironmentConfig {
     nanoHubApiKey: envSource.VITE_NANO_HUB_API_KEY || ''
   };
 
-  // AI-related configurations logging
-  console.log('🔑 [env.ts] Gemini Primary Key:', environmentConfig.geminiApiKey ? 'PRESENT' : 'MISSING');
-  console.log('🔑 [env.ts] Gemini Secondary Key:', environmentConfig.geminiApiKey2 ? 'PRESENT' : 'MISSING');
-  console.log('🔑 [env.ts] Groq Primary Key:', environmentConfig.groqApiKey ? 'PRESENT' : 'MISSING');
-  console.log('🔑 [env.ts] Groq Secondary Key:', environmentConfig.groqApiKey2 ? 'PRESENT' : 'MISSING');
-
-  console.log('🔑 [env.ts] googleApiKey:', environmentConfig.googleApiKey ? 'PRESENT' : 'MISSING');
-  console.log('🔑 [env.ts] googleClientId:', environmentConfig.googleClientId ? 'PRESENT' : 'MISSING');
-
   return environmentConfig;
 }
 

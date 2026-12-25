@@ -306,6 +306,14 @@ export class AIServiceFactory {
     };
   }
 
+  private static _lastUtilityRouteLabel: string = '';
+  private static _logUtilityRouteOnce(label: string): void {
+    if (this._lastUtilityRouteLabel !== label) {
+      this._lastUtilityRouteLabel = label;
+      console.log(`⛽ AIServiceFactory: Routing utility tasks to ${label}`);
+    }
+  }
+
   /**
    * Get a low-cost service for background/utility tasks
    * Prefers Gemini (if key valid) or a faster Groq model
@@ -315,13 +323,13 @@ export class AIServiceFactory {
 
     // If user has explicitly selected Sovereign Private AI, respect it for utility tasks
     if (this.currentProvider === 'private') {
-      console.log('⛽ AIServiceFactory: Routing utility task to Sovereign Private AI (RTX 4090)');
+      this._logUtilityRouteOnce('Sovereign Private AI (RTX 4090)');
       return this.createErrorHandlingWrapper(privateService, 'LocalGPUUtilityService');
     }
 
     // If user has explicitly selected NVIDIA Build, respect it for utility tasks
     if (this.currentProvider === 'nvidia' && nvidiaBuild.getApiKey()) {
-      console.log('⛽ AIServiceFactory: Routing utility task to NVIDIA Build');
+      this._logUtilityRouteOnce('NVIDIA Build');
       return this.createErrorHandlingWrapper(nvidiaBuild as any, 'NvidiaUtilityService');
     }
 
@@ -329,18 +337,18 @@ export class AIServiceFactory {
     const hasGemini = !this._geminiKeyInvalid && !isGeminiExhausted && !!env.geminiApiKey && !env.geminiApiKey.includes('PLACEHOLDER');
 
     if (hasGemini) {
-      console.log('⛽ AIServiceFactory: Routing utility task to Gemini (Flash tier)');
+      this._logUtilityRouteOnce('Gemini (Flash tier)');
       return this.createErrorHandlingWrapper(geminiService, 'UtilityService');
     }
 
     const hasGroq = !!env.groqApiKey && !env.groqApiKey.includes('PLACEHOLDER');
     if (hasGroq) {
-      console.log('⛽ AIServiceFactory: Routing utility task to Groq (Cheapest available)');
+      this._logUtilityRouteOnce('Groq');
       return this.createErrorHandlingWrapper(groqService);
     }
 
     // Sovereign fallback: Route utility tasks to Local GPU (RTX 4090, 0 cost, 140 tok/s)
-    console.log('⛽ AIServiceFactory: Routing utility task to Local GPU (Sovereign RTX 4090)');
+    this._logUtilityRouteOnce('Local GPU (Sovereign RTX 4090)');
     return this.createErrorHandlingWrapper(privateService, 'LocalGPUUtilityService');
   }
 
@@ -349,8 +357,9 @@ export class AIServiceFactory {
    */
   static switchProvider(provider: AIProvider): void {
     const env = getEnv();
-    console.log(`🔄 AIServiceFactory: Switching to provider: ${provider}`);
-    console.trace('🔍 AIServiceFactory: Stack trace for provider switch:');
+    if (this.currentProvider !== provider) {
+      console.log(`🔄 AIServiceFactory: Switching to provider: ${provider}`);
+    }
 
     // Normalize aliases
     if ((provider as string) === 'nebius') provider = 'nvidia';

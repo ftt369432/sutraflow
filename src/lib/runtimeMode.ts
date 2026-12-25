@@ -11,8 +11,8 @@ export const isElectronApp: boolean =
     Boolean((window as any).electronBridge?.isElectron) ||
     navigator.userAgent.toLowerCase().includes('electron'));
 
-export function isSovereignOperatorSession(email?: string | null): boolean {
-  if (!isElectronApp) return false;
-  const normalized = (email || '').trim().toLowerCase();
-  return !normalized || normalized === 'operator@sutraflow.local';
+export function isSovereignOperatorSession(_email?: string | null): boolean {
+  // Local drive auto-mount and local .agents/skills discovery are enabled in the
+  // native Electron desktop app, and strictly disabled on the public SaaS web app.
+  return isElectronApp;
 }
