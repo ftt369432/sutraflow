@@ -54,7 +54,9 @@ const GenieFlowHQPage: React.FC = () => {
     const { secureMode, setSecureMode } = useAgentFlowStore();
     const { documents, loadDocuments } = useKnowledgeBaseStore();
 
-    const [isSidebarMinimized, setIsSidebarMinimized] = useState(false);
+    const [isSidebarMinimized, setIsSidebarMinimized] = useState(() =>
+        typeof window !== 'undefined' && window.innerWidth < 768
+    );
     const [sidebarTab, setSidebarTab] = useState<'assistants' | 'routines' | 'workspaces' | 'knowledge' | 'settings'>('workspaces');
     const [runningRoutineIds, setRunningRoutineIds] = useState<string[]>([]);
 
@@ -164,17 +166,38 @@ const GenieFlowHQPage: React.FC = () => {
         return '';
     });
 
-    // Listen for live handoffs from Email / Dashboard / Workbench while HQ is mounted
+    // Listen for live handoffs from Email / Dashboard / Workbench / Mobile Voice Mic while HQ is mounted
     useEffect(() => {
         const handlePromptHandoff = (e: Event) => {
             const detail = (e as CustomEvent)?.detail;
             if (detail?.prompt) {
-                setHqChatInput(String(detail.prompt));
-                try { sessionStorage.removeItem('sutraflow_pending_hq_prompt'); } catch {}
+                const promptText = String(detail.prompt);
+                try {
+                    sessionStorage.removeItem('sutraflow_pending_hq_prompt');
+                    sessionStorage.removeItem('sutraflow_pending_hq_autosend');
+                } catch {}
+                if (detail?.autoSend) {
+                    setHqChatInput('');
+                    void handleSendHqMessage(promptText);
+                } else {
+                    setHqChatInput(promptText);
+                }
             }
         };
         window.addEventListener('sutraflow:set-prompt', handlePromptHandoff);
         return () => window.removeEventListener('sutraflow:set-prompt', handlePromptHandoff);
+    });
+
+    // Auto-submit voice command if navigated to /hq from the mobile Voice Mic button
+    useEffect(() => {
+        try {
+            if (sessionStorage.getItem('sutraflow_pending_hq_autosend') === '1' && hqChatInput.trim()) {
+                sessionStorage.removeItem('sutraflow_pending_hq_autosend');
+                const toSend = hqChatInput.trim();
+                setHqChatInput('');
+                void handleSendHqMessage(toSend);
+            }
+        } catch {}
     }, []);
     const runningMissionIds = useHQStore((s) => s.runningMissionIds);
     const startMissionRun = useHQStore((s) => s.startMissionRun);

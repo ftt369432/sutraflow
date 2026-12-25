@@ -349,9 +349,13 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
               <Menu size={20} />
             </button>
           )}
+          {/* Compact Mobile Brand Title */}
+          <span className="md:hidden text-sm font-black tracking-tight text-slate-900 dark:text-white mr-2">
+            {BRAND_CONFIG.name}
+          </span>
           <div 
             onClick={() => setPaletteOpen(true)}
-            className="relative flex items-center cursor-pointer group"
+            className="hidden md:flex relative items-center cursor-pointer group"
           >
             <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
               <Search className="w-4 h-4 text-slate-400 group-hover:text-cyan-400 transition-colors" />
@@ -384,21 +388,21 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
             />
           </button>
 
-          {/* 🧭 Top Dashboard Shortcut */}
+          {/* 🧭 Top Dashboard Shortcut (desktop only — mobile uses bottom nav) */}
           <button
             onClick={() => _navigate('/dashboard')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition shadow-sm"
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition shadow-sm"
             title="Go to Executive Dashboard"
           >
             <Home size={14} className="text-indigo-500" />
             <span className="hidden sm:inline font-bold">Dashboard</span>
           </button>
 
-          {/* 🖥️ Antigravity Split Panel Toggle */}
+          {/* 🖥️ Antigravity Split Panel Toggle (desktop only) */}
           <button
             onClick={toggleSidePanel}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition shadow-sm",
+              "hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition shadow-sm",
               sidePanelOpen
                 ? "bg-indigo-600/15 border-indigo-500/50 text-indigo-600 dark:text-indigo-400"
                 : "text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -442,10 +446,10 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
             <Lightbulb size={18} className={cn("text-slate-600 dark:text-slate-300", showFeedback && "text-yellow-500")} />
           </button>
 
-          {/* Sticky Notes / Notepad */}
+          {/* Sticky Notes / Notepad (desktop only) */}
           <button
             className={cn(
-              "flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200",
+              "hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200",
               showNotes && "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
             )}
             onClick={() => setShowNotes(!showNotes)}
@@ -469,9 +473,9 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
           {/* Proactive Alerts & Reminders Bell */}
           <ProactiveNotificationBell />
 
-          {/* Settings Modal */}
+          {/* Settings Modal (desktop only — accessible via menu on mobile) */}
           <button
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
+            className="hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
             onClick={() => setSettingsModalOpen(true)}
             title="System Settings"
           >

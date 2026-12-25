@@ -287,10 +287,12 @@ export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps
     }
   };
 
-  // Get responsive classes
+  // Get responsive classes: completely hidden on mobile when collapsed, slide-over drawer when open
   const sidebarClasses = cn(
-    "glassy-sidebar shimmer-chi-flow flex flex-col h-full min-h-0 border-r border-shimmer-300 transition-all duration-300",
-    collapsed ? "w-[70px]" : "w-64"
+    "glassy-sidebar shimmer-chi-flow flex-col h-full min-h-0 border-r border-shimmer-300 transition-all duration-300",
+    collapsed
+      ? "hidden md:flex md:w-[70px]"
+      : "fixed inset-y-0 left-0 z-50 flex w-64 shadow-2xl md:static md:shadow-none"
   );
 
   const filteredSections = sidebarSections.map((section) => ({

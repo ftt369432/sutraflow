@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { SettingsModal } from '../settings/SettingsModal';
 import { ProactivePopupHost } from '../notifications/ProactivePopupHost';
 import { useUIStore } from '../../store/uiStore';
+import { MobileVoiceBottomNav } from './MobileVoiceBottomNav';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -124,11 +125,18 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="fixed inset-0 flex overflow-hidden app-skin-canvas">
+      {/* Mobile Sidebar Backdrop Drawer Overlay */}
+      {isMobile && !isSidebarCollapsed && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs md:hidden"
+          onClick={() => setIsSidebarCollapsed(true)}
+        />
+      )}
       <Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggle={handleToggleSidebar}
       />
-      <div className="flex flex-col flex-1 w-full max-w-full min-h-0 overflow-hidden transition-all duration-300 ease-in-out">
+      <div className="flex flex-col flex-1 w-full max-w-full min-h-0 overflow-hidden transition-all duration-300 ease-in-out pb-16 md:pb-0">
         <Header
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
@@ -136,7 +144,7 @@ export function AppLayout({ children }: AppLayoutProps) {
         <div className="flex-1 w-full flex overflow-hidden min-h-0">
           <main className={cn(
             "flex-1 w-full min-h-0 app-main-viewport overflow-hidden",
-            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive') || location.pathname.startsWith('/email')) ? "p-0 flex flex-col min-h-0" : "p-4 md:p-6 overflow-auto"
+            (location.pathname.startsWith('/hq') || location.pathname.startsWith('/ai-assistant') || location.pathname.startsWith('/workbench') || location.pathname.startsWith('/knowledge') || location.pathname.startsWith('/drive') || location.pathname.startsWith('/email')) ? "p-0 flex flex-col min-h-0" : "p-3 sm:p-4 md:p-6 overflow-auto"
           )}>
             {children}
           </main>
@@ -144,8 +152,11 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </div>
 
-      {/* Global Right Toolbar - Dynamic Tools & MCP Dock */}
-      <RightToolbar className="border-l border-slate-200/70 dark:border-white/[0.06]" />
+      {/* Global Right Toolbar - Desktop only so phones get full width */}
+      <RightToolbar className="hidden md:flex border-l border-slate-200/70 dark:border-white/[0.06]" />
+
+      {/* Voice-First Compact Mobile Bottom Nav */}
+      <MobileVoiceBottomNav />
 
       {/* Unified Settings Modal */}
       <SettingsModal 
