@@ -1,8 +1,8 @@
 # SutraFlow OS — Active Roadmap & Session Closeout Plan
 
-> **Last Updated:** December 24, 2026  
-> **Repo:** `c:\00 apps\sutraflow` (`https://github.com/ftt369432/sutraflow.git` — `main`)  
-> **Live Site:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us`, Version `787acfa2-ca45-4def-a789-d70ee0d27324`)  
+> **Last Updated:** December 24, 2026 (Session Closeout — v2.8)  
+> **Repo:** `c:\00 apps\sutraflow` (`https://github.com/ftt369432/sutraflow.git` — `main` @ `fd4a146`)  
+> **Live Site:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us`, Version `f547a1fc-fbe5-4240-b885-b5dc7fb49d2b`)  
 > **Architecture Reference:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 
 ---
@@ -39,7 +39,11 @@
    - Added generic `create_quick_routine` and `list_quick_routines` tools to `McpToolRegistry.ts` (Universal Core + all Vertical Packs). Users can now prompt SutraFlow HQ to build, save, and schedule workflows itself (combining `email_search_inbox`, `find_files`, `verify_ledger_math`, and `create_quick_routine`) without hardcoding vertical workflows in TypeScript.
 4. ~~**Self-Healing Memory Graph & Manifest-Driven Dynamic HUD:**~~ **[COMPLETED — Dec 24, 2026]**
    - Added autonomous self-healing Memory Graph hygiene (`src/services/ai/memoryGraphHealer.ts`, wired into `Heartbeat.ts` on startup + hourly, plus `heal_memory_graph` HQ tool) — automatically deduplicates entities, repairs dangling relations, and prunes orphaned low-signal noise nodes with zero hardcoded junk lists.
-   - Added declarative `hud_preset` to all 4 `vertical_manifest.json` files + `getActiveHudPreset()` in `verticalPackEngine.ts` + `<VerticalPackHudStrip />` on `/dashboard` (live Pack Switcher, manifest-driven KPIs, 1-click HQ launch prompts, and 1-click starter routine activation with zero hardcoded vertical UI).
+   - Added declarative `hud_preset` to all 4 `vertical_manifest.json` files + `getActiveHudPreset()` in `verticalPackEngine.ts` + `<VerticalPackHudStrip />` housed in **Settings → AI Core** (Hub-and-Spoke control plane so `/dashboard` stays purely universal and vertical packs activate only when enabled or called over MCP by connected apps like Elite Law).
+5. **Voice-First Mobile Companion OS (`MobileCompanionApp.tsx`):** **[BUILT LOCALLY — READY FOR PHONE TEST & DEPLOY]**
+   - Live on `sutraflow.us` (`fd4a146`): Mobile-first `/auth/login` with Light/Dark toggle, Light Mode default in `ThemeContext.tsx`, and `MobileVoiceBottomNav.tsx`.
+   - Ready locally (`src/components/mobile/MobileCompanionApp.tsx` + `src/components/layout/AppLayout.tsx`, local Vite build verified, **held back from Cloudflare until tested**): dedicated 4-tab phone OS (**Voice HQ**, **Today**, **Notes**, **Brain**) with `?voice=1` deep link, TTS replies, quick chips (**Draft Doc**, **Exhibit Pages**, **Plan of Action**, **Search Brain**, **New Routine**, **Brief My Day**), and 1-tap Desktop toggle.
+   - **Next Step:** Test `MobileCompanionApp` on phone/DevTools (`http://localhost:3000` / LAN `:3000`), tweak as needed, then commit & deploy to `sutraflow.us`. Optional future phase: PWA `share_target` + Capacitor Android wrapper for Default Assistant integration.
 
 ---
 

@@ -195,4 +195,40 @@ flowchart LR
 * **Non-Payment MCP Kill-Switch (`workers/mcp-gateway.ts`, `supabase/migrations/20261223_mcp_api_keys_killswitch.sql`):** Verifies SHA-256 hashed Bearer tokens against Supabase `mcp_api_keys` (60s cache) and automatically returns `HTTP 402 Payment Required` when `is_active = false`, `subscription_status` is inactive/past-due, or `expires_at` has passed.
 * **Hands-Free Cloudflare Deploys & 100% Green Live Smoke Test:** Deployed to `https://sutraflow.us` (Version `787acfa2-ca45-4def-a789-d70ee0d27324`) using `CLOUDFLARE_API_TOKEN` in local gitignored `.env` + `NODE_OPTIONS='--use-system-ca'`. Verified live in Chrome with 0 console/CORS/4xx/5xx errors across `/`, `/solutions`, `/pricing` (Intake modal), `/auth/login`, `/robots.txt`, and `/llms.txt`.
 
+---
+
+## 7. Architecture Upgrade (December 24, 2026 — SutraFlow v2.8 Self-Building, Self-Healing & Mobile Companion OS)
+
+> **Live Production Commit:** `fd4a146` (`https://sutraflow.us`, Cloudflare Worker Version `f547a1fc-fbe5-4240-b885-b5dc7fb49d2b`)  
+> **Local Uncommitted Work Ready for Review:** `MobileCompanionApp.tsx` + `AppLayout.tsx` mobile companion switch (testable at `http://localhost:3000` / `http://192.168.1.189:3000`)
+
+### A. Hub-and-Spoke Vertical Pack Architecture (Zero Hardcoding)
+* **SutraFlow = Universal Hub; Vertical Frontends (e.g., Elite Law on `localhost:5173`) = Spokes:**
+  * SutraFlow's `/dashboard` stays strictly universal (`Today's Brief`, `Deliverables`, `Priority Tasks`).
+  * The **Vertical Packs & Connected Apps (MCP Hub)** control plane (`VerticalPackHudStrip.tsx`) lives inside **Settings → AI Core** (`src/pages/Settings.tsx`), staying dormant on Universal Core until enabled there or invoked over MCP by a connected vertical app.
+* **All 4 Vertical Packs Complete (`.agents/packs/*/vertical_manifest.json`):**
+  * All 4 packs (`ca_law_wcab_pi`, `tpa_claims`, `qme_medlegal`, `medical_liens`) now define declarative `pre_flight_checks` (2 gates each) AND declarative `hud_preset` blocks (4 KPIs, 3 launch prompts, starter Zero-PHI routine).
+  * `workers/mcp-gateway.ts` directly imports all 4 JSON manifests (zero hardcoded `ca_law_wcab_pi` rules in Edge MCP), and all 3 engines (`verticalPackEngine.ts`, `workers/mcp-gateway.ts`, `sutra_mcp_unified.py`) normalize underscored filenames (`cover_letter.pdf`, `proof_of_service.pdf`).
+
+### B. Self-Building Workflows & Self-Healing Memory Graph
+* **Prompt-Built Routines (`McpToolRegistry.ts`):** Added `create_quick_routine` and `list_quick_routines` to Universal Core so users can prompt Agent HQ to author, save, and schedule autonomous `.md` routines directly into `useRoutineStore` + disk without hardcoding vertical workflows in TypeScript.
+* **Self-Healing Memory Graph (`src/services/ai/memoryGraphHealer.ts`, `src/cortex/Heartbeat.ts`):** Runs automatically on startup and hourly (zero LLM cost, plus `heal_memory_graph` HQ tool) to merge case/whitespace duplicate entities, repair dangling/duplicate relations, and structurally prune orphaned low-signal legacy noise nodes with zero hardcoded word lists.
+
+### C. HQ, Auth, Electron Drive & IMAP Reliability Hardening
+* **Clean Agent HQ UX (`SovereignAgentOrchestrator.ts`, `GenieFlowHQPage.tsx`, `ExecutionTraceCard.tsx`):**
+  * Eliminated false `"Autonomy stopped after Step X / Continue Execution"` banners on normal `finish: stop` completions.
+  * Stripped duplicate final-turn streamed text from `Thought` blocks and auto-collapsed `Thought` accordions on completion.
+  * Removed aggressive `finalContent.length > 250` auto-pop-out into the right Split Panel Viewport (plain answers stay in chat; real `write_to_file` outputs or clicking `Pop Out` open the panel).
+* **Reliable IMAP Email Search (`McpToolRegistry.ts`, `workers/imap-client.ts`):**
+  * Upgraded `email_search_inbox` to mirror `quickRoutineRunner.ts`: fetches latest 100 messages without flaky server-side IMAP `UID SEARCH TEXT`, resolves folder aliases (`ALL`, `All Mail`, `Sent`, etc.) against real IMAP folders, filters client-side across sender/subject/body, and **coalesces + caches IMAP fetches for 60s** so parallel LLM searches share 1 connection and never trip Gmail concurrent-login throttling.
+* **Electron Drives, Auth Focus Spam & Console Hygiene:**
+  * Fixed Electron `Drives & Vaults: 0` wipe on Supabase sign-in (`runtimeMode.ts`, `SupabaseProvider.tsx`, `attachedDriveStore.ts`) and separated `My_Memory_Vault` vs. `.GENIEFLOW_MASTER` labels.
+  * Eliminated repeated `SIGNED_IN` / `Google token expired` window-focus spam (`SupabaseProvider.tsx`, `useTokenRefresh.ts`), stripped API key prefix logs (`aiService.ts`, `env.ts`), deduplicated utility-routing boot logs (`aiServiceFactory.ts`), rebranded `electron/preload.ts` (`SutraFlow Earth Bridge`), and fixed YAML frontmatter in `subpoena-records-intelligence/SKILL.md`.
+
+### D. Voice-First Mobile Web Presence & Companion OS (`MobileCompanionApp.tsx`, `LoginPage.tsx`, `ThemeContext.tsx`)
+* **Mobile-First Login & Light Mode Default (Live on `sutraflow.us`):** Hid desktop promo hero on `< lg` screens in `LoginPage.tsx`, added top-right Light/Dark toggle, and defaulted `ThemeContext.tsx` to crisp Light mode unless Dark is explicitly chosen.
+* **Dedicated Mobile Companion Shell (Ready Locally — Pending User Test & Deploy):**
+  * `src/components/mobile/MobileCompanionApp.tsx` (wired in `AppLayout.tsx` for `< 768px` with 1-tap Desktop toggle) provides a 4-tab voice-first phone OS (**Voice HQ**, **Today**, **Notes**, **Brain**) with Tap-to-Speak orb, `?voice=1` deep link (ready for iPhone Action Button / Android shortcut), TTS readout toggle, voice-to-note capture, and 1-tap chips for **Draft Doc**, **Exhibit Pages**, **Plan of Action**, **Search Brain**, **New Routine**, and **Brief My Day**.
+
+
 

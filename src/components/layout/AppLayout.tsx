@@ -10,6 +10,7 @@ import { SettingsModal } from '../settings/SettingsModal';
 import { ProactivePopupHost } from '../notifications/ProactivePopupHost';
 import { useUIStore } from '../../store/uiStore';
 import { MobileVoiceBottomNav } from './MobileVoiceBottomNav';
+import { MobileCompanionApp } from '../mobile/MobileCompanionApp';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -18,6 +19,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' && window.innerWidth < 768);
+  const [forceDesktopMobile, setForceDesktopMobile] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { settingsModalOpen, setSettingsModalOpen } = useUIStore();
@@ -122,6 +124,15 @@ export function AppLayout({ children }: AppLayoutProps) {
   const handleToggleSidebar = () => {
     setIsSidebarCollapsed(!isSidebarCollapsed);
   };
+
+  if (isMobile && !forceDesktopMobile) {
+    return (
+      <>
+        <MobileCompanionApp onSwitchToDesktop={() => setForceDesktopMobile(true)} />
+        <ProactivePopupHost />
+      </>
+    );
+  }
 
   return (
     <div className="fixed inset-0 flex overflow-hidden app-skin-canvas">
