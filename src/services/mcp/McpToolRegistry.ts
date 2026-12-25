@@ -2726,14 +2726,32 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
       const limit = Number(args.limit) > 0 ? Math.min(Number(args.limit), 50) : 30;
 
-      // Mirror quickRoutineRunner.ts: fetch recent 100 messages WITHOUT server-side IMAP search
-      // (IMAP UID SEARCH TEXT frequently misses sender domain substrings like "pinnacleconsulting"
-      // or throws 500 on non-standard folder names), then filter reliably client-side.
+      // Mirror quickRoutineRunner.ts: fetch recent 100 messages WITHOUT server-side IMAP search,
+      // coalesced + cached for 60s per (accountId, folderId) so parallel LLM tool calls never
+      // open 8 simultaneous Gmail IMAP connections and get throttled/hung.
       const fetchSize = query ? 100 : limit;
-      let resp = await emailServiceAdapter.getMessages(accountId, {
-        folderId,
-        pageSize: fetchSize,
-      });
+      const cacheKey = `${accountId}::${folderId}`;
+      const g = globalThis as any;
+      const inboxCache: Map<string, { at: number; resp: any }> = g.__sutraImapCache || (g.__sutraImapCache = new Map());
+      const inFlight: Map<string, Promise<any>> = g.__sutraImapInFlight || (g.__sutraImapInFlight = new Map());
+      const cached = inboxCache.get(cacheKey);
+      let resp: any;
+      if (cached && Date.now() - cached.at < 60_000 && (cached.resp?.messages?.length || 0) >= fetchSize) {
+        resp = cached.resp;
+      } else {
+        let p = inFlight.get(cacheKey);
+        if (!p) {
+          p = emailServiceAdapter
+            .getMessages(accountId, { folderId, pageSize: Math.max(fetchSize, 100) })
+            .then((r) => {
+              inboxCache.set(cacheKey, { at: Date.now(), resp: r });
+              return r;
+            })
+            .finally(() => inFlight.delete(cacheKey));
+          inFlight.set(cacheKey, p);
+        }
+        resp = await p;
+      }
 
       const formatMessage = (m: any) => {
         const fromStr = typeof m.from === 'object' && m.from
@@ -2765,8 +2783,8 @@ export async function executeSovereignTool(toolName: string, args: Record<string
 
       let matched = qLower ? formatted.filter((m) => matchQuery(m._hay)) : formatted;
 
-      // Fallback to server-side IMAP search ONLY if recent 100 had 0 matches (for older archived mail)
-      if (qLower && matched.length === 0) {
+      // Fallback to server-side IMAP search ONLY if recent 100 had 0 matches AND folder has >100 messages
+      if (qLower && matched.length === 0 && formatted.length >= 100) {
         try {
           const fallbackResp = await emailServiceAdapter.getMessages(accountId, {
             folderId,
