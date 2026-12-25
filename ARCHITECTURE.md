@@ -199,8 +199,8 @@ flowchart LR
 
 ## 7. Architecture Upgrade (December 24, 2026 — SutraFlow v2.8 Self-Building, Self-Healing & Mobile Companion OS)
 
-> **Live Production Commit:** `fd4a146` (`https://sutraflow.us`, Cloudflare Worker Version `f547a1fc-fbe5-4240-b885-b5dc7fb49d2b`)  
-> **Local Uncommitted Work Ready for Review:** `MobileCompanionApp.tsx` + `AppLayout.tsx` mobile companion switch (testable at `http://localhost:3000` / `http://192.168.1.189:3000`)
+> **Live Production Domain:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us` — updated Dec 25, 2026)  
+> **Rollback Safety Tag:** `checkpoint/pre-calm-ui-2026-12-25` (at `9435894`)
 
 ### A. Hub-and-Spoke Vertical Pack Architecture (Zero Hardcoding)
 * **SutraFlow = Universal Hub; Vertical Frontends (e.g., Elite Law on `localhost:5173`) = Spokes:**
@@ -227,8 +227,18 @@ flowchart LR
 
 ### D. Voice-First Mobile Web Presence & Companion OS (`MobileCompanionApp.tsx`, `LoginPage.tsx`, `ThemeContext.tsx`)
 * **Mobile-First Login & Light Mode Default (Live on `sutraflow.us`):** Hid desktop promo hero on `< lg` screens in `LoginPage.tsx`, added top-right Light/Dark toggle, and defaulted `ThemeContext.tsx` to crisp Light mode unless Dark is explicitly chosen.
-* **Dedicated Mobile Companion Shell (Ready Locally — Pending User Test & Deploy):**
-  * `src/components/mobile/MobileCompanionApp.tsx` (wired in `AppLayout.tsx` for `< 768px` with 1-tap Desktop toggle) provides a 4-tab voice-first phone OS (**Voice HQ**, **Today**, **Notes**, **Brain**) with Tap-to-Speak orb, `?voice=1` deep link (ready for iPhone Action Button / Android shortcut), TTS readout toggle, voice-to-note capture, and 1-tap chips for **Draft Doc**, **Exhibit Pages**, **Plan of Action**, **Search Brain**, **New Routine**, and **Brief My Day**.
+* **Dedicated Mobile Companion Shell (`MobileCompanionApp.tsx` + `public/manifest.json`):**
+  * `src/components/mobile/MobileCompanionApp.tsx` (wired in `AppLayout.tsx` for `< 768px` with 1-tap Desktop toggle) provides a 4-tab voice-first phone OS (**Voice HQ**, **Today**, **Notes**, **Brain**) with Tap-to-Speak orb, `?voice=1` deep link, PWA `share_target`, 4 home-screen shortcuts, TTS readout toggle, 1-tap Copy on AI drafts, voice-to-note capture, and 6 quick chips (**Draft Doc**, **Exhibit Pages**, **Plan of Action**, **Search Brain**, **New Routine**, **Brief My Day**).
+
+### E. Calm Studio Desktop UI, `.md` Discipline & Intent-Based Tool Scoping (December 25, 2026)
+* **Calm Studio Desktop Layout (`Header.tsx`, `ExecutionTraceCard.tsx`, `AppLayout.tsx`):**
+  * Auto-tucked far-right `RightToolbar` inside `/hq` (dropping from 3 vertical rails to 2 while keeping it visible on Dashboard/Email/Calendar/Tasks/Drive).
+  * Streamlined desktop `Header.tsx` to keep everyday novice-friendly controls visible (**Quick Notepad**, **Zoom**, **Fullscreen**, **Dashboard**, **Split**, **Bell**) while tucking secondary/admin actions (**Theme**, **Voice**, **Feedback**, **Refresh**, **Settings**) into a fixed `⋮` popover.
+  * Updated `ExecutionTraceCard.tsx` to default to a single Antigravity-style live status line (`<activeAction>… · 4.2s >`), expandable on click.
+* **`.md` Artifact Discipline & Smart Tool Scoping (`SovereignAgentOrchestrator.ts`, `McpToolRegistry.ts`):**
+  * Enforced strict `.md` creation rules (reply directly in chat for Q&A, greetings, and quick email/calendar lookups; write `.md` files only for durable briefs, exhibit indexes, multi-section plans, case logs, or `.agents/` routines/skills).
+  * Added intent-based tool pruning in `getScopedToolDefinitions()` so heavy specialized schemas (`generate_image`, `ingest_pdf_ocr`, `create_custom_tool`, `open_app_preview`, `verify_ledger_math`, etc.) are only injected when relevant to the prompt, cutting Turn-1 input token bloat.
+
 
 
 

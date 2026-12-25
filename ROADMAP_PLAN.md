@@ -1,8 +1,8 @@
 # SutraFlow OS — Active Roadmap & Session Closeout Plan
 
-> **Last Updated:** December 24, 2026 (Session Closeout — v2.8)  
-> **Repo:** `c:\00 apps\sutraflow` (`https://github.com/ftt369432/sutraflow.git` — `main` @ `fd4a146`)  
-> **Live Site:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us`, Version `f547a1fc-fbe5-4240-b885-b5dc7fb49d2b`)  
+> **Last Updated:** December 25, 2026 (Session Closeout — v2.8 Live)  
+> **Repo:** `c:\00 apps\sutraflow` (`https://github.com/ftt369432/sutraflow.git` — `main`, rollback tag `checkpoint/pre-calm-ui-2026-12-25`)  
+> **Live Site:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us`)  
 > **Architecture Reference:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
 
 ---
@@ -40,10 +40,16 @@
 4. ~~**Self-Healing Memory Graph & Manifest-Driven Dynamic HUD:**~~ **[COMPLETED — Dec 24, 2026]**
    - Added autonomous self-healing Memory Graph hygiene (`src/services/ai/memoryGraphHealer.ts`, wired into `Heartbeat.ts` on startup + hourly, plus `heal_memory_graph` HQ tool) — automatically deduplicates entities, repairs dangling relations, and prunes orphaned low-signal noise nodes with zero hardcoded junk lists.
    - Added declarative `hud_preset` to all 4 `vertical_manifest.json` files + `getActiveHudPreset()` in `verticalPackEngine.ts` + `<VerticalPackHudStrip />` housed in **Settings → AI Core** (Hub-and-Spoke control plane so `/dashboard` stays purely universal and vertical packs activate only when enabled or called over MCP by connected apps like Elite Law).
-5. **Voice-First Mobile Companion OS (`MobileCompanionApp.tsx`):** **[BUILT LOCALLY — READY FOR PHONE TEST & DEPLOY]**
-   - Live on `sutraflow.us` (`fd4a146`): Mobile-first `/auth/login` with Light/Dark toggle, Light Mode default in `ThemeContext.tsx`, and `MobileVoiceBottomNav.tsx`.
-   - Ready locally (`src/components/mobile/MobileCompanionApp.tsx` + `src/components/layout/AppLayout.tsx`, local Vite build verified, **held back from Cloudflare until tested**): dedicated 4-tab phone OS (**Voice HQ**, **Today**, **Notes**, **Brain**) with `?voice=1` deep link, TTS replies, quick chips (**Draft Doc**, **Exhibit Pages**, **Plan of Action**, **Search Brain**, **New Routine**, **Brief My Day**), and 1-tap Desktop toggle.
-   - **Next Step:** Test `MobileCompanionApp` on phone/DevTools (`http://localhost:3000` / LAN `:3000`), tweak as needed, then commit & deploy to `sutraflow.us`. Optional future phase: PWA `share_target` + Capacitor Android wrapper for Default Assistant integration.
+5. ~~**Voice-First Mobile Companion OS (`MobileCompanionApp.tsx` + PWA `share_target`):**~~ **[COMPLETED & LIVE — Dec 25, 2026]**
+   - Live on `sutraflow.us`: dedicated 4-tab phone OS (**Voice HQ**, **Today**, **Notes**, **Brain**) with `?voice=1` deep link, PWA `share_target`, 4 home-screen shortcuts, TTS replies, 1-tap Copy on drafts, quick chips (**Draft Doc**, **Exhibit Pages**, **Plan of Action**, **Search Brain**, **New Routine**, **Brief My Day**), and 1-tap Desktop toggle.
+6. ~~**Calm Studio Desktop UI, `.md` Discipline & Intent-Based Tool Scoping:**~~ **[COMPLETED & LIVE — Dec 25, 2026]**
+   - Git rollback checkpoint tagged at `checkpoint/pre-calm-ui-2026-12-25` (`9435894`).
+   - Auto-tucked `RightToolbar` in `/hq`, streamlined `Header.tsx` (keeping Quick Notepad, Zoom, and Fullscreen visible for novice users; tucking secondary tools into `⋮`), and defaulted `ExecutionTraceCard.tsx` to a calm 1-line Antigravity-style status bar.
+   - Aligned `.md` file discipline in `SovereignAgentOrchestrator.ts` and added intent-based tool pruning in `McpToolRegistry.ts` (`getScopedToolDefinitions`) to cut Turn-1 input token bloat.
+7. **Next Up (Remaining Phase 2 / v2.9 Priorities):**
+   - **#1 Phone Service & AI Receptionist** (Twilio / Telnyx SIP → LiveKit → Quick Routine → `VerticalPackEngine`).
+   - **Background Mission Daemon** (move long ReAct missions out of browser/Electron renderer thread so `Ctrl+R` never interrupts in-flight work).
+   - **Optional Native Android Wrapper (Capacitor)** for Default Digital Assistant integration on AI phones.
 
 ---
 
