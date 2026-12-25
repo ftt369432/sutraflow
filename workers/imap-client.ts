@@ -456,7 +456,7 @@ function resolveGmailFolderCandidates(folderId: string): string[] {
   if (upper === 'DRAFTS' || upper === 'DRAFT') return ['[Gmail]/Drafts', 'Drafts', 'INBOX.Drafts'];
   if (upper === 'TRASH') return ['[Gmail]/Trash', 'Trash', 'Deleted Items'];
   if (upper === 'SPAM' || upper === 'JUNK') return ['[Gmail]/Spam', 'Spam', 'Junk'];
-  if (upper === 'ALL_MAIL' || upper === 'ARCHIVE') return ['[Gmail]/All Mail', 'Archive', 'INBOX'];
+  if (upper === 'ALL' || upper === 'ALL MAIL' || upper === 'ALL_MAIL' || upper === 'ARCHIVE') return ['[Gmail]/All Mail', 'Archive', 'INBOX'];
   return [f];
 }
 

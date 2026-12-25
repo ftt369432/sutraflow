@@ -2726,40 +2726,68 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       }
       const limit = Number(args.limit) > 0 ? Math.min(Number(args.limit), 50) : 30;
 
-      const resp = await emailServiceAdapter.getMessages(accountId, {
+      // Mirror quickRoutineRunner.ts: fetch recent 100 messages WITHOUT server-side IMAP search
+      // (IMAP UID SEARCH TEXT frequently misses sender domain substrings like "pinnacleconsulting"
+      // or throws 500 on non-standard folder names), then filter reliably client-side.
+      const fetchSize = query ? 100 : limit;
+      let resp = await emailServiceAdapter.getMessages(accountId, {
         folderId,
-        search: query || undefined,
-        pageSize: limit,
+        pageSize: fetchSize,
       });
 
-      const rawMessages = (resp.messages || []).map((m) => {
-        const fromStr = typeof m.from === 'object' && m.from ? `${m.from.name || ''} <${m.from.email || ''}>`.trim() : String(m.from || '');
-        const cleanSnippet = (m.snippet || (m.body || '')).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 80);
+      const formatMessage = (m: any) => {
+        const fromStr = typeof m.from === 'object' && m.from
+          ? [m.from.name, m.from.email ? `<${m.from.email}>` : ''].filter(Boolean).join(' ').trim()
+          : String(m.from || '');
+        const cleanBody = String(m.body || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        const cleanSnippet = (m.snippet || cleanBody).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
         return {
           id: m.id,
-          subject: m.subject,
+          subject: m.subject || '(No Subject)',
           from: fromStr,
-          date: m.receivedDate || m.sentDate,
+          date: m.receivedDate || m.sentDate || m.date,
           snippet: cleanSnippet,
           isRead: m.isRead,
+          _hay: `${fromStr} ${m.subject || ''} ${m.snippet || ''} ${cleanBody.slice(0, 600)}`.toLowerCase(),
         };
-      });
+      };
 
-      // Filter out substring false positives (e.g. "challenge" matching "allen") when query is a single word
+      let formatted = (resp.messages || []).map(formatMessage);
       const qLower = query.toLowerCase();
-      const wordRe = /^[a-z0-9._+-]+$/i.test(qLower)
-        ? new RegExp(`(?:^|[^a-z0-9])${qLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i')
-        : null;
-      const messages = wordRe
-        ? rawMessages.filter((m) => wordRe.test(`${m.from} ${m.subject || ''} ${m.snippet}`))
-        : rawMessages;
+      const qTokens = qLower.split(/\s+/).filter(Boolean);
+
+      const matchQuery = (hay: string): boolean => {
+        if (!qLower) return true;
+        if (hay.includes(qLower)) return true;
+        if (qTokens.length > 1) return qTokens.every((t) => hay.includes(t));
+        return false;
+      };
+
+      let matched = qLower ? formatted.filter((m) => matchQuery(m._hay)) : formatted;
+
+      // Fallback to server-side IMAP search ONLY if recent 100 had 0 matches (for older archived mail)
+      if (qLower && matched.length === 0) {
+        try {
+          const fallbackResp = await emailServiceAdapter.getMessages(accountId, {
+            folderId,
+            search: query,
+            pageSize: limit,
+          });
+          const fallbackFormatted = (fallbackResp.messages || []).map(formatMessage);
+          matched = fallbackFormatted.filter((m) => matchQuery(m._hay));
+        } catch {
+          // Keep empty matched list cleanly without failing
+        }
+      }
+
+      const messages = matched.slice(0, limit).map(({ _hay: _unused, ...rest }) => rest);
 
       return JSON.stringify({
         accountId,
         folderId,
         query,
-        total: resp.total ?? messages.length,
-        returned: messages.length,
+        scannedRecentCount: formatted.length,
+        matchCount: messages.length,
         messages,
       }, null, 2);
     }
