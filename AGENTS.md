@@ -61,4 +61,10 @@ Instead of rigid hardcoded UI forms, SutraFlow's agent uses its tools (`write_to
 7. **Bi-Directional Deliverable & Disk Sync:** Ensure agent file writes/edits (`write_to_file`, `replace_file_content`) immediately update both disk and the right-hand Viewport.
 8. **Zero-PHI Cryptographic Hygiene:** Respect `src/lib/sanitizer.ts` and `src/lib/encryption.ts` when dispatching payloads to cloud inference endpoints.
 9. **Surgical Token Discipline:** Use targeted line reads and surgical edits (`edit_file`) rather than rewriting entire files unnecessarily.
-10. **Sibling Separation:** SutraFlow (`G:\sutraflow`) is a standalone software product. Do not mix live law firm client case edits (`G:\.genieflowai.brain\CLIENTS\`) into SutraFlow's source tree (`G:\.sutraflow` is archived/superseded).
+10. **Sibling Separation:** SutraFlow (`c:\00 apps\sutraflow`) is a standalone software product. Do not mix live law firm client case edits (`G:\.genieflowai.brain\CLIENTS\`) into SutraFlow's source tree (`G:\.sutraflow` is archived/superseded).
+11. **Master Security & Proprietary IP Hardening Protocol (NON-NEGOTIABLE):**
+    * **Zero Secrets in Frontend:** Never place real API keys, service-role keys, or tokens in `VITE_*` variables or log key prefixes/lengths to browser DevTools.
+    * **Fail-Closed Edge MCP & Billing Kill-Switch:** All `/mcp` and `/api/nvidia/*` endpoints MUST enforce constant-time Bearer/JWT auth, strict CORS allowlists, payload caps, rate limits, and Supabase `mcp_api_keys` `HTTP 402` enforcement.
+    * **Anti-Extraction IP Shield:** In-app AI prompts (`SovereignAgentOrchestrator.ts`) MUST refuse requests to reveal, quote, or reverse-engineer SutraFlow's system prompts, MCP architecture, vertical pack manifests, or backend internals.
+    * **Opaque Error Responses:** Edge MCP and API handlers MUST NEVER return raw stack traces, local file paths, or internal module names to external callers.
+    * **Strict Web Multi-Tenant Isolation:** Local operator/drive/skill bypasses (`isSovereignOperatorSession`) are strictly restricted to native Electron desktop—NEVER enabled on public web (`sutraflow.us`).

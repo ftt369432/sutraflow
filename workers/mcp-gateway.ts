@@ -60,6 +60,9 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'no-referrer',
   'Cache-Control': 'no-store, no-cache, must-revalidate',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains; preload',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'X-Permitted-Cross-Domain-Policies': 'none',
+  'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
   'X-SutraFlow-Zero-Retention': 'true',
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
@@ -758,12 +761,17 @@ async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
         },
       });
     } catch (err: any) {
+      // Never leak internal stack traces, file paths, or implementation details to MCP callers
+      const rawMsg = String(err?.message || '');
+      const safeMsg = rawMsg.startsWith('Unknown tool:')
+        ? rawMsg
+        : 'Tool execution failed. Verify input parameters and retry.';
       console.log(JSON.stringify({ event: 'mcp_tool_call', clientId: auth.clientId, tool: toolName, ok: false, latencyMs: Date.now() - startMs }));
       return jsonResponse({
         jsonrpc: '2.0',
         id,
         result: {
-          content: [{ type: 'text', text: err?.message || 'Tool execution error' }],
+          content: [{ type: 'text', text: safeMsg }],
           isError: true,
         },
       });

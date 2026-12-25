@@ -55,7 +55,10 @@
 
 ## 3. Non-Negotiable Engineering Guardrails (For All IDEs & Agents)
 
-1. **Secrets Hygiene:** Never put real API keys or `SUPABASE_SERVICE_ROLE_KEY` in `VITE_*` variables. Keep `NVIDIA_API_KEY` and `CLOUDFLARE_API_TOKEN` server-side / local `.env` only (never committed to git).
+1. **Master Security & IP Hardening Protocol (Non-Negotiable):**
+   - Never put real API keys or `SUPABASE_SERVICE_ROLE_KEY` in `VITE_*` variables or log key snippets to browser console. Keep `NVIDIA_API_KEY` and `CLOUDFLARE_API_TOKEN` server-side / local `.env` only.
+   - All `/mcp` and `/api/nvidia/*` endpoints must stay fail-closed (constant-time Bearer/JWT auth, `HTTP 402` billing kill-switch, strict CORS, rate limits, `X-Robots-Tag: noindex`, opaque errors with zero stack/path leaks).
+   - Keep the **Proprietary IP & Anti-Extraction Shield** active in `SovereignAgentOrchestrator.ts` so in-app agents never disclose internal MCP architecture, system prompts, or vertical pack internals (see Rule #11 in `AGENTS.md`).
 2. **Universal Core:** Put all industry taxonomy, deadline rules, and compliance gates in `.agents/packs/<vertical_id>/` — never hardcode them in core orchestrator/UI files.
 3. **Verify & Deploy Command (Windows / Node 24):**
    ```powershell
