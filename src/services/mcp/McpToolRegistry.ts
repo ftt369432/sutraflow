@@ -1116,6 +1116,63 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
         properties: {}
       }
     }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'build_command_dashboard',
+      description: 'Build or update a living, self-contained Executive Command Dashboard (.html) with KPI cards, persistent Actionable To-Do checklist, local auto-saving Notes Scratchpad, quick links, and Light/Dark toggle. Optionally pins it as the user\'s Startup Command Dashboard constant and opens it live in App Preview.',
+      parameters: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', description: 'Dashboard title (e.g., "Allen & Sarah Executive OS", "Q1 Client Pipeline")' },
+          subtitle: { type: 'string', description: 'Subtitle / organizations / workspace scope' },
+          kpis: {
+            type: 'array',
+            description: '2-6 KPI summary cards',
+            items: {
+              type: 'object',
+              properties: {
+                label: { type: 'string' },
+                value: { type: 'string' },
+                subtitle: { type: 'string' },
+                tone: { type: 'string', enum: ['blue', 'emerald', 'rose', 'amber', 'slate'] }
+              }
+            }
+          },
+          todos: {
+            type: 'array',
+            description: 'Actionable checklist items with optional file/folder links',
+            items: {
+              type: 'object',
+              properties: {
+                title: { type: 'string' },
+                detail: { type: 'string' },
+                done: { type: 'boolean' },
+                linkLabel: { type: 'string' },
+                linkHref: { type: 'string' }
+              }
+            }
+          },
+          quick_links: {
+            type: 'array',
+            description: 'Top header quick-action pills (e.g., Invoice PDF, Tracking Sheet)',
+            items: {
+              type: 'object',
+              properties: {
+                label: { type: 'string' },
+                href: { type: 'string' },
+                highlight: { type: 'boolean' }
+              }
+            }
+          },
+          output_path: { type: 'string', description: 'Optional custom .html path on disk (defaults to AI_GENERATED_DOCS/dashboards/<slug>.html)' },
+          pin_as_startup: { type: 'boolean', description: 'Pin as constant Startup Command Dashboard on /dashboard (default: true)' },
+          auto_open: { type: 'boolean', description: 'Open immediately in Split Panel App Preview (default: true)' }
+        },
+        required: ['title', 'kpis']
+      }
+    }
   }
 ];
 
@@ -1157,6 +1214,7 @@ export function getScopedToolDefinitions(
   const wantsEmailOrg = !hasObjective || /\b(email|inbox|mail|folder|label|organize|move|archive|triage|gmail|imap)\b/i.test(obj);
   const wantsMath = !hasObjective || isLegalContext || /\b(invoice|bill|billing|ledger|math|reconcil|lien|eor|sbr|ibr|penalty|interest|total|amount|fee|cost|price|\$)\b/i.test(obj);
   const wantsGraphHeal = !hasObjective || /\b(memory|graph|heal|prune|clean|brain|entity|entities)\b/i.test(obj);
+  const wantsDashboard = !hasObjective || /\b(dashboard|command|tracker|overview|executive|pin|board|kpis?|status|briefing)\b/i.test(obj);
 
   const builtIns = SOVEREIGN_TOOL_DEFINITIONS.filter((tool) => {
     const name = tool.function.name;
@@ -1173,6 +1231,7 @@ export function getScopedToolDefinitions(
     if ((name === 'email_create_folder' || name === 'email_move_messages') && !wantsEmailOrg) return false;
     if (name === 'verify_ledger_math' && !wantsMath) return false;
     if (name === 'heal_memory_graph' && !wantsGraphHeal) return false;
+    if (name === 'build_command_dashboard' && !wantsDashboard) return false;
     return true;
   });
 
@@ -1212,7 +1271,8 @@ const UNIVERSAL_EXTENSION_TOOLS = new Set([
   'verify_ledger_math',
   'list_quick_routines',
   'create_quick_routine',
-  'heal_memory_graph'
+  'heal_memory_graph',
+  'build_command_dashboard'
 ]);
 
 /**
@@ -3096,6 +3156,60 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       const { healPersistedMemoryGraph } = await import('../ai/memoryGraphHealer');
       const report = healPersistedMemoryGraph();
       return JSON.stringify(report, null, 2);
+    }
+
+    case 'build_command_dashboard': {
+      const { renderCommandDashboardHtml, savePinnedCommandDashboard } = await import('../dashboard/commandDashboardBuilder');
+      const title = String(args.title || 'Executive Command Dashboard').trim();
+      const subtitle = String(args.subtitle || 'SutraFlow Sovereign OS').trim();
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 48) || 'command_dashboard';
+      const filePath = String(args.output_path || `AI_GENERATED_DOCS/dashboards/${slug}.html`).trim();
+      const html = renderCommandDashboardHtml({
+        id: slug,
+        title,
+        subtitle,
+        quickLinks: Array.isArray(args.quick_links) ? args.quick_links : [],
+        kpis: Array.isArray(args.kpis) ? args.kpis : [],
+        todos: Array.isArray(args.todos) ? args.todos : [],
+      });
+
+      // Write HTML to disk when local FS bridge is available
+      try {
+        await sovereignFs.writeFile({ path: filePath, content: html });
+      } catch {
+        // Cloud browser mode still persists in pinned dashboard storage & opens live preview
+      }
+
+      const pinAsStartup = args.pin_as_startup !== false;
+      if (pinAsStartup) {
+        savePinnedCommandDashboard({
+          id: slug,
+          title,
+          subtitle,
+          filePath,
+          updatedAt: new Date().toISOString(),
+          autoOpenOnLaunch: true,
+          html,
+        });
+      }
+
+      if (args.auto_open !== false && typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('sutraflow:open-app-preview', {
+            detail: { title, path: filePath, html },
+          })
+        );
+      }
+
+      return JSON.stringify({
+        status: 'created',
+        title,
+        filePath,
+        pinnedAsStartup: pinAsStartup,
+        kpiCount: Array.isArray(args.kpis) ? args.kpis.length : 0,
+        todoCount: Array.isArray(args.todos) ? args.todos.length : 0,
+        message: `Built live Executive Command Dashboard "${title}" (${filePath})${pinAsStartup ? ' and pinned it as your Startup Command Dashboard constant.' : '.'}`,
+      }, null, 2);
     }
 
     default: {

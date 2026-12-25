@@ -12,6 +12,7 @@
 
 import { handleImapEmailRequest } from './imap-client';
 import { handleOAuthPipelineRequest, type OAuthPipelineEnv } from './oauth-pipeline';
+import { renderCommandDashboardHtml } from '../src/services/dashboard/commandDashboardBuilder';
 import caLawManifest from '../.agents/packs/ca_law_wcab_pi/vertical_manifest.json';
 import tpaClaimsManifest from '../.agents/packs/tpa_claims/vertical_manifest.json';
 import qmeMedlegalManifest from '../.agents/packs/qme_medlegal/vertical_manifest.json';
@@ -363,6 +364,22 @@ const MCP_TOOLS = [
       required: ['vertical_id', 'text'],
     },
   },
+  {
+    name: 'build_command_dashboard',
+    description:
+      'Generate a self-contained, interactive Executive Command Dashboard HTML (KPI cards, persistent To-Do checklist, auto-saving Notes scratchpad, quick links, Light/Dark toggle) for any workspace, client, or matter.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string' },
+        subtitle: { type: 'string' },
+        kpis: { type: 'array', items: { type: 'object' } },
+        todos: { type: 'array', items: { type: 'object' } },
+        quick_links: { type: 'array', items: { type: 'object' } },
+      },
+      required: ['title', 'kpis'],
+    },
+  },
 ];
 
 const CCR_CROSSWALK: Record<string, { current: string; title: string; note: string }> = {
@@ -603,6 +620,29 @@ function executeTool(name: string, args: Record<string, any>): Record<string, an
         status: deficits.length > 0 ? 'DEFICIT_FLAGGED' : 'READY_FOR_REVIEW_GATE',
         deficits,
         missing_required_documents: flatMissing,
+      };
+    }
+
+    case 'build_command_dashboard': {
+      const title = String(args.title || 'Executive Command Dashboard').trim();
+      const subtitle = String(args.subtitle || 'SutraFlow Sovereign OS').trim();
+      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 48) || 'command_dashboard';
+      const html = renderCommandDashboardHtml({
+        id: slug,
+        title,
+        subtitle,
+        quickLinks: Array.isArray(args.quick_links) ? args.quick_links : [],
+        kpis: Array.isArray(args.kpis) ? args.kpis : [],
+        todos: Array.isArray(args.todos) ? args.todos : [],
+      });
+      return {
+        status: 'generated',
+        slug,
+        title,
+        suggested_filename: `${slug}.html`,
+        kpi_count: Array.isArray(args.kpis) ? args.kpis.length : 0,
+        todo_count: Array.isArray(args.todos) ? args.todos.length : 0,
+        html,
       };
     }
 

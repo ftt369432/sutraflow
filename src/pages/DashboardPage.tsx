@@ -24,6 +24,7 @@ import {
   ConflictItem,
   ProactiveLogItem
 } from '../components/dashboard/LifeInActionSchedule';
+import { PinnedCommandDashboardCard } from '../components/dashboard/PinnedCommandDashboardCard';
 
 const LOGS_STORAGE_KEY = 'genieflow_proactive_logs';
 const CONFLICTS_STORAGE_KEY = 'genieflow_pending_conflicts';
@@ -208,6 +209,9 @@ export function DashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Pinned Startup Command Dashboard Constant (only appears when user pins a workspace dashboard) */}
+        <PinnedCommandDashboardCard />
 
         {/* Core Life in Action Surface */}
         <LifeInActionSchedule

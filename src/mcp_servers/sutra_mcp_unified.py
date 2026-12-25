@@ -340,6 +340,58 @@ def evaluate_vertical_pack(vertical_id: str, text: str, available_files: Optiona
         "deficits": deficits,
     }, indent=2)
 
+
+@app.tool()
+def build_command_dashboard(
+    title: str,
+    kpis: List[Dict[str, Any]],
+    subtitle: str = "SutraFlow Sovereign OS",
+    todos: Optional[List[Dict[str, Any]]] = None,
+    quick_links: Optional[List[Dict[str, Any]]] = None,
+    output_path: Optional[str] = None,
+) -> str:
+    """Build and save a self-contained Executive Command Dashboard (.html) with KPIs, persistent To-Do checklist, Notes scratchpad, and Light/Dark toggle."""
+    import html as _html
+    import re as _re
+    from datetime import datetime as _dt
+
+    slug = _re.sub(r"[^a-z0-9]+", "_", (title or "command_dashboard").lower()).strip("_")[:48] or "command_dashboard"
+    rel_out = output_path or os.path.join("AI_GENERATED_DOCS", "dashboards", f"{slug}.html")
+    abs_out = rel_out if os.path.isabs(rel_out) else os.path.join(BASE_DIR, rel_out)
+    os.makedirs(os.path.dirname(abs_out), exist_ok=True)
+
+    tone_map = {"blue": "#2563eb", "emerald": "#059669", "rose": "#dc2626", "amber": "#d97706", "slate": "#0f172a"}
+    kpi_html = "\n".join(
+        f'<div class="kpi-card"><div class="kpi-label">{_html.escape(str(k.get("label","")))}</div>'
+        f'<div class="kpi-value" style="color:{tone_map.get(str(k.get("tone","blue")),"#2563eb")}">{_html.escape(str(k.get("value","")))}</div>'
+        f'<div class="kpi-sub">{_html.escape(str(k.get("subtitle","")))}</div></div>'
+        for k in (kpis or [])[:6]
+    )
+    pill_html = "\n".join(
+        f'<a class="pill {"pill-highlight" if q.get("highlight") else ""}" href="{_html.escape(str(q.get("href","#")))}" target="_blank">{_html.escape(str(q.get("label","")))}</a>'
+        for q in (quick_links or [])
+    )
+    todos_json = json.dumps([
+        {
+            "id": t.get("id") or f"todo_{i+1}",
+            "title": str(t.get("title", "")),
+            "detail": str(t.get("detail", "")),
+            "done": bool(t.get("done", False)),
+            "linkLabel": str(t.get("linkLabel", "")),
+            "linkHref": str(t.get("linkHref", "")),
+        }
+        for i, t in enumerate(todos or [])
+    ])
+    updated = _dt.now().strftime("Updated %b %d, %Y")
+    doc = f"""<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><title>{_html.escape(title)}</title>
+<style>:root{{--bg:#f1f5f9;--card:#fff;--text:#0f172a;--muted:#64748b;--border:#e2e8f0;--input:#f8fafc}}body.dark{{--bg:#0b1120;--card:#111827;--text:#f8fafc;--muted:#94a3b8;--border:#1f2937;--input:#0f172a}}*{{box-sizing:border-box}}body{{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--text)}}.hero{{background:linear-gradient(135deg,#0c3b82,#0a2d66);color:#fff;padding:22px 26px}}.hero h1{{margin:0;font-size:22px;font-weight:800}}.hero-sub{{margin:4px 0 14px;font-size:12.5px;opacity:.85}}.pill-row{{display:flex;flex-wrap:wrap;gap:8px}}.pill{{padding:6px 12px;border-radius:9px;font-size:12px;font-weight:700;color:#e2e8f0;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);text-decoration:none;cursor:pointer}}.pill-highlight{{color:#fde68a;border-color:rgba(251,191,36,.55)}}.container{{max-width:1240px;margin:0 auto;padding:20px}}.kpi-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:20px}}.kpi-card,.panel{{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}}.kpi-label{{font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--muted)}}.kpi-value{{font-size:28px;font-weight:900;margin:6px 0 4px}}.kpi-sub{{font-size:12px;color:var(--muted)}}.main-grid{{display:grid;grid-template-columns:1.45fr 1fr;gap:16px}}@media(max-width:860px){{.main-grid{{grid-template-columns:1fr}}}}.todo-item{{display:flex;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--input)}}.todo-item.done{{opacity:.55}}textarea{{width:100%;min-height:220px;border-radius:12px;border:1px solid var(--border);background:var(--input);color:var(--text);padding:12px;font:inherit}}</style></head>
+<body><header class="hero"><h1>{_html.escape(title)}</h1><div class="hero-sub">{_html.escape(subtitle)} • {updated}</div><div class="pill-row">{pill_html}<button class="pill" id="tb">Light / Dark</button></div></header>
+<main class="container"><section class="kpi-grid">{kpi_html}</section><section class="main-grid"><div class="panel"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>Actionable To-Do List</b><span id="tc" style="font-size:12px;color:var(--muted)"></span></div><div id="tl"></div></div><div class="panel"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>Notes Scratchpad</b><span style="font-size:12px;color:var(--muted)">Saved locally</span></div><textarea id="sp" placeholder="Type notes here (auto-saved locally)..."></textarea></div></section></main>
+<script>(function(){{const K='sutra_dash_'+{json.dumps(slug)};if(localStorage.getItem(K+'_t')==='dark')document.body.classList.add('dark');document.getElementById('tb').onclick=function(){{document.body.classList.toggle('dark');localStorage.setItem(K+'_t',document.body.classList.contains('dark')?'dark':'light');}};let sd={{}};try{{sd=JSON.parse(localStorage.getItem(K+'_d')||'{{}}')}}catch{{}}const ts={todos_json}.map(t=>Object.assign({{}},t,{{done:sd[t.id]!==undefined?sd[t.id]:t.done}}));function r(){{const l=document.getElementById('tl');document.getElementById('tc').textContent=ts.filter(x=>x.done).length+' / '+ts.length+' done';l.innerHTML='';ts.forEach(t=>{{const d=document.createElement('div');d.className='todo-item'+(t.done?' done':'');const c=document.createElement('input');c.type='checkbox';c.checked=!!t.done;c.onchange=()=>{{t.done=c.checked;sd[t.id]=t.done;localStorage.setItem(K+'_d',JSON.stringify(sd));r();}};const b=document.createElement('div');b.innerHTML='<div style="font-size:13px;font-weight:700">'+t.title+'</div>'+(t.detail?'<div style="font-size:12px;color:var(--muted)">'+t.detail+'</div>':'');d.appendChild(c);d.appendChild(b);l.appendChild(d);}});}}r();const sp=document.getElementById('sp');sp.value=localStorage.getItem(K+'_n')||'';sp.oninput=()=>localStorage.setItem(K+'_n',sp.value);}})();</script></body></html>"""
+    with open(abs_out, "w", encoding="utf-8") as f:
+        f.write(doc)
+    return json.dumps({"status": "created", "title": title, "path": abs_out, "kpi_count": len(kpis or []), "todo_count": len(todos or [])}, indent=2)
+
 # -------------------------------------------------------------
 # 3. Server Startup & CLI Interface
 # -------------------------------------------------------------
