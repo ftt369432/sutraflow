@@ -163,8 +163,10 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
       </div>
 
-      {/* Global Right Toolbar - Desktop only so phones get full width */}
-      <RightToolbar className="hidden md:flex border-l border-slate-200/70 dark:border-white/[0.06]" />
+      {/* Global Right Toolbar - Desktop only, and auto-tucked inside Agent HQ so HQ isn't squeezed between 3 rails */}
+      {!location.pathname.startsWith('/hq') && (
+        <RightToolbar className="hidden md:flex border-l border-slate-200/70 dark:border-white/[0.06]" />
+      )}
 
       {/* Voice-First Compact Mobile Bottom Nav */}
       <MobileVoiceBottomNav />

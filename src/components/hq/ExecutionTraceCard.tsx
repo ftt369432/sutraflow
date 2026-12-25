@@ -94,7 +94,8 @@ const Chevron: React.FC<{ open: boolean }> = ({ open }) =>
 
 export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
     const [open, setOpen] = useState<Record<string, boolean>>({});
-    const [collapsedCard, setCollapsedCard] = useState(false);
+    // Calm Antigravity-style default: single quiet status line; click to expand full tool trace
+    const [collapsedCard, setCollapsedCard] = useState(true);
     const [elapsedSec, setElapsedSec] = useState(0);
     const [devMode, setDevMode] = useState<boolean>(() => {
         try { return localStorage.getItem('genieflow_dev_mode') === 'true'; } catch { return false; }
@@ -160,6 +161,18 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
         } catch {
             return 'Agent Engine';
         }
+    })();
+
+    // Quiet single-line status summary (Antigravity-style)
+    const activeActionSummary = (() => {
+        for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            if (it.type === 'tool' && it.name !== 'update_task_steps') {
+                const { verb, target } = describe(it.name, it.args);
+                return target ? `${verb} ${target}` : verb;
+            }
+        }
+        return status === 'running' ? `Working on ${activeEngineLabel}` : 'Completed';
     })();
 
     // Extract explicit checklist from update_task_steps, or derive clean step list from tool actions
@@ -233,17 +246,17 @@ export const ExecutionTraceCard: React.FC<Props> = ({ steps, status }) => {
 
                     <span
                         className={cn(
-                            'text-xs font-bold tracking-tight truncate',
+                            'text-xs font-medium tracking-tight truncate',
                             status === 'running'
-                                ? 'sutra-text-shimmer'
-                                : 'text-slate-700 dark:text-slate-200'
+                                ? 'text-slate-600 dark:text-slate-300'
+                                : 'text-slate-500 dark:text-slate-400'
                         )}
                     >
                         {status === 'running'
-                            ? `Working on ${activeEngineLabel}...`
+                            ? `${activeActionSummary}…`
                             : status === 'error'
                                 ? 'Execution paused with error'
-                                : `Completed trace${toolCount > 0 ? ` · ${toolCount} tool ${toolCount === 1 ? 'action' : 'actions'}` : ''}`}
+                                : `${toolCount > 0 ? `${activeActionSummary} · ${toolCount} ${toolCount === 1 ? 'step' : 'steps'}` : 'Completed'}`}
                     </span>
                 </button>
 

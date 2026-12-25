@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useUserStore } from '../../stores/userStore';
 import {
   Search, Bell, Settings, Menu, ChevronDown, Maximize, Minimize, StickyNote, Columns, Home, Layout,
-  Trash2, Edit2, Mic, Moon, Sun, Laptop, RotateCcw, Lightbulb, Bot, BookOpen
+  Trash2, Edit2, Mic, Moon, Sun, Laptop, RotateCcw, Lightbulb, Bot, BookOpen, MoreVertical
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../../lib/utils';
@@ -43,6 +43,7 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
   const setSettingsModalOpen = useUIStore(state => state.setSettingsModalOpen);
   const { sidePanelOpen, toggleSidePanel } = useUIStore();
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const [showMoreTools, setShowMoreTools] = useState(false);
   const [showHeaderTour, setShowHeaderTour] = useState<boolean>(() => {
     return localStorage.getItem('genieflow_show_header_tour') === 'true';
   });
@@ -373,114 +374,121 @@ export function Header({ className, onToggleSidebar, isSidebarCollapsed: _isSide
           </div>
         </div>
         <div className="flex items-center space-x-1.5 md:space-x-2 relative" style={{ minWidth: 0 }}>
-          {/* Voice Control */}
-          <button
-            className={cn(
-              "hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200",
-              isVoiceActive ? "text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40" : ""
-            )}
-            title={isVoiceActive ? "Stop Voice Control" : "Start Voice Control"}
-            onClick={toggleVoiceControl}
-          >
-            <Mic
-              size={18}
-              className={isVoiceActive ? 'animate-pulse text-emerald-500' : 'text-slate-600 dark:text-slate-300'}
-            />
-          </button>
-
           {/* 🧭 Top Dashboard Shortcut (desktop only — mobile uses bottom nav) */}
           <button
             onClick={() => _navigate('/dashboard')}
-            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition shadow-sm"
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition"
             title="Go to Executive Dashboard"
           >
             <Home size={14} className="text-indigo-500" />
             <span className="hidden sm:inline font-bold">Dashboard</span>
           </button>
 
-          {/* 🖥️ Antigravity Split Panel Toggle (desktop only) */}
+          {/* 🖥️ Split Panel Toggle (desktop only) */}
           <button
             onClick={toggleSidePanel}
             className={cn(
-              "hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition shadow-sm",
+              "hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition",
               sidePanelOpen
                 ? "bg-indigo-600/15 border-indigo-500/50 text-indigo-600 dark:text-indigo-400"
                 : "text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
             )}
-            title={sidePanelOpen ? "Close Split Panel" : "Open Split Panel (Dashboard, Browser, Files)"}
+            title={sidePanelOpen ? "Close Split Panel" : "Open Split Panel"}
           >
             <Columns size={15} />
-            <span className="hidden sm:inline">Split Panel</span>
+            <span className="hidden sm:inline">Split</span>
           </button>
 
-          {/* Refresh */}
-          <button
-            className="hidden sm:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
-            onClick={handleRefresh}
-            title="Refresh Page & Data"
-          >
-            <RotateCcw size={18} className="text-slate-600 dark:text-slate-300" />
-          </button>
-
-          {/* Theme Toggle */}
-          <button
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
-            onClick={toggleTheme}
-            title={`Switch to ${isDark ? 'Light' : 'Dark'} Mode`}
-          >
-            {theme === 'system' ? (
-              <Laptop size={18} className="text-slate-600 dark:text-slate-300" />
-            ) : isDark ? (
-              <Sun size={18} className="text-yellow-400" />
-            ) : (
-              <Moon size={18} className="text-slate-600 dark:text-slate-300" />
-            )}
-          </button>
-
-          {/* Architect Suggestion / Feedback */}
-          <button
-            className="hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
-            onClick={() => setShowFeedback(!showFeedback)}
-            title="Architect Evolution & Feedback"
-          >
-            <Lightbulb size={18} className={cn("text-slate-600 dark:text-slate-300", showFeedback && "text-yellow-500")} />
-          </button>
-
-          {/* Sticky Notes / Notepad (desktop only) */}
+          {/* Sticky Notes / Quick Notepad (visible for 1-click novice access) */}
           <button
             className={cn(
-              "hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200",
+              "hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors",
               showNotes && "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
             )}
             onClick={() => setShowNotes(!showNotes)}
-            title="Sticky Notes / Notepad"
+            title="Quick Notepad / Sticky Notes"
           >
-            <StickyNote size={18} className={cn("text-slate-600 dark:text-slate-300", showNotes && "text-amber-500")} />
+            <StickyNote size={17} className={cn(showNotes && "text-amber-500")} />
           </button>
 
-          {/* Zoom Controls (Frame Scale & Reset) */}
-          <ZoomControls className="hidden sm:flex" />
+          {/* Text / Frame Size Controls (visible for novice users who don't use Ctrl+/-) */}
+          <ZoomControls className="hidden lg:flex" />
 
-          {/* Fullscreen Toggle */}
+          {/* Fullscreen Toggle (visible for novice users who don't know F11) */}
           <button
-            className="hidden sm:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
+            className="hidden lg:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             onClick={toggleFullscreen}
             title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
           >
-            {isFullscreen ? <Minimize size={18} className="text-slate-600 dark:text-slate-300" /> : <Maximize size={18} className="text-slate-600 dark:text-slate-300" />}
+            {isFullscreen ? <Minimize size={17} /> : <Maximize size={17} />}
           </button>
 
           {/* Proactive Alerts & Reminders Bell */}
           <ProactiveNotificationBell />
 
-          {/* Settings Modal (desktop only — accessible via menu on mobile) */}
-          <button
-            className="hidden md:flex p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all duration-200"
-            onClick={() => setSettingsModalOpen(true)}
-            title="System Settings"
-          >
-            <Settings size={18} className="text-slate-600 dark:text-slate-300" />
-          </button>
+          {/* Calm "More Tools" Popover (tucks Theme, Voice, Architect Feedback, Refresh, Settings) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowMoreTools((v) => !v)}
+              className={cn(
+                "p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors",
+                showMoreTools && "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
+              )}
+              title="More tools & settings"
+              aria-label="More tools"
+            >
+              <MoreVertical size={18} />
+            </button>
+
+            {showMoreTools && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setShowMoreTools(false)} />
+                <div className="fixed top-14 right-12 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-50 p-2 space-y-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => { toggleTheme(); setShowMoreTools(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                  >
+                    {isDark ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-indigo-500" />}
+                    <span>Switch to {isDark ? 'Light' : 'Dark'} Mode</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { void toggleVoiceControl(); setShowMoreTools(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                  >
+                    <Mic size={15} className={isVoiceActive ? 'text-emerald-500 animate-pulse' : 'text-slate-500'} />
+                    <span>{isVoiceActive ? 'Stop Voice Control' : 'Voice Control'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowFeedback(!showFeedback); setShowMoreTools(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                  >
+                    <Lightbulb size={15} className="text-yellow-500" />
+                    <span>Architect Feedback</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { void handleRefresh(); setShowMoreTools(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200"
+                  >
+                    <RotateCcw size={15} />
+                    <span>Refresh App & Data</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setSettingsModalOpen(true); setShowMoreTools(false); }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border-t border-slate-100 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold"
+                  >
+                    <Settings size={15} />
+                    <span>System Settings</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
 
           {/* Guided Tour & Demo Launch */}
           {showHeaderTour && (
