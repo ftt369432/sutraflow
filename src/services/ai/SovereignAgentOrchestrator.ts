@@ -2080,26 +2080,9 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
       this.latestWrittenFiles = [...writtenFiles];
     }
 
-    // Auto-dispatch live canvas mounting ONLY for pure-text syntheses (writtenFiles are already mounted live by McpToolRegistry.write_to_file, preventing 2x duplicate mounts & KB reloads)
-    if (typeof window !== 'undefined' && !options.isSubagent) {
-      try {
-        if (writtenFiles.length === 0 && finalContent && finalContent.length > 250 && !finalContent.includes('<!-- SUTRAFLOW_CONTINUE_PROMPT -->')) {
-          const unwrapped = unwrapModelDeliverable(finalContent);
-          const cleanFinal = (unwrapped.content || finalContent).trim();
-          const title = unwrapped.suggestedFileName || 'Master Synthesis & Strategy';
-          window.dispatchEvent(new CustomEvent('sutraflow:create-canvas', {
-            detail: {
-              id: `deliverable_${Date.now()}`,
-              title,
-              content: cleanFinal,
-              type: 'document'
-            }
-          }));
-        }
-      } catch (canvasErr) {
-        console.warn('Canvas auto-broadcast failed:', canvasErr);
-      }
-    }
+    // Do NOT auto-pop-out plain chat replies into the right Split Panel Viewport.
+    // Real files written via write_to_file open cleanly on their own, and any chat
+    // message can be popped out on demand via its "Pop Out" button.
 
     // 🧠 Phase 3: Autonomous Post-Mission Reflection & Memory Ingestion (clean high-signal filter)
     try {

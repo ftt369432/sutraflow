@@ -2698,7 +2698,32 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       if (!accountId) return JSON.stringify({ error: 'No connected email account found.' });
 
       const query = String(args.query || '').trim();
-      const folderId = String(args.folder_id || 'INBOX').trim();
+      const requestedFolder = String(args.folder_id || 'INBOX').trim();
+      let folderId = requestedFolder;
+      try {
+        const folders = await emailServiceAdapter.getFolders(accountId);
+        if (Array.isArray(folders) && folders.length > 0) {
+          const reqLower = requestedFolder.toLowerCase();
+          const exact = folders.find(
+            (f: any) => String(f.id || '').toLowerCase() === reqLower || String(f.name || '').toLowerCase() === reqLower
+          );
+          if (exact) {
+            folderId = String(exact.id || exact.name);
+          } else if (reqLower === 'all' || reqLower === 'all mail' || reqLower === 'everywhere') {
+            const allMail = folders.find((f: any) => /all\s*mail/i.test(`${f.id || ''} ${f.name || ''}`));
+            folderId = allMail ? String(allMail.id || allMail.name) : 'INBOX';
+          } else {
+            const partial = folders.find((f: any) =>
+              `${f.id || ''} ${f.name || ''}`.toLowerCase().includes(reqLower)
+            );
+            if (partial) folderId = String(partial.id || partial.name);
+          }
+        } else if (requestedFolder.toUpperCase() === 'ALL') {
+          folderId = 'INBOX';
+        }
+      } catch {
+        if (requestedFolder.toUpperCase() === 'ALL') folderId = 'INBOX';
+      }
       const limit = Number(args.limit) > 0 ? Math.min(Number(args.limit), 50) : 30;
 
       const resp = await emailServiceAdapter.getMessages(accountId, {

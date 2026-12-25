@@ -726,22 +726,8 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                 agentName: 'SutraFlow Sovereign AI'
             }).catch(err => console.warn('Transcript write warning:', err));
 
-            // Only auto-mount in right Viewport for substantial deliverables/files (never duplicate short chat replies)
-            try {
-                const unwrapped = unwrapModelDeliverable(response);
-                const cleanBody = (unwrapped.content || response || '').trim();
-                const isSubstantialDeliverable =
-                    Boolean(unwrapped.suggestedFileName) ||
-                    cleanBody.includes('```mermaid') ||
-                    (cleanBody.length >= 2200 && /^#\s+/m.test(cleanBody));
-                if (!isBackgroundRoutine && isSubstantialDeliverable) {
-                    const docId = `deliverable_${mid}`;
-                    const title = unwrapped.suggestedFileName || activeMission?.title || 'Deliverable Document';
-                    openViewportTab(docId, title, 'document', cleanBody);
-                }
-            } catch (vpErr) {
-                console.warn('Failed to auto-mount deliverable in viewport:', vpErr);
-            }
+            // Keep chat uncluttered: never auto-pop-out plain text replies into the right Viewport
+            // (users can click "Pop Out" on any message, and real files written via write_to_file open on demand).
 
             // Update manifest mission completion state without re-dispatching a duplicate execution swarm
             try {
