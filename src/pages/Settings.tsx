@@ -7,6 +7,7 @@ import { heartbeat } from '../cortex/Heartbeat';
 import { AIServiceFactory } from '../services/ai/aiServiceFactory';
 import { User, Cpu, Shield, Layout, Database, Zap, ChevronRight } from 'lucide-react';
 import { sentinel } from '../cortex/security';
+import { VerticalPackHudStrip } from '../components/dashboard/VerticalPackHudStrip';
 
 const NAV_ITEMS = [
   { id: 'account',   label: 'Account Profile',  icon: User },
@@ -232,6 +233,19 @@ export function Settings() {
                   >
                     {saved ? '✅ Saved!' : 'Save AI Core Settings'}
                   </button>
+                </div>
+
+                {/* Vertical Packs & Connected Apps Control Plane (MCP Hub) */}
+                <div className="space-y-2">
+                  <div className="px-1">
+                    <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400 dark:text-gray-500">
+                      Vertical Packs & Connected Apps (MCP Hub)
+                    </h3>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                      Stays dormant on Universal Core until activated here or invoked via MCP Bridge by a connected vertical app (e.g., Elite Law).
+                    </p>
+                  </div>
+                  <VerticalPackHudStrip />
                 </div>
               </div>
             )}
