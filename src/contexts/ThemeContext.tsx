@@ -84,18 +84,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const initialSkin = SKINS.some(s => s.id === savedSkin) ? savedSkin : 'nous-onyx';
     setCurrentSkinId(initialSkin);
 
-    // 2. Initialize Dark/Light Mode
+    // 2. Initialize Dark/Light Mode (default to crisp Light mode unless user explicitly chose Dark)
     const savedTheme = localStorage.getItem('theme') as Theme;
-    let initialDark = false;
-    if (savedTheme === 'dark') {
-      initialDark = true;
-    } else if (savedTheme === 'light') {
-      initialDark = false;
-    } else if (typeof window !== 'undefined') {
-      initialDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    }
+    const initialDark = savedTheme === 'dark';
 
-    setTheme(savedTheme || 'system');
+    setTheme(savedTheme === 'dark' ? 'dark' : 'light');
     setIsDark(initialDark);
     setCurrentTheme(getDefaultTheme());
     applySkinAndMode(initialSkin, initialDark);

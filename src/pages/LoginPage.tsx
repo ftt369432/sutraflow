@@ -19,7 +19,8 @@ import { GoogleButton } from '../components/ui/GoogleButton';
 import { getEnv, resetEnvConfig } from '../config/env';
 import { isElectronApp } from '../lib/runtimeMode';
 import { DemoLaunchButton } from '../components/demo/DemoLaunchButton';
-import { Mail, Calendar, FileText, Sparkles, ShieldCheck, Zap, Lock } from 'lucide-react';
+import { Mail, Calendar, FileText, Sparkles, ShieldCheck, Zap, Lock, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 
 // Login page with toggle between login and register
 const LoginPageContent = () => {
@@ -36,6 +37,7 @@ const LoginPageContent = () => {
   const notify = useNotify();
   const isDesktop = useBreakpoint('lg');
   const { user, loading, setMockUser } = useSupabase();
+  const { isDark, toggleTheme } = useTheme();
   const { useMock } = getEnv();
   // AuthContext is available but not needed for this component's current logic
 
@@ -343,9 +345,20 @@ const LoginPageContent = () => {
     }
   };
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-violet-900 relative overflow-hidden w-screen max-w-full">
-      {/* Animated background elements */}
-      <div className="absolute inset-0 pointer-events-none">
+    <div className="flex flex-col lg:flex-row min-h-[100dvh] bg-slate-50 dark:bg-gradient-to-br dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900 relative overflow-x-hidden overflow-y-auto w-full">
+      {/* Light / Dark Mode Toggle (always reachable on mobile & desktop) */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        className="fixed top-3 right-3 z-50 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/90 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm backdrop-blur-md hover:scale-105 transition"
+      >
+        {isDark ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-indigo-600" />}
+        <span>{isDark ? 'Light' : 'Dark'}</span>
+      </button>
+
+      {/* Animated background elements (Dark mode desktop only — keeps mobile & light mode fast and bright) */}
+      <div className="hidden dark:lg:block absolute inset-0 pointer-events-none">
         {/* Animated stars */}
         <div className="absolute inset-0 opacity-70">
           {[...Array(100)].map((_, i) => (
@@ -412,9 +425,10 @@ const LoginPageContent = () => {
           </Button>
         </div>
       )}      {/* Center content with dual layout */}
-      <div className="flex-1 flex items-center justify-center w-full z-10 px-2 py-4 md:px-4 md:py-8">
-        <div className="w-full max-w-4xl mx-auto flex flex-col lg:flex-row rounded-[1.2rem] overflow-hidden shadow-2xl bg-slate-900/40 backdrop-blur-xl border border-white/10" style={{ minHeight: "450px" }}>          {/* Branding side */}
-          <div className="w-full lg:w-1/2 bg-gradient-to-br from-blue-600 to-indigo-800 p-6 lg:p-8 xl:p-10 flex flex-col justify-between text-white relative overflow-hidden">
+      <div className="flex-1 flex items-center justify-center w-full z-10 px-3 py-6 sm:px-4 md:py-8">
+        <div className="w-full max-w-md lg:max-w-4xl mx-auto flex flex-col lg:flex-row rounded-2xl overflow-hidden shadow-xl dark:shadow-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800">
+          {/* Branding side — Desktop only so phones see the Sign-In form immediately */}
+          <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 to-indigo-800 p-8 xl:p-10 flex-col justify-between text-white relative overflow-hidden">
             {/* Glass card effect */}
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/80 to-indigo-700/80 backdrop-blur-sm"></div>
 
@@ -537,17 +551,38 @@ const LoginPageContent = () => {
                 </div>
               </div>
             </div>
-          </div>            {/* Form side */}
-          <div className="w-full lg:w-1/2 bg-white p-4 md:p-6 lg:p-8 flex flex-col justify-center relative overflow-hidden">
-            <div className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl mx-auto">
-              <h2 className="text-3xl font-bold mb-2 text-gray-900">
+          </div>
+          {/* Form side */}
+          <div className="w-full lg:w-1/2 bg-white dark:bg-slate-900 p-5 sm:p-6 lg:p-8 flex flex-col justify-center relative">
+            <div className="w-full max-w-sm sm:max-w-md mx-auto">
+              {/* Compact Mobile Brand Header */}
+              <div className="flex lg:hidden items-center gap-2.5 mb-4">
+                <img
+                  src="/logos/sutra-logo.png"
+                  alt="SutraFlow"
+                  className="w-9 h-9 object-contain"
+                  onError={(e) => {
+                    const img = e.currentTarget;
+                    img.onerror = null;
+                    img.src = '/logos/nous-sphere-logo.png';
+                  }}
+                />
+                <div>
+                  <div className="text-lg font-black tracking-tight text-slate-900 dark:text-white leading-none">
+                    Sutra<span className="text-blue-600 dark:text-cyan-400">Flow</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">Sovereign Agent OS</div>
+                </div>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-bold mb-1.5 text-slate-900 dark:text-white">
                 {isLogin ? 'Welcome back' : 'Create your account'}
               </h2>
 
-              <p className="text-sm text-gray-600 mb-6 font-medium">
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 font-medium">
                 {isLogin
                   ? 'Sign in to continue to your dashboard'
-                  : 'Join thousands of professionals using AI to boost productivity'}
+                  : 'Create your sovereign workspace account'}
               </p>              {!isLogin && selectedPlan && selectedPlan !== 'free' && (
                 <div className="p-5 mb-6 text-sm text-emerald-800 bg-emerald-50 rounded-lg border-l-4 border-emerald-500 shadow-sm">
                   <div className="flex">
@@ -578,36 +613,36 @@ const LoginPageContent = () => {
                 </div>
               )}
 
-              {/* Live Mode Notice */}
+              {/* Live Mode Notice (desktop only to keep mobile sign-in compact) */}
               {!useMock && (
-                <div className="p-3.5 mb-4 text-xs text-blue-900 bg-blue-50/90 rounded-xl border border-blue-200 flex items-start gap-3 shadow-sm">
-                  <div className="w-7 h-7 rounded-lg bg-blue-600/10 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                <div className="hidden sm:flex p-3 mb-4 text-xs text-blue-900 dark:text-blue-200 bg-blue-50/90 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-800/60 items-start gap-3 shadow-sm">
+                  <div className="w-7 h-7 rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="font-bold text-xs text-blue-950 mb-0.5">Google Workspace & Live Email Sync</div>
-                    <p className="text-[11px] text-blue-800/80 leading-snug">
+                    <div className="font-bold text-xs text-blue-950 dark:text-blue-100 mb-0.5">Google Workspace & Live Email Sync</div>
+                    <p className="text-[11px] text-blue-800/80 dark:text-blue-300/80 leading-snug">
                       Sign in with Google below to unlock live two-way Gmail triage and automated calendar scheduling.
                     </p>
                   </div>
                 </div>
               )}
 
-              <div className="mb-6">
+              <div className="mb-4">
                 <DemoLaunchButton variant="primary" />
-                <div className="relative my-4">
-                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-300 dark:border-gray-700" /></div>
-                  <div className="relative flex justify-center text-xs uppercase"><span className="bg-white dark:bg-gray-900 px-2 text-gray-500">Or sign in with email</span></div>
+                <div className="relative my-3">
+                  <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-slate-200 dark:border-slate-700" /></div>
+                  <div className="relative flex justify-center text-xs uppercase"><span className="bg-white dark:bg-slate-900 px-2 text-slate-500 dark:text-slate-400">Or sign in with email</span></div>
                 </div>
               </div>
 
               <Tabs value={isLogin ? 'login' : 'register'} className="w-full" onValueChange={(value) => { setIsLogin(value === 'login'); setError(null); setFieldErrors({}); }}>
-                <TabsList className="grid w-full grid-cols-2 mb-6 h-12 p-1">
-                  <TabsTrigger value="login" className="text-base font-medium py-2.5">Login</TabsTrigger>
-                  <TabsTrigger value="register" className="text-base font-medium py-2.5">Register</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-2 mb-4 h-10 p-1">
+                  <TabsTrigger value="login" className="text-sm font-medium py-1.5">Login</TabsTrigger>
+                  <TabsTrigger value="register" className="text-sm font-medium py-1.5">Register</TabsTrigger>
                 </TabsList>                <TabsContent value="login">
-                  <form onSubmit={handleSubmit} className="space-y-5">
-                    <div>                      <label htmlFor="email" className="block text-sm font-medium mb-1.5 text-gray-700">
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>                      <label htmlFor="email" className="block text-xs sm:text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">
                       Email
                     </label><Input
                         id="email"
@@ -621,14 +656,14 @@ const LoginPageContent = () => {
                         }}
                         required
                         placeholder="your@email.com"
-                        className={`h-12 text-base ${fieldErrors.email ? "border-red-500" : ""}`}
+                        className={`h-11 text-sm sm:text-base ${fieldErrors.email ? "border-red-500" : ""}`}
                       />
                       {fieldErrors.email && (
                         <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
                       )}
                     </div>
 
-                    <div>                      <label htmlFor="password" className="block text-sm font-medium mb-1.5 text-gray-700">
+                    <div>                      <label htmlFor="password" className="block text-xs sm:text-sm font-medium mb-1 text-slate-700 dark:text-slate-300">
                       Password
                     </label><Input
                         id="password"
@@ -642,7 +677,7 @@ const LoginPageContent = () => {
                         }}
                         required
                         placeholder="••••••••"
-                        className={`h-12 text-base ${fieldErrors.password ? "border-red-500" : ""}`}
+                        className={`h-11 text-sm sm:text-base ${fieldErrors.password ? "border-red-500" : ""}`}
                       />
                       {fieldErrors.password && (
                         <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
