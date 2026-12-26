@@ -180,6 +180,7 @@ export function HomePage() {
             <div className="hidden md:flex items-center gap-6">
               <button onClick={scrollToIntake} className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:text-blue-500 transition-colors uppercase tracking-widest">Agentify</button>
               <Link to="/solutions" className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white transition-colors uppercase tracking-widest">Solutions</Link>
+              <Link to="/apps" className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:text-blue-500 transition-colors uppercase tracking-widest">Apps</Link>
               <Link to="/mcp" className="text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-white transition-colors uppercase tracking-widest">MCP Cloud</Link>
               <Link to="/masterclass" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-500 transition-colors uppercase tracking-widest flex items-center gap-1">Masterclass</Link>
               <Link to="/solutions#air-gap" className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition-colors uppercase tracking-widest">Air-Gap Vault</Link>
@@ -223,6 +224,7 @@ export function HomePage() {
             <div className="flex flex-col gap-6 text-center">
                 <button onClick={scrollToIntake} className="text-xl font-black text-cyan-400 py-4 border-b border-gray-100 dark:border-white/5">Agentify My Business</button>
                 <Link to="/solutions" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-gray-900 dark:text-white py-4 border-b border-gray-100 dark:border-white/5">Solutions</Link>
+                <Link to="/apps" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-violet-500 py-4 border-b border-gray-100 dark:border-white/5">Apps Suite</Link>
                 <Link to="/mcp" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-gray-900 dark:text-white py-4 border-b border-gray-100 dark:border-white/5">MCP Cloud</Link>
                 <Link to="/masterclass" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-blue-500 py-4 border-b border-gray-100 dark:border-white/5">Masterclass</Link>
                 <Link to="/solutions#air-gap" onClick={() => setIsMenuOpen(false)} className="text-xl font-black text-emerald-500 py-4 border-b border-gray-100 dark:border-white/5">Air-Gap Vault</Link>

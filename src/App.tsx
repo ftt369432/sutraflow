@@ -85,6 +85,7 @@ const CreatorOnboardingMVP = lazy(() => import('./components/creator/CreatorOnbo
 const SkillCreatorPage = lazy(() => import('./pages/SkillCreatorPage'));
 const AcademyPage = lazy(() => import('./pages/AcademyPage').then(m => ({ default: m.AcademyPage })));
 const SolutionsPage = lazy(() => import('./pages/SolutionsPage'));
+const AppsPage = lazy(() => import('./pages/AppsPage'));
 const WorkersCompSolutionsPage = lazy(() => import('./pages/WorkersCompSolutionsPage'));
 const CloudMcpPage = lazy(() => import('./pages/CloudMcpPage'));
 const MasterclassPage = lazy(() => import('./pages/MasterclassPage'));
@@ -219,6 +220,7 @@ const AppInitializer = () => {
         const publicPaths = [
           '/',
           '/solutions',
+          '/apps',
           '/solutions/ca-workers-comp',
           '/solutions/workers-comp',
           '/services',
@@ -266,6 +268,7 @@ const AppInitializer = () => {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/solutions" element={<SolutionsPage />} />
+        <Route path="/apps" element={<AppsPage />} />
         <Route path="/solutions/ca-workers-comp" element={<WorkersCompSolutionsPage />} />
         <Route path="/solutions/workers-comp" element={<Navigate to="/solutions/ca-workers-comp" replace />} />
         <Route path="/services" element={<Navigate to="/solutions" replace />} />
