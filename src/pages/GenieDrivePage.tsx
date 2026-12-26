@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import {
   HardDrive,
   Cloud,
+  UploadCloud,
   Folder,
   FolderPlus,
+  FolderOpen,
   FileText,
   FileCode,
   Image as ImageIcon,
@@ -20,20 +22,23 @@ import {
   List,
   X,
   Save,
-  Download,
   CheckCircle2,
-  AlertCircle,
   Brain,
   BookOpen,
   Briefcase,
   ArrowUpDown,
   Plus,
   Unplug,
-  ExternalLink,
   Trash2,
+  Pin,
+  CheckSquare,
+  Globe,
 } from 'lucide-react';
 import { sovereignFs, SovereignFsEntry } from '../services/fs/sovereignFsBridge';
 import { localVaultVectorIndex, VaultVectorStats } from '../services/vectordb/localVaultVectorIndex';
+import { useAttachedDriveStore } from '../store/attachedDriveStore';
+import { savePinnedCommandDashboard } from '../services/dashboard/commandDashboardBuilder';
+import { TaskService } from '../services/tasks/taskService';
 import {
   isSupabaseConfigured,
   getSupabaseConfig,
@@ -49,6 +54,7 @@ import { toast } from 'sonner';
 
 type DriveMode = 'local' | 'cloud';
 type FileFilter = 'all' | 'documents' | 'code' | 'images' | 'starred';
+type SearchMode = 'filename' | 'semantic';
 
 const STARRED_STORAGE_KEY = 'sutraflow_drive_starred_paths_v1';
 const LOCAL_ROOT = 'AI_GENERATED_DOCS';
@@ -61,6 +67,9 @@ const QUICK_LOCATIONS = [
   { id: 'brains', label: 'Saved Workspaces', path: `${LOCAL_ROOT}/SOVEREIGN_BRAINS`, icon: Briefcase },
 ];
 
+const DASHBOARD_PILL_CLASS =
+  'px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-300/70 dark:border-slate-700/70 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.14),0_4px_10px_-2px_rgba(15,23,42,0.08)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.65)] text-xs flex items-center gap-2 transition-all';
+
 function formatBytes(bytes?: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
@@ -71,13 +80,19 @@ function formatBytes(bytes?: number): string {
 function getFileCategory(name: string): 'documents' | 'code' | 'images' | 'other' {
   const ext = name.split('.').pop()?.toLowerCase() || '';
   if (['md', 'txt', 'pdf', 'doc', 'docx', 'rtf', 'csv'].includes(ext)) return 'documents';
-  if (['ts', 'tsx', 'js', 'jsx', 'py', 'json', 'html', 'css', 'sql', 'sh', 'yaml', 'yml'].includes(ext)) return 'code';
+  if (['ts', 'tsx', 'js', 'jsx', 'py', 'json', 'html', 'htm', 'css', 'sql', 'sh', 'yaml', 'yml'].includes(ext))
+    return 'code';
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext)) return 'images';
   return 'other';
 }
 
+function isHtmlDashboardFile(name: string): boolean {
+  return /\.(html|htm)$/i.test(name);
+}
+
 function getFileIcon(entry: SovereignFsEntry) {
   if (entry.isDirectory) return <Folder className="h-4 w-4 text-blue-500 dark:text-sky-400 shrink-0" />;
+  if (isHtmlDashboardFile(entry.name)) return <Globe className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />;
   const cat = getFileCategory(entry.name);
   if (cat === 'documents') return <FileText className="h-4 w-4 text-indigo-500 dark:text-indigo-400 shrink-0" />;
   if (cat === 'code') return <FileCode className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />;
@@ -89,27 +104,47 @@ export const GenieDrivePage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [taskService] = useState(() => new TaskService());
+
+  // Attached Drives & Vaults store
+  const attachedDrives = useAttachedDriveStore((s) => s.drives);
+  const attachDriveFromFolderPath = useAttachedDriveStore((s) => s.attachDriveFromFolderPath);
+  const attachDriveFromHandle = useAttachedDriveStore((s) => s.attachDriveFromHandle);
+
+  const browsableAttachedDrives = useMemo(
+    () =>
+      attachedDrives.filter(
+        (d) => d.type !== 'generated' && Boolean(d.rootPath && String(d.rootPath).trim())
+      ),
+    [attachedDrives]
+  );
 
   const [driveMode, setDriveMode] = useState<DriveMode>(() => {
     if (typeof window !== 'undefined') {
       const isElectron = Boolean((window as any).electronBridge?.fs);
       const isLocalHost =
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1';
+        window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       if (!isElectron && !isLocalHost && isSupabaseConfigured()) {
         return 'cloud';
       }
     }
     return 'local';
   });
+
   const [currentPath, setCurrentPath] = useState<string>(LOCAL_ROOT);
   const [entries, setEntries] = useState<SovereignFsEntry[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<SearchMode>('filename');
+  const [semanticResults, setSemanticResults] = useState<
+    Array<{ path: string; name: string; snippet: string; score: number }>
+  >([]);
+  const [isSearchingSemantic, setIsSearchingSemantic] = useState(false);
   const [activeFilter, setActiveFilter] = useState<FileFilter>('all');
   const [viewStyle, setViewStyle] = useState<'list' | 'grid'>('list');
   const [sortBy, setSortBy] = useState<'name' | 'size' | 'date'>('name');
   const [sortAsc, setSortAsc] = useState(true);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   // Starred local paths & multi-select
   const [selectedPaths, setSelectedPaths] = useState<string[]>([]);
@@ -123,7 +158,7 @@ export const GenieDrivePage: React.FC = () => {
     }
   });
 
-  // Preview / Quick Edit drawer (only opens when a file is selected!)
+  // Preview / Quick Edit drawer
   const [selectedFile, setSelectedFile] = useState<SovereignFsEntry | null>(null);
   const [fileContent, setFileContent] = useState<string>('');
   const [lastSavedContent, setLastSavedContent] = useState<string>('');
@@ -133,7 +168,7 @@ export const GenieDrivePage: React.FC = () => {
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'synced'>('idle');
   const [lastSavedAt, setLastSavedAt] = useState<string>('');
 
-  // Draggable resize bar between middle file list and right preview pane
+  // Draggable resize bar between file list and preview pane
   const [previewWidth, setPreviewWidth] = useState<number>(() => {
     try {
       const saved = parseInt(localStorage.getItem('sutraflow_drive_preview_width') || '', 10);
@@ -144,7 +179,7 @@ export const GenieDrivePage: React.FC = () => {
   });
   const [isResizingPreview, setIsResizingPreview] = useState(false);
 
-  // Google Docs-style Auto-Save & Cloud Auto-Sync switches
+  // Auto-Save & Cloud Auto-Sync switches
   const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean>(() => {
     try {
       return localStorage.getItem('sutraflow_drive_autosave') !== 'false';
@@ -160,23 +195,26 @@ export const GenieDrivePage: React.FC = () => {
     }
   });
 
-  // Create Folder / New Note inline modals
+  // Modals: New Folder, New Note, Attach Folder
   const [showNewFolderModal, setShowNewFolderModal] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
   const [showNewNoteModal, setShowNewNoteModal] = useState(false);
   const [newNoteName, setNewNoteName] = useState('');
+  const [showAttachModal, setShowAttachModal] = useState(false);
+  const [attachPathInput, setAttachPathInput] = useState('');
 
-  // Supabase Online Brain state
+  // Supabase Cloud Sync & Vector state
   const [cloudConnected, setCloudConnected] = useState<boolean>(() => isSupabaseConfigured());
   const [vectorStats, setVectorStats] = useState<VaultVectorStats>(() => localVaultVectorIndex.getStats());
   const [isVectorizing, setIsVectorizing] = useState(false);
+  const [isSyncingFolder, setIsSyncingFolder] = useState(false);
   const [sbUrl, setSbUrl] = useState<string>(() => getSupabaseConfig().url);
   const [sbKey, setSbKey] = useState<string>(() => getSupabaseConfig().anonKey);
   const [isTestingCloud, setIsTestingCloud] = useState(false);
   const [cloudFiles, setCloudFiles] = useState<any[]>([]);
   const [isLoadingCloud, setIsLoadingCloud] = useState(false);
 
-  // Drag-to-resize preview pane mouse listeners
+  // Drag-to-resize preview pane
   useEffect(() => {
     if (!isResizingPreview) return;
     const handleMouseMove = (e: MouseEvent) => {
@@ -199,7 +237,37 @@ export const GenieDrivePage: React.FC = () => {
     };
   }, [isResizingPreview, previewWidth]);
 
-  // Helper to mirror a file into Supabase Online Brain when Cloud Auto-Sync is ON
+  // Semantic search debounce when in Ask Vault mode
+  useEffect(() => {
+    if (searchMode !== 'semantic') {
+      setSemanticResults([]);
+      return;
+    }
+    const q = searchQuery.trim();
+    if (!q) {
+      setSemanticResults([]);
+      return;
+    }
+    let cancelled = false;
+    setIsSearchingSemantic(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        const hits = await localVaultVectorIndex.searchVault(q, 10);
+        if (!cancelled) setSemanticResults(hits);
+      } catch {
+        if (!cancelled) setSemanticResults([]);
+      } finally {
+        if (!cancelled) setIsSearchingSemantic(false);
+      }
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery, searchMode, vectorStats.docCount]);
+
+  // Helper to mirror a file into Supabase Cloud Sync
   const syncFileToOnlineBrain = useCallback(
     async (filePath: string, name: string, content: string): Promise<boolean> => {
       if (!isSupabaseConfigured()) return false;
@@ -239,7 +307,6 @@ export const GenieDrivePage: React.FC = () => {
         if (res.success) {
           setLastSavedContent(fileContent);
           setLastSavedAt(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
-          // Auto-vectorize updated file into Local Vault Vector Index in background
           localVaultVectorIndex
             .indexDocument(selectedFile.path, selectedFile.name, fileContent)
             .then(setVectorStats)
@@ -264,13 +331,13 @@ export const GenieDrivePage: React.FC = () => {
     try {
       localStorage.setItem('sutraflow_drive_autosave', String(checked));
     } catch {}
-    toast.success(checked ? 'Live Auto-Save enabled (saves as you type)' : 'Auto-Save paused (manual Save mode)');
+    toast.success(checked ? 'Live Auto-Save enabled' : 'Auto-Save paused (manual Save mode)');
   };
 
   const handleToggleCloudAutoSync = (checked: boolean) => {
     if (checked && !cloudConnected) {
       setDriveMode('cloud');
-      toast.info('Connect your Supabase Cloud Sync first to enable Cloud Auto-Sync');
+      toast.info('Connect Supabase Cloud Sync first to enable Cloud Auto-Sync');
       return;
     }
     setCloudAutoSync(checked);
@@ -279,8 +346,8 @@ export const GenieDrivePage: React.FC = () => {
     } catch {}
     toast.success(
       checked
-        ? 'Cloud Auto-Sync ON — edits automatically mirror to Cloud Sync'
-        : 'Cloud Auto-Sync OFF — staying 100% Local Vault only'
+        ? 'Cloud Auto-Sync ON — edits mirror to Cloud Sync for phone/web access'
+        : 'Cloud Auto-Sync OFF — 100% Local Vault only'
     );
   };
 
@@ -356,7 +423,10 @@ export const GenieDrivePage: React.FC = () => {
 
   const handleDeletePaths = async (pathsToDelete: string[]) => {
     if (pathsToDelete.length === 0) return;
-    const label = pathsToDelete.length === 1 ? `"${pathsToDelete[0].split(/[\\/]/).pop()}"` : `${pathsToDelete.length} items`;
+    const label =
+      pathsToDelete.length === 1
+        ? `"${pathsToDelete[0].split(/[\\/]/).pop()}"`
+        : `${pathsToDelete.length} items`;
     if (!window.confirm(`Delete ${label} from your Local Vault? This cannot be undone.`)) return;
 
     setIsDeleting(true);
@@ -366,11 +436,13 @@ export const GenieDrivePage: React.FC = () => {
       const res = await sovereignFs.deleteFile({ path: p });
       if (res.success) {
         deletedCount++;
+        localVaultVectorIndex.removeDocument(p);
         if (selectedFile?.path === p) setSelectedFile(null);
       } else {
         lastError = res.error || 'Delete failed';
       }
     }
+    setVectorStats(localVaultVectorIndex.getStats());
     setIsDeleting(false);
     setSelectedPaths((prev) => prev.filter((p) => !pathsToDelete.includes(p)));
     if (deletedCount > 0) {
@@ -414,6 +486,11 @@ export const GenieDrivePage: React.FC = () => {
     try {
       const res = await sovereignFs.writeFile({ path: selectedFile.path, content: fileContent });
       if (res.success) {
+        setLastSavedContent(fileContent);
+        localVaultVectorIndex
+          .indexDocument(selectedFile.path, selectedFile.name, fileContent)
+          .then(setVectorStats)
+          .catch(() => {});
         toast.success(`Saved "${selectedFile.name}"`);
         setIsEditing(false);
         loadLocalDirectory(currentPath);
@@ -461,15 +538,14 @@ export const GenieDrivePage: React.FC = () => {
     }
   };
 
-  const handleUploadLocalFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+  const processUploadedFileList = async (files: File[]) => {
+    if (files.length === 0) return;
     let uploaded = 0;
     let cloudSynced = 0;
     const isTextLike = (name: string) =>
-      /\.(md|txt|csv|json|ts|tsx|js|jsx|py|html|css|sql|sh|yaml|yml|xml|log)$/i.test(name);
+      /\.(md|txt|csv|json|ts|tsx|js|jsx|py|html|htm|css|sql|sh|yaml|yml|xml|log)$/i.test(name);
 
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       try {
         const targetPath = `${currentPath}/${file.name}`;
         let localOk = false;
@@ -483,6 +559,10 @@ export const GenieDrivePage: React.FC = () => {
               .indexDocument(targetPath, file.name, text)
               .then(setVectorStats)
               .catch(() => {});
+            if ((driveMode === 'cloud' || cloudAutoSync) && isSupabaseConfigured()) {
+              const ok = await syncFileToOnlineBrain(targetPath, file.name, text);
+              if (ok) cloudSynced++;
+            }
           }
         } else {
           const arrBuf = await file.arrayBuffer();
@@ -499,41 +579,37 @@ export const GenieDrivePage: React.FC = () => {
           if (res.ok) localOk = true;
         }
 
-        // Mirror to Cloud AI Drive when Cloud mode or Cloud Auto-Sync is active
-        if ((driveMode === 'cloud' || cloudAutoSync) && isSupabaseConfigured()) {
-          try {
-            const client = getSupabaseClient();
-            const { data: authData } = await client.auth.getUser();
-            if (authData?.user) {
-              const { AIDriveService } = await import('../services/drive/aiDriveService');
-              const driveSvc = new AIDriveService(client);
-              await driveSvc.uploadFile(file, null);
-              cloudSynced++;
-            }
-          } catch (cloudErr) {
-            console.warn('[GenieDrivePage] Cloud upload failed:', cloudErr);
-          }
-        }
-
         if (localOk || cloudSynced > 0) uploaded++;
       } catch {
         // skip failed file
       }
     }
-    e.target.value = '';
+
     if (uploaded > 0) {
       toast.success(
         cloudSynced > 0
-          ? `Saved ${uploaded} file${uploaded > 1 ? 's' : ''} to Vault & synced ${cloudSynced} to Cloud AI Drive`
-          : `Saved ${uploaded} file${uploaded > 1 ? 's' : ''} in Vault`
+          ? `Saved ${uploaded} file${uploaded > 1 ? 's' : ''} to Vault & synced ${cloudSynced} to Cloud`
+          : `Saved ${uploaded} file${uploaded > 1 ? 's' : ''} to Vault`
       );
-      if (driveMode === 'cloud') {
-        loadCloudFiles();
-      } else {
-        loadLocalDirectory(currentPath);
-      }
+      if (driveMode === 'cloud') loadCloudFiles();
+      else loadLocalDirectory(currentPath);
     } else {
       toast.error('Could not save selected file(s)');
+    }
+  };
+
+  const handleUploadLocalFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    await processUploadedFileList(files);
+  };
+
+  const handleDropFiles = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const files = e.dataTransfer?.files ? Array.from(e.dataTransfer.files) : [];
+    if (files.length > 0) {
+      await processUploadedFileList(files);
     }
   };
 
@@ -554,36 +630,149 @@ export const GenieDrivePage: React.FC = () => {
           // skip unreadable binary files
         }
       }
-      toast.success(`Vectorized ${indexedCount} document${indexedCount === 1 ? '' : 's'} into Knowledge Index`);
+      toast.success(`Vectorized ${indexedCount} document${indexedCount === 1 ? '' : 's'} into Semantic Index`);
     } finally {
       setIsVectorizing(false);
     }
   };
 
-  const handleSendToWorkbench = async (entry: SovereignFsEntry, e?: React.MouseEvent) => {
-    e?.stopPropagation();
-    let content = selectedFile?.path === entry.path ? fileContent : '';
-    if (!content) {
-      const res = await sovereignFs.readFile({ path: entry.path });
-      content = res.content || '';
+  const handleSyncFolderToCloud = async () => {
+    if (!cloudConnected) {
+      setDriveMode('cloud');
+      toast.info('Connect Supabase Cloud Sync first to mirror this folder for phone/web access');
+      return;
     }
-    const snippet = content.slice(0, 6000);
-    const prompt = `Review and work with this file from my Drive:\n\n**File:** ${entry.name}\n**Path:** \`${entry.path}\`\n\n\`\`\`\n${snippet}\n\`\`\`\n\nSummarize the key points and suggest next actions.`;
+    setIsSyncingFolder(true);
+    let syncedCount = 0;
     try {
-      sessionStorage.setItem('sutraflow_pending_workbench_prompt', prompt);
-    } catch {}
-    window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
-    navigate('/workbench');
+      const files = entries.filter((entry) => !entry.isDirectory);
+      for (const entry of files) {
+        try {
+          const res = await sovereignFs.readFile({ path: entry.path });
+          if (res.success && typeof res.content === 'string' && res.content.trim().length > 0) {
+            const ok = await syncFileToOnlineBrain(entry.path, entry.name, res.content);
+            if (ok) syncedCount++;
+          }
+        } catch {
+          // skip binary/unreadable
+        }
+      }
+      if (syncedCount > 0) {
+        toast.success(`Synced ${syncedCount} file${syncedCount === 1 ? '' : 's'} to Cloud Sync (ready on phone/web)`);
+      } else {
+        toast.info('No readable text/markdown files found in this folder to sync');
+      }
+    } finally {
+      setIsSyncingFolder(false);
+    }
+  };
+
+  const handleAttachFolderClick = async () => {
+    // 1. Try Electron native folder dialog if available
+    const dialogBridge = (window as any).electronBridge?.dialog;
+    if (dialogBridge?.openDirectory) {
+      try {
+        const picked = await dialogBridge.openDirectory();
+        if (picked) {
+          await attachDriveFromFolderPath(picked);
+          setDriveMode('local');
+          setCurrentPath(String(picked).replace(/\\/g, '/'));
+          toast.success(`Attached & opened "${String(picked).split(/[\\/]/).pop()}"`);
+          return;
+        }
+      } catch {
+        // fall through to modal
+      }
+    }
+    // 2. Otherwise open clean path/picker modal
+    setShowAttachModal(true);
+  };
+
+  const handleAttachPathSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = attachPathInput.trim().replace(/^["']|["']$/g, '');
+    if (!raw) return;
+    try {
+      await attachDriveFromFolderPath(raw);
+      setDriveMode('local');
+      setCurrentPath(raw.replace(/\\/g, '/'));
+      setAttachPathInput('');
+      setShowAttachModal(false);
+      toast.success(`Attached vault: ${raw.split(/[\\/]/).pop()}`);
+    } catch {
+      toast.error('Could not attach that folder path');
+    }
+  };
+
+  const handleAttachBrowserPicker = async () => {
+    if (typeof (window as any).showDirectoryPicker === 'function') {
+      try {
+        const handle = await (window as any).showDirectoryPicker();
+        await attachDriveFromHandle(handle);
+        setShowAttachModal(false);
+        toast.success(`Attached "${handle.name}"`);
+      } catch {
+        // cancelled
+      }
+    } else {
+      toast.info('Paste a local folder path above (e.g. G:\\My Drive\\00 ALLEN)');
+    }
   };
 
   const handleSendToHQ = async (entry: SovereignFsEntry, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    const prompt = `Inspect and process the file "${entry.name}" at path "${entry.path}" in my Local Vault. Summarize findings and propose concrete next steps.`;
+    const prompt = `Inspect and process the file "${entry.name}" at path "${entry.path}" in my Vault. Summarize key findings and propose concrete next steps.`;
     try {
       sessionStorage.setItem('sutraflow_pending_hq_prompt', prompt);
     } catch {}
     window.dispatchEvent(new CustomEvent('sutraflow:set-prompt', { detail: { prompt } }));
     navigate('/hq');
+  };
+
+  const handleCreateWorkProduct = async (entry: SovereignFsEntry, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    try {
+      await taskService.createTask({
+        title: `Review & Process — ${entry.name}`,
+        description: `Vault file: ${entry.path}`,
+        priority: 'medium',
+        status: 'todo',
+        source: 'custom',
+        tags: ['work-product', 'vault'],
+        metadata: { source: 'manual' },
+      });
+      toast.success(`Added "${entry.name}" to Work Products`, {
+        action: { label: 'Open Tasks', onClick: () => navigate('/tasks') },
+      });
+    } catch {
+      toast.error('Could not create Work Product');
+    }
+  };
+
+  const handlePinHtmlToDashboard = async (entry: SovereignFsEntry, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    let html = selectedFile?.path === entry.path ? fileContent : '';
+    if (!html) {
+      const res = await sovereignFs.readFile({ path: entry.path });
+      html = res.content || '';
+    }
+    if (!html.trim()) {
+      toast.error('Could not read HTML content to pin');
+      return;
+    }
+    const cleanTitle = entry.name.replace(/\.(html|htm)$/i, '').replace(/[_-]+/g, ' ').trim();
+    savePinnedCommandDashboard({
+      id: `vault_${entry.path.replace(/[^a-z0-9]/gi, '_').slice(-32)}`,
+      title: cleanTitle || 'Command Dashboard',
+      subtitle: `Pinned from Vault · ${entry.path}`,
+      filePath: entry.path,
+      updatedAt: new Date().toISOString(),
+      autoOpenOnLaunch: true,
+      html,
+    });
+    toast.success(`Pinned "${cleanTitle}" as your Startup Command Dashboard`, {
+      action: { label: 'View Dashboard', onClick: () => navigate('/dashboard') },
+    });
   };
 
   const handleConnectSupabase = async (e: React.FormEvent) => {
@@ -612,7 +801,7 @@ export const GenieDrivePage: React.FC = () => {
   };
 
   const filteredEntries = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchMode === 'filename' ? searchQuery.trim().toLowerCase() : '';
     return entries
       .filter((entry) => {
         if (q && !entry.name.toLowerCase().includes(q)) return false;
@@ -622,7 +811,6 @@ export const GenieDrivePage: React.FC = () => {
         return getFileCategory(entry.name) === activeFilter;
       })
       .sort((a, b) => {
-        // Folders always first
         if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
         let cmp = 0;
         if (sortBy === 'name') cmp = a.name.localeCompare(b.name);
@@ -630,27 +818,47 @@ export const GenieDrivePage: React.FC = () => {
         else cmp = (a.lastModified || '').localeCompare(b.lastModified || '');
         return sortAsc ? cmp : -cmp;
       });
-  }, [entries, searchQuery, activeFilter, starredPaths, sortBy, sortAsc]);
+  }, [entries, searchQuery, searchMode, activeFilter, starredPaths, sortBy, sortAsc]);
 
   const totalSize = useMemo(
     () => entries.reduce((acc, e) => acc + (e.isDirectory ? 0 : e.size || 0), 0),
     [entries]
   );
 
-  // Breadcrumbs relative to AI_GENERATED_DOCS
+  // Adaptive breadcrumbs for both AI_GENERATED_DOCS and external attached drives (e.g. G:/My Drive/.GENIEFLOW_MASTER)
   const breadcrumbs = useMemo(() => {
-    const norm = currentPath.replace(/\\/g, '/');
+    const norm = currentPath.replace(/\\/g, '/').replace(/\/+$/, '');
     const idx = norm.indexOf(LOCAL_ROOT);
-    const rel = idx >= 0 ? norm.slice(idx) : norm;
-    const parts = rel.split('/').filter(Boolean);
+    if (idx >= 0) {
+      const rel = norm.slice(idx);
+      const parts = rel.split('/').filter(Boolean);
+      return parts.map((label, i) => ({
+        label: i === 0 && label === LOCAL_ROOT ? 'Local Vault' : label,
+        path: parts.slice(0, i + 1).join('/'),
+      }));
+    }
+    // External drive path (Windows e.g. G:/My Drive/...)
+    const parts = norm.split('/').filter(Boolean);
     return parts.map((label, i) => ({
-      label: i === 0 && label === LOCAL_ROOT ? 'Local Vault' : label,
+      label,
       path: parts.slice(0, i + 1).join('/'),
     }));
   }, [currentPath]);
 
   return (
-    <div className="h-full flex flex-col bg-slate-50 dark:bg-[#090d1a] text-slate-900 dark:text-slate-100 overflow-hidden">
+    <div
+      className="h-full flex flex-col bg-slate-100/60 dark:bg-transparent text-slate-900 dark:text-slate-100 overflow-hidden relative"
+      onDragOver={(e) => {
+        if (driveMode === 'local') {
+          e.preventDefault();
+          if (!isDragOver) setIsDragOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) setIsDragOver(false);
+      }}
+      onDrop={handleDropFiles}
+    >
       {/* Hidden native file uploader */}
       <input
         ref={fileInputRef}
@@ -660,24 +868,43 @@ export const GenieDrivePage: React.FC = () => {
         className="hidden"
       />
 
-      {/* ── Top Header ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-white dark:bg-[#0d1224] border-b border-slate-200/80 dark:border-slate-800 shrink-0">
-        {/* Left: Title + Breadcrumbs */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-500/15 border border-blue-100 dark:border-blue-500/25 shrink-0">
-            {driveMode === 'local' ? (
-              <HardDrive className="h-4 w-4 text-blue-600 dark:text-sky-400" />
-            ) : (
-              <Cloud className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            )}
-          </div>
+      {/* Drag-and-Drop Overlay */}
+      {isDragOver && (
+        <div
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={handleDropFiles}
+          className="absolute inset-3 z-50 rounded-2xl border-2 border-dashed border-indigo-500 bg-indigo-50/90 dark:bg-indigo-950/85 backdrop-blur-xs flex flex-col items-center justify-center gap-2 pointer-events-auto"
+        >
+          <Upload className="h-10 w-10 text-indigo-600 dark:text-indigo-400 animate-bounce" />
+          <p className="text-sm font-bold text-indigo-900 dark:text-white">
+            Drop files to save into Vault &amp; auto-vectorize
+          </p>
+          <p className="text-xs text-indigo-700/80 dark:text-indigo-200/80">
+            Destination: {breadcrumbs.map((b) => b.label).join(' / ')}
+          </p>
+        </div>
+      )}
+
+      {/* ── Executive Header Bar (Matches Dashboard & Work Products) ── */}
+      <div className="px-5 pt-5 pb-3.5 border-b border-slate-200/80 dark:border-slate-800/80 shrink-0">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-bold text-sm tracking-tight">Drive</span>
-              {driveMode === 'local' &&
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                Vault &amp; Drive
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                {driveMode === 'local' ? 'Local Vault Active' : 'Cloud Sync Active'}
+              </span>
+            </div>
+
+            {/* Interactive Breadcrumbs */}
+            <div className="flex items-center gap-1 flex-wrap mt-1 text-xs">
+              {driveMode === 'local' ? (
                 breadcrumbs.map((crumb, idx) => (
-                  <React.Fragment key={crumb.path}>
-                    <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                  <React.Fragment key={`${crumb.path}-${idx}`}>
+                    {idx > 0 && <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />}
                     <button
                       type="button"
                       onClick={() => {
@@ -685,98 +912,124 @@ export const GenieDrivePage: React.FC = () => {
                         setCurrentPath(crumb.path);
                       }}
                       className={cn(
-                        'text-xs truncate max-w-[160px] transition-colors cursor-pointer',
+                        'truncate max-w-[180px] transition-colors cursor-pointer',
                         idx === breadcrumbs.length - 1
-                          ? 'font-semibold text-slate-900 dark:text-white'
-                          : 'text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-sky-400'
+                          ? 'font-semibold text-slate-800 dark:text-slate-200'
+                          : 'text-slate-500 hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400'
                       )}
                     >
                       {crumb.label}
                     </button>
                   </React.Fragment>
-                ))}
+                ))
+              ) : (
+                <span className="text-slate-500 dark:text-slate-400">
+                  Supabase Cloud Mirror · Accessible from phone &amp; web at sutraflow.us
+                </span>
+              )}
             </div>
           </div>
-        </div>
 
-        {/* Center/Right: Local Vault vs Online Brain Switcher + Actions */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Dual-Brain Mode Toggle */}
-          <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+          {/* Right Telemetry Pills & Primary Actions */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Telemetry Pills */}
+            <div className={DASHBOARD_PILL_CLASS}>
+              <HardDrive className="w-3.5 h-3.5 text-indigo-500" />
+              <span className="font-bold text-slate-800 dark:text-slate-200">{entries.length}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">Items</span>
+            </div>
+
             <button
               type="button"
-              onClick={() => setDriveMode('local')}
-              className={cn(
-                'px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer',
-                driveMode === 'local'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              )}
+              onClick={handleVectorizeCurrentFolder}
+              disabled={isVectorizing}
+              title="Click to vectorize all readable documents in this folder for Ask Vault semantic search"
+              className={cn(DASHBOARD_PILL_CLASS, 'cursor-pointer hover:border-emerald-400/70')}
             >
-              <HardDrive className="h-3.5 w-3.5 text-blue-600 dark:text-sky-400" />
-              <span>Local Vault</span>
+              <Sparkles className={cn('w-3.5 h-3.5 text-emerald-500', isVectorizing && 'animate-spin')} />
+              <span className="font-bold text-slate-800 dark:text-slate-200">{vectorStats.docCount}</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isVectorizing ? 'Indexing...' : 'Indexed'}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => setDriveMode('cloud')}
-              className={cn(
-                'px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer',
-                driveMode === 'cloud'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-              )}
-            >
-              <span
+
+            {/* Local vs Cloud Switcher */}
+            <div className="flex items-center p-0.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-300/70 dark:border-slate-700/70 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setDriveMode('local')}
                 className={cn(
-                  'w-1.5 h-1.5 rounded-full',
-                  cloudConnected ? 'bg-emerald-500' : 'bg-amber-400'
+                  'px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer',
+                  driveMode === 'local'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 )}
-              />
-              <span>Cloud Sync</span>
-            </button>
+              >
+                <HardDrive className="h-3 w-3" />
+                <span>Local</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDriveMode('cloud')}
+                className={cn(
+                  'px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer',
+                  driveMode === 'cloud'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900'
+                    : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+                )}
+              >
+                <span
+                  className={cn(
+                    'w-1.5 h-1.5 rounded-full',
+                    cloudConnected ? 'bg-emerald-500' : 'bg-amber-400'
+                  )}
+                />
+                <span>Cloud</span>
+              </button>
+            </div>
+
+            {driveMode === 'local' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowNewNoteModal(true)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>New Note</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300/80 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Upload</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowNewFolderModal(true)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                >
+                  <FolderPlus className="h-3.5 w-3.5" />
+                  <span>Folder</span>
+                </button>
+              </>
+            )}
           </div>
-
-          {driveMode === 'local' && (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowNewNoteModal(true)}
-                className="px-3 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy flex items-center gap-1.5 shadow-2xs hover:brightness-105 transition cursor-pointer"
-              >
-                <Plus className="h-3.5 w-3.5 text-blue-600" />
-                <span>New Note</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition cursor-pointer"
-              >
-                <Upload className="h-3.5 w-3.5" />
-                <span>Upload</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowNewFolderModal(true)}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#0f172a] via-[#132557] to-[#1e3a8a] hover:brightness-110 text-white flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-              >
-                <FolderPlus className="h-3.5 w-3.5" />
-                <span>New Folder</span>
-              </button>
-            </>
-          )}
         </div>
       </div>
 
       {/* ── Main Body ── */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Left Sidebar */}
-        <aside className="w-56 shrink-0 border-r border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#0b1020] flex flex-col justify-between p-3 overflow-y-auto">
-          <div className="space-y-5">
-            {/* Quick Vault Locations */}
+      <div className="flex-1 flex min-h-0 overflow-hidden p-4 gap-4">
+        {/* Compact Sculpted Left Vault Rail */}
+        <aside className="w-56 shrink-0 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08),0_4px_10px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] flex flex-col justify-between p-3 overflow-y-auto">
+          <div className="space-y-4">
+            {/* Local Vault Quick Locations */}
             <div>
-              <p className="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              <p className="px-2 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                 Local Vault
               </p>
               <div className="space-y-0.5">
@@ -790,17 +1043,18 @@ export const GenieDrivePage: React.FC = () => {
                       onClick={() => {
                         setDriveMode('local');
                         setActiveFilter('all');
+                        setSearchMode('filename');
                         setSelectedFile(null);
                         setCurrentPath(loc.path);
                       }}
                       className={cn(
-                        'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer',
+                        'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer',
                         active
-                          ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-sky-300 font-semibold'
+                          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-semibold'
                           : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
                       )}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
+                      <Icon className="h-3.5 w-3.5 shrink-0 opacity-85" />
                       <span className="truncate">{loc.label}</span>
                     </button>
                   );
@@ -808,34 +1062,69 @@ export const GenieDrivePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Vector & Knowledge Index Card */}
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                  <Sparkles className="h-3 w-3 text-emerald-500" />
-                  Vector Index
-                </span>
-                <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">
-                  {vectorStats.docCount} docs
-                </span>
+            {/* Attached Drives & External Vaults (Wired to useAttachedDriveStore!) */}
+            <div>
+              <div className="flex items-center justify-between px-2 mb-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                  Attached Vaults
+                </p>
+                <button
+                  type="button"
+                  onClick={handleAttachFolderClick}
+                  title="Attach a local or Google Drive folder"
+                  className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" />
+                  Attach
+                </button>
               </div>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-snug">
-                Auto-vectorizes on save &amp; upload ({vectorStats.backend === 'ollama-local' ? `RTX GPU • ${vectorStats.ollamaEmbedModel}` : 'Local Semantic'}).
-              </p>
-              <button
-                type="button"
-                disabled={isVectorizing}
-                onClick={handleVectorizeCurrentFolder}
-                className="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
-              >
-                <RefreshCw className={cn('h-3 w-3', isVectorizing && 'animate-spin')} />
-                {isVectorizing ? 'Vectorizing...' : 'Vectorize Folder'}
-              </button>
+              {browsableAttachedDrives.length === 0 ? (
+                <button
+                  type="button"
+                  onClick={handleAttachFolderClick}
+                  className="w-full px-2.5 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span>Attach Drive / Folder</span>
+                </button>
+              ) : (
+                <div className="space-y-0.5">
+                  {browsableAttachedDrives.map((drive) => {
+                    const normalizedRoot = String(drive.rootPath || '').replace(/\\/g, '/');
+                    const active =
+                      driveMode === 'local' &&
+                      currentPath.replace(/\\/g, '/').toLowerCase().startsWith(normalizedRoot.toLowerCase());
+                    return (
+                      <button
+                        key={drive.id}
+                        type="button"
+                        onClick={() => {
+                          setDriveMode('local');
+                          setActiveFilter('all');
+                          setSearchMode('filename');
+                          setSelectedFile(null);
+                          setCurrentPath(normalizedRoot);
+                        }}
+                        title={drive.rootPath}
+                        className={cn(
+                          'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer',
+                          active
+                            ? 'bg-indigo-600 text-white font-semibold'
+                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                        )}
+                      >
+                        <FolderOpen className="h-3.5 w-3.5 shrink-0 opacity-85" />
+                        <span className="truncate">{drive.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Filters */}
             <div>
-              <p className="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              <p className="px-2 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
                 Filter
               </p>
               <div className="space-y-0.5">
@@ -843,7 +1132,7 @@ export const GenieDrivePage: React.FC = () => {
                   { id: 'all' as FileFilter, label: 'All Items', icon: HardDrive },
                   { id: 'starred' as FileFilter, label: 'Starred', icon: Star },
                   { id: 'documents' as FileFilter, label: 'Documents', icon: FileText },
-                  { id: 'code' as FileFilter, label: 'Code & Data', icon: FileCode },
+                  { id: 'code' as FileFilter, label: 'Code & Dashboards', icon: FileCode },
                   { id: 'images' as FileFilter, label: 'Images', icon: ImageIcon },
                 ].map((f) => {
                   const Icon = f.icon;
@@ -857,10 +1146,10 @@ export const GenieDrivePage: React.FC = () => {
                         setActiveFilter(f.id);
                       }}
                       className={cn(
-                        'w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer',
+                        'w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-colors cursor-pointer',
                         active
-                          ? 'bg-slate-900 text-white dark:bg-white/15 dark:text-white'
-                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                          ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/70 dark:hover:bg-slate-800/50'
                       )}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0 opacity-80" />
@@ -872,15 +1161,23 @@ export const GenieDrivePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Clean Storage, Auto-Save & Online Brain Sync Card */}
-          <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
+          {/* Bottom Sync & Storage Controls */}
+          <div className="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between text-[11px] font-semibold">
-              <span className="text-slate-700 dark:text-slate-200">Local Vault</span>
-              <span className="text-blue-600 dark:text-sky-400">{entries.length} items</span>
+              <span className="text-slate-700 dark:text-slate-200">Folder Size</span>
+              <span className="font-mono text-slate-500 dark:text-slate-400">{formatBytes(totalSize)}</span>
             </div>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">
-              Folder size: {formatBytes(totalSize)} · Private on disk
-            </p>
+
+            <button
+              type="button"
+              disabled={isSyncingFolder}
+              onClick={handleSyncFolderToCloud}
+              className="w-full py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <UploadCloud className={cn('h-3.5 w-3.5', isSyncingFolder && 'animate-pulse')} />
+              <span>{isSyncingFolder ? 'Syncing...' : 'Sync Folder to Cloud'}</span>
+            </button>
+
             <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Live Auto-Save</span>
@@ -890,35 +1187,22 @@ export const GenieDrivePage: React.FC = () => {
                 <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Cloud Auto-Sync</span>
                 <Switch checked={cloudAutoSync} onCheckedChange={handleToggleCloudAutoSync} className="scale-75 origin-right" />
               </div>
-              <div className="flex items-center justify-between text-[10px] pt-0.5">
-                <span className="text-slate-500 dark:text-slate-400">Cloud Sync</span>
-                <button
-                  type="button"
-                  onClick={() => setDriveMode('cloud')}
-                  className={cn(
-                    'font-semibold cursor-pointer hover:underline',
-                    cloudConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
-                  )}
-                >
-                  {cloudConnected ? 'Connected' : 'Connect →'}
-                </button>
-              </div>
             </div>
           </div>
         </aside>
 
-        {/* Center Content Area */}
+        {/* Center Sculpted Workspace Card */}
         {driveMode === 'cloud' ? (
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] p-6">
             {!cloudConnected ? (
-              <div className="max-w-xl mx-auto mt-6 rounded-2xl bg-white dark:bg-[#0e1428] border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
-                <div className="px-6 py-4 bg-gradient-to-r from-[#0f172a] via-[#132557] to-[#1e3a8a] text-white flex items-center justify-between">
+              <div className="max-w-xl mx-auto mt-4 rounded-2xl bg-white dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <Cloud className="h-5 w-5 text-sky-300" />
+                    <Cloud className="h-5 w-5 text-emerald-400" />
                     <div>
                       <h2 className="text-sm font-bold">Connect Cloud Sync (Supabase)</h2>
-                      <p className="text-[11px] text-sky-200/80">
-                        Sync your Drive, Knowledge Base, and Team Channels across devices
+                      <p className="text-[11px] text-slate-300">
+                        Mirror your Vault to phone &amp; web at sutraflow.us
                       </p>
                     </div>
                   </div>
@@ -935,7 +1219,7 @@ export const GenieDrivePage: React.FC = () => {
                       value={sbUrl}
                       onChange={(e) => setSbUrl(e.target.value)}
                       placeholder="https://your-project-id.supabase.co"
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     />
                   </div>
 
@@ -949,17 +1233,8 @@ export const GenieDrivePage: React.FC = () => {
                       value={sbKey}
                       onChange={(e) => setSbKey(e.target.value)}
                       placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     />
-                  </div>
-
-                  <div className="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 p-3 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">Where to find these (30 seconds):</p>
-                    <ol className="list-decimal pl-4 space-y-0.5">
-                      <li>Open your project at <strong>supabase.com/dashboard</strong></li>
-                      <li>Go to <strong>Project Settings → API</strong></li>
-                      <li>Copy <strong>Project URL</strong> and <strong>anon public</strong> key and paste above</li>
-                    </ol>
                   </div>
 
                   <div className="flex items-center justify-between pt-2">
@@ -973,9 +1248,9 @@ export const GenieDrivePage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isTestingCloud}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#0f172a] to-[#1e3a8a] hover:brightness-110 text-white shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                      <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{isTestingCloud ? 'Testing connection...' : 'Test & Connect Cloud Sync'}</span>
                     </button>
                   </div>
@@ -983,7 +1258,7 @@ export const GenieDrivePage: React.FC = () => {
               </div>
             ) : (
               <div className="max-w-4xl mx-auto space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-2xl bg-white dark:bg-[#0e1428] border border-slate-200 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center gap-3">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
                     <div>
@@ -995,7 +1270,7 @@ export const GenieDrivePage: React.FC = () => {
                     <button
                       type="button"
                       onClick={loadCloudFiles}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer"
                     >
                       <RefreshCw className={cn('h-3.5 w-3.5', isLoadingCloud && 'animate-spin')} />
                       <span>Refresh</span>
@@ -1012,15 +1287,15 @@ export const GenieDrivePage: React.FC = () => {
                 </div>
 
                 {cloudFiles.length === 0 ? (
-                  <div className="text-center py-16 rounded-2xl bg-white dark:bg-[#0e1428] border border-slate-200 dark:border-slate-800">
+                  <div className="text-center py-16 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
                     <Cloud className="h-10 w-10 text-emerald-500/70 mx-auto mb-3" />
                     <p className="text-sm font-semibold">Cloud Sync Connected</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-                      No cloud files synced in <code className="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">ai_drive_files</code> yet. Switch to Local Vault anytime to work with your local files.
+                      Switch to <strong>Local</strong> and click <strong>Sync Folder to Cloud</strong> in the sidebar to mirror any folder to your phone &amp; web workspace.
                     </p>
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-white dark:bg-[#0e1428] border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                  <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
                     {cloudFiles.map((f) => (
                       <button
                         key={f.id}
@@ -1055,7 +1330,7 @@ export const GenieDrivePage: React.FC = () => {
                               setFileContent(res.content);
                               setLastSavedContent(res.content);
                             } else {
-                              setFileContent('(No text preview synced for this cloud file yet — open in Local Vault to read full file)');
+                              setFileContent('(No text preview synced for this cloud file yet)');
                               setLastSavedContent('');
                             }
                           } catch {
@@ -1071,11 +1346,18 @@ export const GenieDrivePage: React.FC = () => {
                           {f.is_folder ? (
                             <Folder className="h-4 w-4 text-amber-500 shrink-0" />
                           ) : (
-                            <FileText className="h-4 w-4 text-blue-500 shrink-0" />
+                            <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
                           )}
-                          <span className="font-semibold truncate">{f.name}</span>
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">{f.name}</p>
+                            {f.folder_path && (
+                              <p className="text-[10px] text-slate-400 truncate">{f.folder_path}</p>
+                            )}
+                          </div>
                         </div>
-                        <span className="text-slate-400 shrink-0 ml-2">{formatBytes(f.size)}</span>
+                        <span className="text-slate-400 shrink-0 ml-2 font-mono text-[11px]">
+                          {formatBytes(f.size)}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1085,18 +1367,61 @@ export const GenieDrivePage: React.FC = () => {
           </div>
         ) : (
           /* Local Vault File Browser */
-          <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-            {/* Search & Sort Sub-bar */}
-            <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-white/80 dark:bg-[#0d1224]/80 border-b border-slate-200/70 dark:border-slate-800 shrink-0">
-              <div className="relative flex-1 max-w-md">
-                <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search files & folders..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                />
+          <div className="flex-1 flex flex-col min-w-0 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08),0_4px_10px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] overflow-hidden">
+            {/* Search (Filename vs Semantic Ask Vault) & Sort Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 shrink-0">
+              <div className="flex items-center gap-2 flex-1 min-w-[240px] max-w-xl">
+                <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSearchMode('filename')}
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer',
+                      searchMode === 'filename'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400'
+                    )}
+                  >
+                    Filename
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSearchMode('semantic')}
+                    className={cn(
+                      'px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-all cursor-pointer',
+                      searchMode === 'semantic'
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-slate-500 dark:text-slate-400'
+                    )}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>Ask Vault</span>
+                  </button>
+                </div>
+
+                <div className="relative flex-1">
+                  <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      searchMode === 'semantic'
+                        ? 'Semantic search inside indexed docs (e.g. Pinnacle billing, Escobar MSC)...'
+                        : 'Filter files & folders in this directory...'
+                    }
+                    className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center gap-1.5">
@@ -1112,7 +1437,7 @@ export const GenieDrivePage: React.FC = () => {
                   className="px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowUpDown className="h-3 w-3" />
-                  <span>{sortBy === 'name' ? (sortAsc ? 'Name A–Z' : 'Name Z–A') : 'Sort'}</span>
+                  <span>{sortBy === 'name' ? (sortAsc ? 'A–Z' : 'Z–A') : 'Sort'}</span>
                 </button>
 
                 <button
@@ -1124,14 +1449,14 @@ export const GenieDrivePage: React.FC = () => {
                   <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} />
                 </button>
 
-                <div className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
                   <button
                     type="button"
                     onClick={() => setViewStyle('list')}
                     className={cn(
                       'p-1 rounded-md cursor-pointer',
                       viewStyle === 'list'
-                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
                         : 'text-slate-400'
                     )}
                     title="List view"
@@ -1144,7 +1469,7 @@ export const GenieDrivePage: React.FC = () => {
                     className={cn(
                       'p-1 rounded-md cursor-pointer',
                       viewStyle === 'grid'
-                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
                         : 'text-slate-400'
                     )}
                     title="Grid view"
@@ -1157,9 +1482,9 @@ export const GenieDrivePage: React.FC = () => {
 
             {/* Selection Bulk Action Bar */}
             {selectedPaths.length > 0 && (
-              <div className="flex items-center justify-between gap-3 px-4 py-2 bg-blue-50/90 dark:bg-blue-950/40 border-b border-blue-200/80 dark:border-blue-800/60 shrink-0">
+              <div className="flex items-center justify-between gap-3 px-4 py-2 bg-indigo-50/90 dark:bg-indigo-950/40 border-b border-indigo-200/80 dark:border-indigo-800/60 shrink-0">
                 <div className="flex items-center gap-2.5 text-xs">
-                  <span className="font-bold text-blue-700 dark:text-sky-300">
+                  <span className="font-bold text-indigo-700 dark:text-indigo-300">
                     {selectedPaths.length} selected
                   </span>
                   <button
@@ -1170,68 +1495,141 @@ export const GenieDrivePage: React.FC = () => {
                     Clear
                   </button>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isDeleting}
-                    onClick={() => handleDeletePaths(selectedPaths)}
-                    className="px-3 py-1 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-xs flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>{isDeleting ? 'Deleting...' : `Delete (${selectedPaths.length})`}</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => handleDeletePaths(selectedPaths)}
+                  className="px-3 py-1 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-xs flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{isDeleting ? 'Deleting...' : `Delete (${selectedPaths.length})`}</span>
+                </button>
               </div>
             )}
 
-            {/* File List / Grid */}
+            {/* Main Content: Semantic Results OR Folder List/Grid */}
             <div className="flex-1 overflow-y-auto p-4">
-              {isLoading ? (
+              {searchMode === 'semantic' ? (
+                <div className="space-y-3">
+                  {vectorStats.docCount === 0 ? (
+                    <div className="text-center py-14 space-y-3">
+                      <Sparkles className="h-9 w-9 mx-auto text-indigo-500/70" />
+                      <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                        Semantic Vector Index is empty
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                        Click below to index the readable files in this folder so you can search inside documents by meaning.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={isVectorizing}
+                        onClick={handleVectorizeCurrentFolder}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <RefreshCw className={cn('h-3.5 w-3.5', isVectorizing && 'animate-spin')} />
+                        <span>{isVectorizing ? 'Indexing...' : 'Vectorize Current Folder'}</span>
+                      </button>
+                    </div>
+                  ) : !searchQuery.trim() ? (
+                    <div className="text-center py-14 space-y-2">
+                      <Sparkles className="h-8 w-8 mx-auto text-emerald-500/70" />
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        Ask Vault across {vectorStats.docCount} indexed document{vectorStats.docCount === 1 ? '' : 's'}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Type any concept, client name, invoice number, or clause above to search inside file contents.
+                      </p>
+                    </div>
+                  ) : isSearchingSemantic ? (
+                    <div className="flex items-center justify-center py-12 text-xs text-slate-400 gap-2">
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                      <span>Searching semantic vault...</span>
+                    </div>
+                  ) : semanticResults.length === 0 ? (
+                    <div className="text-center py-12 text-xs text-slate-500">
+                      No semantic matches for &ldquo;{searchQuery}&rdquo;. Try another phrase or vectorize more folders.
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {semanticResults.map((hit) => (
+                        <button
+                          key={hit.path}
+                          type="button"
+                          onClick={() =>
+                            handleOpenEntry({
+                              name: hit.name,
+                              path: hit.path,
+                              isDirectory: false,
+                            })
+                          }
+                          className="w-full text-left p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-400/70 bg-slate-50/50 dark:bg-slate-950/40 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition-all cursor-pointer"
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <FileText className="h-4 w-4 text-indigo-500 shrink-0" />
+                              <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                {hit.name}
+                              </span>
+                            </div>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                              {Math.round(hit.score * 100)}% match
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                            {hit.snippet}
+                          </p>
+                          <p className="text-[10px] font-mono text-slate-400 mt-1.5 truncate">{hit.path}</p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : isLoading ? (
                 <div className="flex items-center justify-center h-48 text-xs text-slate-400 gap-2">
                   <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Loading Local Vault...</span>
+                  <span>Loading Vault...</span>
                 </div>
               ) : filteredEntries.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-64 text-center">
-                  <Folder className="h-12 w-12 text-slate-300 dark:text-slate-700 mb-3" />
+                  <Folder className="h-11 w-11 text-slate-300 dark:text-slate-700 mb-3" />
                   <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
                     {searchQuery ? `No matches for "${searchQuery}"` : 'This folder is empty'}
                   </p>
                   <p className="text-xs text-slate-400 mt-1 mb-4">
-                    Create a note, upload files, or add a subfolder to organize your Local Vault.
+                    Drag &amp; drop files here, create a note, or add a subfolder.
                   </p>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setShowNewNoteModal(true)}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold sutra-silver-create shimmer-button-energy cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
                     >
                       + New Note
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowNewFolderModal(true)}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-slate-800 text-white cursor-pointer"
                     >
                       + New Folder
                     </button>
                   </div>
                 </div>
               ) : viewStyle === 'list' ? (
-                <div className="rounded-2xl bg-white dark:bg-[#0d1224] border border-slate-200/80 dark:border-slate-800 overflow-hidden shadow-2xs">
-                  <div className="grid grid-cols-[28px_1fr_90px_120px_145px] gap-2 items-center px-4 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/80 dark:bg-slate-900/60 border-b border-slate-200/70 dark:border-slate-800">
+                <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                  <div className="grid grid-cols-[28px_1fr_84px_106px_156px] gap-2 items-center px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/70 dark:border-slate-800">
                     <input
                       type="checkbox"
                       aria-label="Select all items"
-                      checked={filteredEntries.length > 0 && filteredEntries.every((e) => selectedPaths.includes(e.path))}
+                      checked={
+                        filteredEntries.length > 0 &&
+                        filteredEntries.every((e) => selectedPaths.includes(e.path))
+                      }
                       onChange={(e) => {
-                        if (e.target.checked) {
-                          setSelectedPaths(filteredEntries.map((x) => x.path));
-                        } else {
-                          setSelectedPaths([]);
-                        }
+                        if (e.target.checked) setSelectedPaths(filteredEntries.map((x) => x.path));
+                        else setSelectedPaths([]);
                       }}
-                      className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 cursor-pointer"
+                      className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 cursor-pointer"
                     />
                     <span>Name</span>
                     <span className="text-right">Size</span>
@@ -1243,14 +1641,15 @@ export const GenieDrivePage: React.FC = () => {
                       const isStarred = starredPaths.includes(entry.path);
                       const isSelected = selectedFile?.path === entry.path;
                       const isChecked = selectedPaths.includes(entry.path);
+                      const isHtml = !entry.isDirectory && isHtmlDashboardFile(entry.name);
                       return (
                         <div
                           key={entry.path}
                           onClick={() => handleOpenEntry(entry)}
                           className={cn(
-                            'group grid grid-cols-[28px_1fr_90px_120px_145px] gap-2 items-center px-4 py-2.5 text-xs cursor-pointer transition-colors',
+                            'group grid grid-cols-[28px_1fr_84px_106px_156px] gap-2 items-center px-3.5 py-2.5 text-xs cursor-pointer transition-colors',
                             isChecked || isSelected
-                              ? 'bg-blue-50/80 dark:bg-blue-500/15'
+                              ? 'bg-indigo-50/70 dark:bg-indigo-500/15'
                               : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
                           )}
                         >
@@ -1260,13 +1659,18 @@ export const GenieDrivePage: React.FC = () => {
                             checked={isChecked}
                             onClick={(e) => e.stopPropagation()}
                             onChange={(e) => toggleSelectPath(entry.path, e)}
-                            className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-blue-600 cursor-pointer"
+                            className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 cursor-pointer"
                           />
                           <div className="flex items-center gap-2.5 min-w-0">
                             {getFileIcon(entry)}
                             <span className="font-medium truncate text-slate-800 dark:text-slate-100">
                               {entry.name}
                             </span>
+                            {isHtml && (
+                              <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shrink-0">
+                                HTML
+                              </span>
+                            )}
                           </div>
                           <span className="text-right text-[11px] text-slate-400 tabular-nums">
                             {entry.isDirectory ? 'Folder' : formatBytes(entry.size)}
@@ -1277,20 +1681,30 @@ export const GenieDrivePage: React.FC = () => {
                               : '—'}
                           </span>
                           <div className="flex items-center justify-end gap-1">
+                            {isHtml && (
+                              <button
+                                type="button"
+                                onClick={(e) => handlePinHtmlToDashboard(entry, e)}
+                                title="Pin HTML Dashboard to Home Dashboard"
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition cursor-pointer"
+                              >
+                                <Pin className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             {!entry.isDirectory && (
                               <>
                                 <button
                                   type="button"
-                                  onClick={(e) => handleSendToWorkbench(entry, e)}
-                                  title="Open in Workbench"
+                                  onClick={(e) => handleCreateWorkProduct(entry, e)}
+                                  title="Create Work Product Task"
                                   className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition cursor-pointer"
                                 >
-                                  <Sparkles className="h-3.5 w-3.5" />
+                                  <CheckSquare className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={(e) => handleSendToHQ(entry, e)}
-                                  title="Send to Agent HQ"
+                                  title="Ask Agent HQ"
                                   className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition cursor-pointer"
                                 >
                                   <Zap className="h-3.5 w-3.5" />
@@ -1336,10 +1750,10 @@ export const GenieDrivePage: React.FC = () => {
                         key={entry.path}
                         onClick={() => handleOpenEntry(entry)}
                         className={cn(
-                          'group p-3.5 rounded-2xl border bg-white dark:bg-[#0d1224] cursor-pointer transition-all hover:shadow-md',
+                          'group p-3.5 rounded-2xl border bg-white dark:bg-slate-950/50 cursor-pointer transition-all hover:shadow-md',
                           isSelected
-                            ? 'border-blue-500 ring-1 ring-blue-500/30'
-                            : 'border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-slate-700'
+                            ? 'border-indigo-500 ring-1 ring-indigo-500/30'
+                            : 'border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-slate-700'
                         )}
                       >
                         <div className="flex items-center justify-between mb-2.5">
@@ -1349,11 +1763,11 @@ export const GenieDrivePage: React.FC = () => {
                           {!entry.isDirectory && (
                             <button
                               type="button"
-                              onClick={(e) => handleSendToWorkbench(entry, e)}
-                              title="Open in Workbench"
+                              onClick={(e) => handleSendToHQ(entry, e)}
+                              title="Ask Agent HQ"
                               className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition cursor-pointer"
                             >
-                              <Sparkles className="h-3.5 w-3.5" />
+                              <Zap className="h-3.5 w-3.5" />
                             </button>
                           )}
                         </div>
@@ -1372,7 +1786,7 @@ export const GenieDrivePage: React.FC = () => {
           </div>
         )}
 
-        {/* Draggable Resize Handle + Right Preview & Quick-Edit Panel — ONLY mounted when a file is selected! */}
+        {/* Draggable Resize Handle + Right Preview & Quick-Edit Panel */}
         {selectedFile && (
           <>
             <div
@@ -1388,25 +1802,25 @@ export const GenieDrivePage: React.FC = () => {
               }}
               title="Drag to resize preview pane (double-click to reset)"
               className={cn(
-                'w-1.5 hover:w-2 cursor-col-resize shrink-0 flex items-center justify-center transition-all group select-none z-20',
+                'w-1.5 hover:w-2 cursor-col-resize shrink-0 flex items-center justify-center transition-all group select-none z-20 rounded-full',
                 isResizingPreview
-                  ? 'bg-blue-500/35 w-2'
-                  : 'bg-slate-200/50 dark:bg-slate-800/70 hover:bg-blue-500/25'
+                  ? 'bg-indigo-500/35 w-2'
+                  : 'bg-transparent hover:bg-indigo-500/20'
               )}
             >
               <div
                 className={cn(
                   'w-0.5 h-10 rounded-full transition-all',
                   isResizingPreview
-                    ? 'bg-blue-500 h-16'
-                    : 'bg-slate-400/60 dark:bg-slate-600 group-hover:bg-blue-500 group-hover:h-14'
+                    ? 'bg-indigo-500 h-16'
+                    : 'bg-slate-300 dark:bg-slate-700 group-hover:bg-indigo-500 group-hover:h-14'
                 )}
               />
             </div>
 
             <div
               style={{ width: `${previewWidth}px` }}
-              className="shrink-0 bg-white dark:bg-[#0b1020] flex flex-col overflow-hidden"
+              className="shrink-0 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.10)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.55)] flex flex-col overflow-hidden"
             >
               <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
                 <div className="flex items-center gap-2 min-w-0">
@@ -1416,16 +1830,16 @@ export const GenieDrivePage: React.FC = () => {
                     <div className="flex items-center gap-2 text-[10px] text-slate-400">
                       <span>{formatBytes(selectedFile.size)}</span>
                       {saveStatus === 'saving' && (
-                        <span className="text-blue-500 font-medium">· Saving…</span>
+                        <span className="text-indigo-500 font-medium">· Saving…</span>
                       )}
                       {saveStatus === 'saved' && (
                         <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                          · ✓ Saved to Vault {lastSavedAt}
+                          · Saved {lastSavedAt}
                         </span>
                       )}
                       {saveStatus === 'synced' && (
                         <span className="text-emerald-600 dark:text-emerald-400 font-medium">
-                          · ✓ Synced to Cloud {lastSavedAt}
+                          · Synced to Cloud {lastSavedAt}
                         </span>
                       )}
                     </div>
@@ -1451,64 +1865,79 @@ export const GenieDrivePage: React.FC = () => {
                 </div>
               </div>
 
-            {/* Quick Action Bar */}
-            <div className="flex items-center gap-1.5 px-4 py-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 shrink-0">
-              <button
-                type="button"
-                onClick={() => handleSendToWorkbench(selectedFile)}
-                className="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold sutra-silver-create shimmer-button-energy flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Sparkles className="h-3 w-3 text-blue-600" />
-                <span>Workbench</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSendToHQ(selectedFile)}
-                className="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-gradient-to-r from-[#0f172a] to-[#1e3a8a] text-white flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Zap className="h-3 w-3 text-sky-400" />
-                <span>Agent HQ</span>
-              </button>
-              {isEditing ? (
+              {/* Streamlined Smart Action Bar */}
+              <div className="flex items-center gap-1.5 px-3.5 py-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 shrink-0 flex-wrap">
                 <button
                   type="button"
-                  disabled={isSaving}
-                  onClick={handleSaveEditedFile}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1 cursor-pointer"
+                  onClick={() => handleSendToHQ(selectedFile)}
+                  className="flex-1 min-w-[100px] px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-900 hover:bg-indigo-600 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white flex items-center justify-center gap-1 cursor-pointer transition-colors"
                 >
-                  <Save className="h-3 w-3" />
-                  <span>{isSaving ? 'Saving...' : 'Save'}</span>
+                  <Zap className="h-3 w-3" />
+                  <span>Ask Agent HQ</span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
-                >
-                  Edit
-                </button>
-              )}
-            </div>
 
-            {/* File Content Viewer / Editor */}
-            <div className="flex-1 overflow-y-auto p-4">
-              {isLoadingPreview ? (
-                <div className="flex items-center justify-center h-32 text-xs text-slate-400 gap-2">
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  <span>Reading file...</span>
-                </div>
-              ) : isEditing ? (
-                <textarea
-                  value={fileContent}
-                  onChange={(e) => setFileContent(e.target.value)}
-                  className="w-full h-full min-h-[400px] p-3 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/30 resize-none"
-                />
-              ) : (
-                <pre className="text-xs font-mono whitespace-pre-wrap break-words leading-relaxed text-slate-700 dark:text-slate-300">
-                  {fileContent}
-                </pre>
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={() => handleCreateWorkProduct(selectedFile)}
+                  className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-700 dark:text-slate-200 flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Add to Work Products queue"
+                >
+                  <CheckSquare className="h-3 w-3 text-indigo-500" />
+                  <span>Task</span>
+                </button>
+
+                {isHtmlDashboardFile(selectedFile.name) && (
+                  <button
+                    type="button"
+                    onClick={() => handlePinHtmlToDashboard(selectedFile)}
+                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 cursor-pointer transition-colors"
+                    title="Pin as live Startup Command Dashboard"
+                  >
+                    <Pin className="h-3 w-3" />
+                    <span>Pin Dashboard</span>
+                  </button>
+                )}
+
+                {isEditing ? (
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={handleSaveEditedFile}
+                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1 cursor-pointer"
+                  >
+                    <Save className="h-3 w-3" />
+                    <span>{isSaving ? 'Saving...' : 'Save'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(true)}
+                    className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+
+              {/* File Content Viewer / Editor */}
+              <div className="flex-1 overflow-y-auto p-4">
+                {isLoadingPreview ? (
+                  <div className="flex items-center justify-center h-32 text-xs text-slate-400 gap-2">
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    <span>Reading file...</span>
+                  </div>
+                ) : isEditing ? (
+                  <textarea
+                    value={fileContent}
+                    onChange={(e) => setFileContent(e.target.value)}
+                    className="w-full h-full min-h-[400px] p-3 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none"
+                  />
+                ) : (
+                  <pre className="text-xs font-mono whitespace-pre-wrap break-words leading-relaxed text-slate-700 dark:text-slate-300">
+                    {fileContent}
+                  </pre>
+                )}
+              </div>
             </div>
           </>
         )}
@@ -1523,7 +1952,7 @@ export const GenieDrivePage: React.FC = () => {
           <form
             onSubmit={handleCreateFolder}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4"
+            className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4"
           >
             <h3 className="text-sm font-bold">New Folder</h3>
             <input
@@ -1532,7 +1961,7 @@ export const GenieDrivePage: React.FC = () => {
               value={newFolderName}
               onChange={(e) => setNewFolderName(e.target.value)}
               placeholder="Folder name..."
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -1544,7 +1973,7 @@ export const GenieDrivePage: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#0f172a] to-[#1e3a8a] text-white cursor-pointer"
+                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
               >
                 Create Folder
               </button>
@@ -1562,7 +1991,7 @@ export const GenieDrivePage: React.FC = () => {
           <form
             onSubmit={handleCreateNote}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4"
+            className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4"
           >
             <h3 className="text-sm font-bold">New Note (.md)</h3>
             <input
@@ -1570,8 +1999,8 @@ export const GenieDrivePage: React.FC = () => {
               type="text"
               value={newNoteName}
               onChange={(e) => setNewNoteName(e.target.value)}
-              placeholder="e.g. Project_Ideas.md"
-              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              placeholder="e.g. Case_Strategy.md"
+              className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -1583,10 +2012,64 @@ export const GenieDrivePage: React.FC = () => {
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-[#0f172a] to-[#1e3a8a] text-white cursor-pointer"
+                className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer"
               >
                 Create &amp; Edit
               </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Attach External Vault / Folder Modal */}
+      {showAttachModal && (
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setShowAttachModal(false)}
+        >
+          <form
+            onSubmit={handleAttachPathSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4"
+          >
+            <div>
+              <h3 className="text-sm font-bold">Attach External Drive or Vault</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Paste any local or Google Drive folder path to browse it directly inside Vault &amp; Drive.
+              </p>
+            </div>
+            <input
+              autoFocus
+              type="text"
+              value={attachPathInput}
+              onChange={(e) => setAttachPathInput(e.target.value)}
+              placeholder="e.g. G:\My Drive\00 ALLEN"
+              className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            />
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleAttachBrowserPicker}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Browse Folder...
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAttachModal(false)}
+                  className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!attachPathInput.trim()}
+                  className="px-4 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer disabled:opacity-50"
+                >
+                  Attach Vault
+                </button>
+              </div>
             </div>
           </form>
         </div>
