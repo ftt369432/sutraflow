@@ -34,8 +34,8 @@ const DECK_SUITE_APPS: SuiteApp[] = [
     tagline: 'Recipe Clipper, Cookbooks & Smart Groceries',
     description:
       'Share any TikTok, Instagram Reel, YouTube, or web recipe link — pulls ingredients (with smart estimates when omitted), creator avatars, live 0.5x–3x scaling, grocery lists, and 1-tap Apple/Google Calendar meal scheduling.',
-    url: 'https://savordeck.sutraflow.us',
-    fallbackUrl: 'https://savordeck-app.netlify.app',
+    url: 'https://savordeck-app.netlify.app',
+    fallbackUrl: 'https://savordeck.sutraflow.us',
     price: '$4.99/mo · $29.99/yr',
     badge: 'Consumer PWA + Android',
     accent: 'from-sky-500 to-cyan-400',
@@ -52,8 +52,8 @@ const DECK_SUITE_APPS: SuiteApp[] = [
     tagline: 'Workouts, Boxing Rounds & Weekly Routine',
     description:
       'Clip lifting, mobility, boxing, heavy bag, and MMA routines from any video link or build your own from scratch. Includes built-in 30s/60s/2m/3m round timers and 1-tap recurring weekly iPhone & Google Calendar export.',
-    url: 'https://formvault.sutraflow.us',
-    fallbackUrl: 'https://formvault-app.netlify.app',
+    url: 'https://formvault-app.netlify.app',
+    fallbackUrl: 'https://formvault.sutraflow.us',
     price: '$4.99/mo · $29.99/yr',
     badge: 'Consumer PWA + Android',
     accent: 'from-emerald-500 to-teal-400',
@@ -70,8 +70,8 @@ const DECK_SUITE_APPS: SuiteApp[] = [
     tagline: 'Videos & Ideas → Business Playbooks & SOPs',
     description:
       'Turn YouTube tutorials, TikTok breakdowns, Instagram Reels, and raw voice notes into structured business models, tool lists, spoken hooks, checkable Action Queues, and 1-click Markdown exports for your SutraFlow Vault.',
-    url: 'https://actiondeck.sutraflow.us',
-    fallbackUrl: 'https://actiondeck-app.netlify.app',
+    url: 'https://actiondeck-app.netlify.app',
+    fallbackUrl: 'https://actiondeck.sutraflow.us',
     price: '$4.99/mo · $29.99/yr',
     badge: 'Founder PWA + Vault Sync',
     accent: 'from-violet-500 to-indigo-400',
