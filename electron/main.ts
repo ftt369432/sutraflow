@@ -411,6 +411,27 @@ function registerIpcHandlers() {
     try {
       const targetPath = resolveSafePath(args.path);
       const encoding = (args.encoding || 'utf-8') as BufferEncoding;
+      const stat = await fs.stat(targetPath);
+      const ext = path.extname(targetPath).toLowerCase();
+      const binaryExts = new Set([
+        '.mp4', '.mov', '.webm', '.mkv', '.avi', '.m4v',
+        '.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac',
+        '.zip', '.rar', '.7z', '.tar', '.gz', '.exe', '.dll', '.iso', '.bin',
+      ]);
+      if (encoding !== 'base64' && binaryExts.has(ext)) {
+        return {
+          success: false,
+          error: `Binary media/archive file (${ext}) cannot be read as UTF-8 text; stream via /api/fs/read-binary instead.`,
+          path: targetPath,
+        };
+      }
+      if (encoding !== 'base64' && stat.size > 5 * 1024 * 1024) {
+        return {
+          success: false,
+          error: `File too large for text read (${(stat.size / (1024 * 1024)).toFixed(1)} MB > 5 MB limit).`,
+          path: targetPath,
+        };
+      }
       const content = await fs.readFile(targetPath, { encoding });
       return { success: true, content, path: targetPath };
     } catch (error: any) {
