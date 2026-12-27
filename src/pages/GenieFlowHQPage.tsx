@@ -1045,6 +1045,76 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                                 }
                             } : aiActiveDocument;
 
+                            // Built-in Media Player for Video, Audio, Images & PDFs clicked from Drives & Vaults
+                            const mediaCandidatePath = String(
+                                activeCanvasData?.path ||
+                                activeDocument?.metadata?.source ||
+                                (activeViewportFile && /[\\/]|^[a-zA-Z]:/.test(activeViewportFile) ? activeViewportFile : '')
+                            ).trim();
+                            const mediaStreamUrl = mediaCandidatePath
+                                ? `/api/fs/read-binary?path=${encodeURIComponent(mediaCandidatePath)}`
+                                : '';
+                            if (mediaCandidatePath && /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(mediaCandidatePath)) {
+                                return (
+                                    <div className="flex flex-col h-full w-full bg-slate-950 p-4 gap-3">
+                                        <div className="flex-1 flex items-center justify-center overflow-hidden rounded-2xl bg-black border border-white/10">
+                                            <video
+                                                key={mediaCandidatePath}
+                                                src={mediaStreamUrl}
+                                                controls
+                                                playsInline
+                                                preload="metadata"
+                                                className="w-full h-full max-h-[75vh] object-contain"
+                                            />
+                                        </div>
+                                        <div className="flex items-center justify-between gap-2 text-xs text-slate-400 px-1 shrink-0">
+                                            <span className="truncate font-mono">{mediaCandidatePath}</span>
+                                            <a
+                                                href={mediaStreamUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="text-sky-400 hover:underline font-semibold shrink-0"
+                                            >
+                                                ↗ Pop Out
+                                            </a>
+                                        </div>
+                                    </div>
+                                );
+                            }
+                            if (mediaCandidatePath && /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(mediaCandidatePath)) {
+                                return (
+                                    <div className="flex flex-col items-center justify-center h-full w-full bg-slate-50 dark:bg-slate-950 p-8 gap-4">
+                                        <p className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate max-w-full">
+                                            {mediaCandidatePath.split(/[\\/]/).pop()}
+                                        </p>
+                                        <audio key={mediaCandidatePath} src={mediaStreamUrl} controls preload="metadata" className="w-full max-w-md" />
+                                        <p className="text-[11px] font-mono text-slate-400 truncate max-w-full">{mediaCandidatePath}</p>
+                                    </div>
+                                );
+                            }
+                            if (mediaCandidatePath && /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(mediaCandidatePath)) {
+                                return (
+                                    <div className="flex items-center justify-center h-full w-full bg-slate-100 dark:bg-slate-950 p-4 overflow-auto">
+                                        <img
+                                            key={mediaCandidatePath}
+                                            src={mediaStreamUrl}
+                                            alt={mediaCandidatePath.split(/[\\/]/).pop() || 'Image'}
+                                            className="max-w-full max-h-full object-contain rounded-xl shadow-md"
+                                        />
+                                    </div>
+                                );
+                            }
+                            if (mediaCandidatePath && /\.pdf$/i.test(mediaCandidatePath)) {
+                                return (
+                                    <iframe
+                                        key={mediaCandidatePath}
+                                        src={mediaStreamUrl}
+                                        title={mediaCandidatePath.split(/[\\/]/).pop() || 'PDF Preview'}
+                                        className="w-full h-full border-0 bg-white"
+                                    />
+                                );
+                            }
+
                             if (displayDoc && displayDoc.content) {
                                 return (
                                     <DocumentViewer
