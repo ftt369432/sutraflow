@@ -868,8 +868,8 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                             isSending={isSending}
                         />
                     ) : (
-                        <div className="h-full overflow-y-auto custom-scrollbar flex flex-col items-center justify-start sm:justify-center p-4 sm:p-8 text-center">
-                            <div className="w-full max-w-4xl mx-auto space-y-6">
+                        <div className="h-full overflow-y-auto custom-scrollbar flex flex-col items-center justify-start px-4 py-3 sm:px-6 sm:py-4 text-center">
+                            <div className="w-full max-w-4xl mx-auto space-y-4 pb-2">
                                 <MemoryVaultSetupCard
                                     compactWhenActive={false}
                                     onLaunchPrompt={(prompt) => handleSendHqMessage(prompt)}

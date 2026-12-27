@@ -5,6 +5,8 @@ import { AIDriveFile, FileSearchOptions } from './aiDriveService';
 import { AIDriveActivityService } from './AIDriveActivityService';
 import { getEmbedding } from '../embeddingService';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export class AIDriveFileService {
   private supabase: SupabaseClient;
   private activityService: AIDriveActivityService;
@@ -12,6 +14,10 @@ export class AIDriveFileService {
   constructor(supabaseClient: SupabaseClient, activityService: AIDriveActivityService) {
     this.supabase = supabaseClient;
     this.activityService = activityService;
+  }
+
+  private isValidUuid(value: string | null | undefined): boolean {
+    return typeof value === 'string' && UUID_REGEX.test(value);
   }
 
   /**
@@ -51,6 +57,10 @@ export class AIDriveFileService {
   ): Promise<AIDriveFile[]> {
     try {
       const userId = await this.getUID();
+      if (!this.isValidUuid(userId)) {
+        // Local/unauthenticated sovereign desktop mode: skip Supabase UUID query to avoid HTTP 400 (22P02).
+        return [];
+      }
       let query = this.supabase
         .from('ai_drive_files')
         .select('*');
@@ -104,6 +114,9 @@ export class AIDriveFileService {
    */
   async getFile(fileId: string): Promise<AIDriveFile> {
     const userId = await this.getUID();
+    if (!this.isValidUuid(userId)) {
+      throw new Error('Cloud AI Drive requires an authenticated Supabase session.');
+    }
     const { data, error } = await this.supabase
       .from('ai_drive_files')
       .select('*')

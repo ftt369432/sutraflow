@@ -187,14 +187,17 @@ export function useTokenRefresh() {
 
       console.log(`✅ [TokenRefresh] Completed: ${successCount}/${results.length} tokens refreshed successfully`);
 
-      // Log to error recovery system for monitoring
-      if (successCount < results.length) {
+      // Only report to ErrorRecoverySystem when Supabase auth itself failed to refresh.
+      // Email/password + IMAP users intentionally have no Google OAuth provider_token.
+      const supabaseFailed =
+        state.supabaseTokenStatus !== 'valid' && results.length > 0 && successCount < results.length;
+      if (supabaseFailed) {
         errorRecoverySystem.captureAuthError(
-          'Token refresh partially failed',
-          { 
-            successCount, 
+          'Session refresh failed',
+          {
+            successCount,
             totalCount: results.length,
-            errors: state.errors 
+            errors: state.errors
           }
         );
       }

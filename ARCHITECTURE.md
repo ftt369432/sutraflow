@@ -239,6 +239,41 @@ flowchart LR
   * Enforced strict `.md` creation rules (reply directly in chat for Q&A, greetings, and quick email/calendar lookups; write `.md` files only for durable briefs, exhibit indexes, multi-section plans, case logs, or `.agents/` routines/skills).
   * Added intent-based tool pruning in `getScopedToolDefinitions()` so heavy specialized schemas (`generate_image`, `ingest_pdf_ocr`, `create_custom_tool`, `open_app_preview`, `verify_ledger_math`, etc.) are only injected when relevant to the prompt, cutting Turn-1 input token bloat.
 
+---
+
+## 8. Architecture Upgrade (December 26, 2026 — SutraFlow v2.9 Thin-Client Deck Suite, Direct Cloudflare Workers, Global Skills & SutraCast 4090)
+
+> **Live Production Ecosystem (`*.sutraflow.us` — All Direct Cloudflare Workers + Static Assets):**
+> - **SutraFlow OS & Hub:** `https://sutraflow.us` & `https://sutraflow.us/apps` (`sutraflow-us`, Version `1afa4405-2c01-4d63-9c3e-47d3dd7662e9`; MCP Gateway live at `/api/mcp/health` — `HTTP 200`, 11 active tools)
+> - **SavorDeck:** `https://savordeck.sutraflow.us` (`savordeck-sutraflow`, Version `447bba34-9c16-48fa-b746-c96101f2d62c`)
+> - **FormVault** *(repo: `movedeck`)*: `https://formvault.sutraflow.us` (`formvault-sutraflow`, Version `cc4549f7-189c-4cca-bd80-aebb98e8451d`)
+> - **ActionDeck:** `https://actiondeck.sutraflow.us` (`actiondeck-sutraflow`, Version `477af318-9701-44c3-844b-b09e59cfc314`)
+
+### A. Thin-Client Deck Suite Over One Fat-MCP Hub (`Universal Deck Protocol v1.2`)
+* **Architectural Doctrine:** Consumer PWAs (`SavorDeck`, `FormVault`, `ActionDeck`) remain ultra-fast, single-purpose **Thin Clients** (`$4.99/mo · $29.99/yr` for SavorDeck & FormVault; `$9.99/mo · $49.99/yr` Pro for ActionDeck; 5 free server-gated pulls each), while cross-app smart rules, `.md` SOP vaults, and workflow automation live once inside the **Fat SutraFlow MCP Hub** (`https://sutraflow.us/mcp`, `$39–$49/mo` Founding / `$299–$999/mo` Office DFY).
+* **Unified App Launcher (`src/pages/AppsPage.tsx`, `src/pages/HomePage.tsx`, `src/App.tsx`):** Added public `/apps` launcher page and top-level `Apps` navigation link on `sutraflow.us`.
+* **Shared Prefixed Supabase Auth & Anti-Tamper Security:** `SavorDeck` (`savordeck_*`) and `ActionDeck` (`actiondeck_*`) share one Supabase project (`qxuctbccoilkvxlkkziy.supabase.co`) with strictly prefixed tables, RLS, anti-tamper entitlement triggers, separate `delete_my_*_data()` RPCs, server-side Master Admin allowlist (`apexcg25@gmail.com`, `pinnacleconsulting432@gmail.com`), 2-tab Sign In / Create Account / Magic Link / **Reset Password** UI, and 2-second debounced Auto Cloud Sync.
+* **Multimodal Social Ingestion Pipeline (All 3 Deck Apps):**
+  * **TikTok:** Pulls full word-for-word WebVTT ASR spoken transcripts via `videoMeta.subtitleLinks`.
+  * **Instagram Reels & Carousels:** Passes `.mp4` Reels (≤15 MB inline) and up to 8 Carousel slide photos inline to `gemini-3.5-flash-lite` Vision OCR (fallback `gemini-3.8-flash`) so on-image exercises/recipes are extracted in exact order.
+  * **Cloudflare Worker Deployment Rule:** Delete Netlify's `dist/_redirects` and `dist/desktop.ini` before `npx wrangler deploy` (prevents Cloudflare Assets `[code: 100324]` infinite-loop rejection) and set `NODE_OPTIONS='--use-system-ca'` on Windows hosts.
+
+### B. ActionDeck × SutraFlow MCP Flywheel & Global Skills (`~/.agents/skills/`)
+* **ActionDeck Core Capabilities (`C:\00 apps\actiondeck`):** 1-tap TikTok/IG/YouTube extraction, Voice-to-Plan Mic (`useVoiceDictation.ts`), collapsible full spoken transcript viewer, Creator Avatar filtering, **SutraFlow MCP Custom Action Plan Builder** (`/api/generate-plan` with `🤖 Automatable` pills linking to `sutraflow.us/mcp`, `/masterclass`, `/solutions`), 1-click **Antigravity / Claude `.md` IDE Handoff**, and Sprint `.ics` scheduling.
+* **Global Cross-Runtime Skills Installed (`C:\Users\Ftt\.agents\skills\`):**
+  1. `sutraflow-product-to-launch` (7-phase commercial launch & zero-code-churn Phase 7 GTM handoff)
+  2. `actiondeck-execution-coach` (TDD-verified: converts ActionDeck `-ide-handoff.md` exports into Thin-Client/Fat-MCP splits, MCP tool contracts, VA offload briefs, and `.ics` sprints)
+  3. `sovereign-4090-gtm-pipeline` (TDD-verified: enforces P0 Privacy/PII Quarantine Gate, local RTX 4090 NVENC/Ollama/QLoRA training, sanitized VA offload, and `SEEK_APPROVAL` social posting)
+
+### C. SutraCast 4090 Local GPU Engine & Creator "Reverse Push" Strategy
+* **Local RTX 4090 Engine (`G:\My Drive\.GENIEFLOW_MASTER\03_APPS\SUTRAFLOW_GTM\sutra_4090_engine\`):**
+  * `privacy_gate.py` (HMAC-signed P0 PII / `ADJ` / `.env` / `localhost` / No-Secret-Sauce pre-flight scanner)
+  * `render_vertical_shorts_4090.py` (`h264_nvenc` RTX 4090 9:16 vertical short renderer with `crop_top_px: 88` + `crop_bottom_px: 56` + vertical compliance footers)
+  * `export_4090_protocol_dataset.py` & `Modelfile.sutraflow-4090` → Registered live local Ollama specialist model **`sutraflow-director:4090`** (`FROM qwen4:35b-a3b`, 36 GB) + 16 P0-clean ChatML/ShareGPT QLoRA records (`sutraflow_protocols_sft.jsonl`).
+  * `post_queue_dispatcher.py` (`SEEK_APPROVAL` human-gated multi-app omnichannel queue for TikTok, IG Reels, YouTube Shorts, and Make/n8n/Postiz/Buffer webhooks).
+* **Sovereign Academy & Creator Distribution:** Added Module 06 (`MODULE_06_DECK_SUITE_APP_BUILDING_WALKTHROUGH.md`), Unified All-Apps Launch & VA Offload Command Plan, ManyChat 9-keyword DM matrix, and the **Creator Reverse-Push Voice Studio & 30%/40%/50% Rev-Share Playbook**.
+
+
 
 
 

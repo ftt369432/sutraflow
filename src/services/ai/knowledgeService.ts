@@ -46,11 +46,12 @@ class PrivateKnowledgeService {
 
   constructor() {
     const env = getEnv();
-    this.baseUrl = env.nanoHubUrl;
+    // Legacy Nano Hub (:8080) is deprecated; keep optional env override only if explicitly set by an enterprise self-hoster.
+    const explicitUrl = env.nanoHubUrl && !env.nanoHubUrl.includes('localhost:8080') ? env.nanoHubUrl : '';
+    this.baseUrl = explicitUrl || 'http://127.0.0.1:11434';
     this.apiKey = env.nanoHubApiKey || (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_api_key') : null);
 
-    console.log('🧠 Private Knowledge Base initialized');
-    console.log('📍 URL:', this.baseUrl);
+    console.log('🧠 Private Knowledge Base initialized (local sovereign mode)');
   }
 
   private getHeaders(): HeadersInit {

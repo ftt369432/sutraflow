@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Mail, Calendar, Cloud, MessageSquare, Code, CheckCircle, AlertCircle,
-  RefreshCw, Scale, ExternalLink, Plug, Plus, Search, Trash2, Copy, Shield, RotateCcw
+  RefreshCw, Scale, ExternalLink, Plug, Plus, Search, Trash2, Copy, Shield, RotateCcw,
+  Database, HardDrive, FolderSync, Layers, Video, Zap, KeyRound, X
 } from 'lucide-react';
-import { connectorService, ConnectorInfo } from '../../../services/connectorService';
+import { connectorService, ConnectorInfo, ConnectorCategory } from '../../../services/connectorService';
 import { mcpPolicyStore, ToolPolicyMode, CustomMcpServerEntry } from '../../../services/mcp/McpPolicyStore';
 import { SOVEREIGN_TOOL_DEFINITIONS } from '../../../services/mcp/McpToolRegistry';
 import { toast } from 'sonner';
@@ -13,8 +14,22 @@ const ICON_MAP = {
   Calendar,
   Cloud,
   MessageSquare,
-  Code
+  Code,
+  Database,
+  HardDrive,
+  FolderSync,
+  Layers,
+  Video,
+  Zap,
 };
+
+const CATEGORY_TABS: Array<{ id: 'all' | ConnectorCategory; label: string }> = [
+  { id: 'all', label: 'All Plugins' },
+  { id: 'storage', label: 'Cloud Drives' },
+  { id: 'workspace', label: 'Workspace' },
+  { id: 'comms', label: 'Comms' },
+  { id: 'dev', label: 'Dev & Automation' },
+];
 
 interface DiscoveredMcpServer {
   id: string;
@@ -44,6 +59,9 @@ const DEFAULT_FALLBACK_SERVERS: DiscoveredMcpServer[] = [
 export const ConnectorsTab: React.FC = () => {
   const [connectors, setConnectors] = useState<ConnectorInfo[]>([]);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ConnectorCategory>('all');
+  const [editingTokenId, setEditingTokenId] = useState<string | null>(null);
+  const [tokenInput, setTokenInput] = useState('');
 
   // MCP Servers & Per-Tool Policies
   const [mcpServers, setMcpServers] = useState<DiscoveredMcpServer[]>([]);
@@ -196,23 +214,39 @@ export const ConnectorsTab: React.FC = () => {
     toast.success('Copied SutraFlow MCP config for Antigravity / Claude / Cursor!');
   };
 
-  const handleAction = async (id: string, currentStatus: 'connected' | 'disconnected') => {
-    setLoadingId(id);
-    try {
-      if (currentStatus === 'connected') {
+  const handleAction = async (connector: ConnectorInfo) => {
+    const { id, status, authMode } = connector;
+    if (status === 'connected') {
+      setLoadingId(id);
+      try {
         const success = await connectorService.disconnect(id);
         if (success) {
-          toast.success(`Disconnected from ${id.toUpperCase()}`);
+          toast.success(`Disconnected from ${connector.name}`);
         } else {
-          toast.error(`Failed to disconnect from ${id.toUpperCase()}`);
+          toast.error(`Failed to disconnect from ${connector.name}`);
         }
+      } catch (e) {
+        console.error(e);
+        toast.error('An error occurred during connector toggle');
+      } finally {
+        setLoadingId(null);
+      }
+      return;
+    }
+
+    if (authMode === 'token') {
+      setEditingTokenId(id);
+      setTokenInput(connectorService.getToken(id) || '');
+      return;
+    }
+
+    setLoadingId(id);
+    try {
+      const success = await connectorService.connect(id);
+      if (success) {
+        toast.success(`Connection process started for ${connector.name}`);
       } else {
-        const success = await connectorService.connect(id);
-        if (success) {
-          toast.success(`Connection process started for ${id.toUpperCase()}`);
-        } else {
-          toast.error(`Failed to connect to ${id.toUpperCase()}`);
-        }
+        toast.error(`Failed to connect to ${connector.name}`);
       }
     } catch (e) {
       console.error(e);
@@ -221,6 +255,31 @@ export const ConnectorsTab: React.FC = () => {
       setLoadingId(null);
     }
   };
+
+  const handleSaveToken = async (connector: ConnectorInfo) => {
+    const trimmed = tokenInput.trim();
+    if (!trimmed) {
+      toast.error(`Enter a valid ${connector.tokenLabel || 'token'}`);
+      return;
+    }
+    setLoadingId(connector.id);
+    try {
+      const ok = await connectorService.saveToken(connector.id, trimmed);
+      if (ok) {
+        toast.success(`Connected ${connector.name} (stored locally in BYOK vault)`);
+        setEditingTokenId(null);
+        setTokenInput('');
+      } else {
+        toast.error(`Could not save credentials for ${connector.name}`);
+      }
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  const visibleConnectors = connectors.filter(c =>
+    categoryFilter === 'all' ? true : c.category === categoryFilter
+  );
 
   const filteredTools = mcpTools.filter(t => {
     if (!toolSearch.trim()) return true;
@@ -488,61 +547,133 @@ export const ConnectorsTab: React.FC = () => {
             </div>
           </div>
 
-          {connectors.map((c) => {
+          <div className="flex flex-wrap items-center gap-2 pb-1">
+            {CATEGORY_TABS.map(tab => {
+              const active = categoryFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                    active
+                      ? 'bg-emerald-600 text-white border-emerald-600'
+                      : 'bg-white dark:bg-[#0f1422] text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/25'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {visibleConnectors.map((c) => {
             const Icon = ICON_MAP[c.iconName] || Code;
             const isConnected = c.status === 'connected';
             const isLoading = loadingId === c.id;
+            const isEditing = editingTokenId === c.id;
 
             return (
               <div
                 key={c.id}
-                className="flex items-center justify-between p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-all"
+                className="p-4 bg-white dark:bg-[#0f1422] border border-slate-200 dark:border-white/10 rounded-xl shadow-xs hover:border-slate-300 dark:hover:border-white/20 transition-all space-y-3"
               >
-                <div className="flex items-center gap-4">
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                      isConnected
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                        : 'bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    <Icon className="w-5 h-5" />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        isConnected
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-slate-900 dark:text-white text-sm">{c.name}</h4>
+                      <p className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">{c.description}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white text-sm">{c.name}</h4>
-                    <p className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">{c.description}</p>
+
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span
+                      className={`flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                        isConnected
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {isConnected ? <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />}
+                      {isConnected ? 'Connected' : 'Disconnected'}
+                    </span>
+                    <button
+                      onClick={() => handleAction(c)}
+                      disabled={isLoading}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 min-w-[92px] justify-center cursor-pointer ${
+                        isConnected
+                          ? 'border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/50'
+                          : 'border-emerald-600 dark:border-emerald-500/40 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 text-white dark:text-emerald-300 shadow-2xs'
+                      }`}
+                    >
+                      {isLoading ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : isConnected ? (
+                        'Disconnect'
+                      ) : (
+                        'Connect'
+                      )}
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full border ${
-                      isConnected
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-300'
-                    }`}
-                  >
-                    {isConnected ? <CheckCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <AlertCircle className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />}
-                    {isConnected ? 'Connected' : 'Disconnected'}
-                  </span>
-                  <button
-                    onClick={() => handleAction(c.id, c.status)}
-                    disabled={isLoading}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-all flex items-center gap-1.5 min-w-[92px] justify-center cursor-pointer ${
-                      isConnected
-                        ? 'border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/50'
-                        : 'border-emerald-600 dark:border-emerald-500/40 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 text-white dark:text-emerald-300 shadow-2xs'
-                    }`}
-                  >
-                    {isLoading ? (
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    ) : isConnected ? (
-                      'Disconnect'
-                    ) : (
-                      'Connect'
-                    )}
-                  </button>
-                </div>
+                {isEditing && (
+                  <div className="pt-3 border-t border-slate-200 dark:border-white/10 flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                      <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="password"
+                        value={tokenInput}
+                        onChange={(e) => setTokenInput(e.target.value)}
+                        placeholder={c.tokenPlaceholder || `Paste ${c.name} token or webhook URL`}
+                        className="w-full pl-8 pr-3 py-1.5 rounded-lg text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-white/15 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void handleSaveToken(c);
+                        }}
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {c.docsUrl && (
+                        <button
+                          type="button"
+                          onClick={() => window.open(c.docsUrl, '_blank', 'noopener,noreferrer')}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 cursor-pointer"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Get Key
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveToken(c)}
+                        disabled={isLoading}
+                        className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
+                      >
+                        Save &amp; Connect
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTokenId(null);
+                          setTokenInput('');
+                        }}
+                        className="p-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                        aria-label="Cancel"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}

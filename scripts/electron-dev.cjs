@@ -34,7 +34,7 @@ async function waitForPort(port, timeoutMs = 60000) {
       const ollamaProc = spawn('ollama', ['serve'], {
         detached: true,
         stdio: 'ignore',
-        shell: true,
+        shell: false,
         windowsHide: true,
       });
       ollamaProc.unref();
@@ -72,7 +72,7 @@ async function waitForPort(port, timeoutMs = 60000) {
   // Kill any stale Electron instance FIRST so its child Vite process exits before we check :3000
   try {
     if (process.platform === 'win32') {
-      require('child_process').execSync('taskkill /F /IM electron.exe /T 2>nul || exit 0', { shell: true });
+      require('child_process').execSync('taskkill /F /IM electron.exe /T 2>nul || exit 0', { shell: true, windowsHide: true, stdio: 'ignore' });
       await new Promise((r) => setTimeout(r, 600));
     }
   } catch (_) {}
@@ -85,8 +85,9 @@ async function waitForPort(port, timeoutMs = 60000) {
       NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' ').trim(),
     };
     vite = spawn('pnpm', ['exec', 'vite', '--port', String(PORT), '--strictPort'], {
-      stdio: 'inherit',
+      stdio: 'ignore',
       shell: true,
+      windowsHide: true,
       env: viteEnv,
       cwd: path.join(__dirname, '..'),
     });

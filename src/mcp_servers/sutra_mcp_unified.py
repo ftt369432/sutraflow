@@ -392,6 +392,153 @@ def build_command_dashboard(
         f.write(doc)
     return json.dumps({"status": "created", "title": title, "path": abs_out, "kpi_count": len(kpis or []), "todo_count": len(todos or [])}, indent=2)
 
+
+def _sutracast_engine_dir() -> str:
+    return os.environ.get(
+        "SUTRACAST_ENGINE_DIR",
+        r"G:\My Drive\.GENIEFLOW_MASTER\03_APPS\SUTRAFLOW_GTM\sutra_4090_engine",
+    )
+
+
+def _run_dispatcher(cli_args: List[str]) -> Dict[str, Any]:
+    import subprocess
+    eng_dir = _sutracast_engine_dir()
+    script = os.path.join(eng_dir, "post_queue_dispatcher.py")
+    if not os.path.isfile(script):
+        return {"ok": False, "error": f"post_queue_dispatcher.py not found at {script}"}
+    proc = subprocess.run(
+        [sys.executable, script, *cli_args],
+        cwd=eng_dir,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    return {
+        "ok": proc.returncode == 0,
+        "returncode": proc.returncode,
+        "stdout": (proc.stdout or "").strip(),
+        "stderr": (proc.stderr or "").strip(),
+    }
+
+
+@app.tool()
+def content_queue_status() -> str:
+    """List the SutraCast 4090 omnichannel posting queue, approval states (SEEK_APPROVAL / APPROVED / POSTED / PAUSED), and rendered video readiness."""
+    eng_dir = _sutracast_engine_dir()
+    queue_path = os.path.join(eng_dir, "output", "post_queue.json")
+    env_exists = os.path.isfile(os.path.join(eng_dir, ".env"))
+    if not os.path.isfile(queue_path):
+        return json.dumps({"ok": False, "error": f"Queue not initialized at {queue_path}", "env_configured": env_exists}, indent=2)
+    with open(queue_path, "r", encoding="utf-8") as f:
+        doc = json.load(f)
+    items = doc.get("items", [])
+    summary = [
+        {
+            "queue_id": i.get("queue_id"),
+            "app_name": i.get("app_name"),
+            "keyword_cta": i.get("keyword_cta"),
+            "state": i.get("state"),
+            "scheduled_at_utc": i.get("scheduled_at_utc"),
+            "video_exists": os.path.isfile(i.get("rendered_video_path", "")),
+        }
+        for i in items
+    ]
+    return json.dumps({
+        "ok": True,
+        "total": len(summary),
+        "env_configured": env_exists,
+        "app_distribution": doc.get("app_distribution", {}),
+        "items": summary,
+    }, indent=2)
+
+
+@app.tool()
+def content_queue_approve(target_id: str, action: str = "approve", actor: str = "sutraflow_hq") -> str:
+    """Approve or pause a SutraCast 4090 post queue item (pass queue_id, clip_id, or 'ALL'). Human-in-the-loop gate before publishing."""
+    act = (action or "approve").strip().lower()
+    if act not in ("approve", "pause"):
+        return json.dumps({"ok": False, "error": "action must be 'approve' or 'pause'"})
+    flag = "--approve" if act == "approve" else "--pause"
+    return json.dumps(_run_dispatcher([flag, target_id, "--actor", actor]), indent=2)
+
+
+@app.tool()
+def content_queue_dispatch(adapter: str = "webhook", dry_run: bool = True) -> str:
+    """Dispatch APPROVED items from the SutraCast 4090 posting queue to webhook (Make/n8n/Postiz/Buffer/Upload-Post), tiktok_inbox, tiktok_direct, youtube_shorts, or ig_reels. Defaults to dry_run=True for safety."""
+    allowed = {"webhook", "tiktok_inbox", "tiktok_direct", "youtube_shorts", "ig_reels"}
+    if adapter not in allowed:
+        return json.dumps({"ok": False, "error": f"adapter must be one of {sorted(allowed)}"})
+    args = ["--dispatch", "--adapter", adapter]
+    if dry_run:
+        args.append("--dry-run")
+    return json.dumps(_run_dispatcher(args), indent=2)
+
+
+def _run_director(cli_args: List[str]) -> Dict[str, Any]:
+    import subprocess
+    eng_dir = _sutracast_engine_dir()
+    script = os.path.join(eng_dir, "media_auto_director.py")
+    if not os.path.isfile(script):
+        return {"ok": False, "error": f"media_auto_director.py not found at {script}"}
+    proc = subprocess.run(
+        [sys.executable, script, *cli_args],
+        cwd=eng_dir,
+        capture_output=True,
+        text=True,
+        timeout=240,
+    )
+    out = (proc.stdout or "").strip()
+    try:
+        parsed = json.loads(out) if out else {}
+    except Exception:
+        parsed = {"raw_stdout": out}
+    return {"ok": proc.returncode == 0, "returncode": proc.returncode, "result": parsed, "stderr": (proc.stderr or "").strip()}
+
+
+@app.tool()
+def smart_media_scan(folders: List[str], max_items: int = 40, extract_snaps: bool = True, use_ollama: bool = False) -> str:
+    """Connect local Videos and/or Pictures folders, enforce P0 Privacy/PII quarantine, inspect dimensions/duration/auto-crop, extract hero snapshots, and optionally draft hooks/captions locally via Ollama sutraflow-director:4090."""
+    args = ["--scan", *folders, "--max-items", str(max_items)]
+    if not extract_snaps:
+        args.append("--no-snaps")
+    if use_ollama:
+        args.append("--use-ollama")
+    return json.dumps(_run_director(args), indent=2)
+
+
+@app.tool()
+def build_finished_asset(
+    source_path: str,
+    hook_text: str,
+    cta_text: str = "sutraflow.us/apps · Comment BUILD",
+    caption: str = "",
+    keyword_cta: str = "BUILD",
+    app_name: str = "SutraFlow Studio",
+    compliance_footer: str = "",
+    trim_start_sec: float = 0.0,
+    duration_sec: Optional[float] = None,
+    enqueue: bool = False,
+) -> str:
+    """Turn ANY approved video or photo into BOTH a finished 1080x1920 vertical cover snapshot PNG and a finished 1080x1920 vertical Reel MP4 locally on RTX 4090 (NVENC + privacy gate). Optionally stages into post_queue.json as SEEK_APPROVAL."""
+    args = [
+        "--build", source_path,
+        "--hook", hook_text,
+        "--cta", cta_text,
+        "--keyword", keyword_cta,
+        "--app-name", app_name,
+    ]
+    if caption:
+        args += ["--caption", caption]
+    if compliance_footer:
+        args += ["--footer", compliance_footer]
+    if trim_start_sec > 0:
+        args += ["--trim-start", str(trim_start_sec)]
+    if duration_sec and duration_sec > 0:
+        args += ["--duration", str(duration_sec)]
+    if enqueue:
+        args.append("--enqueue")
+    return json.dumps(_run_director(args), indent=2)
+
 # -------------------------------------------------------------
 # 3. Server Startup & CLI Interface
 # -------------------------------------------------------------

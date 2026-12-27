@@ -396,7 +396,7 @@ export class AIServiceFactory {
       case 'private':
         this.instance = privateService;
         this.currentProvider = 'private';
-        console.log('✅ Now using Private AI (Nano Hub - Encrypted Home Server)');
+        console.log('✅ Now using Private AI (Local GPU / Auto-Detected Engine)');
         break;
 
       case 'hybrid': {

@@ -272,21 +272,32 @@ export function HQSidebar({
       ref={sidebarRef}
       onMouseEnter={handleSidebarMouseEnter}
       onMouseLeave={handleSidebarMouseLeave}
-      style={{ width: isSidebarMinimized ? '56px' : `${sidebarWidth}px` }}
+      style={{ width: isSidebarMinimized ? '0px' : `${sidebarWidth}px` }}
       className={cn(
-        "h-full border-r border-slate-200/80 dark:border-white/5 bg-slate-50/70 dark:bg-[#07070b] flex flex-col shrink-0 relative transition-all duration-300 z-30 select-none shadow-xs"
+        "h-full bg-slate-50/70 dark:bg-[#07070b] flex flex-col shrink-0 relative transition-all duration-300 z-30 select-none",
+        isSidebarMinimized
+          ? "border-r-0 overflow-visible"
+          : "border-r border-slate-200/80 dark:border-white/5 shadow-xs"
       )}
     >
       {/* Floating edge chevron toggle button */}
       <button
         onClick={() => setIsSidebarMinimized(!isSidebarMinimized)}
-        className="absolute -right-3 top-20 z-40 h-6 w-6 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 shadow-md flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-transform hover:scale-110"
-        title={isSidebarMinimized ? "Expand Panel (Click to open)" : "Collapse Panel (Click to close)"}
+        onMouseEnter={() => { if (isSidebarMinimized && autoCollapse) setIsSidebarMinimized(false); }}
+        className={cn(
+          "absolute z-40 rounded-full bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-700 shadow-md flex items-center justify-center text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer transition-all hover:scale-110",
+          isSidebarMinimized
+            ? "left-1.5 top-20 h-8 w-6 rounded-r-full rounded-l-md shadow-lg hover:bg-blue-50 dark:hover:bg-blue-950/60 hover:border-blue-400/60 hover:text-blue-600"
+            : "-right-3 top-20 h-6 w-6"
+        )}
+        title={isSidebarMinimized ? "Open Agent HQ Panel" : "Hide Agent HQ Panel"}
+        aria-label={isSidebarMinimized ? "Open Agent HQ Panel" : "Hide Agent HQ Panel"}
       >
         {isSidebarMinimized ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
       </button>
 
       {/* Compact Antigravity-Style Top Stack (Zero Horizontal Scrollbar) */}
+      {!isSidebarMinimized && (
       <div className="shrink-0 border-b border-slate-200/70 dark:border-white/5 bg-white/70 dark:bg-[#0a0a0f] backdrop-blur-md">
         {!isSidebarMinimized ? (
           <div className="p-2.5 space-y-1.5">
@@ -397,6 +408,7 @@ export function HQSidebar({
           </div>
         )}
       </div>
+      )}
 
       {/* Main Body */}
       {!isSidebarMinimized ? (
@@ -889,96 +901,7 @@ export function HQSidebar({
             {isResourceMonitorOpen && <div className="p-2 border-t border-slate-200/60 dark:border-white/5"><ResourceMonitor /></div>}
           </div>
         </div>
-      ) : (
-        /* Collapsed Icon Bar (56px) */
-        <div className="w-[56px] h-full flex flex-col items-center py-2 justify-between">
-          <div className="flex flex-col items-center gap-2.5 w-full">
-            <button
-              onClick={() => setIsSidebarMinimized(false)}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-white/10 transition cursor-pointer"
-              title="Expand Panel"
-            >
-              <PanelLeftOpen className="h-4 w-4" />
-            </button>
-            <div className="w-6 h-px bg-slate-200 dark:bg-white/10" />
-            <button
-              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('knowledge'); setIsSidebarMinimized(false); } }}
-              onClick={() => { setSidebarTab('knowledge'); setIsSidebarMinimized(false); }}
-              className={cn(
-                "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center relative cursor-pointer",
-                sidebarTab === 'knowledge' ? "bg-blue-600 text-white shadow-xs" : "text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/50"
-              )}
-              title={`Drives & Vaults (${attachedDrivesCount})`}
-            >
-              <HardDrive className="h-4 w-4" />
-              {attachedDrivesCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500" />
-              )}
-            </button>
-            <button
-              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('assistants'); setIsSidebarMinimized(false); } }}
-              onClick={() => { setSidebarTab('assistants'); setIsSidebarMinimized(false); }}
-              className={cn(
-                "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
-                sidebarTab === 'assistants' ? "bg-blue-600 text-white shadow-xs" : "text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/50"
-              )}
-              title={`Assistants (${assistants.length})`}
-            >
-              <Bot className="h-4 w-4" />
-            </button>
-            <button
-              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('routines'); setIsSidebarMinimized(false); } }}
-              onClick={() => { setSidebarTab('routines'); setIsSidebarMinimized(false); }}
-              className={cn(
-                "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
-                sidebarTab === 'routines' ? "bg-blue-600 text-white shadow-xs" : "text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/50"
-              )}
-              title={`Routines (${routines.filter(r => r.isActive).length})`}
-            >
-              <Clock className="h-4 w-4" />
-            </button>
-            <button
-              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('workspaces'); setIsSidebarMinimized(false); } }}
-              onClick={() => { setSidebarTab('workspaces'); setIsSidebarMinimized(false); }}
-              className={cn(
-                "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
-                sidebarTab === 'workspaces' ? "bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white" : "text-slate-400 hover:text-slate-700 hover:bg-slate-200/50"
-              )}
-              title="Active Missions"
-            >
-              <Folder className="h-4 w-4" />
-            </button>
-            <button
-              onMouseEnter={() => { if (autoCollapse) { setSidebarTab('settings'); setIsSidebarMinimized(false); } }}
-              onClick={() => { setSidebarTab('settings'); setIsSidebarMinimized(false); }}
-              className={cn(
-                "p-2 rounded-xl text-xs font-bold transition flex items-center justify-center cursor-pointer",
-                sidebarTab === 'settings' ? "bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white" : "text-slate-400 hover:text-slate-700 hover:bg-slate-200/50"
-              )}
-              title="Settings"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Bottom Collapsed Icon */}
-          <div className="flex flex-col items-center gap-2">
-            <button
-              onClick={toggleAutoCollapse}
-              className={cn(
-                "p-1.5 rounded-lg transition cursor-pointer",
-                autoCollapse ? "text-blue-600 bg-blue-50 dark:bg-blue-900/30" : "text-slate-400 hover:text-slate-600"
-              )}
-              title={autoCollapse ? "Auto-collapse: Enabled (click to disable)" : "Auto-collapse: Disabled (click to enable)"}
-            >
-              <PanelLeftClose className="h-3.5 w-3.5" />
-            </button>
-            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-[10px] shadow-2xs">
-              {userInitials}
-            </div>
-          </div>
-        </div>
-      )}
+      ) : null}
 
       {/* Routine Editor Modal */}
       {isRoutineModalOpen && (

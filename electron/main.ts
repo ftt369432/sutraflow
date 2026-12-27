@@ -625,7 +625,7 @@ function registerIpcHandlers() {
         try {
           const { stdout } = await execAsync(
             'powershell -NoProfile -Command "Get-CimInstance Win32_VideoController | Select-Object Name,AdapterRAM | ConvertTo-Json -Compress"',
-            { timeout: 4000 }
+            { timeout: 4000, windowsHide: true }
           );
           if (stdout && stdout.trim()) {
             const parsed = JSON.parse(stdout.trim());

@@ -647,38 +647,42 @@ export class SovereignAgentOrchestrator {
       }
     }
 
+    const EMBEDDING_ONLY_RE = /embed|bge-|e5-|minilm|nomic-embed|mxbai-embed/i;
+    const chatInstalledModels = hw.installedModels.filter((m) => m && !EMBEDDING_ONLY_RE.test(m));
+
     const storedLocalModel =
       typeof localStorage !== 'undefined'
         ? localStorage.getItem('genieflow_local_model') || localStorage.getItem('sutraflow_local_model')
         : null;
-    const bestModel =
-      explicitLocalModel ||
-      (hw.installedModels.length > 0
-        ? hardwareLayerDetector.selectBestLocalModel(hw.installedModels, 'reasoning')
-        : storedLocalModel || 'qwen4-fable:35b-a3b');
+    const safeStoredModel =
+      storedLocalModel && !EMBEDDING_ONLY_RE.test(storedLocalModel) ? storedLocalModel : null;
+    const safeExplicitModel =
+      explicitLocalModel && !EMBEDDING_ONLY_RE.test(explicitLocalModel) ? explicitLocalModel : null;
 
-    const candidateModels = Array.from(
-      new Set([
-        bestModel,
-        ...(storedLocalModel ? [storedLocalModel] : []),
-        ...hw.installedModels,
-        'qwen4-fable:35b-a3b',
-        'qwen4:35b-a3b',
-        'qwen3.8:27b',
-        'qwen2.5:14b',
-        'qwen2.5:7b',
-        'qwen2.5-coder:7b',
-        'genieflow-expert:14b',
-        'sutraflow-expert:14b',
-        'qwen2.5:32b',
-        'qwen2.5-coder:32b',
-        'qwen2.5-coder:14b',
-        'deepseek-r1:32b',
-        'deepseek-r1:14b',
-        'deepseek-r1:8b',
-        'llama3.2:3b'
-      ])
-    ).slice(0, 8);
+    const bestModel =
+      safeExplicitModel ||
+      (chatInstalledModels.length > 0
+        ? hardwareLayerDetector.selectBestLocalModel(chatInstalledModels, 'reasoning')
+        : safeStoredModel || 'qwen4-fable:35b-a3b');
+
+    // When Ollama reports its installed models, only try real installed chat models (zero 400 embed / 404 spam).
+    const candidateModels = (
+      chatInstalledModels.length > 0
+        ? Array.from(new Set([bestModel, ...(safeStoredModel && chatInstalledModels.includes(safeStoredModel) ? [safeStoredModel] : []), ...chatInstalledModels]))
+        : Array.from(
+            new Set([
+              bestModel,
+              ...(safeStoredModel ? [safeStoredModel] : []),
+              'sutraflow-director:4090',
+              'qwen4-fable:35b-a3b',
+              'qwen4:35b-a3b',
+              'qwen3.8:27b',
+              'qwen2.5:14b',
+              'qwen2.5:7b',
+              'llama3.2:3b',
+            ])
+          )
+    ).slice(0, 6);
 
     let lastErr = 'No local GPU endpoint responded';
 
@@ -2097,7 +2101,9 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
             lastToolResp.content += `\n\n[LOOP BREAKER]: You have called ${turnNamesKey} ${consecutiveSameToolNameCount} times in a row. Tool calling is disabled for the next turn — synthesize what you have and reply to the user now.`;
           }
         } else if (consecutiveIdenticalToolCount === 2 && lastToolResp) {
-          lastToolResp.content += '\n\n[LOOP GUARD]: You just called the exact same tool with identical arguments twice in a row. Do NOT repeat this call — move to the next step or present your final answer.';
+          // Physically suppress the repeated tool for the next turn so local models can't ignore the warning and spin.
+          for (const n of turnNamesList) suppressedToolNamesNextTurn.add(n);
+          lastToolResp.content += '\n\n[LOOP GUARD]: You just called the exact same tool with identical arguments twice in a row. It is disabled for the next turn — move to a different tool or synthesize your final answer now.';
         }
 
         messages.push(...toolResponses);

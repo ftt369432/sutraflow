@@ -1088,6 +1088,51 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'notion_search',
+      description: 'Search pages and databases in the user\'s connected Notion workspace using their saved BYOK Notion integration token (Settings → Connectors).',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search keywords for Notion pages or databases.' },
+          limit: { type: 'number', description: 'Maximum results to return (default 10, max 25).' }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'onedrive_search',
+      description: 'Search files and folders in the user\'s connected Microsoft OneDrive using their saved BYOK Microsoft Graph token (Settings → Connectors).',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search keywords for OneDrive files or folders.' },
+          limit: { type: 'number', description: 'Maximum results to return (default 10, max 25).' }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'dropbox_search',
+      description: 'Search files and folders in the user\'s connected Dropbox using their saved BYOK Dropbox access token (Settings → Connectors).',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Search keywords for Dropbox files or folders.' },
+          limit: { type: 'number', description: 'Maximum results to return (default 10, max 25).' }
+        },
+        required: ['query']
+      }
+    }
+  },
+  {
+    type: 'function',
+    function: {
       name: 'create_quick_routine',
       description: 'Build, save, and activate a new autonomous SutraFlow Quick Routine (persisted to useRoutineStore and disk .md) from a user prompt without writing code. Use whenever the user asks SutraFlow to create a recurring or on-demand workflow (e.g., invoicing audit, duplicate-billing shield, inbox sweep, document triage).',
       parameters: {
@@ -1271,6 +1316,9 @@ const UNIVERSAL_EXTENSION_TOOLS = new Set([
   'verify_ledger_math',
   'list_quick_routines',
   'create_quick_routine',
+  'notion_search',
+  'onedrive_search',
+  'dropbox_search',
   'heal_memory_graph',
   'build_command_dashboard'
 ]);
@@ -3134,6 +3182,102 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           lastReceipt: r.lastReceipt,
         })),
       }, null, 2);
+    }
+
+    case 'notion_search': {
+      const { connectorService } = await import('../connectorService');
+      const token = connectorService.getToken('notion');
+      if (!token) {
+        return JSON.stringify({ error: 'Notion is not connected yet. Add your Notion integration token in Settings → Connectors → Notion.' });
+      }
+      const query = String(args.query || '').trim();
+      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 25);
+      const res = await fetch('https://api.notion.com/v1/search', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Notion-Version': '2022-06-28',
+        },
+        body: JSON.stringify({ query, page_size: limit }),
+      });
+      if (!res.ok) {
+        return JSON.stringify({ error: `Notion API returned HTTP ${res.status}. Verify your integration token and page permissions.` });
+      }
+      const data = await res.json();
+      const results = (Array.isArray(data?.results) ? data.results : []).map((item: any) => {
+        const titleProp = item?.properties?.title?.title || item?.properties?.Name?.title || item?.title || [];
+        const title = Array.isArray(titleProp) && titleProp[0]?.plain_text ? titleProp.map((t: any) => t.plain_text).join('') : (item?.id || 'Untitled');
+        return {
+          id: item.id,
+          object: item.object,
+          title,
+          url: item.url,
+          last_edited_time: item.last_edited_time,
+        };
+      });
+      return JSON.stringify({ count: results.length, results }, null, 2);
+    }
+
+    case 'onedrive_search': {
+      const { connectorService } = await import('../connectorService');
+      const token = connectorService.getToken('onedrive');
+      if (!token) {
+        return JSON.stringify({ error: 'Microsoft OneDrive is not connected yet. Add your Microsoft Graph token in Settings → Connectors → Microsoft 365 / OneDrive, or attach your local OneDrive folder in Vault & Drive.' });
+      }
+      const query = String(args.query || '').trim();
+      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 25);
+      const encoded = encodeURIComponent(query.replace(/'/g, "''"));
+      const res = await fetch(`https://graph.microsoft.com/v1.0/me/drive/root/search(q='${encoded}')?$top=${limit}`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        return JSON.stringify({ error: `Microsoft Graph API returned HTTP ${res.status}. Verify your token has Files.Read scope.` });
+      }
+      const data = await res.json();
+      const results = (Array.isArray(data?.value) ? data.value : []).map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        size: item.size,
+        isFolder: Boolean(item.folder),
+        webUrl: item.webUrl,
+        lastModifiedDateTime: item.lastModifiedDateTime,
+      }));
+      return JSON.stringify({ count: results.length, results }, null, 2);
+    }
+
+    case 'dropbox_search': {
+      const { connectorService } = await import('../connectorService');
+      const token = connectorService.getToken('dropbox');
+      if (!token) {
+        return JSON.stringify({ error: 'Dropbox is not connected yet. Add your Dropbox access token in Settings → Connectors → Dropbox, or attach your local Dropbox folder in Vault & Drive.' });
+      }
+      const query = String(args.query || '').trim();
+      const limit = Math.min(Math.max(Number(args.limit) || 10, 1), 25);
+      const res = await fetch('https://api.dropboxapi.com/2/files/search_v2', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ query, options: { max_results: limit } }),
+      });
+      if (!res.ok) {
+        return JSON.stringify({ error: `Dropbox API returned HTTP ${res.status}. Verify your access token has files.metadata.read scope.` });
+      }
+      const data = await res.json();
+      const results = (Array.isArray(data?.matches) ? data.matches : []).map((m: any) => {
+        const meta = m?.metadata?.metadata || {};
+        return {
+          id: meta.id,
+          name: meta.name,
+          path_display: meta.path_display,
+          tag: meta['.tag'],
+          size: meta.size,
+          server_modified: meta.server_modified,
+        };
+      });
+      return JSON.stringify({ count: results.length, results }, null, 2);
     }
 
     case 'create_quick_routine': {

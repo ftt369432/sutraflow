@@ -72,7 +72,7 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
   };
 
   return (
-    <footer className="px-4 sm:px-8 pt-2 pb-4 shrink-0 bg-gradient-to-t from-[#F3F5F8] via-[#F3F5F8]/95 to-transparent dark:from-[#090B11] dark:via-[#090B11]/95 dark:to-transparent transition-colors duration-300">
+    <footer className="px-4 sm:px-6 pt-1.5 pb-3 shrink-0 bg-gradient-to-t from-[#F3F5F8] via-[#F3F5F8]/95 to-transparent dark:from-[#090B11] dark:via-[#090B11]/95 dark:to-transparent transition-colors duration-300">
       <div className="max-w-4xl mx-auto">
         <div
           className="relative group"

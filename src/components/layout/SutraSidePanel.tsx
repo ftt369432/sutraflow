@@ -861,18 +861,76 @@ export function SutraSidePanel() {
                 </div>
               </div>
               <div className="flex-1 min-h-0 overflow-hidden">
-                <DocumentViewer
-                  key={activeDoc.id}
-                  document={{
-                    id: activeDoc.id,
-                    title: activeDoc.title,
-                    content: activeDoc.content,
-                    type: 'document',
-                    metadata: { source: activeDoc.path || 'SutraFlow', category: 'markdown' },
-                  }}
-                  onClose={toggleSidePanel}
-                  hideHeader={true}
-                />
+                {(() => {
+                  const targetPath = activeDoc.path || '';
+                  const lowerName = (targetPath || activeDoc.title || '').toLowerCase();
+                  const isImage = /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i.test(lowerName);
+                  const isVideo = /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(lowerName);
+                  const isAudio = /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(lowerName);
+                  const isPdf = /\.pdf$/i.test(lowerName);
+                  const mediaUrl = targetPath ? `/api/fs/read-binary?path=${encodeURIComponent(targetPath)}` : '';
+
+                  if (mediaUrl && isImage) {
+                    return (
+                      <div className="w-full h-full flex items-center justify-center p-4 bg-slate-100/80 dark:bg-slate-950 overflow-auto">
+                        <img
+                          src={mediaUrl}
+                          alt={activeDoc.title || 'Image preview'}
+                          className="max-w-full max-h-full object-contain rounded-xl shadow-md border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900"
+                        />
+                      </div>
+                    );
+                  }
+                  if (mediaUrl && isVideo) {
+                    return (
+                      <div className="w-full h-full flex items-center justify-center p-4 bg-black">
+                        <video
+                          key={mediaUrl}
+                          src={mediaUrl}
+                          controls
+                          playsInline
+                          preload="metadata"
+                          className="max-w-full max-h-full rounded-xl shadow-lg bg-black"
+                        />
+                      </div>
+                    );
+                  }
+                  if (mediaUrl && isAudio) {
+                    return (
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-6 bg-slate-50 dark:bg-slate-950">
+                        <div className="text-sm font-bold text-slate-800 dark:text-slate-100 text-center break-all">
+                          {activeDoc.title}
+                        </div>
+                        <audio key={mediaUrl} src={mediaUrl} controls className="w-full max-w-md" />
+                      </div>
+                    );
+                  }
+                  if (mediaUrl && isPdf) {
+                    return (
+                      <iframe
+                        key={mediaUrl}
+                        src={mediaUrl}
+                        title={activeDoc.title || 'PDF preview'}
+                        className="w-full h-full border-0 bg-white"
+                      />
+                    );
+                  }
+
+                  return (
+                    <DocumentViewer
+                      key={activeDoc.id}
+                      document={{
+                        id: activeDoc.id,
+                        title: activeDoc.title,
+                        content: activeDoc.content,
+                        type: 'document',
+                        metadata: { source: activeDoc.path || 'SutraFlow', category: 'markdown' },
+                      }}
+                      onClose={toggleSidePanel}
+                      hideHeader={true}
+                    />
+                  );
+                })()}
               </div>
             </div>
           );

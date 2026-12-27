@@ -5,47 +5,63 @@ import { nvidiaBuild } from './NvidiaBuildService';
 import { getEnv } from '../../config/env';
 import { StatutoryWorkflowTemplates } from '../legal/StatutoryWorkflowTemplates';
 import { CaseStateHarvester } from '../legal/CaseStateHarvester';
+import { probeLocalEngine, warmLocalModel, type LocalEngineStatus } from './localHardwareAdvisor';
 
 class PrivateAIService implements SimpleAIService {
-  private baseUrl: string;
   private apiKey: string | null = null;
   private activeLocalUrl: string | null = null;
+  private discoveredModels: string[] = [];
+  private lastDiscoveryAt: number = 0;
+  private static readonly DISCOVERY_TTL_MS = 60_000;
 
   constructor() {
     const env = getEnv();
-    // Load from environment - REQUIRED
-    this.baseUrl = env.nanoHubUrl;
-
-    // Try environment first, then localStorage
     const storedKey = typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_api_key') : null;
     this.apiKey = env.nanoHubApiKey || storedKey;
 
-    // Save to localStorage if from env (for persistence)
     if (env.nanoHubApiKey && typeof localStorage !== 'undefined' && !storedKey) {
       localStorage.setItem('genieflow_api_key', env.nanoHubApiKey);
     }
 
-    console.log('🏠 Private AI Service initialized');
-    console.log('📍 Nano Hub URL:', this.baseUrl);
-    console.log('🔑 API Key:', this.apiKey ? `Found (${this.apiKey.substring(0, 8)}...) ✅` : 'Not set ⚠️');
+    console.log('🏠 Local GPU AI Service initialized (auto-detect: Ollama / LM Studio / vLLM)');
+
+    // Non-blocking startup discovery + VRAM pre-warm (eliminates Turn-1 cold-load lag on RTX 4090 & client GPUs)
+    if (typeof window !== 'undefined') {
+      void probeLocalEngine().then((status) => {
+        if (status.connected) {
+          console.log(
+            `⚡ Local GPU ready: ${status.backend} (${status.latencyMs}ms) | ${status.chatModels.length} chat / ${status.embeddingModels.length} embed models | Recommended: ${status.recommendedChatModel}`
+          );
+          if (status.backend === 'ollama' && status.recommendedChatModel) {
+            void warmLocalModel(status.recommendedChatModel, '30m');
+          }
+        }
+      });
+    }
+  }
+
+  getActiveStatus(): Promise<LocalEngineStatus> {
+    return probeLocalEngine();
   }
 
   private getCandidateUrls(): string[] {
-    const stored = localStorage.getItem('genieflow_local_gpu_url');
+    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_gpu_url') : null;
     const list: string[] = [];
-    if (stored) list.push(stored);
-    if (this.activeLocalUrl && !list.includes(this.activeLocalUrl)) list.push(this.activeLocalUrl);
+    // Drop legacy Nano Hub (:8080) cached URL automatically
+    if (stored && !stored.includes(':8080')) list.push(stored);
+    if (this.activeLocalUrl && !this.activeLocalUrl.includes(':8080') && !list.includes(this.activeLocalUrl)) {
+      list.push(this.activeLocalUrl);
+    }
 
     const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : '127.0.0.1';
 
-    // Standard local RTX 4090 GPU ports:
+    // Universal local inference backends (NVIDIA / AMD / Intel / Apple Silicon / CPU)
     const defaults = [
       '/api/ollama/v1',            // Vite / SPA proxy (same-origin, eliminates CORS completely)
-      'http://127.0.0.1:11434/v1', // Direct Ollama OpenAI API (Active RTX 4090)
-      `http://${host}:11434/v1`,   // Direct host Ollama
+      'http://127.0.0.1:11434/v1', // Direct Ollama OpenAI API
+      `http://${host}:11434/v1`,   // LAN / host Ollama
       'http://127.0.0.1:1234/v1',  // LM Studio OpenAI API
       'http://127.0.0.1:8000/v1',  // vLLM OpenAI API
-      this.baseUrl || 'http://localhost:8080', // FastMCP / Local Nano Hub
     ];
 
     defaults.forEach(url => {
@@ -55,13 +71,117 @@ class PrivateAIService implements SimpleAIService {
     return list;
   }
 
+  private isEmbeddingModel(name: string): boolean {
+    return /embed|bge-|e5-|minilm|nomic-embed|mxbai-embed/i.test(name);
+  }
+
+  private pickBestChatModel(models: string[], preferred?: string): string | null {
+    const chatModels = models.filter(m => m && !this.isEmbeddingModel(m));
+    if (chatModels.length === 0) return null;
+
+    if (preferred && chatModels.includes(preferred)) return preferred;
+
+    // Prefer SutraFlow local specialists / flagship reasoning models when installed (e.g. RTX 4090),
+    // then gracefully fall back to whatever best chat model the client machine has installed.
+    const preferencePatterns = [
+      /^sutraflow-director:4090$/i,
+      /^qwen4-fable/i,
+      /^qwen4/i,
+      /^qwen3/i,
+      /^qwen2\.5/i,
+      /^llama-?3\.[1-9]/i,
+      /^deepseek-r1/i,
+      /^gemma-?3/i,
+      /^mistral/i,
+    ];
+    for (const pat of preferencePatterns) {
+      const match = chatModels.find(m => pat.test(m));
+      if (match) return match;
+    }
+    return chatModels[0];
+  }
+
+  private async discoverLocalModels(force = false): Promise<{ url: string; models: string[] } | null> {
+    if (!force && this.activeLocalUrl && this.discoveredModels.length > 0 && Date.now() - this.lastDiscoveryAt < PrivateAIService.DISCOVERY_TTL_MS) {
+      return { url: this.activeLocalUrl, models: this.discoveredModels };
+    }
+
+    const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : '127.0.0.1';
+    const probes: Array<{ baseUrl: string; probeUrl: string; parse: (data: any) => string[] }> = [
+      {
+        baseUrl: '/api/ollama/v1',
+        probeUrl: '/api/ollama/api/tags',
+        parse: (d) => Array.isArray(d?.models) ? d.models.map((m: any) => m?.name).filter(Boolean) : [],
+      },
+      {
+        baseUrl: 'http://127.0.0.1:11434/v1',
+        probeUrl: 'http://127.0.0.1:11434/api/tags',
+        parse: (d) => Array.isArray(d?.models) ? d.models.map((m: any) => m?.name).filter(Boolean) : [],
+      },
+      {
+        baseUrl: `http://${host}:11434/v1`,
+        probeUrl: `http://${host}:11434/api/tags`,
+        parse: (d) => Array.isArray(d?.models) ? d.models.map((m: any) => m?.name).filter(Boolean) : [],
+      },
+      {
+        baseUrl: 'http://127.0.0.1:1234/v1',
+        probeUrl: 'http://127.0.0.1:1234/v1/models',
+        parse: (d) => Array.isArray(d?.data) ? d.data.map((m: any) => m?.id).filter(Boolean) : [],
+      },
+      {
+        baseUrl: 'http://127.0.0.1:8000/v1',
+        probeUrl: 'http://127.0.0.1:8000/v1/models',
+        parse: (d) => Array.isArray(d?.data) ? d.data.map((m: any) => m?.id).filter(Boolean) : [],
+      },
+    ];
+
+    for (const probe of probes) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1800);
+        const res = await fetch(probe.probeUrl, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const models = probe.parse(data);
+        if (models.length > 0) {
+          this.activeLocalUrl = probe.baseUrl;
+          this.discoveredModels = models;
+          this.lastDiscoveryAt = Date.now();
+          try { localStorage.setItem('genieflow_local_gpu_url', probe.baseUrl); } catch {}
+          return { url: probe.baseUrl, models };
+        }
+      } catch {
+        // Probe next backend
+      }
+    }
+    return null;
+  }
+
   async generateText(prompt: string, options?: any): Promise<string> {
     const envModel = getEnv().aiModel;
-    const rawLocal = options?.model || localStorage.getItem('genieflow_local_model') || (envModel && !envModel.startsWith('gemini') ? envModel : 'qwen2.5:7b');
+    const savedModel = typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_local_model') : null;
+    const rawLocal = options?.model || savedModel || (envModel && !envModel.startsWith('gemini') ? envModel : '');
     let model = rawLocal;
-    if (!model || /^(amd|nvidia|gemini|claude|anthropic|groq|openai)\//i.test(model) || /^(gemini-|claude-)/i.test(model)) {
-      model = 'qwen2.5:7b';
-      try { localStorage.setItem('genieflow_local_model', model); } catch {}
+    if (!model || /^(amd|nvidia|gemini|claude|anthropic|groq|openai)\//i.test(model) || /^(gemini-|claude-)/i.test(model) || this.isEmbeddingModel(model)) {
+      model = '';
+    }
+
+    // Auto-discover the client's active local inference daemon & installed models
+    const discovered = await this.discoverLocalModels();
+    if (discovered) {
+      const resolved = this.pickBestChatModel(discovered.models, model || undefined);
+      if (resolved) {
+        if (resolved !== model) {
+          console.log(`🏠 Local GPU auto-selected model "${resolved}" from ${discovered.url} (${discovered.models.length} installed)`);
+          try { localStorage.setItem('genieflow_local_model', resolved); } catch {}
+        }
+        model = resolved;
+      }
+    }
+
+    if (!model) {
+      model = 'qwen4-fable:35b-a3b';
     }
 
     const candidates = this.getCandidateUrls();
@@ -160,7 +280,7 @@ class PrivateAIService implements SimpleAIService {
               options.onToken('\n</think>\n\n');
               fullContent += '\n</think>\n\n';
             }
-            console.log(`✅ Local GPU Stream completed from ${localUrl} on RTX 4090`);
+            console.log(`✅ Local GPU Stream completed from ${localUrl} (${model})`);
             return fullContent;
           } else {
             const data = await response.json();
@@ -169,59 +289,26 @@ class PrivateAIService implements SimpleAIService {
               console.warn(`⚠️ Empty response from ${localUrl} for model "${model}", trying next candidate...`);
               continue;
             }
-            console.log(`✅ Local GPU Response received from ${localUrl} on RTX 4090`);
+            console.log(`✅ Local GPU Response received from ${localUrl} (${model})`);
             return content;
           }
-        } else if (response.status === 404 && model !== 'qwen2.5:7b') {
-          // The requested model is not installed/registered in Ollama.
-          // Auto-fallback to the active installed model (qwen2.5:7b) so chat is never interrupted.
-          console.warn(`⚠️ Model "${model}" not found in local daemon (404). Auto-fallback to qwen2.5:7b on RTX 4090.`);
-          localStorage.setItem('genieflow_local_model', 'qwen2.5:7b');
-          return this.generateText(prompt, { ...options, model: 'qwen2.5:7b' });
+        } else if (response.status === 404) {
+          // Force re-discovery so we immediately adapt to whatever chat model is actually installed.
+          const fresh = await this.discoverLocalModels(true);
+          const fallbackModel = fresh ? this.pickBestChatModel(fresh.models) : null;
+          if (fallbackModel && fallbackModel !== model) {
+            console.warn(`⚠️ Model "${model}" not found (404). Switching to installed model "${fallbackModel}".`);
+            try { localStorage.setItem('genieflow_local_model', fallbackModel); } catch {}
+            return this.generateText(prompt, { ...options, model: fallbackModel });
+          }
         }
       } catch (_openaiErr) {
         // Continue to probe next candidate
       }
     }
 
-    // Fallback: Try custom Nano Hub / Symphony endpoints
-    const symphonyCandidates = [
-      this.baseUrl,
-      'http://localhost:8080'
-    ].filter(Boolean);
-
-    for (const hubBase of symphonyCandidates) {
-      try {
-        const symphonyUrl = `${hubBase.replace(/\/+$/, '')}/api/symphony/chat`;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 10000);
-        const response = await fetch(symphonyUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-API-Key': this.apiKey || ''
-          },
-          body: JSON.stringify({
-            message: prompt,
-            model: model
-          }),
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (response.ok) {
-          const data = await response.json();
-          console.log(`✅ Local GPU / Symphony Response received via ${hubBase}`);
-          localStorage.setItem('genieflow_symphony_url', hubBase);
-          return data.response || JSON.stringify(data);
-        }
-      } catch (_symErr) {
-        // Continue to next candidate
-      }
-    }
-
     // Resilience Fallback: When no local GPU daemon is running, cascade through NVIDIA Build -> Groq -> Gemini
-    console.warn('⚠️ Local GPU daemon not reachable on ports 11434/1234/8080. Routing to Sovereign Cloud fallback chain.');
+    console.warn('⚠️ Local GPU daemon not reachable on ports 11434/1234/8000. Routing to Sovereign Cloud fallback chain.');
     try {
       let cloudResult = '';
       try {
@@ -503,14 +590,9 @@ What would you like to work on?
         return;
       }
 
-      // If no key, prompt user to set one from Nano Hub dashboard
-      console.warn('⚠️  No API key found. Please:');
-      console.warn(`1. Go to ${this.baseUrl}/login`);
-      console.warn('2. Login to your Nano Hub');
-      console.warn('3. Go to API Keys tab and generate a key');
-      console.warn('4. Save it with: localStorage.setItem("genieflow_api_key", "your_key_here")');
-
-      throw new Error('Private AI key required. See console for setup instructions.');
+      // Legacy optional key check (local Ollama/LM Studio/vLLM do not require an API key)
+      console.warn('⚠️  No optional local backend API key configured. Local Ollama runs keyless at http://127.0.0.1:11434.');
+      throw new Error('Local backend API key not configured.');
     } catch (error) {
       console.warn('⚠️  API key setup needed:', error);
       throw error;
@@ -526,25 +608,22 @@ What would you like to work on?
 
   // Additional methods for private features
   async queryKnowledgeBase(query: string, documents?: any[]): Promise<string> {
-    if (!this.apiKey) await this.ensureApiKey();
-
-    const response = await fetch(`${this.baseUrl}/api/knowledge/query`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-API-Key': this.apiKey || ''
-      },
-      body: JSON.stringify({ query, documents })
-    });
-
-    const data = await response.json();
-    return data.response;
+    const endpoint = this.activeLocalUrl || 'http://127.0.0.1:11434/v1';
+    const context = (documents || [])
+      .slice(0, 8)
+      .map((d: any) => typeof d === 'string' ? d : `${d?.title || 'Doc'}: ${d?.content || ''}`)
+      .join('\n\n');
+    const prompt = context
+      ? `Answer using only the local context below.\n\nCONTEXT:\n${context}\n\nQUESTION: ${query}`
+      : query;
+    return this.generateText(prompt);
   }
 
-  getConnectionStatus(): { connected: boolean; url: string } {
+  getConnectionStatus(): { connected: boolean; url: string; models?: string[] } {
     return {
-      connected: !!this.apiKey,
-      url: this.baseUrl
+      connected: !!this.activeLocalUrl,
+      url: this.activeLocalUrl || 'http://127.0.0.1:11434/v1',
+      models: this.discoveredModels
     };
   }
 }
