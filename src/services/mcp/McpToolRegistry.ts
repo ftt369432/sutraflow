@@ -1697,7 +1697,14 @@ export async function executeSovereignTool(toolName: string, args: Record<string
       if (electron?.shell?.exec) {
         try {
           const res = await electron.shell.exec({ command: cmd, cwd: args.cwd });
-          return `STDOUT:\n${res.stdout || ''}\nSTDERR:\n${res.stderr || ''}`;
+          const parts = [
+            `STDOUT:\n${res.stdout || ''}`,
+            `STDERR:\n${res.stderr || ''}`,
+          ];
+          if (res.success === false && res.error) {
+            parts.push(`ERROR:\n${res.error}`);
+          }
+          return parts.join('\n');
         } catch (e: any) {
           return `Command execution error: ${e.message}`;
         }

@@ -104,7 +104,9 @@ const WORKSPACE_ROOT = process.env.SUTRAFLOW_WORKSPACE || process.env.GENIEFLOW_
 // Safety: commands and patterns that are strictly blocked
 const BLOCKED_COMMANDS = [
   'rm -rf /',
-  'format',
+  'format c:',
+  'format d:',
+  'format /fs:',
   'mkfs',
   'dd if=',
   ':(){:|:&};:',
@@ -533,16 +535,29 @@ function registerIpcHandlers() {
 
   ipcMain.handle('earth:shell.exec', async (_event, args: { command: string; cwd?: string }) => {
     try {
-      // Safety check
-      const blocked = BLOCKED_COMMANDS.find(b => args.command.includes(b));
+      // Safety check (case-insensitive substring match against destructive patterns)
+      const lowerCmd = String(args.command || '').toLowerCase();
+      const blocked = BLOCKED_COMMANDS.find(b => lowerCmd.includes(b));
       if (blocked) {
-        return { success: false, error: `Blocked command pattern: ${blocked}` };
+        return { success: false, error: `Blocked command pattern: ${blocked}`, stdout: '', stderr: `Blocked command pattern: ${blocked}` };
       }
 
       const cwd = args.cwd ? resolveSafePath(args.cwd) : WORKSPACE_ROOT;
+      // Ensure WinGet Links (ffmpeg/ffprobe) and local user bin paths are always on PATH
+      const execEnv = { ...process.env };
+      if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+        const wingetLinks = path.join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Links');
+        const currentPath = execEnv.PATH || execEnv.Path || '';
+        if (fsSync.existsSync(wingetLinks) && !currentPath.toLowerCase().includes(wingetLinks.toLowerCase())) {
+          execEnv.PATH = `${wingetLinks};${currentPath}`;
+          execEnv.Path = execEnv.PATH;
+        }
+      }
+
       const { stdout, stderr } = await execAsync(args.command, {
         cwd,
-        timeout: 30000, // 30 second timeout
+        env: execEnv,
+        timeout: 180000, // 3 minute timeout (supports local 4090 FFmpeg renders & builds)
         maxBuffer: 1024 * 1024 * 10, // 10MB
       });
 
