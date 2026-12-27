@@ -1,6 +1,6 @@
 # SutraFlow OS — Active Roadmap & Session Closeout Plan
 
-> **Last Updated:** December 25, 2026 (Session Closeout — v2.8 Live)  
+> **Last Updated:** December 26, 2026 (Session Closeout — v2.9 Deck Suite, Direct Cloudflare Workers & SutraCast 4090 Live)  
 > **Repo:** `c:\00 apps\sutraflow` (`https://github.com/ftt369432/sutraflow.git` — `main`, rollback tag `checkpoint/pre-calm-ui-2026-12-25`)  
 > **Live Site:** `https://sutraflow.us` (Cloudflare Worker `sutraflow-us`)  
 > **Architecture Reference:** [`ARCHITECTURE.md`](./ARCHITECTURE.md)
@@ -46,10 +46,22 @@
    - Git rollback checkpoint tagged at `checkpoint/pre-calm-ui-2026-12-25` (`9435894`).
    - Auto-tucked `RightToolbar` in `/hq`, streamlined `Header.tsx` (keeping Quick Notepad, Zoom, and Fullscreen visible for novice users; tucking secondary tools into `⋮`), and defaulted `ExecutionTraceCard.tsx` to a calm 1-line Antigravity-style status bar.
    - Aligned `.md` file discipline in `SovereignAgentOrchestrator.ts` and added intent-based tool pruning in `McpToolRegistry.ts` (`getScopedToolDefinitions`) to cut Turn-1 input token bloat.
-7. **Next Up (Remaining Phase 2 / v2.9 Priorities):**
-   - **#1 Phone Service & AI Receptionist** (Twilio / Telnyx SIP → LiveKit → Quick Routine → `VerticalPackEngine`).
-   - **Background Mission Daemon** (move long ReAct missions out of browser/Electron renderer thread so `Ctrl+R` never interrupts in-flight work).
-   - **Optional Native Android Wrapper (Capacitor)** for Default Digital Assistant integration on AI phones.
+7. ~~**Thin-Client Deck Suite (`SavorDeck`, `FormVault`, `ActionDeck`), `/apps` Launcher, Direct Cloudflare Workers & SutraCast 4090:**~~ **[COMPLETED & LIVE — Dec 26, 2026]**
+   - Built **ActionDeck** from scratch (`actiondeck.sutraflow.us`) and upgraded **SavorDeck** (`savordeck.sutraflow.us`) & **FormVault** (`formvault.sutraflow.us`) with TikTok WebVTT ASR transcripts, IG Video + Carousel Photo Vision OCR (`gemini-3.5-flash-lite`), creator avatars/filters, Boxing & Combat `2m/3m` round timers, Voice-to-Plan Mic, SutraFlow MCP Custom Action Plan Builder + 1-click `.md` IDE Handoff, Sign In / Reset Password + Auto Cloud Sync, and Master Admin hardening (`apexcg25@gmail.com`, `pinnacleconsulting432@gmail.com`).
+   - Added `/apps` suite launcher to `sutraflow.us` and deployed all 4 sites directly to **Cloudflare Workers + Static Assets** (bypassing Netlify build credit burn; MCP gateway verified `HTTP 200`).
+   - Installed & TDD-verified global skills (`sutraflow-product-to-launch`, `actiondeck-execution-coach`, `sovereign-4090-gtm-pipeline`) in `C:\Users\Ftt\.agents\skills\`, compiled `sutra_4090_engine/` (`privacy_gate.py`, `render_vertical_shorts_4090.py`, `export_4090_protocol_dataset.py`, `post_queue_dispatcher.py`), and registered **`sutraflow-director:4090`** live in local Ollama (`FROM qwen4:35b-a3b`).
+   - Authored Module 06 (`MODULE_06_DECK_SUITE_APP_BUILDING_WALKTHROUGH.md`), Unified All-Apps Launch & VA Offload Command Plan, ManyChat 9-keyword DM blast matrix, and Creator Reverse-Push & Rev-Share Playbook.
+8. ~~**Work Products & Inline Subtasks UI, Vault & Drive Overhaul, ActionDeck Extraction Fixes, 9 RTX 4090 Ready-to-Post Shorts & Universal GPU Rule #12:**~~ **[COMPLETED — Dec 26, 2026 Evening]**
+   - **Tasks → Work Products & Inline Subtasks (`src/pages/TasksPage.tsx` — Live on `sutraflow.us`, commit `2eeff65`):** Matched Dashboard executive aesthetic; automatically separates **Work Products** from **Personal / Habits** calendar reminders (fasting/meals/workouts); added expandable inline subtasks (`sutraflow_task_subtasks_v1`) with live progress bars inside every single Work Product card, inline Quick-Add Work Product bar, and fixed `Execute with Agent` handoff straight to Agent HQ (`/hq`).
+   - **Vault & Drive Overhaul (`src/pages/GenieDrivePage.tsx` — Live on `sutraflow.us`, commit `172de62`):** Wired `useAttachedDriveStore` (**Attached Vaults** + `+ Attach`), added **`Ask Vault`** semantic search (`localVaultVectorIndex.searchVault`), drag-and-drop upload, 1-click **`Sync Folder to Cloud`**, streamlined smart actions (**Ask Agent HQ**, **Task**, and 1-click **`Pin Dashboard`** for `.html` files), and matched the executive Dashboard aesthetic.
+   - **ActionDeck Fixes (Verified locally on `http://localhost:5181/` + API `:8793` — ready to deploy when user approves):** Fixed raw transcript/hashtag dump into `Action Checklist` (`playbookParser.ts` + `geminiCaption.mjs`), added 1-click **`Re-Extract Steps`** button (`PlaybookDetailView.tsx`), and rewrote `generateCustomActionPlanWithGemini` to pass full `rawTranscript` and bridge the video's exact mechanics to the user's goal with zero internal SutraFlow boilerplate bleed.
+   - **SutraCast Local GPU Engine + 9 Ready-to-Post Shorts + SutraFlow Skill (`sutra_4090_engine/`):** Installed FFmpeg 9.1, rendered all **9/9 vertical `1080×1920` Shorts** with timed 2-line on-screen word cards + copy-paste captions (`output/READY_TO_POST/` + `READY_TO_POST_CAPTIONS.txt`) on local RTX 4090 (`$0` credits; 1 PII clip hard-quarantined). Installed `sovereign-4090-gtm-pipeline` + `render-4090-vertical-short.md` playbook into `G:\My Drive\.GENIEFLOW_MASTER\.agents\` so SutraFlow Agent HQ can run content creation on demand.
+   - **Master Build Protocol Rule #12 (`AGENTS.md`, `CLAUDE.md`, `render_vertical_shorts_4090.py`, commit `52f4b9f`):** Codified **Universal Hardware & Local GPU Agnosticism** (`NVIDIA h264_nvenc` → `AMD h264_amf/vaapi` → `Intel h264_qsv` → `Apple h264_videotoolbox` → `CPU libx264`) across both code and build rules.
+9. **Next Up (Remaining Revenue-Ready & v3.0 Priorities):**
+   - **#1 Revenue Wiring (Founder ~20 min):** Add `https://*.sutraflow.us/**` in Supabase Auth Redirect URLs (fixes Magic Link/Reset Password subdomain routing) and wire 3 Stripe Payment Links (`$4.99/$29.99` SavorDeck & FormVault; `$9.99/$49.99` ActionDeck Pro) + update `/apps` ActionDeck badge to `$9.99/mo · $49.99/yr`.
+   - **#2 Creator "Reverse Push" Voice Studio & Promo Attribution:** Wire `?ref=CODE` + Stripe Promotion Code tracking (`30%/40%` recurring creator cut) and verified `@creator` deck sharing.
+   - **#3 Airship Store Packaging:** Package `SavorDeck`, `FormVault`, and `ActionDeck` into Google Play `.aab` & Apple TestFlight `.ipa` via `C:\00 apps\airship`.
+   - **#4 Phone Service & AI Receptionist** (Twilio / Telnyx SIP → LiveKit → Quick Routine → `VerticalPackEngine`) & **Background Mission Daemon**.
 
 ---
 
@@ -69,4 +81,4 @@
    $env:NODE_OPTIONS = '--use-system-ca'
    npx wrangler deploy
    ```
-4. **Local GPU Model:** Default local model is `qwen4-fable:35b-a3b` on Ollama (`127.0.0.1:11434`); `nomic-embed-text:latest` is used for local embeddings.
+4. **Local GPU Models:** Local RTX 4090 (`24 GB VRAM`, Ollama `127.0.0.1:11434`) runs `sutraflow-director:4090` (protocol-tuned specialist wrapping `qwen4:35b-a3b`), `qwen4-fable:35b-a3b`, and `nomic-embed-text:latest` for local embeddings.
