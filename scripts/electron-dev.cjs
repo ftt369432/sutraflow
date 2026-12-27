@@ -79,10 +79,15 @@ async function waitForPort(port, timeoutMs = 60000) {
 
   let vite = null;
   if (!(await isPortOpen(PORT))) {
-    console.log(`⚡ Vite not running on :${PORT} — starting it...`);
+    console.log(`⚡ Vite not running on :${PORT} — starting it with --use-system-ca...`);
+    const viteEnv = {
+      ...process.env,
+      NODE_OPTIONS: [process.env.NODE_OPTIONS, '--use-system-ca'].filter(Boolean).join(' ').trim(),
+    };
     vite = spawn('pnpm', ['exec', 'vite', '--port', String(PORT), '--strictPort'], {
       stdio: 'inherit',
       shell: true,
+      env: viteEnv,
       cwd: path.join(__dirname, '..'),
     });
     if (!(await waitForPort(PORT))) {
