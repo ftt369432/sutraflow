@@ -1692,8 +1692,14 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
 
         messages.push(msg);
 
-        let toolCalls = msg.tool_calls;
-        if (!toolCalls || toolCalls.length === 0) {
+        let toolCalls = wasForcedSynthesisTurn ? [] : msg.tool_calls;
+        if (wasForcedSynthesisTurn && msg.tool_calls && msg.tool_calls.length > 0) {
+          console.warn(
+            `🛑 SovereignAgentOrchestrator: Model emitted ${msg.tool_calls.length} tool call(s) during forced synthesis on turn ${turn}. Suppressing tool execution and finalizing.`
+          );
+          delete msg.tool_calls;
+        }
+        if (!wasForcedSynthesisTurn && (!toolCalls || toolCalls.length === 0)) {
           const extracted = extractTextToolCalls(cleanText);
           if (extracted && extracted.length > 0) {
             console.log(`🔧 SovereignAgentOrchestrator: Extracted ${extracted.length} text-formatted tool calls from model output:`, extracted.map(e => e.function.name));
@@ -1706,10 +1712,16 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           const unwrapped = unwrapModelDeliverable(cleanText);
           const candidateContent = unwrapped.content || cleanText;
 
-          if (wasForcedSynthesisTurn && candidateContent.trim().length > 0) {
+          if (wasForcedSynthesisTurn) {
             console.log(`✅ SovereignAgentOrchestrator: Completed cleanly after loop-breaker synthesis on turn ${turn}.`);
             lastCompletedTurn = baseTurnOffset + turn;
-            finalContent = candidateContent;
+            if (candidateContent.trim().length > 0) {
+              finalContent = candidateContent;
+            } else {
+              const lastToolMsg = [...messages].reverse().find((m: any) => m.role === 'tool' && typeof m.content === 'string');
+              const lastSnippet = lastToolMsg ? String(lastToolMsg.content).slice(0, 600) : 'Tool failed repeatedly without progress.';
+              finalContent = `⚠️ **Execution stopped by Loop Breaker** after repeated identical tool calls failed to make progress.\n\n**Last tool response:**\n> ${lastSnippet}\n\nPlease verify the service/inputs above or retry with a different approach.`;
+            }
             break;
           }
 

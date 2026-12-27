@@ -2034,9 +2034,9 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         if (imgRes.success) {
           return `Successfully generated image via ${imgRes.modelUsed} and mounted it in the Artifact Viewport.\nSaved Path: ${imgRes.savedPath}${imgRes.caption ? `\nNotes: ${imgRes.caption}` : ''}`;
         }
-        return `Image generation error: ${imgRes.error || 'Unknown error'}`;
+        return `[DO NOT RETRY THIS TOOL] Image generation failed across all Gemini image models: ${imgRes.error || 'Unknown error'}. Report this error clearly to the user instead of calling generate_image again.`;
       } catch (e: any) {
-        return `Image generation error: ${e?.message || String(e)}`;
+        return `[DO NOT RETRY THIS TOOL] Image generation failed: ${e?.message || String(e)}. Report this error clearly to the user instead of calling generate_image again.`;
       }
     }
 
