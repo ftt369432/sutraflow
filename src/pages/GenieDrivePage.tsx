@@ -19,6 +19,7 @@ import {
   Star,
   RefreshCw,
   ChevronRight,
+  ChevronLeft,
   Grid,
   List,
   X,
@@ -133,6 +134,16 @@ function getFileIcon(entry: SovereignFsEntry) {
 export const GenieDrivePage: React.FC = () => {
   const navigate = useNavigate();
   const [cloudConnectors, setCloudConnectors] = useState<ConnectorInfo[]>([]);
+  const [isVaultRailHidden, setIsVaultRailHidden] = useState<boolean>(() => {
+    try { return localStorage.getItem('sutraflow_vault_rail_hidden') === 'true'; } catch { return false; }
+  });
+  const toggleVaultRail = useCallback(() => {
+    setIsVaultRailHidden((prev) => {
+      const next = !prev;
+      try { localStorage.setItem('sutraflow_vault_rail_hidden', String(next)); } catch {}
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     const unsub = connectorService.subscribe((list) => {
@@ -1073,9 +1084,26 @@ export const GenieDrivePage: React.FC = () => {
       </div>
 
       {/* ── Main Body ── */}
-      <div className="flex-1 flex min-h-0 overflow-hidden p-4 gap-4">
-        {/* Compact Sculpted Left Vault Rail */}
-        <aside className="w-56 shrink-0 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08),0_4px_10px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] flex flex-col justify-between p-3 overflow-y-auto">
+      <div className="flex-1 flex min-h-0 overflow-hidden p-4 relative gap-4">
+        {/* Floating Edge Chevron Toggle (matches Agent HQ auto-hide) */}
+        <button
+          type="button"
+          onClick={toggleVaultRail}
+          title={isVaultRailHidden ? 'Open Vault Sidebar' : 'Hide Vault Sidebar'}
+          aria-label={isVaultRailHidden ? 'Open Vault Sidebar' : 'Hide Vault Sidebar'}
+          className={cn(
+            'absolute z-30 top-12 flex items-center justify-center bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border border-slate-300/90 dark:border-slate-700 shadow-lg text-slate-500 hover:text-blue-600 dark:hover:text-white cursor-pointer transition-all hover:scale-110',
+            isVaultRailHidden
+              ? 'left-1.5 h-8 w-6 rounded-r-full rounded-l-md'
+              : 'left-[228px] h-6 w-6 rounded-full'
+          )}
+        >
+          {isVaultRailHidden ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+        </button>
+
+        {/* Compact Sculpted Left Vault Rail (collapses to 0px) */}
+        {!isVaultRailHidden && (
+        <aside className="w-56 shrink-0 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 shadow-[0_10px_24px_-6px_rgba(15,23,42,0.08),0_4px_10px_-2px_rgba(15,23,42,0.04)] dark:shadow-[0_12px_28px_-6px_rgba(0,0,0,0.5)] flex flex-col justify-between p-3 overflow-y-auto transition-all duration-300">
           <div className="space-y-4">
             {/* Local Vault Quick Locations */}
             <div>
@@ -1240,6 +1268,7 @@ export const GenieDrivePage: React.FC = () => {
             </div>
           </div>
         </aside>
+        )}
 
         {/* Center Sculpted Workspace Card */}
         {driveMode === 'cloud' ? (

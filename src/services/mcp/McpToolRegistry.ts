@@ -165,7 +165,7 @@ export const SOVEREIGN_TOOL_DEFINITIONS: ToolDefinition[] = [
     type: 'function',
     function: {
       name: 'run_command',
-      description: 'Execute a shell command (PowerShell / cmd / python) in the specified directory.',
+      description: 'Execute a shell command (PowerShell / cmd / python) in the specified directory. On Windows, never pipe commands into findstr /i "error" (it exits 1 when there are zero errors); for ffmpeg use -loglevel error instead.',
       parameters: {
         type: 'object',
         properties: {

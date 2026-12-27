@@ -93,7 +93,7 @@ export const ProfileEmailAccountsTab: React.FC<ProfileEmailAccountsTabProps> = (
   return (
     <div className="grid gap-6">
       {/* Primary Account Section */}
-      <Card>
+      <Card className="rounded-3xl border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0f1422] shadow-xs overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Star className="h-5 w-5 text-yellow-500" />

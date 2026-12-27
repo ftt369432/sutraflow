@@ -140,6 +140,46 @@ export const MarkdownMessage = React.memo(function MarkdownMessage({ content, is
                   </button>
                 );
               }
+              const rawHref = String(href || '').trim();
+              const isLocalFileHref =
+                /^file:\/\//i.test(rawHref) ||
+                /^[A-Za-z]:[/\\]/.test(rawHref) ||
+                /\.(mp4|mov|webm|mkv|avi|m4v|mp3|wav|m4a|ogg|flac|aac|png|jpe?g|webp|gif|svg|pdf)$/i.test(rawHref.split('?')[0]);
+              if (isLocalFileHref) {
+                const normalizedPath = rawHref
+                  .replace(/^file:\/\/\/?/i, '')
+                  .replace(/^https?:\/\/[^/]+\/api\/fs\/read-binary\?path=/i, '');
+                const decodedPath = (() => {
+                  try { return decodeURIComponent(normalizedPath); } catch { return normalizedPath; }
+                })();
+                const label = decodedPath.split(/[\\/]/).pop() || decodedPath;
+                const isMedia = /\.(mp4|mov|webm|mkv|avi|m4v|mp3|wav|m4a|ogg|flac|aac|png|jpe?g|webp|gif|svg|pdf)$/i.test(decodedPath);
+                return (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      window.dispatchEvent(
+                        new CustomEvent('sutraflow:create-canvas', {
+                          detail: {
+                            id: decodedPath,
+                            title: label,
+                            type: isMedia ? 'media' : 'document',
+                            path: decodedPath,
+                            content: '',
+                          }
+                        })
+                      );
+                    }}
+                    title={`Open ${decodedPath} in SutraFlow Viewport Player`}
+                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 transition-colors cursor-pointer"
+                  >
+                    <span>{children}</span>
+                    <span className="text-[10px] opacity-70">↗</span>
+                  </button>
+                );
+              }
               return (
                 <a className="text-blue-600 dark:text-blue-400 font-medium underline underline-offset-2 hover:text-blue-700 dark:hover:text-blue-300 transition-colors" target="_blank" rel="noopener noreferrer" href={href} {...props}>
                   {children}
@@ -172,22 +212,26 @@ export const MarkdownMessage = React.memo(function MarkdownMessage({ content, is
               if (isInline) {
                 const text = String(children || '').trim();
                 const isFilePath =
-                  /^(?:AI_GENERATED_DOCS|[A-Za-z]:[/\\]|\.\/|\/).*(\.md|\.docx|\.pdf|\.tsx?|\.py|\.json)$/i.test(text) ||
+                  /^(?:AI_GENERATED_DOCS|[A-Za-z]:[/\\]|\.\/|\/).*(\.md|\.docx|\.pdf|\.tsx?|\.py|\.json|\.mp4|\.mov|\.webm|\.mkv|\.avi|\.m4v|\.mp3|\.wav|\.m4a|\.ogg|\.flac|\.aac|\.png|\.jpe?g|\.webp|\.gif|\.svg)$/i.test(text) ||
                   text.startsWith('AI_GENERATED_DOCS/') ||
                   text.startsWith('AI_GENERATED_DOCS\\') ||
-                  /\.(md|docx|pdf|tsx|ts|py)$/i.test(text);
+                  /\.(md|docx|pdf|tsx|ts|py|mp4|mov|webm|mkv|avi|m4v|mp3|wav|m4a|ogg|flac|aac|png|jpe?g|webp|gif|svg)$/i.test(text);
 
                 if (isFilePath) {
+                  const isMedia = /\.(mp4|mov|webm|mkv|avi|m4v|mp3|wav|m4a|ogg|flac|aac|png|jpe?g|webp|gif|svg|pdf)$/i.test(text);
                   return (
                     <button
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         window.dispatchEvent(
-                          new CustomEvent('sutraflow:open-artifact', {
+                          new CustomEvent(isMedia ? 'sutraflow:create-canvas' : 'sutraflow:open-artifact', {
                             detail: {
+                              id: text,
                               path: text,
-                              title: text.split(/[\\/]/).pop() || text
+                              type: isMedia ? 'media' : 'document',
+                              title: text.split(/[\\/]/).pop() || text,
+                              content: '',
                             }
                           })
                         );

@@ -750,8 +750,26 @@ export function SutraSidePanel() {
           const activeDoc = docStore[String(sidePanelTab)];
           if (!activeDoc) {
             return (
-              <div className="w-full h-full flex items-center justify-center p-6 text-xs text-slate-400">
-                Document closed or loading...
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  This document tab is no longer open.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSidePanelTab('files')}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer transition"
+                  >
+                    Open Files
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleSidePanel}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition"
+                  >
+                    Close Split View
+                  </button>
+                </div>
               </div>
             );
           }

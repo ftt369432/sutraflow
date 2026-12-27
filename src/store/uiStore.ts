@@ -37,10 +37,10 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: 'ui-storage',
+      // Only persist developerMode so fresh startups always show a clean full-width Dashboard
+      // (never an orphaned blank Split View tab from a previous session).
       partialize: (state) => ({
         developerMode: state.developerMode,
-        sidePanelOpen: state.sidePanelOpen,
-        sidePanelTab: state.sidePanelTab
       }),
     }
   )

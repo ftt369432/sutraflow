@@ -44,7 +44,7 @@ export const ProfileSubscriptionTab: React.FC<ProfileSubscriptionTabProps> = ({
   return (
     <div className="grid gap-6">
       {/* Current Plan Overview */}
-      <Card className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-blue-200 dark:border-blue-900">
+      <Card className="rounded-3xl bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/70 dark:from-blue-950/30 dark:via-[#0f1422] dark:to-purple-950/30 border-indigo-200/70 dark:border-indigo-500/25 shadow-xs overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Crown className="h-6 w-6 text-purple-600" />

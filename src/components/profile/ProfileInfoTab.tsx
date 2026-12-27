@@ -139,7 +139,7 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
   return (
     <div className="grid gap-6">
       {/* Personal Information */}
-      <Card>
+      <Card className="rounded-3xl border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0f1422] shadow-xs overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5 text-blue-500" />
@@ -206,7 +206,7 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
       </Card>
 
       {/* Contact Information */}
-      <Card>
+      <Card className="rounded-3xl border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0f1422] shadow-xs overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Phone className="h-5 w-5 text-green-500" />
@@ -362,7 +362,7 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
       </Card>
 
       {/* Business Information */}
-      <Card>
+      <Card className="rounded-3xl border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0f1422] shadow-xs overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Building className="h-5 w-5 text-purple-500" />
@@ -445,7 +445,7 @@ export const ProfileInfoTab: React.FC<ProfileInfoTabProps> = ({
       </Card>
 
       {/* Organization Details */}
-      <Card>
+      <Card className="rounded-3xl border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#0f1422] shadow-xs overflow-hidden">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Network className="h-5 w-5 text-orange-500" />

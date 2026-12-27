@@ -1,6 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Crown } from 'lucide-react';
+import { Shield, Crown, Mail, Activity, User as UserIcon, Sparkles, HardDrive } from 'lucide-react';
+import { getSafeAvatarUrl } from '../lib/utils';
+import { useHQStore } from '../store/hqStore';
+import { useRoutineStore } from '../store/routineStore';
+import { useAttachedDriveStore } from '../store/attachedDriveStore';
 import { useUserStore } from '../stores/userStore';
 import { isAuthenticated } from '../services/auth/authService';
 import { PageContainer } from '../components/ui/ResponsiveContainer';
@@ -31,6 +35,9 @@ function ProfilePage() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
   const { accounts: linkedAccounts, isLoading: isLoadingAccounts, fetchAccounts } = useLinkedAccountStore();
+  const missionsCount = useHQStore((s) => s.missions?.length || 0);
+  const activeRoutinesCount = useRoutineStore((s) => (s.routines || []).filter((r) => r.isActive).length);
+  const attachedDrivesCount = useAttachedDriveStore((s) => s.drives?.length || 0);
 
   // Personal Information
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -296,34 +303,115 @@ function ProfilePage() {
     );
   }
 
+  const displayName = fullName || user?.fullName || (user?.email ? user.email.split('@')[0] : 'Sovereign Operator');
+  const avatarSrc = getSafeAvatarUrl(user?.avatar || (typeof localStorage !== 'undefined' ? localStorage.getItem('genieflow_user_avatar') || undefined : undefined));
+  const initials = displayName
+    .split(/\s+/)
+    .map((p: string) => p[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2) || 'SO';
+
   return (
-    <PageContainer>
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-2xl font-bold">My Profile</h1>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="flex items-center gap-1">
-            <Shield className="h-3 w-3" />
-            {getPlanName()}
-          </Badge>
+    <PageContainer className="max-w-6xl mx-auto space-y-6 pb-10">
+      {/* Executive Profile Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-white/10 bg-gradient-to-br from-white via-slate-50/90 to-indigo-50/50 dark:from-[#0f1422] dark:via-[#0c111e] dark:to-indigo-950/30 p-6 sm:p-7 shadow-xs">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-blue-500/10 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 -bottom-16 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
+
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="relative h-16 w-16 sm:h-18 sm:w-18 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-600 via-indigo-600 to-teal-500 flex items-center justify-center text-white font-bold text-xl shadow-md shadow-indigo-500/20 ring-4 ring-white dark:ring-slate-900 shrink-0">
+              {avatarSrc ? (
+                <img src={avatarSrc} alt={displayName} className="h-full w-full object-cover" />
+              ) : (
+                initials
+              )}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white truncate">
+                  {displayName}
+                </h1>
+                <Badge className="rounded-full px-2.5 py-0.5 text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 shadow-none flex items-center gap-1">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Sovereign Active
+                </Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                {user?.email || email}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/90 dark:bg-slate-800/80 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-200">
+                  <Shield className="h-3 w-3 text-indigo-500" />
+                  {getPlanName()}
+                </span>
+                {getBillingPeriod() && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
+                    <Sparkles className="h-3 w-3" />
+                    {getBillingPeriod()}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Live Compact Telemetry Strip */}
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="px-3.5 py-2 rounded-2xl bg-white/85 dark:bg-slate-900/70 border border-slate-200/80 dark:border-white/10 text-center min-w-[82px]">
+              <p className="text-base font-extrabold text-slate-900 dark:text-white leading-tight">{missionsCount}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Missions</p>
+            </div>
+            <div className="px-3.5 py-2 rounded-2xl bg-white/85 dark:bg-slate-900/70 border border-slate-200/80 dark:border-white/10 text-center min-w-[82px]">
+              <p className="text-base font-extrabold text-slate-900 dark:text-white leading-tight">{activeRoutinesCount}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Routines</p>
+            </div>
+            <div className="px-3.5 py-2 rounded-2xl bg-white/85 dark:bg-slate-900/70 border border-slate-200/80 dark:border-white/10 text-center min-w-[82px]">
+              <p className="text-base font-extrabold text-slate-900 dark:text-white leading-tight flex items-center justify-center gap-1">
+                <HardDrive className="h-3.5 w-3.5 text-emerald-500" />
+                {attachedDrivesCount}
+              </p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Drives</p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="subscription" className="relative">
-            <Crown className="h-4 w-4 mr-1" />
-            Subscription
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/10 gap-1">
+          <TabsTrigger
+            value="profile"
+            className="rounded-xl py-2.5 px-3 text-xs font-bold gap-1.5 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:shadow-xs transition-all cursor-pointer"
+          >
+            <UserIcon className="h-3.5 w-3.5 text-blue-500" />
+            <span>Profile</span>
           </TabsTrigger>
-          <TabsTrigger value="email" className="relative">
-            Email Accounts
+          <TabsTrigger
+            value="subscription"
+            className="rounded-xl py-2.5 px-3 text-xs font-bold gap-1.5 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:shadow-xs transition-all cursor-pointer"
+          >
+            <Crown className="h-3.5 w-3.5 text-amber-500" />
+            <span>Subscription</span>
+          </TabsTrigger>
+          <TabsTrigger
+            value="email"
+            className="rounded-xl py-2.5 px-3 text-xs font-bold gap-1.5 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:shadow-xs transition-all cursor-pointer"
+          >
+            <Mail className="h-3.5 w-3.5 text-emerald-500" />
+            <span>Email Accounts</span>
             {linkedAccounts.length > 0 && (
-              <Badge variant="secondary" className="ml-2 text-xs">
+              <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px] font-bold rounded-full">
                 {linkedAccounts.length}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="usage">Automation Stats</TabsTrigger>
+          <TabsTrigger
+            value="usage"
+            className="rounded-xl py-2.5 px-3 text-xs font-bold gap-1.5 data-[state=active]:bg-white dark:data-[state=active]:bg-slate-800 data-[state=active]:text-slate-900 dark:data-[state=active]:text-white data-[state=active]:shadow-xs transition-all cursor-pointer"
+          >
+            <Activity className="h-3.5 w-3.5 text-indigo-500" />
+            <span>Automation Stats</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="profile" className="mt-6">
