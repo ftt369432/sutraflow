@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Activity, ShieldCheck, Brain, Plus, Maximize2, Zap } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { useHQStore } from '../store/hqStore';
