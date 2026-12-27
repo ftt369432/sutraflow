@@ -33,6 +33,9 @@ import {
   Pin,
   CheckSquare,
   Globe,
+  Film,
+  Music,
+  ExternalLink,
 } from 'lucide-react';
 import { sovereignFs, SovereignFsEntry } from '../services/fs/sovereignFsBridge';
 import { localVaultVectorIndex, VaultVectorStats } from '../services/vectordb/localVaultVectorIndex';
@@ -90,8 +93,34 @@ function isHtmlDashboardFile(name: string): boolean {
   return /\.(html|htm)$/i.test(name);
 }
 
+function isVideoFile(name: string): boolean {
+  return /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(name);
+}
+
+function isAudioFile(name: string): boolean {
+  return /\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(name);
+}
+
+function isImageFile(name: string): boolean {
+  return /\.(png|jpg|jpeg|gif|webp|svg)$/i.test(name);
+}
+
+function isPdfFile(name: string): boolean {
+  return /\.pdf$/i.test(name);
+}
+
+function isStreamableBinaryMedia(name: string): boolean {
+  return isVideoFile(name) || isAudioFile(name) || isImageFile(name) || isPdfFile(name);
+}
+
+function getMediaStreamUrl(filePath: string): string {
+  return `/api/fs/read-binary?path=${encodeURIComponent(filePath)}`;
+}
+
 function getFileIcon(entry: SovereignFsEntry) {
   if (entry.isDirectory) return <Folder className="h-4 w-4 text-blue-500 dark:text-sky-400 shrink-0" />;
+  if (isVideoFile(entry.name)) return <Film className="h-4 w-4 text-violet-500 dark:text-violet-400 shrink-0" />;
+  if (isAudioFile(entry.name)) return <Music className="h-4 w-4 text-pink-500 dark:text-pink-400 shrink-0" />;
   if (isHtmlDashboardFile(entry.name)) return <Globe className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />;
   const cat = getFileCategory(entry.name);
   if (cat === 'documents') return <FileText className="h-4 w-4 text-indigo-500 dark:text-indigo-400 shrink-0" />;
@@ -462,6 +491,13 @@ export const GenieDrivePage: React.FC = () => {
     setSelectedFile(entry);
     setIsEditing(false);
     setSaveStatus('idle');
+    // Never read large binary media (video/audio/images/PDF) into UTF-8 text — stream them directly!
+    if (isStreamableBinaryMedia(entry.name)) {
+      setFileContent('');
+      setLastSavedContent('');
+      setIsLoadingPreview(false);
+      return;
+    }
     setIsLoadingPreview(true);
     try {
       const res = await sovereignFs.readFile({ path: entry.path });
@@ -1617,7 +1653,14 @@ export const GenieDrivePage: React.FC = () => {
                 </div>
               ) : viewStyle === 'list' ? (
                 <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 overflow-hidden">
-                  <div className="grid grid-cols-[28px_1fr_84px_106px_156px] gap-2 items-center px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/70 dark:border-slate-800">
+                  <div
+                    className={cn(
+                      'grid gap-2 items-center px-3.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/90 dark:bg-slate-950/60 border-b border-slate-200/70 dark:border-slate-800',
+                      selectedFile
+                        ? 'grid-cols-[24px_minmax(140px,1fr)_72px]'
+                        : 'grid-cols-[28px_minmax(160px,1fr)_84px_106px_156px]'
+                    )}
+                  >
                     <input
                       type="checkbox"
                       aria-label="Select all items"
@@ -1633,8 +1676,8 @@ export const GenieDrivePage: React.FC = () => {
                     />
                     <span>Name</span>
                     <span className="text-right">Size</span>
-                    <span className="text-right">Modified</span>
-                    <span className="text-right">Actions</span>
+                    {!selectedFile && <span className="text-right">Modified</span>}
+                    {!selectedFile && <span className="text-right">Actions</span>}
                   </div>
                   <div className="divide-y divide-slate-100 dark:divide-slate-800/70">
                     {filteredEntries.map((entry) => {
@@ -1647,7 +1690,10 @@ export const GenieDrivePage: React.FC = () => {
                           key={entry.path}
                           onClick={() => handleOpenEntry(entry)}
                           className={cn(
-                            'group grid grid-cols-[28px_1fr_84px_106px_156px] gap-2 items-center px-3.5 py-2.5 text-xs cursor-pointer transition-colors',
+                            'group grid gap-2 items-center px-3.5 py-2.5 text-xs cursor-pointer transition-colors',
+                            selectedFile
+                              ? 'grid-cols-[24px_minmax(140px,1fr)_72px]'
+                              : 'grid-cols-[28px_minmax(160px,1fr)_84px_106px_156px]',
                             isChecked || isSelected
                               ? 'bg-indigo-50/70 dark:bg-indigo-500/15'
                               : 'hover:bg-slate-50 dark:hover:bg-white/[0.03]'
@@ -1661,7 +1707,7 @@ export const GenieDrivePage: React.FC = () => {
                             onChange={(e) => toggleSelectPath(entry.path, e)}
                             className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 text-indigo-600 cursor-pointer"
                           />
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
                             {getFileIcon(entry)}
                             <span className="font-medium truncate text-slate-800 dark:text-slate-100">
                               {entry.name}
@@ -1675,67 +1721,71 @@ export const GenieDrivePage: React.FC = () => {
                           <span className="text-right text-[11px] text-slate-400 tabular-nums">
                             {entry.isDirectory ? 'Folder' : formatBytes(entry.size)}
                           </span>
-                          <span className="text-right text-[11px] text-slate-400 tabular-nums">
-                            {entry.lastModified
-                              ? new Date(entry.lastModified).toLocaleDateString()
-                              : '—'}
-                          </span>
-                          <div className="flex items-center justify-end gap-1">
-                            {isHtml && (
+                          {!selectedFile && (
+                            <span className="text-right text-[11px] text-slate-400 tabular-nums">
+                              {entry.lastModified
+                                ? new Date(entry.lastModified).toLocaleDateString()
+                                : '—'}
+                            </span>
+                          )}
+                          {!selectedFile && (
+                            <div className="flex items-center justify-end gap-1">
+                              {isHtml && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => handlePinHtmlToDashboard(entry, e)}
+                                  title="Pin HTML Dashboard to Home Dashboard"
+                                  className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition cursor-pointer"
+                                >
+                                  <Pin className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              {!entry.isDirectory && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleCreateWorkProduct(entry, e)}
+                                    title="Create Work Product Task"
+                                    className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition cursor-pointer"
+                                  >
+                                    <CheckSquare className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleSendToHQ(entry, e)}
+                                    title="Ask Agent HQ"
+                                    className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition cursor-pointer"
+                                  >
+                                    <Zap className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
                               <button
                                 type="button"
-                                onClick={(e) => handlePinHtmlToDashboard(entry, e)}
-                                title="Pin HTML Dashboard to Home Dashboard"
-                                className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition cursor-pointer"
+                                onClick={(e) => toggleStar(entry.path, e)}
+                                title={isStarred ? 'Unstar' : 'Star'}
+                                className={cn(
+                                  'p-1 rounded-md transition cursor-pointer',
+                                  isStarred
+                                    ? 'text-amber-500 opacity-100'
+                                    : 'opacity-0 group-hover:opacity-100 text-slate-400 hover:text-amber-500'
+                                )}
                               >
-                                <Pin className="h-3.5 w-3.5" />
+                                <Star className={cn('h-3.5 w-3.5', isStarred && 'fill-amber-400')} />
                               </button>
-                            )}
-                            {!entry.isDirectory && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleCreateWorkProduct(entry, e)}
-                                  title="Create Work Product Task"
-                                  className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 transition cursor-pointer"
-                                >
-                                  <CheckSquare className="h-3.5 w-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleSendToHQ(entry, e)}
-                                  title="Ask Agent HQ"
-                                  className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 transition cursor-pointer"
-                                >
-                                  <Zap className="h-3.5 w-3.5" />
-                                </button>
-                              </>
-                            )}
-                            <button
-                              type="button"
-                              onClick={(e) => toggleStar(entry.path, e)}
-                              title={isStarred ? 'Unstar' : 'Star'}
-                              className={cn(
-                                'p-1 rounded-md transition cursor-pointer',
-                                isStarred
-                                  ? 'text-amber-500 opacity-100'
-                                  : 'opacity-0 group-hover:opacity-100 text-slate-400 hover:text-amber-500'
-                              )}
-                            >
-                              <Star className={cn('h-3.5 w-3.5', isStarred && 'fill-amber-400')} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeletePaths([entry.path]);
-                              }}
-                              title={`Delete ${entry.name}`}
-                              className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 transition cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeletePaths([entry.path]);
+                                }}
+                                title={`Delete ${entry.name}`}
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 transition cursor-pointer"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -1919,9 +1969,71 @@ export const GenieDrivePage: React.FC = () => {
                 )}
               </div>
 
-              {/* File Content Viewer / Editor */}
+              {/* File Content Viewer / Built-in Media Player / Editor */}
               <div className="flex-1 overflow-y-auto p-4">
-                {isLoadingPreview ? (
+                {isVideoFile(selectedFile.name) ? (
+                  <div className="space-y-3">
+                    <div className="rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-lg">
+                      <video
+                        key={selectedFile.path}
+                        src={getMediaStreamUrl(selectedFile.path)}
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full max-h-[62vh] object-contain bg-black"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="truncate font-mono">{selectedFile.path}</span>
+                      <a
+                        href={getMediaStreamUrl(selectedFile.path)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        Pop Out
+                      </a>
+                    </div>
+                  </div>
+                ) : isAudioFile(selectedFile.name) ? (
+                  <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-2xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center">
+                        <Music className="h-5 w-5 text-pink-500" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold truncate">{selectedFile.name}</p>
+                        <p className="text-[11px] text-slate-400">{formatBytes(selectedFile.size)} · Local Audio Stream</p>
+                      </div>
+                    </div>
+                    <audio
+                      key={selectedFile.path}
+                      src={getMediaStreamUrl(selectedFile.path)}
+                      controls
+                      preload="metadata"
+                      className="w-full"
+                    />
+                  </div>
+                ) : isImageFile(selectedFile.name) ? (
+                  <div className="space-y-3">
+                    <div className="rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 flex items-center justify-center p-2">
+                      <img
+                        key={selectedFile.path}
+                        src={getMediaStreamUrl(selectedFile.path)}
+                        alt={selectedFile.name}
+                        className="max-w-full max-h-[65vh] object-contain rounded-xl"
+                      />
+                    </div>
+                  </div>
+                ) : isPdfFile(selectedFile.name) ? (
+                  <iframe
+                    key={selectedFile.path}
+                    src={getMediaStreamUrl(selectedFile.path)}
+                    title={selectedFile.name}
+                    className="w-full h-[68vh] rounded-xl border border-slate-200 dark:border-slate-800 bg-white"
+                  />
+                ) : isLoadingPreview ? (
                   <div className="flex items-center justify-center h-32 text-xs text-slate-400 gap-2">
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                     <span>Reading file...</span>

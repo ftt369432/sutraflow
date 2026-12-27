@@ -434,23 +434,66 @@ export default defineConfig(({ mode }) => {
             if (req.url && req.url.startsWith('/api/fs/read-binary')) {
               try {
                 const url = new URL(req.url, 'http://localhost');
-                const targetPath = url.searchParams.get('path') || '';
+                let targetPath = url.searchParams.get('path') || '';
+                if (targetPath && !path.isAbsolute(targetPath)) {
+                  targetPath = path.resolve(__dirname, targetPath);
+                }
                 if (!targetPath || !fs.existsSync(targetPath)) {
                   res.statusCode = 404;
                   res.end('File not found');
                   return;
                 }
+                const stat = fs.statSync(targetPath);
                 const ext = path.extname(targetPath).toLowerCase();
                 const mimeMap: Record<string, string> = {
+                  '.mp4': 'video/mp4',
+                  '.m4v': 'video/mp4',
+                  '.mov': 'video/quicktime',
+                  '.webm': 'video/webm',
+                  '.mkv': 'video/x-matroska',
+                  '.avi': 'video/x-msvideo',
+                  '.mp3': 'audio/mpeg',
+                  '.wav': 'audio/wav',
+                  '.m4a': 'audio/mp4',
+                  '.ogg': 'audio/ogg',
+                  '.flac': 'audio/flac',
+                  '.aac': 'audio/aac',
                   '.pdf': 'application/pdf',
                   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                   '.png': 'image/png',
                   '.jpg': 'image/jpeg',
                   '.jpeg': 'image/jpeg',
+                  '.gif': 'image/gif',
+                  '.webp': 'image/webp',
+                  '.svg': 'image/svg+xml',
+                  '.html': 'text/html; charset=utf-8',
+                  '.htm': 'text/html; charset=utf-8',
                 };
-                res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+                const contentType = mimeMap[ext] || 'application/octet-stream';
+                const range = req.headers.range;
+                res.setHeader('Accept-Ranges', 'bytes');
+                res.setHeader('Content-Type', contentType);
                 res.setHeader('Content-Disposition', `inline; filename="${path.basename(targetPath)}"`);
-                res.end(fs.readFileSync(targetPath));
+
+                if (range) {
+                  const match = range.match(/bytes=(\d*)-(\d*)/);
+                  const start = match && match[1] ? parseInt(match[1], 10) : 0;
+                  const end = match && match[2] ? Math.min(parseInt(match[2], 10), stat.size - 1) : stat.size - 1;
+                  if (start >= stat.size || start > end) {
+                    res.statusCode = 416;
+                    res.setHeader('Content-Range', `bytes */${stat.size}`);
+                    res.end();
+                    return;
+                  }
+                  res.statusCode = 206;
+                  res.setHeader('Content-Range', `bytes ${start}-${end}/${stat.size}`);
+                  res.setHeader('Content-Length', String(end - start + 1));
+                  fs.createReadStream(targetPath, { start, end }).pipe(res);
+                  return;
+                }
+
+                res.setHeader('Content-Length', String(stat.size));
+                fs.createReadStream(targetPath).pipe(res);
                 return;
               } catch (err: any) {
                 res.statusCode = 500;
