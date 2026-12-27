@@ -112,6 +112,9 @@ const GenieFlowHQPage: React.FC = () => {
     const [activeCanvasData, setActiveCanvasData] = useState<any>(null);
     const [viewportTabs, setViewportTabs] = useState<Array<{ id: string; title: string; type?: string; content?: string }>>([]);
     const [htmlPreviewMode, setHtmlPreviewMode] = useState<'preview' | 'code'>('preview');
+    const viewportVideoRef = useRef<HTMLVideoElement | null>(null);
+    const [snipInSec, setSnipInSec] = useState<number | null>(null);
+    const [snipOutSec, setSnipOutSec] = useState<number | null>(null);
 
     // Prevent double right-pane squishing: if user opens global Split Panel, tuck HQ Viewport
     useEffect(() => {
@@ -1055,28 +1058,121 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                                 ? `/api/fs/read-binary?path=${encodeURIComponent(mediaCandidatePath)}`
                                 : '';
                             if (mediaCandidatePath && /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(mediaCandidatePath)) {
+                                const fmtSec = (sec: number | null) => {
+                                    if (sec === null || !Number.isFinite(sec)) return '--:--';
+                                    const m = Math.floor(sec / 60);
+                                    const s = (sec % 60).toFixed(1).padStart(4, '0');
+                                    return `${m}:${s}`;
+                                };
+                                const fileName = mediaCandidatePath.split(/[\\/]/).pop() || 'video.mp4';
+                                const triggerVideoPrompt = (prompt: string) => {
+                                    setHqChatInput(prompt);
+                                    handleSendHqMessage(undefined, prompt);
+                                };
                                 return (
-                                    <div className="flex flex-col h-full w-full bg-slate-950 p-4 gap-3">
-                                        <div className="flex-1 flex items-center justify-center overflow-hidden rounded-2xl bg-black border border-white/10">
+                                    <div className="flex flex-col h-full w-full bg-slate-950 p-4 gap-3 overflow-y-auto">
+                                        <div className="flex-1 min-h-[240px] flex items-center justify-center overflow-hidden rounded-2xl bg-black border border-white/10">
                                             <video
+                                                ref={viewportVideoRef}
                                                 key={mediaCandidatePath}
                                                 src={mediaStreamUrl}
                                                 controls
                                                 playsInline
                                                 preload="metadata"
-                                                className="w-full h-full max-h-[75vh] object-contain"
+                                                onLoadedMetadata={() => {
+                                                    setSnipInSec(null);
+                                                    setSnipOutSec(null);
+                                                }}
+                                                className="w-full h-full max-h-[62vh] object-contain"
                                             />
                                         </div>
-                                        <div className="flex items-center justify-between gap-2 text-xs text-slate-400 px-1 shrink-0">
-                                            <span className="truncate font-mono">{mediaCandidatePath}</span>
-                                            <a
-                                                href={mediaStreamUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-sky-400 hover:underline font-semibold shrink-0"
-                                            >
-                                                ↗ Pop Out
-                                            </a>
+
+                                        {/* Quick Snip & Smart Snip Local GPU Studio Bar */}
+                                        <div className="rounded-2xl bg-slate-900/95 border border-white/10 p-3 space-y-2.5 shrink-0">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex items-center gap-1.5 flex-wrap">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const t = viewportVideoRef.current?.currentTime ?? 0;
+                                                            setSnipInSec(Number(t.toFixed(1)));
+                                                        }}
+                                                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-indigo-600 text-white transition cursor-pointer"
+                                                        title="Mark clip start at current playhead"
+                                                    >
+                                                        [ Set In: {fmtSec(snipInSec)}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const t = viewportVideoRef.current?.currentTime ?? 0;
+                                                            setSnipOutSec(Number(t.toFixed(1)));
+                                                        }}
+                                                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/10 hover:bg-indigo-600 text-white transition cursor-pointer"
+                                                        title="Mark clip end at current playhead"
+                                                    >
+                                                        Set Out: {fmtSec(snipOutSec)} ]
+                                                    </button>
+                                                    {(snipInSec !== null || snipOutSec !== null) && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setSnipInSec(null); setSnipOutSec(null); }}
+                                                            className="px-2 py-1 rounded-lg text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                                                        >
+                                                            Reset
+                                                        </button>
+                                                    )}
+                                                </div>
+                                                <a
+                                                    href={mediaStreamUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="text-[11px] text-sky-400 hover:underline font-semibold shrink-0"
+                                                >
+                                                    ↗ Pop Out
+                                                </a>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const rangeTxt =
+                                                            snipInSec !== null || snipOutSec !== null
+                                                                ? `from ${snipInSec ?? 0}s to ${snipOutSec !== null ? `${snipOutSec}s` : 'end'}`
+                                                                : 'trimmed cleanly (removing start/end popups)';
+                                                        triggerVideoPrompt(
+                                                            `Use hybrid-gpu-video-splicer / render-4090-vertical-short on "${mediaCandidatePath}" (${fileName}): snip ${rangeTxt}, crop browser bars (top 88px, bottom 56px), burn bold timed 2-line captions + CTA pill, and render a 1080x1920 9:16 vertical Short locally on my GPU ($0 credits) into output/READY_TO_POST/.`
+                                                        );
+                                                    }}
+                                                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition cursor-pointer"
+                                                >
+                                                    ✂️ Snip → 9:16 Short (Local GPU)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        triggerVideoPrompt(
+                                                            `Use viral-hook-and-content-factory + hybrid-gpu-video-splicer to inspect "${mediaCandidatePath}" (${fileName}) via ffprobe/ffmpeg locally and give me Smart Snip Suggestions: propose the top 3-5 punchy viral snip windows (exact In -> Out timestamps, 0-3s hook text, timed 2-line captions, and CTA keyword) ready to render on my local GPU.`
+                                                        );
+                                                    }}
+                                                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer"
+                                                >
+                                                    ✨ Smart Snip Suggestions
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        triggerVideoPrompt(
+                                                            `Use hybrid-gpu-video-splicer to extract clean .mp3 audio from "${mediaCandidatePath}" locally via FFmpeg ($0 credits) and save it beside the video or in AI_GENERATED_DOCS.`
+                                                        );
+                                                    }}
+                                                    className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer"
+                                                >
+                                                    🎵 Extract MP3
+                                                </button>
+                                            </div>
+                                            <p className="text-[10px] font-mono text-slate-500 truncate">{mediaCandidatePath}</p>
                                         </div>
                                     </div>
                                 );
