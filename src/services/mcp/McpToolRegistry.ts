@@ -1835,26 +1835,42 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         }
       } catch (_localErr) { }
 
-      // 2. Browser-mounted / Attached Drives (e.g. Google Pinnacle Drive attached in Vault & Drive)
+      // 2. Attached Drives & Pinned Files (e.g. RecForth, Videos, Google Drive attached in Vault & Drive)
       try {
         const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
-        const { drives } = useAttachedDriveStore.getState();
+        const { sovereignFs } = await import('../fs/sovereignFsBridge');
+        const { drives, pinnedFiles } = useAttachedDriveStore.getState();
         const tokens = q
           .toLowerCase()
           .replace(/[_\-.]+/g, ' ')
           .split(/\s+/)
           .filter(Boolean);
 
+        const matchesQuery = (name: string, filePath: string) => {
+          if (tokens.length === 0) return true;
+          const hay = `${name} ${filePath}`.toLowerCase().replace(/[_\-.]+/g, ' ');
+          return tokens.every((tok) => hay.includes(tok));
+        };
+
+        // Always check pinned files first
+        for (const pf of pinnedFiles || []) {
+          const pPath = String((pf as any).path || '');
+          const pName = String((pf as any).name || pPath.split(/[\\/]/).pop() || '');
+          if (pPath && matchesQuery(pName, pPath) && !seenPaths.has(pPath)) {
+            seenPaths.add(pPath);
+            results.push({ name: pName, path: pPath, size: (pf as any).size, source: 'pinned' });
+          }
+        }
+
         const walkSearch = (nodes: any[], driveName: string) => {
           for (const n of nodes || []) {
             if (!n) continue;
-            if (n.type === 'file') {
-              const hay = `${n.name || ''} ${n.path || ''}`.toLowerCase().replace(/[_\-.]+/g, ' ');
-              const matches = tokens.length === 0 || tokens.every((tok) => hay.includes(tok));
-              const fullPath = n.path || `attached://${driveName}/${n.name}`;
-              if (matches && !seenPaths.has(fullPath)) {
+            const isFileNode = n.type === 'file' || n.isFolder === false;
+            if (isFileNode) {
+              const fullPath = String(n.path || `attached://${driveName}/${n.name}`);
+              if (matchesQuery(String(n.name || ''), fullPath) && !seenPaths.has(fullPath)) {
                 seenPaths.add(fullPath);
-                results.push({ name: n.name, path: fullPath, size: n.size, source: `attached:${driveName}` });
+                results.push({ name: n.name || fullPath.split(/[\\/]/).pop() || 'file', path: fullPath, size: n.size, source: `attached:${driveName}` });
               }
             }
             if (Array.isArray(n.children) && n.children.length > 0) {
@@ -1864,25 +1880,45 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         };
 
         for (const d of drives || []) {
-          walkSearch(d.nodes || [], d.name || 'Drive');
+          const treeNodes = (d as any).items || (d as any).nodes || [];
+          walkSearch(treeNodes, d.name || 'Drive');
+          if (d.rootPath && d.type !== 'generated' && results.length < limit) {
+            try {
+              const liveRes = await sovereignFs.findFiles({ root: d.rootPath, q, limit: Math.max(10, limit - results.length) });
+              if (liveRes?.success && Array.isArray(liveRes.files)) {
+                for (const f of liveRes.files) {
+                  if (f.path && !seenPaths.has(f.path)) {
+                    seenPaths.add(f.path);
+                    results.push({ name: f.name, path: f.path, size: f.size, source: `attached:${d.name || 'Drive'}` });
+                  }
+                }
+              }
+            } catch { /* skip unreadable drive */ }
+          }
         }
       } catch (_attErr) { }
 
-      // 3. Cloud SutraDrive (Supabase ai_drive_files)
+      // 3. Cloud SutraDrive (Supabase ai_drive_files — only when signed into a real UUID Supabase session)
       try {
-        const { isSupabaseConfigured } = await import('../../lib/supabase');
+        const { isSupabaseConfigured, getSupabaseClient } = await import('../../lib/supabase');
         if (isSupabaseConfigured()) {
-          const { aiDriveService } = await import('../drive/aiDriveService');
-          const cloudFiles = await aiDriveService.listFiles(null, { searchQuery: q || undefined });
-          const tokens = q.toLowerCase().replace(/[_\-.]+/g, ' ').split(/\s+/).filter(Boolean);
-          for (const cf of cloudFiles || []) {
-            if (cf.is_folder) continue;
-            const hay = String(cf.name || '').toLowerCase().replace(/[_\-.]+/g, ' ');
-            const matches = tokens.length === 0 || tokens.every((tok) => hay.includes(tok));
-            const cloudPath = `cloud://${cf.id}/${cf.name}`;
-            if (matches && !seenPaths.has(cloudPath)) {
-              seenPaths.add(cloudPath);
-              results.push({ name: cf.name, path: cloudPath, size: cf.size_bytes, source: 'cloud-sutradrive' });
+          const client = getSupabaseClient();
+          const { data: sessionData } = await client.auth.getSession();
+          const uid = sessionData?.session?.user?.id || '';
+          const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid);
+          if (isValidUuid) {
+            const { aiDriveService } = await import('../drive/aiDriveService');
+            const cloudFiles = await aiDriveService.listFiles(null, { searchQuery: q || undefined });
+            const tokens = q.toLowerCase().replace(/[_\-.]+/g, ' ').split(/\s+/).filter(Boolean);
+            for (const cf of cloudFiles || []) {
+              if (cf.is_folder) continue;
+              const hay = String(cf.name || '').toLowerCase().replace(/[_\-.]+/g, ' ');
+              const matches = tokens.length === 0 || tokens.every((tok) => hay.includes(tok));
+              const cloudPath = `cloud://${cf.id}/${cf.name}`;
+              if (matches && !seenPaths.has(cloudPath)) {
+                seenPaths.add(cloudPath);
+                results.push({ name: cf.name, path: cloudPath, size: cf.size_bytes, source: 'cloud-sutradrive' });
+              }
             }
           }
         }

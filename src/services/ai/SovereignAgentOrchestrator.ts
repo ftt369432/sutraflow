@@ -1360,6 +1360,33 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
       // Non-fatal if skill discovery is unavailable
     }
 
+    // 📌 Inject Pinned Files & Attached Vault root paths so Agent HQ immediately knows what the user pinned in Drives & Vaults
+    try {
+      const { useAttachedDriveStore } = await import('../../store/attachedDriveStore');
+      const { pinnedFiles, drives } = useAttachedDriveStore.getState();
+      const pinnedLines = (pinnedFiles || [])
+        .filter((pf: any) => pf && (pf.path || pf.name))
+        .slice(0, 15)
+        .map((pf: any) => `- ${pf.name || String(pf.path).split(/[\\/]/).pop()} -> \`${pf.path}\``);
+      const attachedLines = (drives || [])
+        .filter((d: any) => d && d.rootPath && d.type !== 'generated')
+        .slice(0, 10)
+        .map((d: any) => `- ${d.name} (${d.fileCount || (d.items || []).length} items): \`${d.rootPath}\``);
+
+      if (pinnedLines.length > 0 || attachedLines.length > 0) {
+        const blocks: string[] = [];
+        if (pinnedLines.length > 0) {
+          blocks.push(`[USER PINNED FILES IN DRIVES & VAULTS — USE THESE EXACT PATHS WHEN USER SAYS "PINNED"]:\n${pinnedLines.join('\n')}`);
+        }
+        if (attachedLines.length > 0) {
+          blocks.push(`[ATTACHED LOCAL DRIVES & VAULTS]:\n${attachedLines.join('\n')}`);
+        }
+        skillsIndexBlock += `\n\n${blocks.join('\n\n')}`;
+      }
+    } catch (_pinErr) {
+      // Non-fatal
+    }
+
     // 🧠 Phase 1: Pre-Flight Persistent Memory Retrieval (topic-filtered so unrelated projects never bleed over)
     let memoryGrounding = '';
     if (!this.pausedSession && !isContinueRequest && !isSynthesizeNowRequest) {
