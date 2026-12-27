@@ -2056,6 +2056,9 @@ export async function executeSovereignTool(toolName: string, args: Record<string
         if (electron?.fs?.readFile) {
           const readRes: any = await electron.fs.readFile({ path: targetPath, encoding: 'base64' });
           if (readRes?.success && readRes.content) {
+            if (readRes.content.length > 10_000_000) {
+              return `Video "${targetPath}" is too large (${Math.round((readRes.content.length * 0.75) / (1024 * 1024))} MB) for inline base64 Gemini upload (max ~7.5 MB). Instead, use 'run_command' with ffprobe/ffmpeg locally to inspect duration/resolution or extract 3-4 keyframe .jpg screenshots and pass them to 'analyze_image', then render directly on the local GPU.`;
+            }
             base64Data = readRes.content;
           }
         }
@@ -2106,6 +2109,9 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           else if (lower.endsWith('.webm')) mimeType = 'video/webm';
           const readRes: any = await electron.fs.readFile({ path: targetPath, encoding: 'base64' });
           if (readRes?.success && readRes.content) {
+            if (readRes.content.length > 10_000_000) {
+              return `Video "${targetPath}" is too large (${Math.round((readRes.content.length * 0.75) / (1024 * 1024))} MB) for inline base64 Gemini upload (max ~7.5 MB). Instead, use 'run_command' with ffprobe/ffmpeg locally to inspect duration/resolution or extract 3-4 keyframe .jpg screenshots and pass them to 'analyze_image', then render directly on the local GPU.`;
+            }
             base64Data = readRes.content;
           }
         }

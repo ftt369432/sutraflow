@@ -1556,6 +1556,7 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
     let consecutiveSameToolNameCount = 0;
     let lastTurnToolSignature = '';
     let lastTurnToolNames = '';
+    const recentToolSignatures: string[] = [];
     let suppressedToolNamesNextTurn = new Set<string>();
     let forceFinalSynthesisNextTurn = false;
     let createdFilesCount = 0;
@@ -2039,6 +2040,13 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
           lastTurnToolSignature = turnToolSig;
           consecutiveIdenticalToolCount = 1;
         }
+        if (turnToolSig) {
+          recentToolSignatures.push(turnToolSig);
+          if (recentToolSignatures.length > 8) recentToolSignatures.shift();
+        }
+        const repeatsInRecentWindow = turnToolSig
+          ? recentToolSignatures.filter((s) => s === turnToolSig).length
+          : 0;
 
         const lastToolResp = toolResponses[toolResponses.length - 1];
         const allStepsFinished =
@@ -2059,11 +2067,11 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
               lastToolResp.content += `\n\n[LOOP GUARD]: You already called ${turnNamesKey} on consecutive turns. It is temporarily disabled for the next turn. Execute a real action tool (view_file, grep_search, write_to_file, run_command, etc.) OR present your final response to the user now.`;
             }
           }
-        } else if (consecutiveIdenticalToolCount >= 3) {
-          console.warn(`🛑 SovereignAgentOrchestrator: Loop breaker tripped on turn ${turn} (${consecutiveIdenticalToolCount}x identical tool call). Forcing final text synthesis.`);
+        } else if (consecutiveIdenticalToolCount >= 3 || repeatsInRecentWindow >= 3) {
+          console.warn(`🛑 SovereignAgentOrchestrator: Loop breaker tripped on turn ${turn} (${Math.max(consecutiveIdenticalToolCount, repeatsInRecentWindow)}x repeated tool call / ping-pong cycle). Forcing final text synthesis.`);
           forceFinalSynthesisNextTurn = true;
           if (lastToolResp) {
-            lastToolResp.content += `\n\n[LOOP BREAKER]: Repeated identical tool call detected (${consecutiveIdenticalToolCount} consecutive turns). Tool calling is disabled for the next turn — immediately synthesize and present your complete final answer/deliverable now.`;
+            lastToolResp.content += `\n\n[LOOP BREAKER]: Repeated tool call cycle detected (${Math.max(consecutiveIdenticalToolCount, repeatsInRecentWindow)}x in recent turns). Tool calling is disabled for the next turn — immediately synthesize and present your complete final answer/deliverable now.`;
           }
         } else if (
           consecutiveSameToolNameCount >= 4 &&
