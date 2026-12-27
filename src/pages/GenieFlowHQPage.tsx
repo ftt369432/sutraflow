@@ -1142,7 +1142,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                                                                 ? `from ${snipInSec ?? 0}s to ${snipOutSec !== null ? `${snipOutSec}s` : 'end'}`
                                                                 : 'trimmed cleanly (removing start/end popups)';
                                                         triggerVideoPrompt(
-                                                            `Use hybrid-gpu-video-splicer / render-4090-vertical-short on "${mediaCandidatePath}" (${fileName}): snip ${rangeTxt}, crop browser bars (top 88px, bottom 56px), burn bold timed 2-line captions + CTA pill, and render a 1080x1920 9:16 vertical Short locally on my GPU ($0 credits) into output/READY_TO_POST/.`
+                                                            `Render a 9:16 vertical Short from "${mediaCandidatePath}" (${fileName}): snip ${rangeTxt}, crop top/bottom browser bars, add bold timed 2-line captions + CTA pill, and export locally at 1080x1920.`
                                                         );
                                                     }}
                                                     className="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition cursor-pointer"
@@ -1153,7 +1153,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                                                     type="button"
                                                     onClick={() => {
                                                         triggerVideoPrompt(
-                                                            `Use viral-hook-and-content-factory + hybrid-gpu-video-splicer to inspect "${mediaCandidatePath}" (${fileName}) via ffprobe/ffmpeg locally and give me Smart Snip Suggestions: propose the top 3-5 punchy viral snip windows (exact In -> Out timestamps, 0-3s hook text, timed 2-line captions, and CTA keyword) ready to render on my local GPU.`
+                                                            `Inspect "${mediaCandidatePath}" (${fileName}) locally to read its real duration and scenes, then propose the top 3-5 viral snip windows (exact In -> Out timestamps, 0-3s hook text, timed 2-line captions, and CTA keyword) based on what is actually in the video.`
                                                         );
                                                     }}
                                                     className="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition cursor-pointer"
@@ -1164,7 +1164,7 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                                                     type="button"
                                                     onClick={() => {
                                                         triggerVideoPrompt(
-                                                            `Use hybrid-gpu-video-splicer to extract clean .mp3 audio from "${mediaCandidatePath}" locally via FFmpeg ($0 credits) and save it beside the video or in AI_GENERATED_DOCS.`
+                                                            `Extract a clean .mp3 audio track from "${mediaCandidatePath}" locally and save it beside the video.`
                                                         );
                                                     }}
                                                     className="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200 transition cursor-pointer"
