@@ -54,6 +54,7 @@
     "docx": "^9.5.1",
     "dompurify": "^3.3.3",
     "dotenv": "^16.6.1",
+    "electron-updater": "^6.8.11",
     "express": "^5.1.0",
     "framer-motion": "^10.18.0",
     "franc-min": "^6.2.0",
@@ -180,9 +181,6 @@
     "node": "20.x"
   },
   "description": "SutraFlow AI — Sovereign Legal Practice Controller powered by NVIDIA Nemotron-3-Ultra-550b on Nebius Token Factory",
-  "directories": {
-    "doc": "docs"
-  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ftt369432/sutraflow.git"

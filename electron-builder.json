@@ -23,6 +23,7 @@
   },
   "win": {
     "icon": "build/legal-eagle-icon.ico",
+    "signAndEditExecutable": false,
     "target": [
       {
         "target": "nsis",
@@ -44,5 +45,12 @@
     "createDesktopShortcut": "always",
     "createStartMenuShortcut": true,
     "shortcutName": "SutraFlow AI"
-  }
+  },
+  "publish": [
+    {
+      "provider": "github",
+      "owner": "ftt369432",
+      "repo": "sutraflow"
+    }
+  ]
 }
