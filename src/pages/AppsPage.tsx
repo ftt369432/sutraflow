@@ -90,7 +90,7 @@ const DECK_SUITE_APPS: SuiteApp[] = [
     tagline: 'Disciplined desk tools where your keys never leave your machine',
     description:
       'Built for independent traders who want calm structure instead of guesswork. Test strategies in an isolated sandbox, enforce automatic daily risk lockouts to keep emotions out of the driver’s seat, and keep your broker credentials encrypted locally on your own computer.',
-    url: '/solutions',
+    url: 'https://trade.sutraflow.us',
     price: 'Sovereign License',
     badge: 'Desktop Workstation',
     accent: 'from-amber-500 to-orange-400',
