@@ -15,6 +15,7 @@ import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs/promises';
 import * as fsSync from 'fs';
+import * as http from 'http';
 import { exec, execSync, spawn } from 'child_process';
 import { promisify } from 'util';
 
@@ -218,11 +219,73 @@ function createWindow() {
     return targetUrl;
   }
 
-  // Load bundled build/index.html when packaged; use dev server only during development
+  // Serve bundled build/ over local HTTP (127.0.0.1) so root-absolute /assets/*, SPA routes, and auth origins work identically to web
+  const MIME_TYPES: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.mjs': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+    '.wasm': 'application/wasm',
+  };
+
+  function startPackagedServer(): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const buildRoot = path.join(__dirname, '..', 'build');
+      const server = http.createServer((req, res) => {
+        try {
+          const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+          const safeRel = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
+          let filePath = path.join(buildRoot, safeRel === '/' || safeRel === '\\' ? 'index.html' : safeRel);
+          if (!fsSync.existsSync(filePath) || fsSync.statSync(filePath).isDirectory()) {
+            filePath = path.join(buildRoot, 'index.html');
+          }
+          const ext = path.extname(filePath).toLowerCase();
+          res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+          fsSync.createReadStream(filePath).pipe(res);
+        } catch (err) {
+          res.writeHead(500);
+          res.end(String(err));
+        }
+      });
+      server.on('error', () => {
+        // Preferred port busy — fall back to random free port
+        server.listen(0, '127.0.0.1', () => {
+          const addr = server.address() as { port: number };
+          resolve(`http://127.0.0.1:${addr.port}/workbench`);
+        });
+      });
+      server.listen(47831, '127.0.0.1', () => {
+        resolve('http://127.0.0.1:47831/workbench');
+      });
+      server.once('listening', () => {
+        const addr = server.address() as { port: number };
+        console.log(`[SutraFlow] Packaged UI server ready on http://127.0.0.1:${addr.port}`);
+      });
+      // Safety reject only if somehow never listens
+      setTimeout(() => reject(new Error('Packaged server start timeout')), 5000).unref();
+    });
+  }
+
+  // Load bundled build/ over local HTTP when packaged; use dev server only during development
   if (app.isPackaged && !process.env.VITE_START_URL) {
-    const packagedHtml = path.join(__dirname, '..', 'build', 'index.html');
-    console.log(`[SutraFlow] Loading packaged Sovereign OS: ${packagedHtml}`);
-    mainWindow.loadFile(packagedHtml);
+    startPackagedServer()
+      .then((url) => {
+        console.log(`[SutraFlow] Loading packaged Sovereign OS: ${url}`);
+        mainWindow?.loadURL(url);
+      })
+      .catch((err) => {
+        console.error('[SutraFlow] Failed to start packaged server:', err);
+      });
   } else {
     resolveDevUrl().then((url) => {
       console.log(`[SutraFlow] Loading Sovereign OS via Server: ${url}`);
