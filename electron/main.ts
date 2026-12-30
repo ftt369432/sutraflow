@@ -135,7 +135,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     title: 'SutraFlow — Universal Sovereign Agent OS',
-    icon: path.join(__dirname, '..', 'public', 'favicon.ico'),
+    icon: path.join(__dirname, '..', 'public', 'sutra-logo.ico'),
     autoHideMenuBar: true,
     show: true,
     center: true,
@@ -307,7 +307,7 @@ function createWindow() {
 // ─── System Tray ─────────────────────────────────────────────
 function createTray() {
   // Use a simple 16x16 icon (create a placeholder if none exists)
-  const iconPath = path.join(__dirname, '..', 'public', 'legal-eagle-icon.png');
+  const iconPath = path.join(__dirname, '..', 'public', 'logos', 'sutra-logo.png');
   let icon: Electron.NativeImage;
 
   if (fsSync.existsSync(iconPath)) {
@@ -1800,6 +1800,43 @@ if (!gotSingleInstanceLock) {
     } catch (_) { }
     createWindow();
     createTray();
+
+    // Auto-update check (only in packaged builds; silently ignores offline/no-release errors)
+    if (app.isPackaged) {
+      try {
+        // Lazy-load so packaged builds without node_modules/electron-updater never crash on startup
+        const { autoUpdater } = require('electron-updater');
+        autoUpdater.autoDownload = true;
+        autoUpdater.autoInstallOnAppQuit = true;
+        autoUpdater.on('error', (err: any) => {
+          console.warn('[AutoUpdater] Check/download skipped:', err?.message || err);
+        });
+        autoUpdater.on('update-downloaded', (info: any) => {
+          dialog
+            .showMessageBox({
+              type: 'info',
+              title: 'SutraFlow Update Ready',
+              message: `Version ${info?.version || 'latest'} has been downloaded.`,
+              detail: 'Restart SutraFlow now to install the update.',
+              buttons: ['Restart Now', 'Later'],
+              defaultId: 0,
+              cancelId: 1,
+            })
+            .then(({ response }) => {
+              if (response === 0) {
+                isQuitting = true;
+                autoUpdater.quitAndInstall();
+              }
+            })
+            .catch(() => {});
+        });
+        autoUpdater.checkForUpdates().catch((err: any) => {
+          console.warn('[AutoUpdater] Initial check skipped:', err?.message || err);
+        });
+      } catch (updErr) {
+        console.warn('[AutoUpdater] Disabled:', updErr);
+      }
+    }
 
     console.log(`\n🌍 GenieFlow Earth Layer Online`);
     console.log(`   Workspace: ${WORKSPACE_ROOT}`);

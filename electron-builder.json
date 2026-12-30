@@ -22,7 +22,7 @@
     "category": "public.app-category.productivity"
   },
   "win": {
-    "icon": "build/legal-eagle-icon.ico",
+    "icon": "build/sutra-logo.ico",
     "signAndEditExecutable": false,
     "target": [
       {
@@ -44,7 +44,10 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": "always",
     "createStartMenuShortcut": true,
-    "shortcutName": "SutraFlow AI"
+    "shortcutName": "SutraFlow AI",
+    "installerIcon": "build/sutra-logo.ico",
+    "uninstallerIcon": "build/sutra-logo.ico",
+    "installerHeaderIcon": "build/sutra-logo.ico"
   },
   "publish": [
     {
