@@ -1816,8 +1816,10 @@ if (!gotSingleInstanceLock) {
     // Set up crash/error logging FIRST so all subsequent errors are captured
     const logFile = setupCrashLogging();
 
-    // Ensure workspace directory exists
-    await fs.mkdir(WORKSPACE_ROOT, { recursive: true });
+    // Ensure workspace directory exists (never mkdir into a packaged .asar archive!)
+    if (!app.isPackaged && !WORKSPACE_ROOT.toLowerCase().includes('.asar')) {
+      await fs.mkdir(WORKSPACE_ROOT, { recursive: true });
+    }
 
     // Intercept root-relative asset requests (e.g. file:///C:/logos/..., file:///C:/images/...)
     // and resolve them cleanly to local build/ or public/ folders under file:// protocol
