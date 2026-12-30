@@ -218,15 +218,25 @@ function createWindow() {
     return targetUrl;
   }
 
-  // Load the Sovereign Server URL (port 3000)
-  resolveDevUrl().then((url) => {
-    console.log(`[SutraFlow] Loading Sovereign OS via Server: ${url}`);
-    mainWindow?.loadURL(url);
-  });
+  // Load bundled build/index.html when packaged; use dev server only during development
+  if (app.isPackaged && !process.env.VITE_START_URL) {
+    const packagedHtml = path.join(__dirname, '..', 'build', 'index.html');
+    console.log(`[SutraFlow] Loading packaged Sovereign OS: ${packagedHtml}`);
+    mainWindow.loadFile(packagedHtml);
+  } else {
+    resolveDevUrl().then((url) => {
+      console.log(`[SutraFlow] Loading Sovereign OS via Server: ${url}`);
+      mainWindow?.loadURL(url);
+    });
+  }
 
   let failCount = 0;
-  // If connection fails, retry reloading server URL
+  // If connection fails, retry reloading server URL (dev mode only)
   mainWindow.webContents.on('did-fail-load', (_event, errorCode, description, validatedURL) => {
+    if (app.isPackaged && !process.env.VITE_START_URL) {
+      console.error(`[SutraFlow] Packaged load failed (${errorCode}: ${description}) on ${validatedURL}`);
+      return;
+    }
     failCount++;
     console.log(`[SutraFlow] Load failed (${errorCode}: ${description}) on ${validatedURL}. Retrying...`);
     if (failCount < 5) {
