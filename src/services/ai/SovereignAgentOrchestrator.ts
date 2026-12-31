@@ -697,6 +697,12 @@ export class SovereignAgentOrchestrator {
             max_tokens: payload.max_tokens ?? 8192,
             stream: true
           };
+          if (/^qwen4|sutraflow-director:4090/i.test(candidateModel)) {
+            const rawThinking =
+              typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_local_thinking_level') : null;
+            localPayload.reasoning_effort =
+              rawThinking === 'off' ? 'none' : rawThinking === 'low' ? 'low' : rawThinking === 'high' ? 'high' : 'medium';
+          }
           if (payload.tools && payload.tools.length > 0) {
             localPayload.tools = payload.tools;
           }
@@ -1377,7 +1383,16 @@ Do NOT ask the user follow-up questions; return a concise, verified, zero-placeh
       const attachedLines = (drives || [])
         .filter((d: any) => d && d.rootPath && d.type !== 'generated')
         .slice(0, 10)
-        .map((d: any) => `- ${d.name} (${d.fileCount || (d.items || []).length} items): \`${d.rootPath}\``);
+        .map((d: any) => {
+          const topItems = Array.isArray(d.items) ? d.items : [];
+          const topFolders = topItems
+            .filter((n: any) => n && (n.type === 'folder' || n.isFolder === true) && n.name)
+            .map((n: any) => String(n.name))
+            .slice(0, 25);
+          const folderHint =
+            topFolders.length > 0 ? `\n  Top folders: ${topFolders.join(', ')}` : '';
+          return `- ${d.name} (${d.fileCount || topItems.length} items): \`${d.rootPath}\`${folderHint}`;
+        });
 
       if (pinnedLines.length > 0 || attachedLines.length > 0) {
         const blocks: string[] = [];

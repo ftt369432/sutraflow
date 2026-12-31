@@ -1934,21 +1934,36 @@ export async function executeSovereignTool(toolName: string, args: Record<string
           }
         };
 
+        // Always search all attached drives in parallel (depth 4 covers user dot-folders like .SUTRAFLOW_AGENTIC_OS_V1)
+        const diskDrives = (drives || []).filter((d) => d?.rootPath && d.type !== 'generated');
         for (const d of drives || []) {
           const treeNodes = (d as any).items || (d as any).nodes || [];
           walkSearch(treeNodes, d.name || 'Drive');
-          if (d.rootPath && d.type !== 'generated' && results.length < limit) {
-            try {
-              const liveRes = await sovereignFs.findFiles({ root: d.rootPath, q, limit: Math.max(10, limit - results.length) });
-              if (liveRes?.success && Array.isArray(liveRes.files)) {
-                for (const f of liveRes.files) {
-                  if (f.path && !seenPaths.has(f.path)) {
-                    seenPaths.add(f.path);
-                    results.push({ name: f.name, path: f.path, size: f.size, source: `attached:${d.name || 'Drive'}` });
-                  }
+        }
+        if (diskDrives.length > 0) {
+          const driveSearches = await Promise.allSettled(
+            diskDrives.map((d) =>
+              sovereignFs
+                .findFiles({
+                  root: d.rootPath!,
+                  q,
+                  depth: 4,
+                  limit: Math.max(20, limit),
+                })
+                .then((liveRes) => ({ drive: d, liveRes }))
+            )
+          );
+          for (const settled of driveSearches) {
+            if (settled.status !== 'fulfilled') continue;
+            const { drive, liveRes } = settled.value;
+            if (liveRes?.success && Array.isArray(liveRes.files)) {
+              for (const f of liveRes.files) {
+                if (f.path && !seenPaths.has(f.path)) {
+                  seenPaths.add(f.path);
+                  results.push({ name: f.name, path: f.path, size: f.size, source: `attached:${drive.name || 'Drive'}` });
                 }
               }
-            } catch { /* skip unreadable drive */ }
+            }
           }
         }
       } catch (_attErr) { }

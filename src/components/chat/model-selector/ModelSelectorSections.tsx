@@ -10,6 +10,7 @@ import {
   SOVEREIGN_LOCAL_MODELS,
   AMD_CURATED_MODELS,
   type LocalModel,
+  type ThinkingLevel,
 } from './modelCatalog';
 
 import type { BridgeHealth } from '../../../services/acp/AgyAcpClient';
@@ -53,6 +54,8 @@ interface SovereignTabProps {
   currentProvider: AIProvider;
   activeLocalModel: string;
   localModels: LocalModel[];
+  thinkingLevel: ThinkingLevel;
+  onChangeThinkingLevel: (level: ThinkingLevel) => void;
   showPullInput: boolean;
   setShowPullInput: (v: boolean) => void;
   pullModelName: string;
@@ -66,6 +69,8 @@ export const SovereignTabPanel: React.FC<SovereignTabProps> = ({
   currentProvider,
   activeLocalModel,
   localModels,
+  thinkingLevel,
+  onChangeThinkingLevel,
   showPullInput,
   setShowPullInput,
   pullModelName,
@@ -198,6 +203,41 @@ export const SovereignTabPanel: React.FC<SovereignTabProps> = ({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Qwen Thinking Level Control */}
+      <div className="pt-2 border-t border-border/30 space-y-1.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <Brain className="w-3 h-3 text-emerald-500" />
+            <span>Thinking Level (Qwen)</span>
+          </span>
+          <span className="text-[10px] font-mono text-muted-foreground uppercase">{thinkingLevel}</span>
+        </div>
+        <div className="grid grid-cols-4 gap-1 p-1 bg-muted/50 rounded-lg border border-border/40">
+          {([
+            { id: 'off', label: 'Off', hint: 'Fast' },
+            { id: 'low', label: 'Low', hint: 'Quick' },
+            { id: 'medium', label: 'Med', hint: 'Balanced' },
+            { id: 'high', label: 'High', hint: 'Deep' },
+          ] as const).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChangeThinkingLevel(opt.id)}
+              title={`Set Qwen local thinking to ${opt.label} (${opt.hint})`}
+              className={cn(
+                'py-1 px-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer flex flex-col items-center justify-center leading-tight',
+                thinkingLevel === opt.id
+                  ? 'bg-background text-emerald-600 dark:text-emerald-400 shadow-sm border border-emerald-500/30'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <span>{opt.label}</span>
+              <span className="text-[8px] font-normal opacity-70">{opt.hint}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

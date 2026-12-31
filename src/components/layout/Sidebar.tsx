@@ -181,8 +181,10 @@ function SidebarLink({ item, isActive: _isActive, isCollapsed }: SidebarLinkProp
     <Link
       to={item.href}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:bg-shimmer-200/60 shimmer-button-energy",
-        isActiveLink ? "bg-muted font-medium active" : "text-muted-foreground"
+        "flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:bg-slate-200/70 dark:hover:bg-white/[0.06] shimmer-button-energy",
+        isActiveLink
+          ? "bg-white/85 dark:bg-white/[0.08] font-semibold text-slate-900 dark:text-white shadow-2xs active"
+          : "text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
       )}
       onClick={handleClick}
       aria-current={isActiveLink ? "page" : undefined}
@@ -366,7 +368,7 @@ export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps
           <button
             onClick={handleToggleSidebar}
             className={cn(
-              "p-2 rounded-md hover:bg-shimmer-200/60 transition-colors shimmer-button-energy",
+              "p-2 rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors shimmer-button-energy",
               collapsed && "mx-auto"
             )}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -381,7 +383,7 @@ export function Sidebar({ isCollapsed: propIsCollapsed, onToggle }: SidebarProps
         {filteredSections.map((section) => (
           <div key={section.title} className="py-2">
             {!collapsed && (
-              <h3 className="px-3 text-xs font-medium text-muted-foreground mb-1">
+              <h3 className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                 {section.title}
               </h3>
             )}

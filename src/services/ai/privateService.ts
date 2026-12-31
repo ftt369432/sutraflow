@@ -207,19 +207,28 @@ class PrivateAIService implements SimpleAIService {
           reqHeaders['Authorization'] = `Bearer ${this.apiKey}`;
         }
 
+        const reqBody: Record<string, any> = {
+          model: model,
+          messages: [
+            ...(options?.system ? [{ role: 'system', content: options.system }] : []),
+            { role: 'user', content: prompt }
+          ],
+          temperature: options?.temperature ?? 0.2,
+          max_tokens: options?.maxTokens || 4096,
+          stream: isStreaming
+        };
+        if (isOllama && /^qwen4|sutraflow-director:4090/i.test(model)) {
+          const rawThinking =
+            options?.thinkingLevel ||
+            (typeof localStorage !== 'undefined' ? localStorage.getItem('sutraflow_local_thinking_level') : null);
+          reqBody.reasoning_effort =
+            rawThinking === 'off' ? 'none' : rawThinking === 'low' ? 'low' : rawThinking === 'high' ? 'high' : 'medium';
+        }
+
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: reqHeaders,
-          body: JSON.stringify({
-            model: model,
-            messages: [
-              ...(options?.system ? [{ role: 'system', content: options.system }] : []),
-              { role: 'user', content: prompt }
-            ],
-            temperature: options?.temperature ?? 0.2,
-            max_tokens: options?.maxTokens || 4096,
-            stream: isStreaming
-          }),
+          body: JSON.stringify(reqBody),
           signal: controller.signal
         });
 

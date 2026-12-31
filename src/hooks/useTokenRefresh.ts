@@ -107,13 +107,21 @@ export function useTokenRefresh() {
   }, []);
 
   // Validate existing tokens without refreshing
-  const validateTokens = useCallback(async (): Promise<void> => {
+  const validateTokens = useCallback(async (): Promise<{
+    supabaseValid: boolean;
+    googleValid: boolean;
+    hasGoogleToken: boolean;
+  }> => {
     lastValidationRef.current = Date.now();
+    let supabaseValid = false;
+    let googleValid = false;
+    let hasGoogleToken = false;
     
     // Check Supabase session
     try {
       const { data: { session: currentSession } } = await supabase.auth.getSession();
       if (currentSession && currentSession.expires_at && currentSession.expires_at > Date.now() / 1000) {
+        supabaseValid = true;
         setState(prev => ({ ...prev, supabaseTokenStatus: 'valid' }));
       } else {
         setState(prev => ({ ...prev, supabaseTokenStatus: 'error' }));
@@ -124,12 +132,14 @@ export function useTokenRefresh() {
       console.error('❌ [TokenRefresh] Error checking Supabase token:', error);
     }
 
-    // Check Google token only if a Google OAuth token is present or user signed in with Google
+    // Check Google token only if a Google OAuth token is present
     try {
       const tokenInfo = googleTokenManager.getTokenInfo();
-      if (!tokenInfo.hasToken && !isGoogleOAuthUser) {
+      hasGoogleToken = Boolean(tokenInfo.hasToken);
+      if (!tokenInfo.hasToken) {
         setState(prev => ({ ...prev, googleTokenStatus: 'unknown' }));
-      } else if (tokenInfo.hasToken && tokenInfo.isValid) {
+      } else if (tokenInfo.isValid) {
+        googleValid = true;
         setState(prev => ({ ...prev, googleTokenStatus: 'valid' }));
       } else {
         setState(prev => ({ ...prev, googleTokenStatus: 'error' }));
@@ -139,7 +149,9 @@ export function useTokenRefresh() {
       setState(prev => ({ ...prev, googleTokenStatus: 'error' }));
       console.error('❌ [TokenRefresh] Error checking Google token:', error);
     }
-  }, [isGoogleOAuthUser]);
+
+    return { supabaseValid, googleValid, hasGoogleToken };
+  }, []);
 
   // Main refresh function that handles all tokens
   const refreshAllTokens = useCallback(async (): Promise<void> => {
@@ -159,25 +171,25 @@ export function useTokenRefresh() {
     console.log('🚀 [TokenRefresh] Starting comprehensive token refresh');
 
     try {
-      // First validate existing tokens
-      await validateTokens();
+      // First validate existing tokens (use fresh return values, not stale React state)
+      const { supabaseValid, googleValid, hasGoogleToken } = await validateTokens();
 
-      const refreshPromises: Promise<boolean>[] = [];
+      let supabaseOk = true;
+      let attempted = 0;
+      let succeeded = 0;
 
-      // Only refresh tokens that need it
-      if (state.supabaseTokenStatus !== 'valid') {
-        refreshPromises.push(refreshSupabaseToken());
+      if (!supabaseValid) {
+        attempted += 1;
+        supabaseOk = await refreshSupabaseToken();
+        if (supabaseOk) succeeded += 1;
       }
 
-      if (isGoogleOAuthUser && state.googleTokenStatus !== 'valid') {
-        refreshPromises.push(refreshGoogleToken());
+      // Only attempt Google OAuth refresh when we actually hold a Google provider token
+      if (isGoogleOAuthUser && hasGoogleToken && !googleValid) {
+        attempted += 1;
+        const googleOk = await refreshGoogleToken();
+        if (googleOk) succeeded += 1;
       }
-
-      // Wait for all refresh operations
-      const results = await Promise.allSettled(refreshPromises);
-      const successCount = results.filter(result => 
-        result.status === 'fulfilled' && result.value === true
-      ).length;
 
       setState(prev => ({ 
         ...prev, 
@@ -185,19 +197,16 @@ export function useTokenRefresh() {
         lastRefresh: new Date()
       }));
 
-      console.log(`✅ [TokenRefresh] Completed: ${successCount}/${results.length} tokens refreshed successfully`);
+      console.log(`✅ [TokenRefresh] Completed: ${succeeded}/${attempted} tokens refreshed successfully`);
 
       // Only report to ErrorRecoverySystem when Supabase auth itself failed to refresh.
-      // Email/password + IMAP users intentionally have no Google OAuth provider_token.
-      const supabaseFailed =
-        state.supabaseTokenStatus !== 'valid' && results.length > 0 && successCount < results.length;
-      if (supabaseFailed) {
+      // Missing Google provider_token is expected in email-only / IMAP mode or after Supabase refresh.
+      if (!supabaseOk) {
         errorRecoverySystem.captureAuthError(
           'Session refresh failed',
           {
-            successCount,
-            totalCount: results.length,
-            errors: state.errors
+            successCount: succeeded,
+            totalCount: attempted
           }
         );
       }
@@ -216,7 +225,7 @@ export function useTokenRefresh() {
     } finally {
       setState(prev => ({ ...prev, isRefreshing: false }));
     }
-  }, [state.isRefreshing, state.supabaseTokenStatus, state.googleTokenStatus, validateTokens, refreshSupabaseToken, refreshGoogleToken]);
+  }, [state.isRefreshing, isGoogleOAuthUser, validateTokens, refreshSupabaseToken, refreshGoogleToken]);
 
   // Manual refresh trigger
   const manualRefresh = useCallback(async (): Promise<void> => {

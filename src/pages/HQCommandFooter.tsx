@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, ArrowUp, Activity, Paperclip, Square } from 'lucide-react';
+import { Mic, ArrowUp, Activity, Paperclip, Square, Clock, X, Pencil } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/utils';
@@ -30,6 +30,10 @@ interface HQCommandFooterProps {
   pendingImages?: Array<{ name: string; mimeType: string; dataUrl: string }>;
   onAddPendingImage?: (img: { name: string; mimeType: string; dataUrl: string }) => void;
   onRemovePendingImage?: (idx: number) => void;
+  queuedPrompts?: Array<{ id: string; text: string; createdAt: number }>;
+  onStagePrompt?: (text: string) => void;
+  onRemoveQueuedPrompt?: (id: string) => void;
+  onEditQueuedPrompt?: (id: string) => void;
 }
 
 const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
@@ -53,6 +57,10 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
   pendingImages = [],
   onAddPendingImage,
   onRemovePendingImage,
+  queuedPrompts = [],
+  onStagePrompt,
+  onRemoveQueuedPrompt,
+  onEditQueuedPrompt,
 }) => {
   const quickActions = activeAssistant?.quickActions || [];
   const pinnedItems = activeMission?.pinnedItems || [];
@@ -166,21 +174,63 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
               </div>
             )}
 
-            {/* Clean Borderless Textarea (Supports Ctrl+V Screenshot Paste) */}
+            {/* Staged / Queued Next Prompts (Waits for current run; preserves unfinished tasks) */}
+            {queuedPrompts.length > 0 && (
+              <div className="mb-2 space-y-1.5 px-1">
+                {queuedPrompts.map((qp, idx) => (
+                  <div
+                    key={qp.id}
+                    className="flex items-start justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.07] dark:bg-amber-500/10 px-2.5 py-1.5 text-xs"
+                  >
+                    <div className="flex items-start gap-2 min-w-0">
+                      <Clock className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mr-1.5">
+                          Queued #{idx + 1}
+                        </span>
+                        <span className="text-slate-800 dark:text-slate-100 break-words whitespace-pre-wrap">
+                          {qp.text}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      {onEditQueuedPrompt && (
+                        <button
+                          type="button"
+                          onClick={() => onEditQueuedPrompt(qp.id)}
+                          title="Move back to input to edit"
+                          className="p-1 rounded-md text-slate-400 hover:text-blue-500 hover:bg-white/60 dark:hover:bg-white/10 transition cursor-pointer"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
+                      {onRemoveQueuedPrompt && (
+                        <button
+                          type="button"
+                          onClick={() => onRemoveQueuedPrompt(qp.id)}
+                          title="Remove queued prompt"
+                          className="p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-white/60 dark:hover:bg-white/10 transition cursor-pointer"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Clean Borderless Textarea (Supports Ctrl+V Screenshot Paste & Staging while running) */}
             <textarea
               rows={2}
               value={hqChatInput}
               onChange={(e) => setHqChatInput(e.target.value)}
-              disabled={isSending}
               placeholder={
                 isSending
-                  ? 'Agent HQ is executing... click Stop to pause anytime.'
+                  ? 'Agent HQ is executing... type your next prompt and press Enter to stage it.'
                   : 'Message Agent HQ... (Shift+Enter for new line, Ctrl+V to paste screenshots)'
               }
-              className={cn(
-                'w-full max-h-36 min-h-[44px] px-1.5 py-0.5 bg-transparent border-0 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-0 resize-none font-medium leading-relaxed',
-                isSending && 'opacity-65 cursor-wait'
-              )}
+              className="w-full max-h-36 min-h-[44px] px-1.5 py-0.5 bg-transparent border-0 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-0 resize-none font-medium leading-relaxed"
               onPaste={(e) => {
                 if (!onAddPendingImage) return;
                 const items = Array.from(e.clipboardData?.items || []);
@@ -207,7 +257,13 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
-                  handleSendHqMessage();
+                  const trimmed = hqChatInput.trim();
+                  if (!trimmed) return;
+                  if (isSending && onStagePrompt) {
+                    onStagePrompt(trimmed);
+                  } else {
+                    handleSendHqMessage();
+                  }
                 }
               }}
             />
@@ -261,6 +317,18 @@ const HQCommandFooter: React.FC<HQCommandFooterProps> = ({
                 >
                   <Mic className="h-4 w-4" />
                 </button>
+
+                {isSending && hqChatInput.trim() && onStagePrompt && (
+                  <Button
+                    size="sm"
+                    title="Stage prompt to run right after current execution finishes"
+                    onClick={() => onStagePrompt(hqChatInput.trim())}
+                    className="h-9 px-3 bg-gradient-to-br from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white rounded-xl text-xs font-semibold gap-1 shadow-[0_4px_12px_-2px_rgba(245,158,11,0.45)] cursor-pointer"
+                  >
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>Stage</span>
+                  </Button>
+                )}
 
                 <Button
                   size="icon"

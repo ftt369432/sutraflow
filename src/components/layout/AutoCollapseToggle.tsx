@@ -20,8 +20,8 @@ export function AutoCollapseToggle({ className, compact = false }: AutoCollapseT
         title={autoCollapse ? "Disable auto-collapse" : "Enable auto-collapse"}
       >
         <PanelLeftClose size={20} className={cn(
-          "text-muted-foreground transition-colors",
-          autoCollapse && "text-primary"
+          "text-slate-600 dark:text-slate-300 transition-colors",
+          autoCollapse && "text-blue-600 dark:text-blue-400"
         )} />
       </button>
     );
@@ -29,8 +29,8 @@ export function AutoCollapseToggle({ className, compact = false }: AutoCollapseT
 
   return (
     <div className={cn("flex items-center gap-2 px-3 py-2", className)}>
-      <PanelLeftClose size={16} className="text-muted-foreground" />
-      <span className="text-sm text-muted-foreground">Auto-collapse</span>
+      <PanelLeftClose size={16} className="text-slate-600 dark:text-slate-300" />
+      <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Auto-collapse</span>
       <Switch 
         checked={autoCollapse} 
         onCheckedChange={toggleAutoCollapse}

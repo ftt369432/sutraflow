@@ -7,7 +7,15 @@ import type { BridgeHealth } from '../../services/acp/AgyAcpClient';
 import { nvidiaBuild, NVIDIA_CURATED_MODELS, type NvidiaModelInfo } from '../../services/ai/NvidiaBuildService';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
-import { GEMINI_MODELS, CLAUDE_MODELS, hasEnvOrStoredKey, type LocalModel } from './model-selector/modelCatalog';
+import {
+  GEMINI_MODELS,
+  CLAUDE_MODELS,
+  hasEnvOrStoredKey,
+  getLocalThinkingLevel,
+  LOCAL_THINKING_STORAGE_KEY,
+  type LocalModel,
+  type ThinkingLevel,
+} from './model-selector/modelCatalog';
 import {
   SovereignTabPanel,
   NvidiaTabPanel,
@@ -96,6 +104,14 @@ export const ChatModelSelector: React.FC = () => {
   });
 
   const [localModels, setLocalModels] = useState<LocalModel[]>([]);
+  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel>(() => getLocalThinkingLevel());
+  const handleChangeThinkingLevel = (level: ThinkingLevel) => {
+    setThinkingLevel(level);
+    try {
+      localStorage.setItem(LOCAL_THINKING_STORAGE_KEY, level);
+    } catch {}
+    toast.success(`Qwen thinking set to ${level.toUpperCase()}`);
+  };
   const [isLocalGpuOnline, setIsLocalGpuOnline] = useState<boolean>(false);
   const [nvidiaModels, setNvidiaModels] = useState<NvidiaModelInfo[]>(NVIDIA_CURATED_MODELS);
   const [hasNvidiaKey, setHasNvidiaKey] = useState<boolean>(() => !!nvidiaBuild.getApiKey());
@@ -416,6 +432,8 @@ export const ChatModelSelector: React.FC = () => {
               currentProvider={currentProvider}
               activeLocalModel={activeLocalModel}
               localModels={localModels}
+              thinkingLevel={thinkingLevel}
+              onChangeThinkingLevel={handleChangeThinkingLevel}
               showPullInput={showPullInput}
               setShowPullInput={setShowPullInput}
               pullModelName={pullModelName}

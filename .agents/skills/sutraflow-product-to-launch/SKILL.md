@@ -43,7 +43,7 @@ Wire a full closed-loop daily cycle:
 2. **Overnight validation job** emitting a clean machine-readable state file (e.g., `cache/watchlist_state.json`).
 3. **Morning digest** (`ntfy.sh` / Telegram / email) with deduplication, key KPIs, active gating, and explicit timestamps/data-freshness labels.
 4. **Heartbeat watchdog** (dead-man's switch) checking server health + state-file freshness and firing urgent alerts on stalls.
-5. Use cross-platform env loading (`env_loader.py` instead of OS-specific shell calls) and ship both **Linux cron** and **Windows Task Scheduler** templates.
+5. Use cross-platform env loading (`env_loader.py` instead of OS-specific shell calls) and ship both **Linux cron** and **Windows Task Scheduler** templates (always use `pythonw.exe` on Windows so scheduled jobs never flash console windows).
 
 ## Phase 5 — Legal, Packaging & Sanitized Release
 1. Include a clear **EULA & Risk Disclaimer** matching the vertical (non-RIA for trading, CA Bar/HIPAA for legal/medical, zero-custody BYOK, no warranty/liability).

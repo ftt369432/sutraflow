@@ -22,7 +22,6 @@ import { WorkbenchDriveDrawer } from '../components/workbench/WorkbenchDriveDraw
 import { WorkbenchChatFeed } from '../components/workbench/WorkbenchChatFeed';
 import { WorkbenchPromptInput } from '../components/workbench/WorkbenchPromptInput';
 import { WorkbenchDeliverablePane } from '../components/workbench/WorkbenchDeliverablePane';
-import { DynamicWorkflowCarousel } from '../components/workbench/DynamicWorkflowCarousel';
 import { NewWorkflowModal } from '../components/workbench/NewWorkflowModal';
 import { BrainGenesisModal, loadSavedWorkspaces, SavedClientWorkspace } from '../components/workbench/BrainGenesisModal';
 import { WorkflowItem, extractLiveFollowUpActions } from '../components/workbench/workflowData';
@@ -920,75 +919,6 @@ export const UniversalWorkbenchPage: React.FC = () => {
                 toast.success('Loaded synthetic demo case!');
               }}
             />
-
-            {(() => {
-              const hasActiveChat = messages.some((m) => m.role === 'user');
-              const recentChatContext = [
-                ...messages.slice(-2).map((m) => m.content || ''),
-                chatInput || '',
-                attachedFileName || ''
-              ].join(' ').trim();
-              const workspaceContextText = [
-                activeProfile.title,
-                activeProfile.organization || '',
-                (activeProfile as any).standards || '',
-                (activeProfile as any).description || ''
-              ].join(' ');
-
-              const lastAssistantMessage = [...messages].reverse().find((m) => m.role === 'assistant' && m.content)?.content || '';
-              const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user' && m.content)?.content || '';
-
-              if (!hasActiveChat || showWorkflowsBar) {
-                return (
-                  <div className="relative">
-                    {hasActiveChat && (
-                      <div className="flex justify-end px-3 pt-1 bg-slate-50/70 dark:bg-slate-900/60 border-t border-slate-200/70 dark:border-slate-800">
-                        <button
-                          type="button"
-                          onClick={() => setShowWorkflowsBar(false)}
-                          className="text-[10px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-                        >
-                          Hide Suggestions ✕
-                        </button>
-                      </div>
-                    )}
-                    <DynamicWorkflowCarousel
-                      activeDomainType={activeDomainType}
-                      activeWorkspaceLabel={activeProfile.title}
-                      workspaceContextText={workspaceContextText}
-                      chatContextText={recentChatContext}
-                      lastAssistantText={lastAssistantMessage}
-                      lastUserText={lastUserMessage}
-                      selectedWorkflowId={selectedWorkflowId}
-                      onSelectWorkflow={(wf) => {
-                        setSelectedWorkflowId(wf.id);
-                        setChatInput(wf.prompt);
-                        setShowWorkflowsBar(false);
-                      }}
-                      onOpenNewModal={() => setShowNewWorkflowModal(true)}
-                      onAskAiBuildWorkflow={() => {
-                        setShowWorkflowsBar(false);
-                        void handleSendMessage(
-                          `Help me design 3 custom reusable workflows tailored specifically to my "${activeProfile.title}" workspace. Ask me 2 quick questions about my daily deliverables first, then give me ready-to-run workflow prompts.`
-                        );
-                      }}
-                    />
-                  </div>
-                );
-              }
-              return (
-                <div className="flex items-center justify-between px-3 py-1 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-900/40 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setShowWorkflowsBar(true)}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition cursor-pointer"
-                  >
-                    <span>✨ Suggested Actions for {activeProfile.title}</span>
-                    <span className="text-[10px] opacity-70">▾</span>
-                  </button>
-                </div>
-              );
-            })()}
 
             <input
               type="file"

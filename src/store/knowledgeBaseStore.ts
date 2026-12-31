@@ -588,37 +588,42 @@ export const useKnowledgeBaseStore = create<KBState>()(
           const state = get();
           const existingDoc = state.documents.find(d => d.id === id) || state.documentCache.get(id);
           const isDriveDoc = existingDoc?.type === 'agent_artifact' || existingDoc?.metadata?.source === 'ai_drive';
+          const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
-          if (isDriveDoc) {
-            const driveUpdateData: any = {};
-            if (updates.title !== undefined) driveUpdateData.name = updates.title;
-            if (updates.content !== undefined) driveUpdateData.content_preview = updates.content;
-            if (updates.embedding !== undefined) driveUpdateData.embedding = updates.embedding;
-            if (updates.folderId !== undefined) driveUpdateData.parent_id = updates.folderId;
-            if (updates.metadata !== undefined) driveUpdateData.ai_metadata = updates.metadata;
+          if (isUuid) {
+            if (isDriveDoc) {
+              const driveUpdateData: any = {};
+              if (updates.title !== undefined) driveUpdateData.name = updates.title;
+              if (updates.content !== undefined) driveUpdateData.content_preview = updates.content;
+              if (updates.embedding !== undefined) driveUpdateData.embedding = updates.embedding;
+              if (updates.folderId !== undefined) driveUpdateData.parent_id = updates.folderId;
+              if (updates.metadata !== undefined) driveUpdateData.ai_metadata = updates.metadata;
 
-            if (Object.keys(driveUpdateData).length > 0) {
+              if (Object.keys(driveUpdateData).length > 0) {
+                const { error } = await supabase
+                  .from('ai_drive_files')
+                  .update(driveUpdateData)
+                  .eq('id', id);
+
+                if (error) throw error;
+              }
+            } else {
+              const updateData: any = {};
+              if (updates.title !== undefined) updateData.name = updates.title;
+              if (updates.content !== undefined) updateData.content = updates.content;
+              if (updates.embedding !== undefined) updateData.embedding = updates.embedding;
+              if (updates.folderId !== undefined) updateData.folder_id = updates.folderId;
+              if (updates.metadata !== undefined) updateData.metadata = updates.metadata;
+
               const { error } = await supabase
-                .from('ai_drive_files')
-                .update(driveUpdateData)
+                .from('documents')
+                .update(updateData)
                 .eq('id', id);
 
               if (error) throw error;
             }
           } else {
-            const updateData: any = {};
-            if (updates.title !== undefined) updateData.name = updates.title;
-            if (updates.content !== undefined) updateData.content = updates.content;
-            if (updates.embedding !== undefined) updateData.embedding = updates.embedding;
-            if (updates.folderId !== undefined) updateData.folder_id = updates.folderId;
-            if (updates.metadata !== undefined) updateData.metadata = updates.metadata;
-
-            const { error } = await supabase
-              .from('documents')
-              .update(updateData)
-              .eq('id', id);
-
-            if (error) throw error;
+            console.debug(`[KBStore] Skipping Supabase update for local/non-UUID document ID: ${id}`);
           }
 
           // Update local state

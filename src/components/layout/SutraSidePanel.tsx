@@ -944,6 +944,26 @@ export function SutraSidePanel() {
                         type: 'document',
                         metadata: { source: activeDoc.path || 'SutraFlow', category: 'markdown' },
                       }}
+                      onSave={async (updates) => {
+                        setDocStore((prev) => ({
+                          ...prev,
+                          [activeDoc.id]: {
+                            ...prev[activeDoc.id],
+                            title: updates.title,
+                            content: updates.content,
+                          },
+                        }));
+                        setTabs((prev) =>
+                          prev.map((t) => (t.id === activeDoc.id ? { ...t, label: updates.title } : t))
+                        );
+                        if (activeDoc.path && (/^[a-zA-Z]:[\\/]/.test(activeDoc.path) || activeDoc.path.startsWith('/'))) {
+                          try {
+                            await sovereignFs.writeFile({ path: activeDoc.path, content: updates.content });
+                          } catch (err) {
+                            console.warn('[SutraSidePanel] Failed to write file to disk:', err);
+                          }
+                        }
+                      }}
                       onClose={toggleSidePanel}
                       hideHeader={true}
                     />

@@ -854,11 +854,7 @@ export function RightToolbar({ className }: RightToolbarProps) {
               type="button"
               onClick={tool.action}
               title={`${tool.title} — ${tool.subtitle}`}
-              className={cn(
-                'w-9 h-9 mx-auto rounded-xl bg-gradient-to-br border shadow-sm flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-md',
-                tool.accentBg,
-                tool.accentBorder
-              )}
+              className="w-9 h-9 mx-auto rounded-xl sutra-silver-create shimmer-button-energy hover:brightness-105 shadow-xs flex items-center justify-center transition-all duration-200 hover:scale-105 hover:shadow-md cursor-pointer"
             >
               {tool.icon3d ? (
                 <img
@@ -875,7 +871,7 @@ export function RightToolbar({ className }: RightToolbarProps) {
               <button
                 type="button"
                 onClick={tool.action}
-                className="w-full text-left p-2.5 rounded-2xl bg-white/90 dark:bg-white/[0.025] hover:bg-slate-50 dark:hover:bg-white/[0.05] border border-slate-200/80 dark:border-white/[0.07] hover:border-blue-300/80 dark:hover:border-blue-500/35 shadow-sm hover:shadow-md transition-all duration-200 flex items-center gap-3"
+                className="w-full text-left p-2.5 rounded-2xl sutra-silver-create shimmer-button-energy hover:brightness-105 shadow-xs hover:shadow-md transition-all duration-200 flex items-center gap-3 cursor-pointer"
               >
                 <div
                   className={cn(

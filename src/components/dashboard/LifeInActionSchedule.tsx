@@ -455,10 +455,14 @@ export const LifeInActionSchedule: React.FC<LifeInActionScheduleProps> = ({
               navigate('/workbench');
               return;
             }
-            if (item.source === 'hq' && item.sessionId) {
-              useHQStore.getState().setActiveMission(item.sessionId);
-              navigate('/hq');
-              return;
+            if (item.sessionId) {
+              const hqState = useHQStore.getState();
+              const matchingMission = hqState.missions.find((m) => m.id === item.sessionId);
+              if (matchingMission) {
+                hqState.setActiveMission(matchingMission.id);
+                navigate('/hq');
+                return;
+              }
             }
             navigate(item.route || '/hq');
           };

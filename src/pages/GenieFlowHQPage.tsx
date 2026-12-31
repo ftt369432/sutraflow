@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Activity, ShieldCheck, Brain, Plus, Maximize2, Zap } from 'lucide-react';
+import { Activity, ShieldCheck, Brain, Plus, Maximize2, Zap, Briefcase, ChevronDown, Check } from 'lucide-react';
+import { PRESET_PROFILES, type DomainType } from '../services/ai/UniversalDomainOperator';
 import { Button } from '../components/ui/Button';
 import { useHQStore } from '../store/hqStore';
 import { useAssistantStore } from '../store/assistantStore';
@@ -206,10 +207,102 @@ const GenieFlowHQPage: React.FC = () => {
     const startMissionRun = useHQStore((s) => s.startMissionRun);
     const finishMissionRun = useHQStore((s) => s.finishMissionRun);
     const isSending = Boolean(activeMissionId && runningMissionIds.includes(activeMissionId));
+
+    // Staged next-prompt queue per mission (so users can type ahead without interrupting active runs or losing unfinished tasks)
+    const [queuedPromptsByMission, setQueuedPromptsByMission] = useState<
+        Record<string, Array<{ id: string; text: string; createdAt: number }>>
+    >({});
+    const activeQueuedPrompts = activeMissionId ? (queuedPromptsByMission[activeMissionId] || []) : [];
+
+    const handleStagePrompt = (text: string) => {
+        const trimmed = text.trim();
+        if (!trimmed || !activeMissionId) return;
+        setQueuedPromptsByMission((prev) => ({
+            ...prev,
+            [activeMissionId]: [
+                ...(prev[activeMissionId] || []),
+                { id: `qp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, text: trimmed, createdAt: Date.now() }
+            ]
+        }));
+        setHqChatInput('');
+    };
+
+    const handleRemoveQueuedPrompt = (id: string) => {
+        if (!activeMissionId) return;
+        setQueuedPromptsByMission((prev) => ({
+            ...prev,
+            [activeMissionId]: (prev[activeMissionId] || []).filter((item) => item.id !== id)
+        }));
+    };
+
+    const handleEditQueuedPrompt = (id: string) => {
+        if (!activeMissionId) return;
+        const target = (queuedPromptsByMission[activeMissionId] || []).find((item) => item.id === id);
+        if (!target) return;
+        setHqChatInput(target.text);
+        handleRemoveQueuedPrompt(id);
+    };
+
+    // Auto-submit the next staged prompt when the active mission transitions from running -> idle,
+    // explicitly carrying forward any unfinished tasks so nothing gets forgotten.
+    const prevIsSendingRef = React.useRef<boolean>(false);
+    useEffect(() => {
+        const wasRunning = prevIsSendingRef.current;
+        prevIsSendingRef.current = isSending;
+        if (!wasRunning || isSending || !activeMissionId) return;
+
+        const queue = queuedPromptsByMission[activeMissionId] || [];
+        if (queue.length === 0) return;
+
+        const [nextItem, ...rest] = queue;
+        setQueuedPromptsByMission((prev) => ({
+            ...prev,
+            [activeMissionId]: rest
+        }));
+
+        const currentMission = useHQStore.getState().missions.find((m: any) => m.id === activeMissionId);
+        const rawTasks = Object.values(currentMission?.manifestState?.tasks || {}) as any[];
+        const unfinished = rawTasks.filter((t) => {
+            const st = String(t?.status || '').toLowerCase();
+            return st !== 'done' && st !== 'completed' && st !== 'complete';
+        });
+
+        const carryoverNote =
+            unfinished.length > 0
+                ? `\n\n[UNFINISHED TASKS TO PRESERVE & COMPLETE — DO NOT FORGET]:\n${unfinished
+                      .map((t, i) => `${i + 1}. ${t?.title || t?.name || t?.description || t?.id || 'Task'} (status: ${t?.status || 'pending'})`)
+                      .join('\n')}`
+                : '';
+
+        const timer = setTimeout(() => {
+            void handleSendHqMessage(`${nextItem.text}${carryoverNote}`);
+        }, 120);
+        return () => clearTimeout(timer);
+    }, [isSending, activeMissionId, queuedPromptsByMission]);
     const [isRecording, setIsRecording] = useState(false);
     const [selectedWorkspace, setSelectedWorkspace] = useState('General');
     const [expandedWorkspaces, setExpandedWorkspaces] = useState<string[]>(['General']);
     const [isResourceMonitorOpen, setIsResourceMonitorOpen] = useState(false);
+    const [selectedPracticePack, setSelectedPracticePack] = useState<DomainType>(() => {
+        try {
+            const saved = localStorage.getItem('sutraflow_active_practice_pack') as DomainType | null;
+            if (saved && saved in PRESET_PROFILES) return saved;
+        } catch {}
+        return 'custom';
+    });
+    const [showPracticeDropdown, setShowPracticeDropdown] = useState(false);
+    const activePracticeProfile = PRESET_PROFILES[selectedPracticePack] || PRESET_PROFILES.custom;
+    const practiceOrder: DomainType[] = [
+        'custom',
+        'business_ops',
+        'coding',
+        'accounting',
+        'medical',
+        'biotech',
+        'architecture',
+        'real_estate',
+        'legal',
+    ];
 
     const [pendingImages, setPendingImages] = useState<Array<{ name: string; mimeType: string; dataUrl: string }>>([]);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -844,6 +937,59 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                         )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                        {/* Universal Practice Pack Dropdown (Defaults to Custom — not law-only) */}
+                        <div className="relative">
+                            <button
+                                type="button"
+                                onClick={() => setShowPracticeDropdown((v) => !v)}
+                                className="h-7 px-2.5 rounded-lg text-xs font-bold flex items-center gap-1.5 sutra-silver-create shimmer-button-energy hover:brightness-105 transition cursor-pointer whitespace-nowrap"
+                                title="Switch active domain / practice pack"
+                            >
+                                <Briefcase className="h-3 w-3 text-blue-600 dark:text-blue-400 shrink-0" />
+                                <span className="max-w-[160px] truncate">{activePracticeProfile.title}</span>
+                                <ChevronDown className="h-3 w-3 text-slate-500 shrink-0" />
+                            </button>
+
+                            {showPracticeDropdown && (
+                                <div className="absolute right-0 mt-1.5 w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-1.5 z-50 max-h-[70vh] overflow-y-auto">
+                                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
+                                        Practice &amp; Domain Pack
+                                    </div>
+                                    {practiceOrder.map((key) => {
+                                        const prof = PRESET_PROFILES[key];
+                                        const isActive = key === selectedPracticePack;
+                                        return (
+                                            <button
+                                                key={key}
+                                                type="button"
+                                                onClick={() => {
+                                                    setSelectedPracticePack(key);
+                                                    setShowPracticeDropdown(false);
+                                                    try {
+                                                        localStorage.setItem('sutraflow_active_practice_pack', key);
+                                                    } catch {}
+                                                }}
+                                                className={cn(
+                                                    'w-full flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition cursor-pointer',
+                                                    isActive
+                                                        ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                                                        : 'hover:bg-slate-100 dark:hover:bg-white/[0.06] text-slate-800 dark:text-slate-200'
+                                                )}
+                                            >
+                                                <div className="min-w-0">
+                                                    <div className="text-xs font-semibold truncate">{prof.title}</div>
+                                                    <div className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
+                                                        {prof.subtitle}
+                                                    </div>
+                                                </div>
+                                                {isActive && <Check className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+
                         <Button
                             variant="ghost"
                             size="sm"
@@ -915,6 +1061,10 @@ ${localContext ? `\nACTIVE BRAIN & WORKSPACE GROUNDING:\n${localContext}` : ''}`
                             pendingImages={pendingImages}
                             onAddPendingImage={handleAddPendingImage}
                             onRemovePendingImage={handleRemovePendingImage}
+                            queuedPrompts={activeQueuedPrompts}
+                            onStagePrompt={handleStagePrompt}
+                            onRemoveQueuedPrompt={handleRemoveQueuedPrompt}
+                            onEditQueuedPrompt={handleEditQueuedPrompt}
                             onOpenDrivesVaults={() => {
                                 setIsSidebarMinimized(false);
                                 setSidebarTab('knowledge');

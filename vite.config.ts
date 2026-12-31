@@ -65,7 +65,10 @@ export default defineConfig(({ mode }) => {
                 res.end(JSON.stringify({ success: false, error: 'Root not found', files: [] }));
                 return;
               }
+              const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'dist-electron', 'release', '$recycle.bin', 'system volume information']);
               const found: any[] = [];
+              const norm = (s: string) => s.toLowerCase().replace(/[_\-.]+/g, ' ');
+              const normTokens = tokens.map(t => t.replace(/[_\-.]+/g, ' ').trim()).filter(Boolean);
               const walk = (dir: string, depth: number) => {
                 if (found.length >= limit) return;
                 let entries: fs.Dirent[] = [];
@@ -75,9 +78,11 @@ export default defineConfig(({ mode }) => {
                   const full = path.join(dir, entry.name);
                   const lower = entry.name.toLowerCase();
                   const isDir = entry.isDirectory();
-                  const nameOk = tokens.length === 0
+                  if (isDir && SKIP_DIRS.has(lower)) continue;
+                  const hay = norm(entry.name);
+                  const nameOk = normTokens.length === 0
                     ? true
-                    : (anyMode ? tokens.some(t => lower.includes(t)) : tokens.every(t => lower.includes(t)));
+                    : (anyMode ? normTokens.some(t => hay.includes(t)) : normTokens.every(t => hay.includes(t)));
                   const extOk = isDir || exts.length === 0 || exts.some(e => lower.endsWith(e));
                   if (nameOk && extOk && (isDir ? wantDirs : true)) {
                     let size = 0; let lastModified = '';

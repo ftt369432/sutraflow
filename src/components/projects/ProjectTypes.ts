@@ -26,6 +26,8 @@ export interface StickyNote {
   content: string;
   timestamp: number;
   color: string;
+  pinned?: boolean;
+  tag?: string;
 }
 
 export interface Project {

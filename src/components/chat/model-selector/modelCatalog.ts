@@ -44,6 +44,26 @@ export const AMD_CURATED_MODELS: FeaturedModelOption[] = [
   { id: 'amd/llama-3.3-70b-rocm', label: 'AMD ROCm Llama 3.3 70B', note: 'High-throughput legal drafting', badge: 'AMD Key' },
 ];
 
+export type ThinkingLevel = 'off' | 'low' | 'medium' | 'high';
+
+export const LOCAL_THINKING_STORAGE_KEY = 'sutraflow_local_thinking_level';
+
+export function getLocalThinkingLevel(): ThinkingLevel {
+  if (typeof window === 'undefined') return 'medium';
+  try {
+    const raw = localStorage.getItem(LOCAL_THINKING_STORAGE_KEY);
+    if (raw === 'off' || raw === 'low' || raw === 'medium' || raw === 'high') return raw;
+  } catch {}
+  return 'medium';
+}
+
+export function toOllamaReasoningEffort(level: ThinkingLevel): 'none' | 'low' | 'medium' | 'high' {
+  if (level === 'off') return 'none';
+  if (level === 'low') return 'low';
+  if (level === 'high') return 'high';
+  return 'medium';
+}
+
 export function hasEnvOrStoredKey(envVal: string | undefined, storageKeys: string[]): boolean {
   if (envVal && envVal.trim().length > 0) return true;
   if (typeof window === 'undefined') return false;

@@ -8,4 +8,4 @@ echo ===================================================================
 echo.
 echo [*] Launching SutraFlow Electron Desktop Application...
 node scripts/electron-dev.cjs
-pause
+exit /b %ERRORLEVEL%

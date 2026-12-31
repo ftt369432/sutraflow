@@ -17,9 +17,10 @@ interface DocumentViewerProps {
   onClose: () => void;
   isModal?: boolean;
   hideHeader?: boolean;
+  onSave?: (updates: { title: string; content: string; metadata?: Record<string, any> }) => void | Promise<void>;
 }
 
-export function DocumentViewer({ document, onClose, isModal = false, hideHeader = false }: DocumentViewerProps) {
+export function DocumentViewer({ document, onClose, isModal = false, hideHeader = false, onSave }: DocumentViewerProps) {
 
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(document.title);
@@ -114,16 +115,25 @@ export function DocumentViewer({ document, onClose, isModal = false, hideHeader 
     return legalContent;
   };
 
-  const handleSave = () => {
-    updateDocument(document.id, {
-      title,
-      content,
-      metadata: {
-        ...document.metadata,
-        tags
+  const handleSave = async () => {
+    const nextMetadata = {
+      ...document.metadata,
+      tags
+    };
+    try {
+      if (onSave) {
+        await onSave({ title, content, metadata: nextMetadata });
+      } else {
+        await updateDocument(document.id, {
+          title,
+          content,
+          metadata: nextMetadata
+        });
       }
-    });
-    setIsEditing(false);
+      setIsEditing(false);
+    } catch (err) {
+      console.error('[DocumentViewer] Failed to save document:', err);
+    }
   };
 
   const handleAddTag = () => {
@@ -537,7 +547,7 @@ export function DocumentViewer({ document, onClose, isModal = false, hideHeader 
                           binary_content_detected: true,
                           needs_special_processing: true
                         }
-                      });
+                      }).catch(err => console.error('[DocumentViewer] Error flagging document:', err));
                       
                       // Process with AI
                       aiProcessDocument(document.id).catch(err => 

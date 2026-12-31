@@ -142,6 +142,13 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
     });
   }, [historyIndex]);
 
+  // Safety timeout so loading overlay never spins forever on sites that refuse iframe embedding
+  useEffect(() => {
+    if (!isLoading) return;
+    const t = setTimeout(() => setIsLoading(false), 5000);
+    return () => clearTimeout(t);
+  }, [isLoading]);
+
   const handleUrlSubmit = useCallback((e: React.FormEvent) => {
     e.preventDefault();
     if (!urlInput.trim()) return;
@@ -519,16 +526,31 @@ export const BrowserPanel: React.FC<BrowserPanelProps> = ({
           />
         )}
 
-        {/* URL iframe (legal research browser) */}
+        {/* URL iframe (embedded browser) */}
         {mode === 'url' && activeUrl && !blocked && (
-          <iframe
-            ref={iframeRef}
-            src={activeUrl}
-            title="SutraFlow Web Browser"
-            className="w-full h-full border-none"
-            onLoad={() => setIsLoading(false)}
-            referrerPolicy="no-referrer"
-          />
+          <div className="w-full h-full flex flex-col">
+            <div className={cn(
+              'px-2.5 py-1 text-[10px] flex items-center justify-between gap-2 border-b shrink-0',
+              isDark ? 'bg-slate-900/80 border-white/10 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-500'
+            )}>
+              <span className="truncate">If a site blocks embedding, open it externally:</span>
+              <button
+                type="button"
+                onClick={() => window.open(activeUrl, '_blank', 'noopener,noreferrer')}
+                className="inline-flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400 hover:underline shrink-0 cursor-pointer"
+              >
+                Open Externally <ExternalLink className="h-2.5 w-2.5" />
+              </button>
+            </div>
+            <iframe
+              ref={iframeRef}
+              src={activeUrl}
+              title="SutraFlow Web Browser"
+              className="flex-1 w-full h-full border-none"
+              onLoad={() => setIsLoading(false)}
+              referrerPolicy="no-referrer"
+            />
+          </div>
         )}
 
         {/* Loading overlay */}
