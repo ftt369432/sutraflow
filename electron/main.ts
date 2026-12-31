@@ -238,12 +238,39 @@ function createWindow() {
     '.wasm': 'application/wasm',
   };
 
+  function loadPackagedEmailApp(): ((req: any, res: any, next: (err?: any) => void) => void) | null {
+    try {
+      const mod = require(path.join(__dirname, 'emailBackend.cjs'));
+      const handler = mod?.emailApp || mod?.default;
+      if (typeof handler === 'function') {
+        console.log('📧 [Electron] Sovereign Email & IMAP Backend mounted on /api/email');
+        return handler;
+      }
+    } catch (err) {
+      console.error('⚠️ [Electron] Could not load packaged emailBackend.cjs:', err);
+    }
+    return null;
+  }
+
   function startPackagedServer(): Promise<string> {
     return new Promise((resolve, reject) => {
       const buildRoot = path.join(__dirname, '..', 'build');
+      const emailAppHandler = loadPackagedEmailApp();
       const server = http.createServer((req, res) => {
         try {
           const reqPath = decodeURIComponent((req.url || '/').split('?')[0]);
+          if (reqPath.startsWith('/api/email')) {
+            if (emailAppHandler) {
+              return emailAppHandler(req, res, (err?: any) => {
+                if (res.headersSent) return;
+                res.writeHead(err ? 500 : 404, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: err ? String(err?.message || err) : 'Email route not found' }));
+              });
+            }
+            res.writeHead(503, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Packaged email backend unavailable' }));
+            return;
+          }
           const safeRel = path.normalize(reqPath).replace(/^(\.\.(\/|\\|$))+/, '');
           let filePath = path.join(buildRoot, safeRel === '/' || safeRel === '\\' ? 'index.html' : safeRel);
           if (!fsSync.existsSync(filePath) || fsSync.statSync(filePath).isDirectory()) {
