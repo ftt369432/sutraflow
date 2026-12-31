@@ -230,15 +230,6 @@ const LoginPageContent = () => {
             const target = fromPath && !fromPath.startsWith('/auth') && fromPath !== '/login' ? fromPath : '/dashboard';
             notify.success('Welcome back!', 'You have successfully logged in');
             navigate(target, { replace: true });
-          } else if (isElectronApp) {
-            console.warn('Electron offline mode — initializing Sovereign Session:', error?.message);
-            setMockUser({
-              id: 'sovereign-user-' + Date.now(),
-              email: email,
-              fullName: email.split('@')[0]
-            });
-            notify.success('Welcome back!', 'Operating in Sovereign Desktop Mode');
-            navigate('/dashboard', { replace: true });
           } else {
             throw error || new Error('Invalid email or password. Please try again.');
           }

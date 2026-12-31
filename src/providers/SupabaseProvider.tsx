@@ -55,7 +55,7 @@ function ensureAccountIsolation(email?: string | null): void {
       previousEmail !== normalized;
     const shouldPurgeBleed =
       isSwitchingRealAccounts ||
-      (!isElectronApp && isNonOperator && previousIsolatedV2 !== normalized);
+      (isNonOperator && previousIsolatedV2 !== normalized);
 
     // Always stamp the active account key FIRST so user-scoped stores read/write the new user's namespace
     localStorage.setItem(ACTIVE_ACCOUNT_EMAIL_KEY, normalized);
@@ -214,36 +214,8 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             userEmail: session.user?.email,
             hasAccessToken: !!session.access_token
           });
-        } else if (isElectronApp) {
-          // Direct localStorage fallback for sovereign offline sessions (Electron desktop ONLY)
-          let restored = false;
-          try {
-            const raw = localStorage.getItem('supabase.auth.token');
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              const fallbackSession = parsed.currentSession || parsed;
-              if (fallbackSession?.user) {
-                ensureAccountIsolation(fallbackSession.user.email);
-                setSession(fallbackSession);
-                setUser(fallbackSession.user);
-                useUserStore.getState().setUser(fallbackSession.user);
-                console.log('🛡️ Sovereign session restored from persistent storage:', fallbackSession.user.email);
-                restored = true;
-              }
-            }
-          } catch (_fallbackErr) {}
-
-          const isExplicitSignOut = localStorage.getItem('sutraflow_explicit_signout') === 'true';
-          if (!restored && !isExplicitSignOut) {
-            console.log('🛡️ Auto-provisioning Sovereign Operator session for Electron desktop');
-            setMockUser({
-              id: 'sovereign-operator-001',
-              email: 'operator@sutraflow.local',
-              fullName: 'Sovereign Operator',
-            });
-          }
         } else {
-          // Public Web App: NEVER auto-login or restore mock/operator sessions without real Supabase auth.
+          // Strict auth on BOTH Web and Electron Desktop: NEVER auto-login or restore mock/operator sessions without real Supabase auth.
           try {
             const raw = localStorage.getItem('supabase.auth.token');
             if (raw) {
@@ -271,17 +243,8 @@ export const SupabaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setLoading(false);
       } catch (error) {
         console.error('SupabaseProvider: Error getting initial session:', error);
-        const isExplicitSignOut = typeof localStorage !== 'undefined' && localStorage.getItem('sutraflow_explicit_signout') === 'true';
-        if (isElectronApp && !isExplicitSignOut) {
-          setMockUser({
-            id: 'sovereign-operator-001',
-            email: 'operator@sutraflow.local',
-            fullName: 'Sovereign Operator',
-          });
-        } else {
-          setSession(null);
-          setUser(null);
-        }
+        setSession(null);
+        setUser(null);
         setLoading(false);
       }
     };

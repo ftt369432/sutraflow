@@ -260,8 +260,8 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
       
-      // On public web, NEVER load email accounts or messages without an authenticated user
-      if (!isElectronApp && !user) {
+      // Strict auth: NEVER load email accounts or messages without an authenticated user
+      if (!user) {
         hasInitializedOnce.current = false;
         setAccounts([]);
         setSelectedAccountId(null);
@@ -274,20 +274,9 @@ export const EmailProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
-      // Check for persistent tokens or local sovereign accounts (Electron desktop only when !user)
       const hasStoredTokens = tokenPersistenceService.hasActiveSession();
-      const hasLocalAccounts = isElectronApp && typeof window !== 'undefined' && !!localStorage.getItem('genieflow_connected_email_accounts');
-      
-      if (!user && !hasStoredTokens && !hasLocalAccounts) {
-        console.log('EmailContext: Skipping - no user, stored tokens, or local accounts');
-        if (!authLoading) {
-          setLoading(false);
-        }
-        return;
-      }
-      
-      if (authLoading && !hasStoredTokens && !hasLocalAccounts) {
-        console.log('EmailContext: Skipping - auth loading and no stored tokens/local accounts');
+      if (authLoading && !hasStoredTokens) {
+        console.log('EmailContext: Skipping - auth loading and no stored tokens');
         return;
       }
       

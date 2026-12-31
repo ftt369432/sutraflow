@@ -109,7 +109,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
     return <div className="flex items-center justify-center h-screen">Authenticating...</div>;
   }
 
-  if (!user && !isElectronApp) {
+  if (!user) {
     return <Navigate to="/auth/login" state={{ from: location }} replace />;
   }
 
@@ -213,10 +213,6 @@ const AppInitializer = () => {
       if (user && !storeUser) {
         initializeFromSupabase(user, session?.access_token || null);
       } else if (!user) {
-        if (isElectronApp) {
-          // Sovereign Electron Desktop mode active — no external web login required
-          return;
-        }
         const publicPaths = [
           '/',
           '/solutions',
@@ -388,7 +384,7 @@ const ProtectedAppRoutes = () => {
     return <div className="flex items-center justify-center h-screen w-screen"><FullPageSpinner size="xl" /></div>;
   }
 
-  if (!user && !isElectronApp) {
+  if (!user) {
     return <Navigate to="/auth/login" state={{ from: location }} replace />;
   }
 
