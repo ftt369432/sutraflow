@@ -1,0 +1,79 @@
+{
+  "version": "1.0.0",
+  "hubDomain": "sutraflow.us",
+  "templateDir": "C:\\00 apps\\sutraflow-deck-template",
+  "apps": [
+    {
+      "id": "sutraflow",
+      "name": "SutraFlow OS & Hub",
+      "kind": "hub",
+      "repoPath": "C:\\00 apps\\sutraflow",
+      "url": "https://sutraflow.us",
+      "healthUrl": "https://sutraflow.us/api/mcp/health",
+      "workerName": "sutraflow-us",
+      "buildDir": "build",
+      "buildCmd": "npm run build",
+      "supabasePrefix": "sutraflow_",
+      "androidPackageId": "us.sutraflow.agentOS",
+      "pricing": "B2B Intake / Pro",
+      "stripeCheckPaths": [
+        "src/services/payment/stripeService.ts",
+        ".env"
+      ]
+    },
+    {
+      "id": "savordeck",
+      "name": "SavorDeck",
+      "kind": "deck",
+      "repoPath": "C:\\00 apps\\savordeck",
+      "url": "https://savordeck.sutraflow.us",
+      "healthUrl": "https://savordeck.sutraflow.us",
+      "workerName": "savordeck-sutraflow",
+      "buildDir": "dist",
+      "buildCmd": "npm run build",
+      "supabasePrefix": "savordeck_",
+      "androidPackageId": "com.savordeck.app",
+      "pricing": "5 Free · $4.99/mo · $29.99/yr",
+      "stripeCheckPaths": [
+        "src/config/plans.ts",
+        "src/config/app.config.ts"
+      ]
+    },
+    {
+      "id": "formvault",
+      "name": "FormVault",
+      "kind": "deck",
+      "repoPath": "C:\\00 apps\\movedeck",
+      "url": "https://formvault.sutraflow.us",
+      "healthUrl": "https://formvault.sutraflow.us",
+      "workerName": "formvault-sutraflow",
+      "buildDir": "dist",
+      "buildCmd": "npm run build",
+      "supabasePrefix": "formvault_",
+      "androidPackageId": "com.movedeck.app",
+      "pricing": "5 Free · $4.99/mo · $29.99/yr",
+      "stripeCheckPaths": [
+        "src/config/plans.ts",
+        "src/config/app.config.ts"
+      ]
+    },
+    {
+      "id": "actiondeck",
+      "name": "ActionDeck",
+      "kind": "deck",
+      "repoPath": "C:\\00 apps\\actiondeck",
+      "url": "https://actiondeck.sutraflow.us",
+      "healthUrl": "https://actiondeck.sutraflow.us",
+      "workerName": "actiondeck-sutraflow",
+      "buildDir": "dist",
+      "buildCmd": "npm run build",
+      "supabasePrefix": "actiondeck_",
+      "androidPackageId": "us.sutraflow.actiondeck",
+      "pricing": "5 Free · $9.99/mo · $49.99/yr",
+      "stripeCheckPaths": [
+        "src/config/plans.ts",
+        "src/config/app.config.ts"
+      ]
+    }
+  ]
+}
